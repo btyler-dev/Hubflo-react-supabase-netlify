@@ -23,7 +23,7 @@ const MainLayout = ({ children }: { children: React.ReactNode }) => {
             <Link 
               to="/agents" 
               className={`px-3 py-2 rounded-md transition-colors ${
-                location.pathname === "/agents" || location.pathname === "/" 
+                location.pathname === "/agents" || location.pathname === "/" || location.pathname.startsWith("/agents/")
                   ? "bg-primary/10 text-primary" 
                   : "hover:bg-muted"
               }`}
