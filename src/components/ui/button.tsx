@@ -44,13 +44,27 @@ export interface ButtonProps
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, size, asChild = false, leftIcon, children, ...props }, ref) => {
     const Comp = asChild ? Slot : "button"
+    
+    // Only use leftIcon if it's provided and not using asChild
+    if (leftIcon && !asChild) {
+      return (
+        <Comp
+          className={cn(buttonVariants({ variant, size, className }))}
+          ref={ref}
+          {...props}
+        >
+          {leftIcon}
+          {children}
+        </Comp>
+      )
+    }
+    
     return (
       <Comp
         className={cn(buttonVariants({ variant, size, className }))}
         ref={ref}
         {...props}
       >
-        {leftIcon}
         {children}
       </Comp>
     )

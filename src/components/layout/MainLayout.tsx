@@ -35,7 +35,7 @@ const MainLayout = ({ children }: { children: React.ReactNode }) => {
               <Button variant="outline" size="sm" asChild>
                 <Link to="/organization-settings">
                   <Settings className="h-4 w-4 mr-1" />
-                  Settings
+                  <span>Settings</span>
                 </Link>
               </Button>
               <Button variant="outline" size="sm" onClick={handleSignOut}>
