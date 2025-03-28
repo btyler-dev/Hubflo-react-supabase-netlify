@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { z } from "zod";
@@ -43,7 +42,7 @@ const Register = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const { signUp, user, refreshProfile } = useAuth();
+  const { signUp, user } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
   
@@ -84,7 +83,7 @@ const Register = () => {
             throw new Error("Authentication session not found");
           }
 
-          // Create organization with service role to bypass RLS
+          // Create organization using the RPC function
           const { error: orgError } = await supabase.rpc('create_organization', {
             org_name: data.organizationName,
             user_id: session.session.user.id
@@ -95,9 +94,6 @@ const Register = () => {
             throw orgError;
           }
 
-          // Refresh the profile to get the updated data with organization
-          await refreshProfile();
-
           toast({
             title: "Registration Successful",
             description: "Your account and organization have been created. Please check your email to verify your account.",
@@ -107,7 +103,7 @@ const Register = () => {
           navigate("/login", {
             state: { message: "Account created successfully! Please check your email to verify your account." }
           });
-        } catch (error) {
+        } catch (error: any) {
           console.error("Organization setup error:", error);
           toast({
             variant: "destructive",
@@ -118,7 +114,7 @@ const Register = () => {
           setIsLoading(false);
         }
       }, 500);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Registration error:", error);
       toast({
         variant: "destructive",
