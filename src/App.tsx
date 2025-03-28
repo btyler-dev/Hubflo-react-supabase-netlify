@@ -13,6 +13,7 @@ import ResetPassword from "./pages/ResetPassword";
 import Dashboard from "./pages/Dashboard";
 import NotFound from "./pages/NotFound";
 import OrganizationSetup from "./pages/OrganizationSetup";
+import OrganizationSettings from "./pages/OrganizationSettings";
 
 const queryClient = new QueryClient();
 
@@ -36,6 +37,14 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <OrganizationSetup />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/organization-settings" 
+              element={
+                <ProtectedRoute>
+                  <OrganizationSettings />
                 </ProtectedRoute>
               } 
             />
