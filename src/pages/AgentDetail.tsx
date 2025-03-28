@@ -11,6 +11,8 @@ import AgentPreviewTab from "@/components/agent/tabs/AgentPreviewTab";
 import AgentKnowledgeTab from "@/components/agent/tabs/AgentKnowledgeTab";
 import AgentSettingsTab from "@/components/agent/tabs/AgentSettingsTab";
 import AgentPublishTab from "@/components/agent/tabs/AgentPublishTab";
+import AgentChatHistoryTab from "@/components/agent/tabs/AgentChatHistoryTab";
+import AgentUsageStatsTab from "@/components/agent/tabs/AgentUsageStatsTab";
 
 const AgentDetail = () => {
   const [agent, setAgent] = useState<any>(null);
@@ -59,7 +61,7 @@ const AgentDetail = () => {
   }, [id, navigate]);
 
   const updateAgent = async (updatedData: Partial<typeof agent>) => {
-    if (!id) return;
+    if (!id) return false;
 
     try {
       const { error } = await supabase
@@ -130,6 +132,18 @@ const AgentDetail = () => {
                 Settings
               </TabsTrigger>
               <TabsTrigger 
+                value="history" 
+                className="data-[state=active]:bg-transparent data-[state=active]:shadow-none py-2 px-4 data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none h-auto"
+              >
+                Chat History
+              </TabsTrigger>
+              <TabsTrigger 
+                value="usage" 
+                className="data-[state=active]:bg-transparent data-[state=active]:shadow-none py-2 px-4 data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none h-auto"
+              >
+                Usage
+              </TabsTrigger>
+              <TabsTrigger 
                 value="publish" 
                 className="data-[state=active]:bg-transparent data-[state=active]:shadow-none py-2 px-4 data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none h-auto"
               >
@@ -157,6 +171,20 @@ const AgentDetail = () => {
               Configure your agent's general settings and appearance.
             </TabsDescription>
             <AgentSettingsTab agent={agent} updateAgent={updateAgent} />
+          </TabsContent>
+          
+          <TabsContent value="history" className="mt-4">
+            <TabsDescription className="mb-4">
+              View past conversations with your agent.
+            </TabsDescription>
+            <AgentChatHistoryTab agent={agent} />
+          </TabsContent>
+          
+          <TabsContent value="usage" className="mt-4">
+            <TabsDescription className="mb-4">
+              Analytics and usage data for your agent.
+            </TabsDescription>
+            <AgentUsageStatsTab agent={agent} />
           </TabsContent>
 
           <TabsContent value="publish" className="mt-4">

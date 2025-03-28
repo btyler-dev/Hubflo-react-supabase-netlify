@@ -9,8 +9,145 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      agent_chat_history: {
+        Row: {
+          agent_id: string
+          id: string
+          last_message_at: string | null
+          message_count: number | null
+          session_id: string
+          started_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          agent_id: string
+          id?: string
+          last_message_at?: string | null
+          message_count?: number | null
+          session_id: string
+          started_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          agent_id?: string
+          id?: string
+          last_message_at?: string | null
+          message_count?: number | null
+          session_id?: string
+          started_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_chat_history_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_agent_chat"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      agent_knowledge_files: {
+        Row: {
+          agent_id: string
+          created_at: string | null
+          file_name: string
+          file_size: number | null
+          file_type: string | null
+          file_url: string
+          id: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          agent_id: string
+          created_at?: string | null
+          file_name: string
+          file_size?: number | null
+          file_type?: string | null
+          file_url: string
+          id?: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          agent_id?: string
+          created_at?: string | null
+          file_name?: string
+          file_size?: number | null
+          file_type?: string | null
+          file_url?: string
+          id?: string
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_knowledge_files_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_agent"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      agent_usage_stats: {
+        Row: {
+          agent_id: string
+          conversations_count: number | null
+          date: string
+          id: string
+          messages_count: number | null
+          tokens_used: number | null
+        }
+        Insert: {
+          agent_id: string
+          conversations_count?: number | null
+          date: string
+          id?: string
+          messages_count?: number | null
+          tokens_used?: number | null
+        }
+        Update: {
+          agent_id?: string
+          conversations_count?: number | null
+          date?: string
+          id?: string
+          messages_count?: number | null
+          tokens_used?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_usage_stats_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_agent_usage"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       agents: {
         Row: {
+          agent_name: string | null
+          avatar_url: string | null
           business_overview: string | null
           contact_info: Json | null
           created_at: string
@@ -27,8 +164,11 @@ export type Database = {
           services_overview: string | null
           title: string
           updated_at: string
+          welcome_message: string | null
         }
         Insert: {
+          agent_name?: string | null
+          avatar_url?: string | null
           business_overview?: string | null
           contact_info?: Json | null
           created_at?: string
@@ -45,8 +185,11 @@ export type Database = {
           services_overview?: string | null
           title: string
           updated_at?: string
+          welcome_message?: string | null
         }
         Update: {
+          agent_name?: string | null
+          avatar_url?: string | null
           business_overview?: string | null
           contact_info?: Json | null
           created_at?: string
@@ -63,6 +206,7 @@ export type Database = {
           services_overview?: string | null
           title?: string
           updated_at?: string
+          welcome_message?: string | null
         }
         Relationships: [
           {
@@ -86,7 +230,9 @@ export type Database = {
           logo_url: string | null
           name: string
           services_overview: string | null
+          tone_of_voice: string | null
           updated_at: string | null
+          website: string | null
         }
         Insert: {
           brand_color?: string | null
@@ -99,7 +245,9 @@ export type Database = {
           logo_url?: string | null
           name: string
           services_overview?: string | null
+          tone_of_voice?: string | null
           updated_at?: string | null
+          website?: string | null
         }
         Update: {
           brand_color?: string | null
@@ -112,7 +260,9 @@ export type Database = {
           logo_url?: string | null
           name?: string
           services_overview?: string | null
+          tone_of_voice?: string | null
           updated_at?: string | null
+          website?: string | null
         }
         Relationships: []
       }
