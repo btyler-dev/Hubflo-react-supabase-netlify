@@ -11,7 +11,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Eye, EyeOff, UserPlus } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { supabase } from "@/lib/supabase";
 
 const passwordSchema = z
   .string()
@@ -26,6 +26,7 @@ const formSchema = z
     email: z.string().email({ message: "Please enter a valid email address" }),
     password: passwordSchema,
     confirmPassword: z.string().min(1, { message: "Confirm password is required" }),
+    organizationName: z.string().min(2, { message: "Organization name must be at least 2 characters" }),
     terms: z.boolean().refine(val => val === true, {
       message: "You must agree to the terms and conditions",
     }),
@@ -41,7 +42,7 @@ const Register = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const { signUp, user } = useAuth();
+  const { signUp, user, refreshProfile } = useAuth();
   const navigate = useNavigate();
   
   // If user is already logged in, redirect to dashboard
@@ -56,6 +57,7 @@ const Register = () => {
       email: "",
       password: "",
       confirmPassword: "",
+      organizationName: "",
       terms: false,
     },
   });
@@ -63,13 +65,49 @@ const Register = () => {
   const onSubmit = async (data: FormValues) => {
     setIsLoading(true);
     try {
-      const { error } = await signUp(data.email, data.password);
-      if (!error) {
-        // Redirect to login or confirmation page
-        navigate("/login", {
-          state: { message: "Please check your email to verify your account" }
-        });
+      const { error: signUpError } = await signUp(data.email, data.password);
+      
+      if (!signUpError) {
+        // Wait for the auth state to update
+        setTimeout(async () => {
+          const { data: session } = await supabase.auth.getSession();
+          
+          if (session.session?.user) {
+            // Create the organization
+            const { data: org, error: orgError } = await supabase
+              .from("organizations")
+              .insert([{ name: data.organizationName }])
+              .select("id")
+              .single();
+  
+            if (orgError) {
+              console.error("Organization creation error:", orgError);
+              throw orgError;
+            }
+  
+            // Update the user's profile with the organization ID
+            const { error: profileError } = await supabase
+              .from("profiles")
+              .update({ organization_id: org.id })
+              .eq("id", session.session.user.id);
+  
+            if (profileError) {
+              console.error("Profile update error:", profileError);
+              throw profileError;
+            }
+  
+            // Refresh the profile to get the updated data
+            await refreshProfile();
+  
+            // Redirect to login or confirmation page
+            navigate("/login", {
+              state: { message: "Account created successfully! Please check your email to verify your account." }
+            });
+          }
+        }, 500);
       }
+    } catch (error) {
+      console.error("Registration error:", error);
     } finally {
       setIsLoading(false);
     }
@@ -84,17 +122,17 @@ const Register = () => {
   };
 
   return (
-    <div className="auth-container">
-      <Card className="auth-card">
+    <div className="auth-container min-h-screen bg-background p-6 flex items-center justify-center">
+      <Card className="auth-card w-full max-w-md">
         <CardHeader>
-          <CardTitle className="auth-title">Create Account</CardTitle>
+          <CardTitle className="auth-title text-2xl font-bold">Create Account</CardTitle>
           <CardDescription className="auth-subtitle">
             Sign up to get started with our platform
           </CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="auth-form">
+            <form onSubmit={form.handleSubmit(onSubmit)} className="auth-form space-y-4">
               <FormField
                 control={form.control}
                 name="email"
@@ -107,6 +145,23 @@ const Register = () => {
                         {...field} 
                         disabled={isLoading}
                         autoComplete="email" 
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="organizationName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Organization Name</FormLabel>
+                    <FormControl>
+                      <Input 
+                        placeholder="Acme Inc." 
+                        {...field} 
+                        disabled={isLoading}
                       />
                     </FormControl>
                     <FormMessage />
@@ -204,11 +259,11 @@ const Register = () => {
                     <div className="space-y-1 leading-none">
                       <FormLabel>
                         I agree to the{" "}
-                        <Link to="/terms" className="auth-link">
+                        <Link to="/terms" className="auth-link text-primary hover:underline">
                           Terms of Service
                         </Link>{" "}
                         and{" "}
-                        <Link to="/privacy" className="auth-link">
+                        <Link to="/privacy" className="auth-link text-primary hover:underline">
                           Privacy Policy
                         </Link>
                       </FormLabel>
@@ -236,7 +291,7 @@ const Register = () => {
         <CardFooter className="flex flex-col space-y-2">
           <div className="text-center text-sm">
             Already have an account?{" "}
-            <Link to="/login" className="auth-link">
+            <Link to="/login" className="auth-link text-primary hover:underline">
               Sign in
             </Link>
           </div>

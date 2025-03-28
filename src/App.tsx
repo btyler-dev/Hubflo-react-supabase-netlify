@@ -12,7 +12,6 @@ import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import Dashboard from "./pages/Dashboard";
 import NotFound from "./pages/NotFound";
-import OrganizationSetup from "./pages/OrganizationSetup";
 import OrganizationSettings from "./pages/OrganizationSettings";
 
 const queryClient = new QueryClient();
@@ -32,14 +31,6 @@ const App = () => (
             <Route path="/reset-password" element={<ResetPassword />} />
             
             {/* Protected routes */}
-            <Route 
-              path="/organization-setup" 
-              element={
-                <ProtectedRoute>
-                  <OrganizationSetup />
-                </ProtectedRoute>
-              } 
-            />
             <Route 
               path="/organization-settings" 
               element={
