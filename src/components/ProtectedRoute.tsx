@@ -8,8 +8,9 @@ type ProtectedRouteProps = {
 };
 
 const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, needsOrganizationSetup } = useAuth();
   const location = useLocation();
+  const currentPath = location.pathname;
 
   if (isLoading) {
     return (
@@ -22,6 +23,16 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
   if (!user) {
     // Save the current location they were trying to go to when redirected
     return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  // If user needs to set up an organization and isn't already on the organization setup page
+  if (needsOrganizationSetup && currentPath !== "/organization-setup") {
+    return <Navigate to="/organization-setup" replace />;
+  }
+
+  // If user is on the organization setup page but already has an organization
+  if (!needsOrganizationSetup && currentPath === "/organization-setup") {
+    return <Navigate to="/dashboard" replace />;
   }
 
   return <>{children}</>;

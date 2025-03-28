@@ -22,7 +22,9 @@ type AuthContextType = {
     error: AuthError | Error | null;
   }>;
   userProfile: any | null;
+  organization: any | null;
   refreshProfile: () => Promise<void>;
+  needsOrganizationSetup: boolean;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -32,13 +34,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [userProfile, setUserProfile] = useState<any | null>(null);
+  const [organization, setOrganization] = useState<any | null>(null);
+  const [needsOrganizationSetup, setNeedsOrganizationSetup] = useState(false);
   const { toast } = useToast();
 
   const fetchProfile = async (userId: string) => {
     try {
       const { data, error } = await supabase
         .from('profiles')
-        .select('*')
+        .select('*, organizations(*)')
         .eq('id', userId)
         .single();
 
@@ -58,6 +62,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (user) {
       const profile = await fetchProfile(user.id);
       setUserProfile(profile);
+      
+      if (profile?.organizations) {
+        setOrganization(profile.organizations);
+        setNeedsOrganizationSetup(false);
+      } else {
+        setOrganization(null);
+        setNeedsOrganizationSetup(true);
+      }
     }
   };
 
@@ -72,9 +84,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setTimeout(async () => {
           const profile = await fetchProfile(session.user.id);
           setUserProfile(profile);
+          
+          if (profile?.organizations) {
+            setOrganization(profile.organizations);
+            setNeedsOrganizationSetup(false);
+          } else {
+            setOrganization(null);
+            setNeedsOrganizationSetup(true);
+          }
         }, 0);
       } else {
         setUserProfile(null);
+        setOrganization(null);
+        setNeedsOrganizationSetup(false);
       }
 
       setIsLoading(false);
@@ -88,6 +110,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (session?.user) {
         const profile = await fetchProfile(session.user.id);
         setUserProfile(profile);
+        
+        if (profile?.organizations) {
+          setOrganization(profile.organizations);
+          setNeedsOrganizationSetup(false);
+        } else {
+          setOrganization(null);
+          setNeedsOrganizationSetup(true);
+        }
       }
       
       setIsLoading(false);
@@ -275,7 +305,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         resetPassword,
         updatePassword,
         userProfile,
+        organization,
         refreshProfile,
+        needsOrganizationSetup,
       }}
     >
       {children}

@@ -2,11 +2,11 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { LogOut, User } from "lucide-react";
+import { LogOut, User, Building } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 const Dashboard = () => {
-  const { user, signOut } = useAuth();
+  const { user, signOut, organization } = useAuth();
   const navigate = useNavigate();
 
   const handleSignOut = async () => {
@@ -14,11 +14,32 @@ const Dashboard = () => {
     navigate("/login");
   };
 
+  // Use the organization's brand color or default to primary color
+  const brandColor = organization?.brand_color || undefined;
+
   return (
     <div className="min-h-screen bg-background p-6">
       <div className="mx-auto max-w-6xl space-y-6">
         <div className="flex items-center justify-between">
-          <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
+          <div className="flex items-center gap-3">
+            {organization?.logo_url ? (
+              <img 
+                src={organization.logo_url} 
+                alt={organization.name} 
+                className="h-10 w-10 rounded-md object-contain"
+              />
+            ) : (
+              <div 
+                className="flex h-10 w-10 items-center justify-center rounded-md"
+                style={{ backgroundColor: brandColor || "hsl(var(--primary))" }}
+              >
+                <Building className="h-6 w-6 text-primary-foreground" />
+              </div>
+            )}
+            <h1 className="text-3xl font-bold tracking-tight">
+              {organization?.name || "Dashboard"}
+            </h1>
+          </div>
           <Button variant="outline" onClick={handleSignOut} className="gap-2">
             <LogOut className="h-4 w-4" />
             Sign Out
@@ -47,6 +68,31 @@ const Dashboard = () => {
                 </p>
               </div>
             </div>
+            
+            {organization && (
+              <div className="mt-4 flex items-center gap-4 rounded-lg border p-4">
+                <div 
+                  className="flex h-12 w-12 items-center justify-center rounded-full"
+                  style={{ 
+                    backgroundColor: `${brandColor}20` || "hsl(var(--primary) / 0.1)",
+                    color: brandColor || "hsl(var(--primary))" 
+                  }}
+                >
+                  <Building className="h-6 w-6" />
+                </div>
+                <div>
+                  <p className="font-medium">Organization</p>
+                  <p className="text-sm text-muted-foreground">
+                    {organization.name}
+                  </p>
+                  {organization.description && (
+                    <p className="text-sm text-muted-foreground">
+                      {organization.description}
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
 
