@@ -77,32 +77,41 @@ export type Database = {
       organizations: {
         Row: {
           brand_color: string | null
+          business_overview: string | null
+          contact_info: Json | null
           created_at: string | null
           description: string | null
           hubflo_api_key: string | null
           id: string
           logo_url: string | null
           name: string
+          services_overview: string | null
           updated_at: string | null
         }
         Insert: {
           brand_color?: string | null
+          business_overview?: string | null
+          contact_info?: Json | null
           created_at?: string | null
           description?: string | null
           hubflo_api_key?: string | null
           id?: string
           logo_url?: string | null
           name: string
+          services_overview?: string | null
           updated_at?: string | null
         }
         Update: {
           brand_color?: string | null
+          business_overview?: string | null
+          contact_info?: Json | null
           created_at?: string | null
           description?: string | null
           hubflo_api_key?: string | null
           id?: string
           logo_url?: string | null
           name?: string
+          services_overview?: string | null
           updated_at?: string | null
         }
         Relationships: []

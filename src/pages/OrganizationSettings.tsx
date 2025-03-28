@@ -14,6 +14,7 @@ import { Upload, Building } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
 import MainLayout from "@/components/layout/MainLayout";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const formSchema = z.object({
   name: z.string().min(2, { message: "Organization name must be at least 2 characters" }),
@@ -22,6 +23,11 @@ const formSchema = z.object({
   brand_color: z.string().regex(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/, {
     message: "Please enter a valid hex color code (e.g., #3B82F6)",
   }).default("#3B82F6").optional(),
+  business_overview: z.string().optional(),
+  services_overview: z.string().optional(),
+  contact_email: z.string().email("Invalid email").optional().or(z.literal("")),
+  contact_phone: z.string().optional(),
+  contact_website: z.string().url("Invalid URL").optional().or(z.literal("")),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -40,6 +46,11 @@ const OrganizationSettings = () => {
       description: organization?.description || "",
       hubflo_api_key: organization?.hubflo_api_key || "",
       brand_color: organization?.brand_color || "#3B82F6",
+      business_overview: organization?.business_overview || "",
+      services_overview: organization?.services_overview || "",
+      contact_email: organization?.contact_info?.email || "",
+      contact_phone: organization?.contact_info?.phone || "",
+      contact_website: organization?.contact_info?.website || "",
     },
   });
 
@@ -51,6 +62,11 @@ const OrganizationSettings = () => {
         description: organization.description || "",
         hubflo_api_key: organization.hubflo_api_key || "",
         brand_color: organization.brand_color || "#3B82F6",
+        business_overview: organization.business_overview || "",
+        services_overview: organization.services_overview || "",
+        contact_email: organization.contact_info?.email || "",
+        contact_phone: organization.contact_info?.phone || "",
+        contact_website: organization.contact_info?.website || "",
       });
     }
   }, [organization, form]);
@@ -60,6 +76,13 @@ const OrganizationSettings = () => {
     
     setIsLoading(true);
     try {
+      // Prepare contact info
+      const contact_info = {
+        email: data.contact_email || null,
+        phone: data.contact_phone || null,
+        website: data.contact_website || null,
+      };
+
       // Upload the logo if provided
       let logoUrl = organization?.logo_url;
       if (logoFile) {
@@ -89,7 +112,10 @@ const OrganizationSettings = () => {
           description: data.description || null,
           hubflo_api_key: data.hubflo_api_key || null,
           brand_color: data.brand_color || null,
-          logo_url: logoUrl
+          logo_url: logoUrl,
+          business_overview: data.business_overview || null,
+          services_overview: data.services_overview || null,
+          contact_info
         })
         .eq("id", organization.id);
 
@@ -133,154 +159,286 @@ const OrganizationSettings = () => {
       <div className="container mx-auto py-8">
         <h1 className="text-3xl font-bold mb-6">Organization Settings</h1>
         
-        <Card>
-          <CardHeader>
-            <CardTitle>Organization Details</CardTitle>
-            <CardDescription>
-              Update your organization's information and preferences
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                <FormField
-                  control={form.control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Organization Name *</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Acme Inc." {...field} disabled={isLoading} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                
-                <FormField
-                  control={form.control}
-                  name="description"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Description</FormLabel>
-                      <FormControl>
-                        <Textarea 
-                          placeholder="Brief description of your organization" 
-                          {...field} 
-                          value={field.value || ''}
-                          disabled={isLoading} 
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                
-                <FormItem>
-                  <FormLabel>Logo</FormLabel>
-                  <div className="flex items-center gap-4">
-                    <div className="h-24 w-24 rounded-md border border-input flex items-center justify-center bg-muted">
-                      {logoFile ? (
-                        <img 
-                          src={URL.createObjectURL(logoFile)} 
-                          alt="Logo preview" 
-                          className="max-h-full max-w-full object-contain"
-                        />
-                      ) : organization?.logo_url ? (
-                        <img 
-                          src={organization.logo_url} 
-                          alt="Organization logo" 
-                          className="max-h-full max-w-full object-contain"
-                        />
-                      ) : (
-                        <Building className="h-12 w-12 text-muted-foreground" />
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <Tabs defaultValue="basic">
+              <TabsList className="mb-6">
+                <TabsTrigger value="basic">Basic Information</TabsTrigger>
+                <TabsTrigger value="business">Business Information</TabsTrigger>
+                <TabsTrigger value="contact">Contact Information</TabsTrigger>
+              </TabsList>
+              
+              <TabsContent value="basic">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>General Information</CardTitle>
+                    <CardDescription>
+                      Update your organization's basic details
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                    <FormField
+                      control={form.control}
+                      name="name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Organization Name *</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Acme Inc." {...field} disabled={isLoading} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
                       )}
-                    </div>
-                    <div className="flex-1">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="w-full"
-                        disabled={isLoading}
-                        onClick={() => document.getElementById('logo-upload')?.click()}
-                      >
-                        <Upload className="mr-2 h-4 w-4" />
-                        Upload Logo
-                      </Button>
-                      <Input
-                        id="logo-upload"
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={handleFileChange}
-                        disabled={isLoading}
-                      />
-                      <p className="mt-2 text-xs text-muted-foreground">
-                        Recommended: Square image, max 2MB. PNG or JPG.
-                      </p>
-                    </div>
-                  </div>
-                </FormItem>
-                
-                <FormField
-                  control={form.control}
-                  name="brand_color"
-                  render={({ field }) => (
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="description"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Description</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              placeholder="Brief description of your organization" 
+                              {...field} 
+                              value={field.value || ''}
+                              disabled={isLoading} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
                     <FormItem>
-                      <FormLabel>Brand Color</FormLabel>
+                      <FormLabel>Logo</FormLabel>
                       <div className="flex items-center gap-4">
-                        <div 
-                          className="h-10 w-10 rounded-md border"
-                          style={{ backgroundColor: field.value || "#3B82F6" }}
-                        />
-                        <FormControl>
-                          <Input 
-                            type="text" 
-                            placeholder="#3B82F6" 
-                            {...field} 
-                            value={field.value || ''} 
-                            disabled={isLoading} 
+                        <div className="h-24 w-24 rounded-md border border-input flex items-center justify-center bg-muted">
+                          {logoFile ? (
+                            <img 
+                              src={URL.createObjectURL(logoFile)} 
+                              alt="Logo preview" 
+                              className="max-h-full max-w-full object-contain"
+                            />
+                          ) : organization?.logo_url ? (
+                            <img 
+                              src={organization.logo_url} 
+                              alt="Organization logo" 
+                              className="max-h-full max-w-full object-contain"
+                            />
+                          ) : (
+                            <Building className="h-12 w-12 text-muted-foreground" />
+                          )}
+                        </div>
+                        <div className="flex-1">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="w-full"
+                            disabled={isLoading}
+                            onClick={() => document.getElementById('logo-upload')?.click()}
+                          >
+                            <Upload className="mr-2 h-4 w-4" />
+                            Upload Logo
+                          </Button>
+                          <Input
+                            id="logo-upload"
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={handleFileChange}
+                            disabled={isLoading}
                           />
-                        </FormControl>
+                          <p className="mt-2 text-xs text-muted-foreground">
+                            Recommended: Square image, max 2MB. PNG or JPG.
+                          </p>
+                        </div>
                       </div>
-                      <FormMessage />
                     </FormItem>
-                  )}
-                />
-                
-                <FormField
-                  control={form.control}
-                  name="hubflo_api_key"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Hubflo API Key</FormLabel>
-                      <FormControl>
-                        <Input 
-                          placeholder="API key" 
-                          {...field} 
-                          value={field.value || ''}
-                          disabled={isLoading} 
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                
-                <Button type="submit" className="w-full" disabled={isLoading}>
-                  {isLoading ? (
-                    <span className="flex items-center gap-1">
-                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                      Saving...
-                    </span>
-                  ) : (
-                    <span>Save Changes</span>
-                  )}
-                </Button>
-              </form>
-            </Form>
-          </CardContent>
-        </Card>
+                    
+                    <FormField
+                      control={form.control}
+                      name="brand_color"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Brand Color</FormLabel>
+                          <div className="flex items-center gap-4">
+                            <div 
+                              className="h-10 w-10 rounded-md border"
+                              style={{ backgroundColor: field.value || "#3B82F6" }}
+                            />
+                            <FormControl>
+                              <Input 
+                                type="text" 
+                                placeholder="#3B82F6" 
+                                {...field} 
+                                value={field.value || ''} 
+                                disabled={isLoading} 
+                              />
+                            </FormControl>
+                          </div>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="hubflo_api_key"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Hubflo API Key</FormLabel>
+                          <FormControl>
+                            <Input 
+                              placeholder="API key" 
+                              {...field} 
+                              value={field.value || ''}
+                              disabled={isLoading} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </CardContent>
+                </Card>
+              </TabsContent>
+              
+              <TabsContent value="business">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Business Information</CardTitle>
+                    <CardDescription>
+                      Provide information about your business for agents to reference
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                    <FormField
+                      control={form.control}
+                      name="business_overview"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Business Overview</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              placeholder="General information about your company" 
+                              className="min-h-32"
+                              {...field}
+                              value={field.value || ''}
+                              disabled={isLoading} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="services_overview"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Services Overview</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              placeholder="Description of products or services your company offers" 
+                              className="min-h-32"
+                              {...field}
+                              value={field.value || ''}
+                              disabled={isLoading} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </CardContent>
+                </Card>
+              </TabsContent>
+              
+              <TabsContent value="contact">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Contact Information</CardTitle>
+                    <CardDescription>
+                      Provide contact details for your organization
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                    <FormField
+                      control={form.control}
+                      name="contact_email"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Contact Email</FormLabel>
+                          <FormControl>
+                            <Input 
+                              placeholder="contact@example.com" 
+                              type="email"
+                              {...field}
+                              value={field.value || ''}
+                              disabled={isLoading} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="contact_phone"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Contact Phone</FormLabel>
+                          <FormControl>
+                            <Input 
+                              placeholder="+1 (555) 123-4567" 
+                              {...field}
+                              value={field.value || ''}
+                              disabled={isLoading} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="contact_website"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Website</FormLabel>
+                          <FormControl>
+                            <Input 
+                              placeholder="https://example.com" 
+                              {...field}
+                              value={field.value || ''}
+                              disabled={isLoading} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </CardContent>
+                </Card>
+              </TabsContent>
+            </Tabs>
+            
+            <Button type="submit" className="w-full" disabled={isLoading}>
+              {isLoading ? (
+                <span className="flex items-center gap-1">
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  Saving...
+                </span>
+              ) : (
+                <span>Save Changes</span>
+              )}
+            </Button>
+          </form>
+        </Form>
       </div>
     </MainLayout>
   );

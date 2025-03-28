@@ -22,12 +22,7 @@ const agentFormSchema = z.object({
   description: z.string().optional(),
   instructions: z.string().optional(),
   restrictions: z.string().optional(),
-  business_overview: z.string().optional(),
-  services_overview: z.string().optional(),
   important_instructions: z.string().optional(),
-  contact_email: z.string().email("Invalid email").optional().or(z.literal("")),
-  contact_phone: z.string().optional(),
-  contact_website: z.string().url("Invalid URL").optional().or(z.literal("")),
   notification_email: z.string().email("Invalid email").optional().or(z.literal("")),
   is_active: z.boolean().default(true),
 });
@@ -54,12 +49,7 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
           description: agent.description || "",
           instructions: agent.instructions || "",
           restrictions: agent.restrictions || "",
-          business_overview: agent.business_overview || "",
-          services_overview: agent.services_overview || "",
           important_instructions: agent.important_instructions || "",
-          contact_email: agent.contact_info?.email || "",
-          contact_phone: agent.contact_info?.phone || "",
-          contact_website: agent.contact_info?.website || "",
           notification_email: agent.notification_email || "",
           is_active: agent.is_active !== undefined ? agent.is_active : true,
         }
@@ -68,12 +58,7 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
           description: "",
           instructions: "",
           restrictions: "",
-          business_overview: "",
-          services_overview: "",
           important_instructions: "",
-          contact_email: "",
-          contact_phone: "",
-          contact_website: "",
           notification_email: "",
           is_active: true,
         },
@@ -92,13 +77,6 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
     setIsSubmitting(true);
 
     try {
-      // Prepare contact info
-      const contact_info = {
-        email: values.contact_email || null,
-        phone: values.contact_phone || null,
-        website: values.contact_website || null,
-      };
-
       if (isEditMode && agent) {
         // Update existing agent
         const { error } = await supabase
@@ -108,10 +86,7 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
             description: values.description || null,
             instructions: values.instructions || null,
             restrictions: values.restrictions || null,
-            business_overview: values.business_overview || null,
-            services_overview: values.services_overview || null,
             important_instructions: values.important_instructions || null,
-            contact_info,
             notification_email: values.notification_email || null,
             is_active: values.is_active,
             updated_at: new Date().toISOString(),
@@ -135,10 +110,7 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
             description: values.description || null,
             instructions: values.instructions || null,
             restrictions: values.restrictions || null,
-            business_overview: values.business_overview || null,
-            services_overview: values.services_overview || null,
             important_instructions: values.important_instructions || null,
-            contact_info,
             notification_email: values.notification_email || null,
             is_active: values.is_active,
             organization_id: organization.id,
@@ -180,12 +152,11 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
           <Tabs defaultValue="basic">
-            <TabsList className="grid grid-cols-5 mb-8">
+            <TabsList className="grid grid-cols-4 mb-8">
               <TabsTrigger value="basic">Basic Info</TabsTrigger>
               <TabsTrigger value="instructions">Instructions</TabsTrigger>
-              <TabsTrigger value="business">Business Info</TabsTrigger>
               <TabsTrigger value="guidelines">Guidelines</TabsTrigger>
-              <TabsTrigger value="contact">Contact Info</TabsTrigger>
+              <TabsTrigger value="notifications">Notifications</TabsTrigger>
             </TabsList>
             
             <TabsContent value="basic">
@@ -306,56 +277,6 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
               </Card>
             </TabsContent>
             
-            <TabsContent value="business">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Business Information</CardTitle>
-                  <CardDescription>
-                    Provide information about your business for the agent to reference.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <FormField
-                    control={form.control}
-                    name="business_overview"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Business Overview</FormLabel>
-                        <FormControl>
-                          <Textarea 
-                            placeholder="General information about your company"
-                            className="min-h-32"
-                            {...field}
-                            value={field.value || ''}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  
-                  <FormField
-                    control={form.control}
-                    name="services_overview"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Services Overview</FormLabel>
-                        <FormControl>
-                          <Textarea 
-                            placeholder="Description of products or services your company offers"
-                            className="min-h-32"
-                            {...field}
-                            value={field.value || ''}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </CardContent>
-              </Card>
-            </TabsContent>
-            
             <TabsContent value="guidelines">
               <Card>
                 <CardHeader>
@@ -387,70 +308,15 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
               </Card>
             </TabsContent>
             
-            <TabsContent value="contact">
+            <TabsContent value="notifications">
               <Card>
                 <CardHeader>
-                  <CardTitle>Contact Information</CardTitle>
+                  <CardTitle>Notification Settings</CardTitle>
                   <CardDescription>
-                    Provide contact details that the agent can share when needed.
+                    Configure how you receive notifications about this agent.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
-                  <FormField
-                    control={form.control}
-                    name="contact_email"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Contact Email</FormLabel>
-                        <FormControl>
-                          <Input 
-                            placeholder="support@example.com" 
-                            type="email"
-                            {...field}
-                            value={field.value || ''}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  
-                  <FormField
-                    control={form.control}
-                    name="contact_phone"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Contact Phone</FormLabel>
-                        <FormControl>
-                          <Input 
-                            placeholder="+1 (555) 123-4567" 
-                            {...field}
-                            value={field.value || ''}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  
-                  <FormField
-                    control={form.control}
-                    name="contact_website"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Website</FormLabel>
-                        <FormControl>
-                          <Input 
-                            placeholder="https://example.com" 
-                            {...field}
-                            value={field.value || ''}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  
                   <FormField
                     control={form.control}
                     name="notification_email"
@@ -469,6 +335,10 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
                       </FormItem>
                     )}
                   />
+                  <div className="text-sm text-muted-foreground">
+                    <p>Your organization's contact information will be used as the default contact information for this agent.</p>
+                    <p className="mt-2">You can update your organization's business and contact information in the <a href="/organization-settings" className="text-primary underline">Organization Settings</a>.</p>
+                  </div>
                 </CardContent>
               </Card>
             </TabsContent>

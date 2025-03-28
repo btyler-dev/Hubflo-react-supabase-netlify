@@ -1,5 +1,6 @@
 
 import { useState } from "react";
+import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -11,6 +12,7 @@ type AgentPreviewTabProps = {
 
 const AgentPreviewTab = ({ agent }: AgentPreviewTabProps) => {
   const [message, setMessage] = useState("");
+  const { organization } = useAuth();
   
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
@@ -71,31 +73,31 @@ const AgentPreviewTab = ({ agent }: AgentPreviewTabProps) => {
           <CardHeader>
             <CardTitle>Public Information</CardTitle>
             <CardDescription>
-              These details will be visible to users who interact with your agent.
+              These details from your organization will be visible to users who interact with your agent.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
               <h3 className="font-medium mb-1">Services Overview</h3>
               <p className="text-muted-foreground">
-                {agent.services_overview || "No services overview provided."}
+                {organization?.services_overview || "No services overview provided."}
               </p>
             </div>
             
             <div>
               <h3 className="font-medium mb-1">Business Details</h3>
               <p className="text-muted-foreground">
-                {agent.business_overview || "No business details provided."}
+                {organization?.business_overview || "No business details provided."}
               </p>
             </div>
             
-            {agent.contact_info && (
+            {organization?.contact_info && (
               <div>
                 <h3 className="font-medium mb-1">Contact Information</h3>
                 <div className="text-muted-foreground">
-                  {agent.contact_info.email && <p>Email: {agent.contact_info.email}</p>}
-                  {agent.contact_info.phone && <p>Phone: {agent.contact_info.phone}</p>}
-                  {agent.contact_info.website && <p>Website: {agent.contact_info.website}</p>}
+                  {organization.contact_info.email && <p>Email: {organization.contact_info.email}</p>}
+                  {organization.contact_info.phone && <p>Phone: {organization.contact_info.phone}</p>}
+                  {organization.contact_info.website && <p>Website: {organization.contact_info.website}</p>}
                 </div>
               </div>
             )}

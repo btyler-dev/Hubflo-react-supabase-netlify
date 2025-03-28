@@ -15,12 +15,6 @@ type AgentSettingsTabProps = {
   updateAgent: (data: Partial<any>) => Promise<boolean>;
 };
 
-const contactInfoSchema = z.object({
-  email: z.string().email("Please enter a valid email").optional().or(z.literal('')),
-  phone: z.string().optional(),
-  website: z.string().url("Please enter a valid URL").optional().or(z.literal('')),
-});
-
 const basicSettingsSchema = z.object({
   title: z.string().min(1, "Title is required"),
   description: z.string().optional(),
@@ -29,7 +23,6 @@ const basicSettingsSchema = z.object({
 
 const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
   const [isSavingBasic, setIsSavingBasic] = useState(false);
-  const [isSavingContact, setIsSavingContact] = useState(false);
   
   const basicForm = useForm<z.infer<typeof basicSettingsSchema>>({
     resolver: zodResolver(basicSettingsSchema),
@@ -40,25 +33,10 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
     },
   });
   
-  const contactForm = useForm<z.infer<typeof contactInfoSchema>>({
-    resolver: zodResolver(contactInfoSchema),
-    defaultValues: {
-      email: agent.contact_info?.email || "",
-      phone: agent.contact_info?.phone || "",
-      website: agent.contact_info?.website || "",
-    },
-  });
-  
   const handleSaveBasicSettings = async (data: z.infer<typeof basicSettingsSchema>) => {
     setIsSavingBasic(true);
     await updateAgent(data);
     setIsSavingBasic(false);
-  };
-  
-  const handleSaveContactInfo = async (data: z.infer<typeof contactInfoSchema>) => {
-    setIsSavingContact(true);
-    await updateAgent({ contact_info: data });
-    setIsSavingContact(false);
   };
 
   return (
@@ -130,82 +108,6 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
                   )}
                   <Save className="h-4 w-4 mr-2" />
                   Save Settings
-                </Button>
-              </div>
-            </form>
-          </Form>
-        </CardContent>
-      </Card>
-      
-      <Card>
-        <CardHeader>
-          <CardTitle>Contact Information</CardTitle>
-          <CardDescription>
-            Manage the contact details shared with users of your agent.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Form {...contactForm}>
-            <form onSubmit={contactForm.handleSubmit(handleSaveContactInfo)} className="space-y-4">
-              <FormField
-                control={contactForm.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Contact Email</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="email"
-                        placeholder="Public contact email"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <FormField
-                control={contactForm.control}
-                name="phone"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Phone Number</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="Public phone number"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <FormField
-                control={contactForm.control}
-                name="website"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Website</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="Your website URL"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <div className="flex justify-end">
-                <Button type="submit" disabled={isSavingContact}>
-                  {isSavingContact && (
-                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent mr-2"></div>
-                  )}
-                  <Save className="h-4 w-4 mr-2" />
-                  Save Contact Info
                 </Button>
               </div>
             </form>
