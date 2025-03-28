@@ -1,8 +1,8 @@
 
-import AgentForm from "@/components/agent/AgentForm";
+import { Navigate } from "react-router-dom";
 
 const AgentCreate = () => {
-  return <AgentForm />;
+  return <Navigate to="/agents" replace />;
 };
 
 export default AgentCreate;

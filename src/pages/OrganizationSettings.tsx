@@ -8,11 +8,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
-import { Upload, Building, ArrowLeft } from "lucide-react";
+import { Upload, Building } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
+import MainLayout from "@/components/layout/MainLayout";
 
 const formSchema = z.object({
   name: z.string().min(2, { message: "Organization name must be at least 2 characters" }),
@@ -128,19 +129,9 @@ const OrganizationSettings = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background p-6">
-      <div className="mx-auto max-w-3xl space-y-6">
-        <div className="flex items-center">
-          <Button 
-            variant="ghost" 
-            className="mr-2" 
-            onClick={() => navigate("/dashboard")}
-          >
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back to Dashboard
-          </Button>
-          <h1 className="text-2xl font-bold">Organization Settings</h1>
-        </div>
+    <MainLayout>
+      <div className="container mx-auto py-8">
+        <h1 className="text-3xl font-bold mb-6">Organization Settings</h1>
         
         <Card>
           <CardHeader>
@@ -291,7 +282,7 @@ const OrganizationSettings = () => {
           </CardContent>
         </Card>
       </div>
-    </div>
+    </MainLayout>
   );
 };
 

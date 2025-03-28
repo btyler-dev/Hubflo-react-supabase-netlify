@@ -56,7 +56,7 @@ const App = () => (
               path="/dashboard" 
               element={
                 <ProtectedRoute>
-                  <Dashboard />
+                  <Navigate to="/agents" replace />
                 </ProtectedRoute>
               } 
             />
@@ -93,8 +93,8 @@ const App = () => (
               } 
             />
             
-            {/* Redirect root to dashboard if authenticated, otherwise to login */}
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            {/* Redirect root to agents page */}
+            <Route path="/" element={<Navigate to="/agents" replace />} />
             
             {/* Catch-all route */}
             <Route path="*" element={<NotFound />} />

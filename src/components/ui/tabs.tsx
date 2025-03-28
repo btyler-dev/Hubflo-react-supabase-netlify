@@ -1,3 +1,4 @@
+
 import * as React from "react"
 import * as TabsPrimitive from "@radix-ui/react-tabs"
 
@@ -50,4 +51,11 @@ const TabsContent = React.forwardRef<
 ))
 TabsContent.displayName = TabsPrimitive.Content.displayName
 
-export { Tabs, TabsList, TabsTrigger, TabsContent }
+const TabsDescription = ({ children, className }: { children: React.ReactNode, className?: string }) => (
+  <p className={cn("text-sm text-muted-foreground", className)}>
+    {children}
+  </p>
+);
+TabsDescription.displayName = "TabsDescription";
+
+export { Tabs, TabsList, TabsTrigger, TabsContent, TabsDescription }

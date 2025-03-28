@@ -4,6 +4,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import AgentForm from "@/components/agent/AgentForm";
+import MainLayout from "@/components/layout/MainLayout";
 
 const AgentEdit = () => {
   const [agent, setAgent] = useState<any>(null);
@@ -53,13 +54,21 @@ const AgentEdit = () => {
 
   if (isLoading) {
     return (
-      <div className="flex justify-center items-center min-h-screen">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
-      </div>
+      <MainLayout>
+        <div className="flex justify-center items-center min-h-[50vh]">
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
+        </div>
+      </MainLayout>
     );
   }
 
-  return <AgentForm agent={agent} isEditMode={true} />;
+  return (
+    <MainLayout>
+      <div className="container mx-auto py-8">
+        <AgentForm agent={agent} isEditMode={true} />
+      </div>
+    </MainLayout>
+  );
 };
 
 export default AgentEdit;

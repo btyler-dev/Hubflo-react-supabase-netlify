@@ -1,6 +1,6 @@
 
 import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,15 +9,37 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Pencil, Trash2, Plus, Building, Eye } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
+import MainLayout from "@/components/layout/MainLayout";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { z } from "zod";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+
+const newAgentSchema = z.object({
+  title: z.string().min(1, "Title is required"),
+  description: z.string().optional(),
+});
 
 const AgentList = () => {
   const [agents, setAgents] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [deleteAgentId, setDeleteAgentId] = useState<string | null>(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const { user, organization } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+
+  const form = useForm<z.infer<typeof newAgentSchema>>({
+    resolver: zodResolver(newAgentSchema),
+    defaultValues: {
+      title: "",
+      description: "",
+    },
+  });
 
   const fetchAgents = async () => {
     if (!user || !organization) return;
@@ -74,96 +96,190 @@ const AgentList = () => {
     }
   };
 
+  const handleCreateAgent = async (values: z.infer<typeof newAgentSchema>) => {
+    if (!user || !organization) return;
+
+    try {
+      const { data, error } = await supabase
+        .from("agents")
+        .insert({
+          title: values.title,
+          description: values.description || null,
+          organization_id: organization.id,
+          created_by: user.id,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      toast({
+        title: "Agent created",
+        description: "Your new agent has been created successfully.",
+      });
+      
+      // Close the dialog and navigate to the edit page
+      setIsCreateDialogOpen(false);
+      form.reset();
+      navigate(`/agents/${data.id}/edit`);
+      
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Failed to create agent",
+        description: error.message || "An unexpected error occurred.",
+      });
+    }
+  };
+
   const openDeleteDialog = (id: string) => {
     setDeleteAgentId(id);
     setIsDeleteDialogOpen(true);
   };
 
   return (
-    <div className="container mx-auto py-8">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold">AI Agents</h1>
-        <Button onClick={() => navigate("/agents/create")}>
-          <Plus className="mr-2 h-4 w-4" />
-          Create New Agent
-        </Button>
+    <MainLayout>
+      <div className="container mx-auto py-8">
+        <div className="flex justify-between items-center mb-6">
+          <h1 className="text-3xl font-bold">AI Agents</h1>
+          <Button onClick={() => setIsCreateDialogOpen(true)}>
+            <Plus className="mr-2 h-4 w-4" />
+            Create New Agent
+          </Button>
+        </div>
+
+        {isLoading ? (
+          <div className="flex justify-center py-12">
+            <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
+          </div>
+        ) : agents.length === 0 ? (
+          <Card className="bg-muted/50">
+            <CardContent className="py-12 flex flex-col items-center justify-center">
+              <Building className="h-12 w-12 text-muted-foreground mb-4" />
+              <h3 className="text-xl font-semibold mb-2">No agents yet</h3>
+              <p className="text-muted-foreground mb-6 text-center max-w-md">
+                Create your first AI agent to help automate customer interactions and provide valuable assistance.
+              </p>
+              <Button onClick={() => setIsCreateDialogOpen(true)}>
+                <Plus className="mr-2 h-4 w-4" />
+                Create Your First Agent
+              </Button>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {agents.map((agent) => (
+              <Card key={agent.id} className="overflow-hidden hover:shadow-md transition-shadow">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-xl truncate">{agent.title}</CardTitle>
+                  <CardDescription className="text-sm">
+                    Created {format(new Date(agent.created_at), "MMM d, yyyy")}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="h-24 overflow-hidden">
+                  <p className="text-sm text-muted-foreground line-clamp-4">
+                    {agent.description || "No description provided."}
+                  </p>
+                </CardContent>
+                <CardFooter className="flex justify-between pt-3 border-t bg-muted/20">
+                  <Button variant="ghost" size="sm" asChild>
+                    <Link to={`/agents/${agent.id}`}>
+                      <Eye className="h-4 w-4 mr-1" />
+                      View
+                    </Link>
+                  </Button>
+                  <div className="flex space-x-1">
+                    <Button variant="ghost" size="sm" onClick={() => navigate(`/agents/${agent.id}/edit`)}>
+                      <Pencil className="h-4 w-4 mr-1" />
+                      Edit
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={() => openDeleteDialog(agent.id)}>
+                      <Trash2 className="h-4 w-4 mr-1" />
+                      Delete
+                    </Button>
+                  </div>
+                </CardFooter>
+              </Card>
+            ))}
+          </div>
+        )}
+
+        {/* Delete Confirmation Dialog */}
+        <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Delete Agent</DialogTitle>
+              <DialogDescription>
+                Are you sure you want to delete this agent? This action cannot be undone.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setIsDeleteDialogOpen(false)}>
+                Cancel
+              </Button>
+              <Button variant="destructive" onClick={handleDelete}>
+                Delete
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Create Agent Dialog */}
+        <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Create New Agent</DialogTitle>
+              <DialogDescription>
+                Enter the basic details for your new AI agent. You can add more information later.
+              </DialogDescription>
+            </DialogHeader>
+            
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(handleCreateAgent)} className="space-y-4">
+                <FormField
+                  control={form.control}
+                  name="title"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Title *</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Customer Support Agent" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="description"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Description</FormLabel>
+                      <FormControl>
+                        <Textarea 
+                          placeholder="Handles customer queries about product features and pricing" 
+                          {...field} 
+                          value={field.value || ''}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <DialogFooter>
+                  <Button type="button" variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button type="submit">Create & Continue</Button>
+                </DialogFooter>
+              </form>
+            </Form>
+          </DialogContent>
+        </Dialog>
       </div>
-
-      {isLoading ? (
-        <div className="flex justify-center py-12">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
-        </div>
-      ) : agents.length === 0 ? (
-        <Card className="bg-muted/50">
-          <CardContent className="py-12 flex flex-col items-center justify-center">
-            <Building className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-xl font-semibold mb-2">No agents yet</h3>
-            <p className="text-muted-foreground mb-6 text-center max-w-md">
-              Create your first AI agent to help automate customer interactions and provide valuable assistance.
-            </p>
-            <Button onClick={() => navigate("/agents/create")}>
-              <Plus className="mr-2 h-4 w-4" />
-              Create Your First Agent
-            </Button>
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {agents.map((agent) => (
-            <Card key={agent.id} className="overflow-hidden hover:shadow-md transition-shadow">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-xl truncate">{agent.title}</CardTitle>
-                <CardDescription className="text-sm">
-                  Created {format(new Date(agent.created_at), "MMM d, yyyy")}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="h-24 overflow-hidden">
-                <p className="text-sm text-muted-foreground line-clamp-4">
-                  {agent.description || "No description provided."}
-                </p>
-              </CardContent>
-              <CardFooter className="flex justify-between pt-3 border-t bg-muted/20">
-                <Button variant="ghost" size="sm" asChild>
-                  <Link to={`/agents/${agent.id}`}>
-                    <Eye className="h-4 w-4 mr-1" />
-                    View
-                  </Link>
-                </Button>
-                <div className="flex space-x-1">
-                  <Button variant="ghost" size="sm" onClick={() => navigate(`/agents/${agent.id}/edit`)}>
-                    <Pencil className="h-4 w-4 mr-1" />
-                    Edit
-                  </Button>
-                  <Button variant="ghost" size="sm" onClick={() => openDeleteDialog(agent.id)}>
-                    <Trash2 className="h-4 w-4 mr-1" />
-                    Delete
-                  </Button>
-                </div>
-              </CardFooter>
-            </Card>
-          ))}
-        </div>
-      )}
-
-      <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Delete Agent</DialogTitle>
-            <DialogDescription>
-              Are you sure you want to delete this agent? This action cannot be undone.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsDeleteDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button variant="destructive" onClick={handleDelete}>
-              Delete
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
+    </MainLayout>
   );
 };
 
