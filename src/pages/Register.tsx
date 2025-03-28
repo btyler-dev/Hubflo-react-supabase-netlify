@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { z } from "zod";
@@ -10,7 +11,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Eye, EyeOff, UserPlus } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
-import { supabase } from "@/lib/supabase";
+import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
 const passwordSchema = z
@@ -83,7 +84,7 @@ const Register = () => {
             throw new Error("Authentication session not found");
           }
 
-          // Create organization using the RPC function
+          // Create organization using the RPC function (now fixed)
           const { error: orgError } = await supabase.rpc('create_organization', {
             org_name: data.organizationName,
             user_id: session.session.user.id
