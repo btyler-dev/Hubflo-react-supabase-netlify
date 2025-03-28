@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { z } from "zod";
@@ -10,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Eye, EyeOff, Key } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+import { supabase } from "@/integrations/supabase/client";
 
 const passwordSchema = z
   .string()
@@ -40,7 +39,6 @@ const ResetPassword = () => {
   const { updatePassword } = useAuth();
   const navigate = useNavigate();
 
-  // Check if we have a valid hash in the URL
   useEffect(() => {
     const checkHashParams = async () => {
       const hashParams = new URLSearchParams(window.location.hash.substring(1));
@@ -52,7 +50,6 @@ const ResetPassword = () => {
         return;
       }
       
-      // Set the access token to the Auth store
       const { error } = await supabase.auth.setSession({
         access_token: accessToken,
         refresh_token: '',
