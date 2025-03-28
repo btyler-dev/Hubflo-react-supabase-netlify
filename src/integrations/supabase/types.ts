@@ -9,6 +9,71 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      agents: {
+        Row: {
+          business_overview: string | null
+          contact_info: Json | null
+          created_at: string
+          created_by: string
+          description: string | null
+          id: string
+          important_instructions: string | null
+          instructions: string | null
+          is_active: boolean | null
+          notification_email: string | null
+          organization_id: string
+          public_id: string | null
+          restrictions: string | null
+          services_overview: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          business_overview?: string | null
+          contact_info?: Json | null
+          created_at?: string
+          created_by: string
+          description?: string | null
+          id?: string
+          important_instructions?: string | null
+          instructions?: string | null
+          is_active?: boolean | null
+          notification_email?: string | null
+          organization_id: string
+          public_id?: string | null
+          restrictions?: string | null
+          services_overview?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          business_overview?: string | null
+          contact_info?: Json | null
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          id?: string
+          important_instructions?: string | null
+          instructions?: string | null
+          is_active?: boolean | null
+          notification_email?: string | null
+          organization_id?: string
+          public_id?: string | null
+          restrictions?: string | null
+          services_overview?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agents_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       organizations: {
         Row: {
           brand_color: string | null
@@ -91,6 +156,12 @@ export type Database = {
           user_id: string
         }
         Returns: undefined
+      }
+      user_belongs_to_organization: {
+        Args: {
+          org_id: string
+        }
+        Returns: boolean
       }
     }
     Enums: {

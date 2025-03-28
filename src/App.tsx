@@ -13,6 +13,11 @@ import ResetPassword from "./pages/ResetPassword";
 import Dashboard from "./pages/Dashboard";
 import NotFound from "./pages/NotFound";
 import OrganizationSettings from "./pages/OrganizationSettings";
+import OrganizationSetup from "./pages/OrganizationSetup";
+import AgentList from "./pages/AgentList";
+import AgentCreate from "./pages/AgentCreate";
+import AgentEdit from "./pages/AgentEdit";
+import AgentDetail from "./pages/AgentDetail";
 
 const queryClient = new QueryClient();
 
@@ -32,6 +37,14 @@ const App = () => (
             
             {/* Protected routes */}
             <Route 
+              path="/organization-setup" 
+              element={
+                <ProtectedRoute>
+                  <OrganizationSetup />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
               path="/organization-settings" 
               element={
                 <ProtectedRoute>
@@ -44,6 +57,38 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <Dashboard />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/agents" 
+              element={
+                <ProtectedRoute>
+                  <AgentList />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/agents/create" 
+              element={
+                <ProtectedRoute>
+                  <AgentCreate />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/agents/:id" 
+              element={
+                <ProtectedRoute>
+                  <AgentDetail />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/agents/:id/edit" 
+              element={
+                <ProtectedRoute>
+                  <AgentEdit />
                 </ProtectedRoute>
               } 
             />
