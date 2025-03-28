@@ -12,6 +12,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Eye, EyeOff, UserPlus } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/lib/supabase";
+import { useToast } from "@/hooks/use-toast";
 
 const passwordSchema = z
   .string()
@@ -44,6 +45,7 @@ const Register = () => {
   const [isLoading, setIsLoading] = useState(false);
   const { signUp, user, refreshProfile } = useAuth();
   const navigate = useNavigate();
+  const { toast } = useToast();
   
   // If user is already logged in, redirect to dashboard
   if (user) {
@@ -65,50 +67,64 @@ const Register = () => {
   const onSubmit = async (data: FormValues) => {
     setIsLoading(true);
     try {
+      // Step 1: Sign up the user
       const { error: signUpError } = await signUp(data.email, data.password);
       
-      if (!signUpError) {
-        // Wait for the auth state to update
-        setTimeout(async () => {
+      if (signUpError) {
+        throw signUpError;
+      }
+
+      // Step 2: Create the organization and link it to the user
+      // Wait for the auth state to update
+      setTimeout(async () => {
+        try {
           const { data: session } = await supabase.auth.getSession();
           
-          if (session.session?.user) {
-            // Create the organization
-            const { data: org, error: orgError } = await supabase
-              .from("organizations")
-              .insert([{ name: data.organizationName }])
-              .select("id")
-              .single();
-  
-            if (orgError) {
-              console.error("Organization creation error:", orgError);
-              throw orgError;
-            }
-  
-            // Update the user's profile with the organization ID
-            const { error: profileError } = await supabase
-              .from("profiles")
-              .update({ organization_id: org.id })
-              .eq("id", session.session.user.id);
-  
-            if (profileError) {
-              console.error("Profile update error:", profileError);
-              throw profileError;
-            }
-  
-            // Refresh the profile to get the updated data
-            await refreshProfile();
-  
-            // Redirect to login or confirmation page
-            navigate("/login", {
-              state: { message: "Account created successfully! Please check your email to verify your account." }
-            });
+          if (!session.session?.user) {
+            throw new Error("Authentication session not found");
           }
-        }, 500);
-      }
+
+          // Create organization with service role to bypass RLS
+          const { error: orgError } = await supabase.rpc('create_organization', {
+            org_name: data.organizationName,
+            user_id: session.session.user.id
+          });
+
+          if (orgError) {
+            console.error("Organization creation error:", orgError);
+            throw orgError;
+          }
+
+          // Refresh the profile to get the updated data with organization
+          await refreshProfile();
+
+          toast({
+            title: "Registration Successful",
+            description: "Your account and organization have been created. Please check your email to verify your account.",
+          });
+
+          // Redirect to login
+          navigate("/login", {
+            state: { message: "Account created successfully! Please check your email to verify your account." }
+          });
+        } catch (error) {
+          console.error("Organization setup error:", error);
+          toast({
+            variant: "destructive",
+            title: "Organization Setup Failed",
+            description: error.message || "Failed to set up your organization. Please try again later.",
+          });
+        } finally {
+          setIsLoading(false);
+        }
+      }, 500);
     } catch (error) {
       console.error("Registration error:", error);
-    } finally {
+      toast({
+        variant: "destructive",
+        title: "Registration Failed",
+        description: error.message || "An unexpected error occurred during registration.",
+      });
       setIsLoading(false);
     }
   };
