@@ -33,28 +33,26 @@ const OrganizationSetup = () => {
   });
 
   const onSubmit = async (data: FormValues) => {
-    if (!user) return;
+    if (!user) {
+      toast({
+        variant: "destructive",
+        title: "Not authenticated",
+        description: "You need to be logged in to create an organization.",
+      });
+      return;
+    }
     
     setIsLoading(true);
     try {
-      // Create the organization with just the name field
-      const { data: org, error: orgError } = await supabase
-        .from("organizations")
-        .insert([{
-          name: data.name,
-        }])
-        .select("id")
-        .single();
+      // Use the create_organization RPC function which handles both creating the org
+      // and updating the user's profile in one transaction
+      const { error } = await supabase
+        .rpc('create_organization', { 
+          org_name: data.name,
+          user_id: user.id
+        });
 
-      if (orgError) throw orgError;
-
-      // Update the user's profile with the organization ID
-      const { error: profileError } = await supabase
-        .from("profiles")
-        .update({ organization_id: org.id })
-        .eq("id", user.id);
-
-      if (profileError) throw profileError;
+      if (error) throw error;
 
       // Refresh the profile to get the updated data
       await refreshProfile();
@@ -67,6 +65,7 @@ const OrganizationSetup = () => {
       // Redirect to dashboard
       navigate("/dashboard");
     } catch (error: any) {
+      console.error("Error creating organization:", error);
       toast({
         variant: "destructive",
         title: "Failed to create organization",

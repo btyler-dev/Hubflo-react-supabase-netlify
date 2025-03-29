@@ -28,13 +28,6 @@ export function useUserProfile(user: User | null) {
       }
 
       console.log("Profile data:", data);
-      
-      // If profile exists but has no organization, check if we need to create one
-      if (data && !data.organization_id && !data.organizations) {
-        console.log("User has no organization, checking if we need to redirect to setup");
-        // We'll handle organization setup in the AuthContext
-      }
-      
       return data;
     } catch (error) {
       console.error('Unexpected error fetching profile:', error);
@@ -45,39 +38,57 @@ export function useUserProfile(user: User | null) {
   };
 
   const refreshProfile = async () => {
-    if (user) {
-      const profile = await fetchProfile(user.id);
-      setUserProfile(profile);
-      
-      if (profile?.organizations) {
-        console.log("Setting organization from profile:", profile.organizations);
-        setOrganization(profile.organizations);
-      } else if (profile?.organization_id) {
-        // If we have an organization_id but no joined organization data,
-        // fetch the organization separately
-        try {
-          const { data: orgData, error: orgError } = await supabase
-            .from('organizations')
-            .select('*')
-            .eq('id', profile.organization_id)
-            .single();
-            
-          if (orgError) {
-            console.error('Error fetching organization:', orgError);
-          } else if (orgData) {
-            console.log("Setting organization from separate query:", orgData);
-            setOrganization(orgData);
-          }
-        } catch (err) {
-          console.error("Error fetching organization details:", err);
-        }
-      } else {
-        console.log("No organization found for user");
-        setOrganization(null);
-      }
-    } else {
+    if (!user) {
       setUserProfile(null);
       setOrganization(null);
+      return;
+    }
+    
+    setIsLoading(true);
+    try {
+      const profile = await fetchProfile(user.id);
+      
+      if (profile) {
+        setUserProfile(profile);
+        
+        if (profile.organizations) {
+          console.log("Setting organization from profile:", profile.organizations);
+          setOrganization(profile.organizations);
+        } else if (profile.organization_id) {
+          // If we have an organization_id but no joined organization data,
+          // fetch the organization separately
+          try {
+            const { data: orgData, error: orgError } = await supabase
+              .from('organizations')
+              .select('*')
+              .eq('id', profile.organization_id)
+              .single();
+              
+            if (orgError) {
+              console.error('Error fetching organization:', orgError);
+              setOrganization(null);
+            } else if (orgData) {
+              console.log("Setting organization from separate query:", orgData);
+              setOrganization(orgData);
+            }
+          } catch (err) {
+            console.error("Error fetching organization details:", err);
+            setOrganization(null);
+          }
+        } else {
+          console.log("No organization found for user");
+          setOrganization(null);
+        }
+      } else {
+        setUserProfile(null);
+        setOrganization(null);
+      }
+    } catch (error) {
+      console.error("Error refreshing profile:", error);
+      setUserProfile(null);
+      setOrganization(null);
+    } finally {
+      setIsLoading(false);
     }
   };
 
