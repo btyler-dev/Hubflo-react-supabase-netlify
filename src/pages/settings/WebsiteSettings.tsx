@@ -7,12 +7,14 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Globe } from "lucide-react";
+import { Globe, Sparkles } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
 import WebsiteCrawler from "@/components/settings/WebsiteCrawler";
 import { useAutoSave } from "@/hooks/useAutoSave";
+import { Spinner } from "@/components/ui/spinner";
 
 const websiteSchema = z.object({
   website: z.string().url("Invalid URL").optional().or(z.literal("")),
@@ -23,6 +25,7 @@ type FormValues = z.infer<typeof websiteSchema>;
 
 const WebsiteSettings = () => {
   const [isLoading, setIsLoading] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
   const { organization, refreshProfile } = useAuth();
   const { toast } = useToast();
 
@@ -91,6 +94,79 @@ const WebsiteSettings = () => {
     setDirty();
   };
 
+  const generateSettingsWithAI = async () => {
+    const websiteUrl = form.getValues("website");
+    
+    if (!websiteUrl) {
+      toast({
+        variant: "destructive",
+        title: "Website URL required",
+        description: "Please enter a website URL first.",
+      });
+      return;
+    }
+
+    try {
+      setIsGenerating(true);
+      
+      const { data, error } = await supabase.functions.invoke('generate-organization-profile', {
+        body: {
+          organizationName: organization?.name || '',
+          websiteUrl
+        }
+      });
+      
+      if (error) throw error;
+      
+      if (data) {
+        // Update the website content
+        if (data.website_content) {
+          form.setValue("website_content", data.website_content);
+        }
+        
+        // Save to the database
+        await saveChanges(form.getValues());
+        
+        // Update other organization settings if available
+        if (organization?.id) {
+          const updateData: any = {};
+          
+          if (data.description) updateData.description = data.description;
+          if (data.business_overview) updateData.business_overview = data.business_overview;
+          if (data.services_overview) updateData.services_overview = data.services_overview;
+          if (data.contact_info) updateData.contact_info = data.contact_info;
+          if (data.brand_color) updateData.brand_color = data.brand_color;
+          
+          if (Object.keys(updateData).length > 0) {
+            const { error: updateError } = await supabase
+              .from("organizations")
+              .update(updateData)
+              .eq("id", organization.id);
+            
+            if (updateError) throw updateError;
+            
+            // Refresh the profile
+            await refreshProfile();
+          }
+        }
+        
+        toast({
+          title: "AI Generation Complete",
+          description: "Organization settings have been generated and saved. You can review them on the Business Settings page.",
+        });
+      }
+    } catch (error: any) {
+      console.error("Error generating settings:", error);
+      toast({
+        variant: "destructive",
+        title: "Failed to generate settings",
+        description: error.message || "An unexpected error occurred.",
+      });
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
   return (
     <div>
       <Form {...form}>
@@ -123,6 +199,27 @@ const WebsiteSettings = () => {
                   </FormItem>
                 )}
               />
+              
+              <div className="mt-4">
+                <Button
+                  type="button"
+                  onClick={generateSettingsWithAI}
+                  disabled={isGenerating || !form.getValues("website") || isLoading || isSaving}
+                  className="flex items-center gap-2 bg-indigo-50 text-indigo-600 hover:bg-indigo-100 px-4 py-2 rounded-md font-medium text-sm"
+                >
+                  {isGenerating ? (
+                    <Spinner className="h-4 w-4" />
+                  ) : (
+                    <Sparkles className="h-4 w-4" />
+                  )}
+                  {isGenerating ? "Generating..." : "Generate Settings with AI"}
+                </Button>
+                {!form.getValues("website") && (
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Enter a website URL to enable AI generation
+                  </p>
+                )}
+              </div>
               
               <FormField
                 control={form.control}

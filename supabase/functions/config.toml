@@ -6,3 +6,5 @@ verify_jwt = false
 verify_jwt = false
 [chat-with-agent]
 verify_jwt = false
+[generate-organization-profile]
+verify_jwt = false
