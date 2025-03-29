@@ -92,17 +92,49 @@ export const useCreateKnowledgeItem = () => {
       return null;
     }
 
+    // Ensure required fields are present
+    if (!item.title) {
+      setError("Title is required");
+      toast({
+        variant: "destructive",
+        title: "Operation failed",
+        description: "Title is required",
+      });
+      return null;
+    }
+
+    if (!item.type) {
+      setError("Type is required");
+      toast({
+        variant: "destructive",
+        title: "Operation failed",
+        description: "Type is required",
+      });
+      return null;
+    }
+
     setIsLoading(true);
     setError(null);
 
     try {
+      const insertData = {
+        organization_id: organization.id,
+        title: item.title,
+        type: item.type,
+        description: item.description || null,
+        content: item.content || null,
+        file_path: item.file_path || null,
+        file_name: item.file_name || null,
+        file_type: item.file_type || null,
+        file_size: item.file_size || null,
+        url: item.url || null,
+        created_by: user?.id || null,
+        is_active: true
+      };
+
       const { data, error: insertError } = await supabase
         .from("knowledge_items")
-        .insert({
-          ...item,
-          organization_id: organization.id,
-          created_by: user?.id || null,
-        })
+        .insert(insertData)
         .select()
         .single();
 
