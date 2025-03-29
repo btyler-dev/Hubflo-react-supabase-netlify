@@ -1,4 +1,5 @@
 
 project_id = "gvaimfxjrywshlnkxrbi"
 [chat-with-agent]
-verify_jwt = true
+verify_jwt = false
+

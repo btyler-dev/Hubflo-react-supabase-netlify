@@ -19,7 +19,7 @@ serve(async (req) => {
       throw new Error('OpenAI API key is not configured');
     }
 
-    const { messages, agent, organization, conversationId, previousResponseId } = await req.json();
+    const { messages, agent, organization, conversationId, previousResponseId, isPublic = false } = await req.json();
 
     if (!messages || !Array.isArray(messages)) {
       throw new Error('Invalid messages format');

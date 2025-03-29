@@ -18,6 +18,7 @@ import AgentList from "./pages/AgentList";
 import AgentCreate from "./pages/AgentCreate";
 import AgentEdit from "./pages/AgentEdit";
 import AgentDetail from "./pages/AgentDetail";
+import PublicAgentChat from "./components/PublicAgentChat";
 
 const queryClient = new QueryClient();
 
@@ -34,6 +35,7 @@ const App = () => (
             <Route path="/register" element={<Register />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/chat/:publicId" element={<PublicAgentChat />} />
             
             {/* Protected routes */}
             <Route 

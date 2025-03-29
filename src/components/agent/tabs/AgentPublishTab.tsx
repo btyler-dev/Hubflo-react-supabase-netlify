@@ -27,8 +27,8 @@ const AgentPublishTab = ({ agent, updateAgent }: AgentPublishTabProps) => {
   };
   
   const handleCopyLink = () => {
-    // In a real implementation, this would use the actual public URL
-    const shareableLink = `https://ai-agent.example.com/${agent.public_id || agent.id}`;
+    // Use the actual public URL
+    const shareableLink = `${window.location.origin}/chat/${agent.public_id}`;
     navigator.clipboard.writeText(shareableLink);
     toast({
       title: "Link copied",
@@ -89,14 +89,14 @@ const AgentPublishTab = ({ agent, updateAgent }: AgentPublishTabProps) => {
           <CardContent className="space-y-4">
             <div className="flex items-center space-x-2">
               <div className="bg-muted p-2 rounded-md flex-1 text-sm overflow-hidden overflow-ellipsis whitespace-nowrap">
-                https://ai-agent.example.com/{agent.public_id || agent.id}
+                {`${window.location.origin}/chat/${agent.public_id}`}
               </div>
               <Button variant="outline" size="sm" onClick={handleCopyLink}>
                 <Copy className="h-4 w-4 mr-2" />
                 Copy
               </Button>
               <Button variant="outline" size="sm" asChild>
-                <a href={`https://ai-agent.example.com/${agent.public_id || agent.id}`} target="_blank" rel="noopener noreferrer">
+                <a href={`${window.location.origin}/chat/${agent.public_id}`} target="_blank" rel="noopener noreferrer">
                   <ExternalLink className="h-4 w-4 mr-2" />
                   Open
                 </a>

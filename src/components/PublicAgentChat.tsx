@@ -1,0 +1,125 @@
+
+import { useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import AgentPreviewTab from "@/components/agent/tabs/AgentPreviewTab";
+import { Button } from "@/components/ui/button";
+import { Loader2 } from "lucide-react";
+
+const PublicAgentChat = () => {
+  const { publicId } = useParams<{ publicId: string }>();
+  const [agent, setAgent] = useState<any>(null);
+  const [organization, setOrganization] = useState<any>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const fetchAgentAndOrganization = async () => {
+      if (!publicId) {
+        setError("No agent ID provided");
+        setIsLoading(false);
+        return;
+      }
+
+      try {
+        // Fetch the agent using the public_id
+        const { data: agentData, error: agentError } = await supabase
+          .from("agents")
+          .select("*, organization_id")
+          .eq("public_id", publicId)
+          .eq("is_active", true)
+          .single();
+
+        if (agentError) {
+          console.error("Error fetching agent:", agentError);
+          throw new Error("Agent not found");
+        }
+
+        if (!agentData) {
+          throw new Error("Agent not found or inactive");
+        }
+
+        setAgent(agentData);
+
+        // Fetch the organization data
+        if (agentData.organization_id) {
+          const { data: orgData, error: orgError } = await supabase
+            .from("organizations")
+            .select("*")
+            .eq("id", agentData.organization_id)
+            .single();
+
+          if (orgError) {
+            console.error("Error fetching organization:", orgError);
+          } else {
+            setOrganization(orgData);
+          }
+        }
+      } catch (err: any) {
+        console.error("Error in fetchAgentAndOrganization:", err);
+        setError(err.message || "Failed to load the requested agent");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchAgentAndOrganization();
+  }, [publicId]);
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="h-12 w-12 animate-spin mx-auto mb-4 text-primary" />
+          <p className="text-muted-foreground">Loading agent...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !agent) {
+    return (
+      <div className="flex min-h-screen items-center justify-center p-4">
+        <div className="max-w-md mx-auto text-center space-y-4">
+          <h1 className="text-2xl font-bold">Agent Not Found</h1>
+          <p className="text-muted-foreground">
+            {error || "The agent you're looking for doesn't exist or has been deactivated."}
+          </p>
+          <Button onClick={() => navigate("/")}>Go Home</Button>
+        </div>
+      </div>
+    );
+  }
+
+  // Apply organization branding if available
+  let customStyles = {};
+  if (organization?.brand_color) {
+    customStyles = {
+      "--primary": organization.brand_color,
+      "--primary-foreground": organization.brand_color === "#ffffff" || organization.brand_color === "#fff" ? "#000000" : "#ffffff"
+    } as React.CSSProperties;
+  }
+
+  return (
+    <div style={customStyles} className="min-h-screen bg-background">
+      {organization?.logo_url && (
+        <div className="p-4 flex justify-center">
+          <img 
+            src={organization.logo_url} 
+            alt={organization.name} 
+            className="h-12 object-contain"
+          />
+        </div>
+      )}
+      
+      <AgentPreviewTab 
+        agent={agent} 
+        organization={organization}
+        isPublic={true} 
+      />
+    </div>
+  );
+};
+
+export default PublicAgentChat;
