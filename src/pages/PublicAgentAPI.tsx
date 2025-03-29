@@ -10,6 +10,10 @@ const PublicAgentAPI = () => {
   useEffect(() => {
     const fetchAgentDetails = async () => {
       try {
+        if (!publicId) {
+          throw new Error("No agent ID provided");
+        }
+        
         // Fetch agent data
         const { data: agentData, error: agentError } = await supabase
           .from("agents")
@@ -19,6 +23,7 @@ const PublicAgentAPI = () => {
           .maybeSingle();
           
         if (agentError || !agentData) {
+          console.error("Error or no agent data:", agentError);
           throw new Error("Agent not found or inactive");
         }
         
@@ -41,13 +46,16 @@ const PublicAgentAPI = () => {
         };
         
         // Set response headers
-        document.title = "Agent API";
-        document.body.innerHTML = JSON.stringify(responseData);
+        document.title = `${agentData.title || 'Agent'} API`;
+        document.body.innerHTML = JSON.stringify(responseData, null, 2);
         document.body.style.fontFamily = 'monospace';
         document.body.style.whiteSpace = 'pre';
-      } catch (error) {
+      } catch (error: any) {
+        console.error("Error fetching agent details:", error);
         document.title = "Error";
-        document.body.innerHTML = JSON.stringify({ error: "Failed to fetch agent details" });
+        document.body.innerHTML = JSON.stringify({ error: error.message || "Failed to fetch agent details" }, null, 2);
+        document.body.style.fontFamily = 'monospace';
+        document.body.style.whiteSpace = 'pre';
       } finally {
         setIsLoading(false);
       }
