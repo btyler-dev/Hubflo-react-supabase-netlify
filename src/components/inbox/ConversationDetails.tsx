@@ -5,15 +5,15 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar } from "@/components/ui/avatar";
-import ChatBubble from "@/components/agent/ChatBubble";
-import InboxEmptyState from "./InboxEmptyState";
 import { useAuth } from "@/contexts/AuthContext";
+import InboxEmptyState from "./InboxEmptyState";
 
-// Define message type to match what ChatBubble expects
-type ChatMessage = {
-  type: "user" | "agent";
+// Corrected message type 
+type Message = {
+  id: string;
   content: string;
-  timestamp?: string;
+  sender: "user" | "agent";
+  timestamp: string;
 };
 
 interface ConversationDetailsProps {
@@ -27,31 +27,35 @@ interface ConversationDetailsProps {
 const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
   const { user } = useAuth();
   const [newMessage, setNewMessage] = useState("");
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<Message[]>([]);
 
-  // Demo messages
+  // Demo messages - fix the useState hook to have just one argument
   useState(() => {
     if (conversation) {
-      // Initialize with some demo messages that match the ChatMessage type
+      // Initialize with some demo messages
       setMessages([
         {
-          type: "user",
+          id: "1",
           content: "Hello, I need help with my account.",
+          sender: "user",
           timestamp: new Date(Date.now() - 3600000).toISOString(),
         },
         {
-          type: "agent",
+          id: "2",
           content: "Hi there! I'd be happy to help with your account. What seems to be the issue?",
+          sender: "agent",
           timestamp: new Date(Date.now() - 3500000).toISOString(),
         },
         {
-          type: "user",
+          id: "3",
           content: "I can't reset my password. The reset link isn't being sent to my email.",
+          sender: "user",
           timestamp: new Date(Date.now() - 3400000).toISOString(),
         },
         {
-          type: "agent",
+          id: "4",
           content: "I'm sorry to hear that. Let me check your account. Could you please confirm your email address?",
+          sender: "agent",
           timestamp: new Date(Date.now() - 3300000).toISOString(),
         },
       ]);
@@ -61,9 +65,10 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
   const handleSendMessage = () => {
     if (newMessage.trim() && conversation) {
       // Add user message
-      const userMessage: ChatMessage = {
-        type: "user",
+      const userMessage: Message = {
+        id: Date.now().toString(),
         content: newMessage,
+        sender: "user",
         timestamp: new Date().toISOString(),
       };
       
@@ -72,9 +77,10 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
       
       // Simulate agent response after a short delay
       setTimeout(() => {
-        const agentMessage: ChatMessage = {
-          type: "agent",
+        const agentMessage: Message = {
+          id: (Date.now() + 1).toString(),
           content: "Thank you for your message. I'll look into this for you right away.",
+          sender: "agent",
           timestamp: new Date().toISOString(),
         };
         setMessages((prev) => [...prev, agentMessage]);
@@ -108,13 +114,24 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
       {/* Messages area */}
       <ScrollArea className="flex-1 p-4">
         <div className="space-y-4">
-          {messages.map((message, index) => (
-            <ChatBubble 
-              key={index} 
-              type={message.type}
-              content={message.content}
-              timestamp={message.timestamp}
-            />
+          {messages.map((message) => (
+            <div 
+              key={message.id}
+              className={`flex ${message.sender === "user" ? "justify-end" : "justify-start"}`}
+            >
+              <div 
+                className={`rounded-lg px-4 py-2 max-w-[80%] ${
+                  message.sender === "user" 
+                    ? "bg-primary text-primary-foreground ml-auto" 
+                    : "bg-muted"
+                }`}
+              >
+                <p>{message.content}</p>
+                <p className="text-xs opacity-70 mt-1">
+                  {new Date(message.timestamp).toLocaleTimeString()}
+                </p>
+              </div>
+            </div>
           ))}
         </div>
       </ScrollArea>
