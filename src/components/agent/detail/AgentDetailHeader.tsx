@@ -1,16 +1,20 @@
 
 import { Button } from "@/components/ui/button";
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useState } from "react";
+import { Check, Edit } from "lucide-react";
+import { Input } from "@/components/ui/input";
 
 type AgentDetailHeaderProps = {
   agent: any;
-  isFullWidth: boolean;
-  toggleWidth: () => void;
   error?: string | null;
+  updateAgent?: (data: Partial<any>) => Promise<boolean>;
 };
 
-const AgentDetailHeader = ({ agent, isFullWidth, toggleWidth, error }: AgentDetailHeaderProps) => {
+const AgentDetailHeader = ({ agent, error, updateAgent }: AgentDetailHeaderProps) => {
+  const [isEditingTitle, setIsEditingTitle] = useState(false);
+  const [title, setTitle] = useState(agent?.title || "");
+
   if (error) {
     return (
       <div className="text-center p-8">
@@ -23,15 +27,44 @@ const AgentDetailHeader = ({ agent, isFullWidth, toggleWidth, error }: AgentDeta
     );
   }
 
+  const handleTitleEdit = () => {
+    setIsEditingTitle(true);
+  };
+
+  const handleTitleSave = async () => {
+    if (updateAgent && title.trim() !== agent.title) {
+      await updateAgent({ title: title.trim() });
+    }
+    setIsEditingTitle(false);
+  };
+
   return (
-    <div className="flex items-start justify-between mb-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">{agent.title}</h1>
-        <p className="text-muted-foreground mt-2">{agent.description}</p>
+    <div className="flex items-start mb-6">
+      <div className="flex-1">
+        {isEditingTitle ? (
+          <div className="flex items-center">
+            <Input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="text-3xl font-bold h-auto py-1 mr-2"
+              autoFocus
+              onBlur={handleTitleSave}
+              onKeyDown={(e) => e.key === 'Enter' && handleTitleSave()}
+            />
+            <Button size="sm" onClick={handleTitleSave}>
+              <Check className="h-4 w-4" />
+            </Button>
+          </div>
+        ) : (
+          <h1 
+            className="text-3xl font-bold tracking-tight flex items-center group cursor-pointer"
+            onClick={handleTitleEdit}
+          >
+            {agent.title}
+            <Edit className="h-4 w-4 ml-2 opacity-0 group-hover:opacity-100 transition-opacity" />
+          </h1>
+        )}
       </div>
-      <Button variant="outline" size="icon" onClick={toggleWidth} className="ml-4">
-        {isFullWidth ? <PanelLeftOpen /> : <PanelLeftClose />}
-      </Button>
     </div>
   );
 };

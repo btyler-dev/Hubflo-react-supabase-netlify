@@ -22,9 +22,10 @@ type BasicSettingsFormValues = z.infer<typeof basicSettingsSchema>;
 interface AgentBasicSettingsFormProps {
   agent: any;
   updateAgent: (data: Partial<any>) => Promise<boolean>;
+  hideTitle?: boolean;
 }
 
-const AgentBasicSettingsForm = ({ agent, updateAgent }: AgentBasicSettingsFormProps) => {
+const AgentBasicSettingsForm = ({ agent, updateAgent, hideTitle = false }: AgentBasicSettingsFormProps) => {
   const [isSavingBasic, setIsSavingBasic] = useState(false);
   
   const basicForm = useForm<BasicSettingsFormValues>({
@@ -47,19 +48,21 @@ const AgentBasicSettingsForm = ({ agent, updateAgent }: AgentBasicSettingsFormPr
   return (
     <Form {...basicForm}>
       <form onSubmit={basicForm.handleSubmit(handleSaveBasicSettings)} className="space-y-4">
-        <FormField
-          control={basicForm.control}
-          name="title"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Agent Title</FormLabel>
-              <FormControl>
-                <Input placeholder="Enter agent title" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+        {!hideTitle && (
+          <FormField
+            control={basicForm.control}
+            name="title"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Agent Title</FormLabel>
+                <FormControl>
+                  <Input placeholder="Enter agent title" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
         
         <FormField
           control={basicForm.control}

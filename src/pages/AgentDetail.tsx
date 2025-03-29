@@ -20,7 +20,6 @@ const AgentDetail = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState("settings");
-  const [isFullWidth, setIsFullWidth] = useState(false);
   const { organization } = useAuth();
   const { toast } = useToast();
 
@@ -90,18 +89,12 @@ const AgentDetail = () => {
         <div className="px-6 py-6 w-full">
           <AgentDetailHeader 
             agent={{}} 
-            isFullWidth={false} 
-            toggleWidth={() => {}} 
             error={error} 
           />
         </div>
       </MainLayout>
     );
   }
-
-  const toggleWidth = () => {
-    setIsFullWidth(!isFullWidth);
-  };
 
   const tabDescriptions = {
     settings: "Configure your agent's settings, persona, and behavior.",
@@ -114,8 +107,7 @@ const AgentDetail = () => {
       <div className="space-y-6 px-6 py-6 w-full">
         <AgentDetailHeader 
           agent={agent} 
-          isFullWidth={isFullWidth} 
-          toggleWidth={toggleWidth} 
+          updateAgent={updateAgent}
         />
 
         <Tabs
@@ -127,7 +119,6 @@ const AgentDetail = () => {
 
           <AgentTabContent 
             value="settings" 
-            isFullWidth={true} 
             description={tabDescriptions.settings}
           >
             <AgentSettingsTab agent={agent} updateAgent={updateAgent} />
@@ -136,14 +127,14 @@ const AgentDetail = () => {
           <AgentTabContent 
             value="preview" 
             description={tabDescriptions.preview}
-            isFullWidth={true}
           >
-            <AgentPreviewTab agent={agent} organization={organization} />
+            <div className="h-[calc(100vh-250px)]">
+              <AgentPreviewTab agent={agent} organization={organization} />
+            </div>
           </AgentTabContent>
 
           <AgentTabContent 
-            value="publish" 
-            isFullWidth={true} 
+            value="publish"
             description={tabDescriptions.publish}
           >
             <AgentPublishTab agent={agent} updateAgent={updateAgent} />

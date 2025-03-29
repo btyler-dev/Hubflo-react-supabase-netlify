@@ -4,14 +4,13 @@ import { TabsContent } from "@/components/ui/tabs";
 
 type AgentTabContentProps = {
   value: string;
-  isFullWidth?: boolean;
   children: ReactNode;
   description?: string;
 };
 
-const AgentTabContent = ({ value, isFullWidth = false, description, children }: AgentTabContentProps) => {
+const AgentTabContent = ({ value, description, children }: AgentTabContentProps) => {
   return (
-    <TabsContent value={value} className={`mt-4 ${value === "preview" ? "w-full" : (isFullWidth ? "w-full" : "max-w-3xl")}`}>
+    <TabsContent value={value} className="mt-4 w-full">
       {description && (
         <p className="text-sm text-muted-foreground mb-4">
           {description}

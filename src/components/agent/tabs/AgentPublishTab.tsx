@@ -15,7 +15,7 @@ const AgentPublishTab = ({ agent, updateAgent }: AgentPublishTabProps) => {
   const [chatEmbedType, setChatEmbedType] = useState<"link" | "bubble">("link");
   
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-w-3xl">
       <AgentActivationCard agent={agent} updateAgent={updateAgent} />
       
       {isActive && (
