@@ -1,0 +1,149 @@
+
+import { useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+import { ChatMessage } from '@/components/agent/chat/types';
+
+export const useMessageHandling = (
+  agent: any,
+  organization: any,
+  isPublic: boolean,
+  chatMessages: ChatMessage[],
+  setChatMessages: (messages: ChatMessage[]) => void,
+  conversationId: string | null,
+  setConversationId: (id: string | null) => void,
+  previousResponseId: string | null,
+  setPreviousResponseId: (id: string | null) => void,
+  onError?: (message: string) => void
+) => {
+  const [isLoading, setIsLoading] = useState(false);
+  const { toast } = useToast();
+
+  const handleSendMessage = async (messageText: string) => {
+    if (!messageText.trim() || isLoading) return;
+    
+    if (!conversationId) {
+      try {
+        if (isPublic) {
+          console.log("Creating public conversation for agent:", agent.id);
+          const { data: newConversation, error } = await supabase
+            .from('conversations')
+            .insert({
+              agent_id: agent.id,
+              user_id: null
+            })
+            .select()
+            .single();
+          
+          if (error) {
+            console.error("Error creating public conversation:", error);
+            throw new Error(error.message || "Failed to create conversation");
+          }
+          
+          console.log("Created public conversation:", newConversation);
+          setConversationId(newConversation.id);
+          
+          localStorage.setItem(`public_chat_${agent.public_id}`, newConversation.id);
+        } else {
+          const { data: newConversation, error } = await supabase
+            .from('conversations')
+            .insert({
+              agent_id: agent.id,
+              user_id: (window as any).supabase.auth.user()?.id
+            })
+            .select()
+            .single();
+          
+          if (error) throw error;
+          
+          setConversationId(newConversation.id);
+        }
+      } catch (error: any) {
+        console.error("Error creating conversation:", error);
+        if (onError) {
+          onError(error.message || "Failed to create conversation. Please try again.");
+        } else {
+          toast({
+            variant: "destructive",
+            title: "Conversation Error",
+            description: "Failed to create conversation. Please try again."
+          });
+        }
+        return;
+      }
+    }
+    
+    const userMessage = {type: 'user' as const, content: messageText};
+    setChatMessages([...chatMessages, userMessage]);
+    setIsLoading(true);
+    
+    try {
+      await supabase.from('messages').insert({
+        conversation_id: conversationId,
+        content: messageText,
+        role: 'user'
+      });
+      
+      await supabase
+        .from('conversations')
+        .update({ updated_at: new Date().toISOString() })
+        .eq('id', conversationId);
+      
+      const { data, error } = await supabase.functions.invoke('chat-with-agent', {
+        body: {
+          messages: [...chatMessages, userMessage],
+          agent: agent,
+          organization: organization,
+          conversationId: conversationId,
+          previousResponseId: previousResponseId,
+          isPublic: isPublic
+        }
+      });
+      
+      if (error) throw error;
+      
+      const agentResponse = {
+        type: 'agent' as const,
+        content: data.response
+      };
+      
+      setChatMessages([...chatMessages, userMessage, agentResponse]);
+      
+      const { data: msgData } = await supabase.from('messages').insert({
+        conversation_id: conversationId,
+        content: data.response,
+        role: 'assistant',
+        openai_message_id: data.responseId
+      }).select();
+      
+      if (data.responseId) {
+        setPreviousResponseId(data.responseId);
+      }
+      
+      console.log("OpenAI API usage:", data.usage);
+    } catch (error: any) {
+      console.error("Error calling OpenAI:", error);
+      if (onError) {
+        onError(error.message || "Failed to get a response from the AI service.");
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Error getting response",
+          description: error.message || "Failed to get a response from the AI service."
+        });
+      }
+      
+      setChatMessages([...chatMessages, userMessage, {
+        type: 'agent',
+        content: "I'm sorry, I encountered an error while processing your request. Please try again later."
+      }]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return {
+    isLoading,
+    handleSendMessage
+  };
+};
