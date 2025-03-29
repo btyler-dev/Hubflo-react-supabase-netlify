@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useRef } from "react";
 import { SendHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -165,9 +164,9 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
   }
 
   return (
-    <div className="flex flex-col h-full max-w-full">
+    <div className="flex flex-col h-full">
       {/* Conversation header */}
-      <div className="p-4 border-b flex items-center justify-between">
+      <div className="p-4 border-b flex items-center justify-between sticky top-0 bg-background z-10">
         <div className="flex items-center gap-3">
           <Avatar className="h-8 w-8">
             <div className="bg-primary text-white rounded-full h-full w-full flex items-center justify-center font-semibold text-sm">
@@ -184,42 +183,40 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
       </div>
 
       {/* Messages area */}
-      <div className="flex-1 overflow-hidden">
-        <ScrollArea className="h-full px-4 py-4">
-          {isLoading ? (
-            <div className="flex justify-center items-center h-full">
-              <Spinner size="sm" />
-            </div>
-          ) : messages.length === 0 ? (
-            <div className="text-center text-muted-foreground p-4">
-              No messages yet. Start the conversation!
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {messages.map((message) => (
+      <ScrollArea className="flex-1 px-4 py-4">
+        {isLoading ? (
+          <div className="flex justify-center items-center h-full">
+            <Spinner size="sm" />
+          </div>
+        ) : messages.length === 0 ? (
+          <div className="text-center text-muted-foreground p-4">
+            No messages yet. Start the conversation!
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {messages.map((message) => (
+              <div 
+                key={message.id}
+                className={`flex ${message.sender === "user" ? "justify-end" : "justify-start"}`}
+              >
                 <div 
-                  key={message.id}
-                  className={`flex ${message.sender === "user" ? "justify-end" : "justify-start"}`}
+                  className={`rounded-lg px-4 py-2 max-w-[80%] ${
+                    message.sender === "user" 
+                      ? "bg-primary text-primary-foreground ml-auto" 
+                      : "bg-muted"
+                  }`}
                 >
-                  <div 
-                    className={`rounded-lg px-4 py-2 max-w-[80%] ${
-                      message.sender === "user" 
-                        ? "bg-primary text-primary-foreground ml-auto" 
-                        : "bg-muted"
-                    }`}
-                  >
-                    <p className="break-words">{message.content}</p>
-                    <p className="text-xs opacity-70 mt-1">
-                      {new Date(message.timestamp).toLocaleTimeString()}
-                    </p>
-                  </div>
+                  <p className="break-words">{message.content}</p>
+                  <p className="text-xs opacity-70 mt-1">
+                    {new Date(message.timestamp).toLocaleTimeString()}
+                  </p>
                 </div>
-              ))}
-              <div ref={messagesEndRef} />
-            </div>
-          )}
-        </ScrollArea>
-      </div>
+              </div>
+            ))}
+            <div ref={messagesEndRef} />
+          </div>
+        )}
+      </ScrollArea>
 
       {/* Message input */}
       <div className="p-4 border-t mt-auto">

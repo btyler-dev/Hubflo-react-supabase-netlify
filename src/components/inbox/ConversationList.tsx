@@ -1,6 +1,6 @@
 
 import { useState } from "react";
-import { Archive, Check, Search, X } from "lucide-react";
+import { Archive, Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
@@ -61,6 +61,12 @@ const ConversationList = ({
         description: error.message || "An unexpected error occurred"
       });
     }
+  };
+
+  // Function to truncate text to a specified length
+  const truncateText = (text: string, maxLength: number) => {
+    if (text.length <= maxLength) return text;
+    return text.substring(0, maxLength) + '...';
   };
 
   return (
@@ -124,8 +130,8 @@ const ConversationList = ({
                     <div className="text-sm text-muted-foreground truncate">
                       {conversation.user_name}
                     </div>
-                    <div className="text-sm truncate mt-1 line-clamp-1">
-                      {conversation.last_message}
+                    <div className="text-sm truncate mt-1">
+                      {truncateText(conversation.last_message, 60)}
                     </div>
                   </div>
                   
