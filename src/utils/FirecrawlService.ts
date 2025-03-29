@@ -21,7 +21,7 @@ export class FirecrawlService {
       }
       
       // Call the edge function to initiate the crawl
-      const response = await fetch('/api/firecrawl/crawl', {
+      const response = await fetch('/functions/firecrawl-crawl', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
@@ -67,7 +67,7 @@ export class FirecrawlService {
     
     while (!isCompleted && attempts < maxAttempts) {
       try {
-        const response = await fetch(`/api/firecrawl/status/${id}`, {
+        const response = await fetch(`/functions/firecrawl-status/${id}`, {
           method: 'GET',
           headers: {
             'Content-Type': 'application/json'
