@@ -49,7 +49,7 @@ const navLinks = [
 ];
 
 const AppSidebar = () => {
-  const { user, organization, signOut } = useAuth();
+  const { user, userProfile, organization, signOut } = useAuth();
   
   const getInitials = (name: string | null) => {
     if (!name) return "?";
@@ -93,11 +93,11 @@ const AppSidebar = () => {
       <div className="p-3 mt-auto border-t">
         <div className="flex items-center">
           <Avatar className="h-8 w-8">
-            <AvatarImage src={user?.avatar || undefined} />
-            <AvatarFallback>{getInitials(user?.name || null)}</AvatarFallback>
+            <AvatarImage src={userProfile?.avatar_url || undefined} />
+            <AvatarFallback>{getInitials(userProfile?.full_name || null)}</AvatarFallback>
           </Avatar>
           <div className="ml-3 flex-1 truncate">
-            <p className="text-sm font-medium truncate">{user?.name || "User"}</p>
+            <p className="text-sm font-medium truncate">{userProfile?.full_name || user?.email?.split('@')[0] || "User"}</p>
             <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
           </div>
           <Tooltip>
