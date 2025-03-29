@@ -59,15 +59,15 @@ const RuleCard = ({ rule, onEdit, onDelete }: RuleCardProps) => {
   return (
     <>
       <Card 
-        className="shadow-sm hover:bg-muted/50 transition-colors cursor-pointer w-full overflow-hidden"
+        className="shadow-sm hover:bg-muted/50 transition-colors cursor-pointer w-full"
         onClick={onEdit}
       >
         <CardContent className="p-4 flex items-center justify-between">
-          <div className="flex-1 overflow-hidden pr-2">
-            <p className="font-medium truncate w-full block">
+          <div className="flex-1 min-w-0 overflow-hidden">
+            <p className="font-medium truncate">
               When: {rule.when_condition}
             </p>
-            <p className="text-sm text-muted-foreground truncate w-full block">
+            <p className="text-sm text-muted-foreground truncate">
               Then: {rule.then_action}
             </p>
           </div>

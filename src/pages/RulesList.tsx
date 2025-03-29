@@ -83,7 +83,7 @@ const RulesList = () => {
 
   return (
     <MainLayout>
-      <div className="container mx-auto py-8 max-w-full">
+      <div className="container mx-auto py-8">
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-3xl font-bold">Rules</h1>
           <Button onClick={() => handleOpenModal()} className="flex items-center gap-1">
@@ -114,8 +114,8 @@ const RulesList = () => {
             </CardContent>
           </Card>
         ) : (
-          <ScrollArea className="h-[calc(100vh-12rem)] pr-4">
-            <div className="space-y-3 max-w-full">
+          <ScrollArea className="h-[calc(100vh-12rem)]">
+            <div className="space-y-3 pr-4">
               {rules.map(rule => (
                 <RuleCard
                   key={rule.id}
