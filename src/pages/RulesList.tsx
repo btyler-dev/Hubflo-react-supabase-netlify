@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -114,18 +113,16 @@ const RulesList = () => {
             </CardContent>
           </Card>
         ) : (
-          <ScrollArea className="h-[calc(100vh-12rem)]">
-            <div className="space-y-3 pr-4 w-full max-w-full">
-              {rules.map(rule => (
-                <RuleCard
-                  key={rule.id}
-                  rule={rule}
-                  onEdit={() => handleOpenModal(rule)}
-                  onDelete={handleRuleDeleted}
-                />
-              ))}
-            </div>
-          </ScrollArea>
+          <div className="space-y-3 w-full">
+            {rules.map(rule => (
+              <RuleCard
+                key={rule.id}
+                rule={rule}
+                onEdit={() => handleOpenModal(rule)}
+                onDelete={handleRuleDeleted}
+              />
+            ))}
+          </div>
         )}
 
         <CreateRuleModal
