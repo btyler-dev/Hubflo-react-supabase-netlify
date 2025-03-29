@@ -1,10 +1,11 @@
+
 import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
+import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Play, Send, Zap } from "lucide-react";
+import { Play, Send } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -352,9 +353,30 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError }: Age
 
   const canResetConversation = chatMessages.length > (agent.welcome_message ? 1 : 0);
 
+  // Banner component for the chat header
+  const ChatBanner = () => {
+    return (
+      <div className="bg-primary text-primary-foreground p-4 flex items-center gap-4">
+        {(organization?.logo_url || agent.avatar_url) && (
+          <img 
+            src={organization?.logo_url || agent.avatar_url} 
+            alt={organization?.name || agent.title} 
+            className="h-10 w-10 object-contain rounded-full bg-white p-1"
+          />
+        )}
+        <div>
+          <h2 className="font-bold text-lg">{organization?.name || agent.agent_name || agent.title}</h2>
+          {isPublic && <p className="text-xs opacity-90">Online now</p>}
+        </div>
+      </div>
+    );
+  };
+
   const renderChatInterface = () => {
     return (
       <div className={`flex flex-col ${isPublic ? 'h-full' : 'min-h-[300px] max-h-[500px]'}`}>
+        {isPublic && <ChatBanner />}
+        
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
           {chatMessages.length === 0 ? (
             <div className="text-center text-muted-foreground py-20">
@@ -368,17 +390,18 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError }: Age
               >
                 {msg.type === 'agent' && (
                   <div className="flex-shrink-0 mt-1">
-                    {msg.type === 'agent' && (
-                      <Avatar className="h-8 w-8">
-                        {agent.avatar_url ? (
-                          <AvatarImage src={agent.avatar_url} alt={agent.agent_name || agent.title} />
-                        ) : (
-                          <AvatarFallback className="bg-primary text-primary-foreground">
-                            {getInitials(agent.agent_name || agent.title)}
-                          </AvatarFallback>
-                        )}
-                      </Avatar>
-                    )}
+                    <Avatar className="h-8 w-8">
+                      {(organization?.logo_url || agent.avatar_url) ? (
+                        <AvatarImage 
+                          src={organization?.logo_url || agent.avatar_url} 
+                          alt={agent.agent_name || agent.title} 
+                        />
+                      ) : (
+                        <AvatarFallback className="bg-primary text-primary-foreground">
+                          {getInitials(agent.agent_name || agent.title)}
+                        </AvatarFallback>
+                      )}
+                    </Avatar>
                   </div>
                 )}
                 <div 
@@ -400,8 +423,11 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError }: Age
             <div className="flex gap-2 items-start max-w-[85%]">
               <div className="flex-shrink-0 mt-1">
                 <Avatar className="h-8 w-8">
-                  {agent.avatar_url ? (
-                    <AvatarImage src={agent.avatar_url} alt={agent.agent_name || agent.title} />
+                  {(organization?.logo_url || agent.avatar_url) ? (
+                    <AvatarImage 
+                      src={organization?.logo_url || agent.avatar_url} 
+                      alt={agent.agent_name || agent.title} 
+                    />
                   ) : (
                     <AvatarFallback className="bg-primary text-primary-foreground">
                       {getInitials(agent.agent_name || agent.title)}
@@ -446,10 +472,13 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError }: Age
   };
 
   if (isPublic) {
+    // Public view with brand-colored background
+    const brandOpacityColor = organization?.brand_color ? `${organization.brand_color}14` : '#06052014';
+    
     return (
-      <div className="h-full flex flex-col">
+      <div className="h-full flex flex-col" style={{ background: brandOpacityColor }}>
         {canResetConversation && !isMobile && (
-          <div className="text-center py-2 border-b">
+          <div className="text-center py-2">
             <Button 
               variant="ghost" 
               onClick={handleResetConversation} 
@@ -483,32 +512,12 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError }: Age
     );
   }
 
+  // Preview view
   return (
     <div className="w-full">
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle>Agent Preview</CardTitle>
-          <CardDescription>
-            This is how your agent will appear to end users.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-center space-x-4 mb-4">
-            <Avatar className="h-14 w-14">
-              {agent.avatar_url ? (
-                <AvatarImage src={agent.avatar_url} alt={agent.agent_name || agent.title} />
-              ) : (
-                <AvatarFallback>
-                  {getInitials(agent.agent_name || agent.title)}
-                </AvatarFallback>
-              )}
-            </Avatar>
-            <div>
-              <div className="font-semibold text-xl">{agent.agent_name || agent.title}</div>
-              <div className="text-muted-foreground">{agent.description || "No description provided."}</div>
-            </div>
-          </div>
-          
+      <Card className="mb-6 w-full">
+        <CardContent className="p-0">
+          <ChatBanner />
           {renderChatInterface()}
         </CardContent>
         <CardFooter>

@@ -1,5 +1,6 @@
+
 import { useState, useEffect } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -102,7 +103,7 @@ const AgentDetail = () => {
     <MainLayout>
       <div className="container mx-auto py-6">
         <div className="flex items-center mb-6">
-          <Button variant="ghost" onClick={() => navigate("/agents")} className="mr-3">
+          <Button variant="ghost" onClick={() => navigate("/agents")} className="mr-3" aria-label="Back">
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <h1 className="text-3xl font-bold">{agent.title}</h1>
@@ -150,7 +151,7 @@ const AgentDetail = () => {
             </TabsList>
           </div>
 
-          <TabsContent value="preview" className="mt-4">
+          <TabsContent value="preview" className="mt-4 w-full">
             <TabsDescription className="mb-4">
               See how your agent will appear to end users and test its functionality.
             </TabsDescription>
