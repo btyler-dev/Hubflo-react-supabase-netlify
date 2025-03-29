@@ -3,23 +3,20 @@ import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { Tabs } from "@/components/ui/tabs";
-import AgentSettingsTab from "@/components/agent/tabs/AgentSettingsTab";
-import AgentPreviewTab from "@/components/agent/tabs/AgentPreviewTab";
-import AgentPublishTab from "@/components/agent/tabs/AgentPublishTab";
 import { useToast } from "@/hooks/use-toast";
 import MainLayout from "@/components/layout/MainLayout";
 import AgentDetailHeader from "@/components/agent/detail/AgentDetailHeader";
-import AgentDetailTabs from "@/components/agent/detail/AgentDetailTabs";
 import AgentDetailSkeleton from "@/components/agent/detail/AgentDetailSkeleton";
-import AgentTabContent from "@/components/agent/detail/AgentTabContent";
+import AgentSettingsTab from "@/components/agent/tabs/AgentSettingsTab";
+import AgentPreviewTab from "@/components/agent/tabs/AgentPreviewTab";
+import AgentPublishDropdown from "@/components/agent/detail/AgentPublishDropdown";
+import AgentActivationToggle from "@/components/agent/detail/AgentActivationToggle";
 
 const AgentDetail = () => {
   const { id } = useParams<{ id: string }>();
   const [agent, setAgent] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState("settings");
   const { organization } = useAuth();
   const { toast } = useToast();
 
@@ -96,51 +93,45 @@ const AgentDetail = () => {
     );
   }
 
-  const tabDescriptions = {
-    settings: "Configure your agent's settings, persona, and behavior.",
-    preview: "See how your agent will appear to end users and test its functionality.",
-    publish: "Publish your agent and make it available to users."
-  };
-
   return (
     <MainLayout>
-      <div className="space-y-6 px-6 py-6 w-full">
-        <AgentDetailHeader 
-          agent={agent} 
-          updateAgent={updateAgent}
-        />
+      <div className="px-6 py-6 w-full">
+        <div className="flex justify-between items-center mb-6">
+          <AgentDetailHeader 
+            agent={agent} 
+            updateAgent={updateAgent}
+          />
+          <div className="flex items-center gap-2">
+            <AgentActivationToggle
+              agent={agent}
+              updateAgent={updateAgent}
+            />
+            <AgentPublishDropdown
+              agent={agent}
+              updateAgent={updateAgent}
+            />
+          </div>
+        </div>
 
-        <Tabs
-          defaultValue={activeTab}
-          className="w-full"
-          onValueChange={setActiveTab}
-        >
-          <AgentDetailTabs activeTab={activeTab} />
-
-          <AgentTabContent 
-            value="settings" 
-            description={tabDescriptions.settings}
-          >
+        <div className="flex gap-6 h-[calc(100vh-180px)]">
+          {/* Left column - Settings */}
+          <div className="w-2/5 overflow-y-auto pr-2">
+            <p className="text-sm text-muted-foreground mb-4">
+              Configure your agent's settings, persona, and behavior.
+            </p>
             <AgentSettingsTab agent={agent} updateAgent={updateAgent} />
-          </AgentTabContent>
-
-          <AgentTabContent 
-            value="preview" 
-            description={tabDescriptions.preview}
-            fullHeight={true}
-          >
-            <div className="h-[calc(100vh-250px)]">
+          </div>
+          
+          {/* Right column - Preview */}
+          <div className="w-3/5 bg-muted rounded-lg h-full">
+            <p className="text-sm text-muted-foreground m-4">
+              See how your agent will appear to end users and test its functionality.
+            </p>
+            <div className="h-[calc(100%-40px)]">
               <AgentPreviewTab agent={agent} organization={organization} />
             </div>
-          </AgentTabContent>
-
-          <AgentTabContent 
-            value="publish"
-            description={tabDescriptions.publish}
-          >
-            <AgentPublishTab agent={agent} updateAgent={updateAgent} />
-          </AgentTabContent>
-        </Tabs>
+          </div>
+        </div>
       </div>
     </MainLayout>
   );

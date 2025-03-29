@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { useEffect } from "react";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import { agentFormSchema, AgentFormValues } from "../../form/AgentFormSchema";
+import { Card, CardContent } from "@/components/ui/card";
 
 type GeneralInstructionsFormProps = {
   agent: any;
@@ -47,73 +48,77 @@ const GeneralInstructionsForm = ({ agent, updateAgent }: GeneralInstructionsForm
   }, [form, setDirty]);
 
   return (
-    <Form {...form}>
-      <form className="space-y-6">
-        <FormField
-          control={form.control}
-          name="general_instructions"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>General Instructions</FormLabel>
-              <FormControl>
-                <Textarea
-                  placeholder="Enter general instructions for your agent"
-                  className="min-h-32"
-                  {...field}
-                  value={field.value || ""}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+    <Card className="mb-6">
+      <CardContent className="pt-6">
+        <Form {...form}>
+          <form className="space-y-6">
+            <FormField
+              control={form.control}
+              name="general_instructions"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>General Instructions</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="Enter general instructions for your agent"
+                      className="min-h-32"
+                      {...field}
+                      value={field.value || ""}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-        <FormField
-          control={form.control}
-          name="general_restrictions"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>General Restrictions</FormLabel>
-              <FormControl>
-                <Textarea
-                  placeholder="Enter general restrictions for your agent"
-                  className="min-h-32"
-                  {...field}
-                  value={field.value || ""}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+            <FormField
+              control={form.control}
+              name="general_restrictions"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>General Restrictions</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="Enter general restrictions for your agent"
+                      className="min-h-32"
+                      {...field}
+                      value={field.value || ""}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-        <FormField
-          control={form.control}
-          name="tone_of_voice"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Tone of Voice</FormLabel>
-              <FormControl>
-                <Input 
-                  placeholder="e.g., Professional, Friendly, Casual"
-                  {...field}
-                  value={field.value || ""}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+            <FormField
+              control={form.control}
+              name="tone_of_voice"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Tone of Voice</FormLabel>
+                  <FormControl>
+                    <Input 
+                      placeholder="e.g., Professional, Friendly, Casual"
+                      {...field}
+                      value={field.value || ""}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-        {isSaving && (
-          <div className="flex items-center justify-end">
-            <span className="text-sm text-muted-foreground">
-              Auto-saving...
-            </span>
-          </div>
-        )}
-      </form>
-    </Form>
+            {isSaving && (
+              <div className="flex items-center justify-end">
+                <span className="text-sm text-muted-foreground">
+                  Auto-saving...
+                </span>
+              </div>
+            )}
+          </form>
+        </Form>
+      </CardContent>
+    </Card>
   );
 };
 
