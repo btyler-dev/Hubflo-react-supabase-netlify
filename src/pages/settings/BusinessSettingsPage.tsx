@@ -6,10 +6,7 @@ import MainLayout from "@/components/layout/MainLayout";
 const BusinessSettingsPage = () => {
   return (
     <MainLayout>
-      <SettingsLayout
-        title="Business Settings"
-        description="Manage your organization's core business information"
-      >
+      <SettingsLayout title="Business Settings">
         <BusinessSettings />
       </SettingsLayout>
     </MainLayout>

@@ -6,10 +6,7 @@ import MainLayout from "@/components/layout/MainLayout";
 const AppearanceSettingsPage = () => {
   return (
     <MainLayout>
-      <SettingsLayout
-        title="Appearance Settings"
-        description="Customize your organization's visual identity"
-      >
+      <SettingsLayout title="Appearance Settings">
         <AppearanceSettings />
       </SettingsLayout>
     </MainLayout>
