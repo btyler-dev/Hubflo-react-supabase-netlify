@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Pencil, Trash2, Plus, Building, Eye } from "lucide-react";
+import { Pencil, Trash2, Plus, Building, Eye, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import MainLayout from "@/components/layout/MainLayout";
@@ -17,6 +17,7 @@ import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 const newAgentSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -29,7 +30,8 @@ const AgentList = () => {
   const [deleteAgentId, setDeleteAgentId] = useState<string | null>(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const { user, organization } = useAuth();
+  const [organizationError, setOrganizationError] = useState<string | null>(null);
+  const { user, organization, userProfile } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -53,18 +55,17 @@ const AgentList = () => {
       console.log("Fetching agents for user:", user.id);
       console.log("Organization:", organization);
       
-      let query = supabase
-        .from("agents")
-        .select("*")
-        .order("created_at", { ascending: false });
-        
-      if (organization) {
-        query = query.eq("organization_id", organization.id);
-      } else {
-        query = query.eq("created_by", user.id);
+      if (!organization) {
+        setOrganizationError("No organization found for your account. Please set up an organization first.");
+        setIsLoading(false);
+        return;
       }
       
-      const { data, error } = await query;
+      const { data, error } = await supabase
+        .from("agents")
+        .select("*")
+        .eq("organization_id", organization.id)
+        .order("created_at", { ascending: false });
       
       if (error) {
         console.error("Error fetching agents:", error);
@@ -73,6 +74,7 @@ const AgentList = () => {
       
       console.log("Agents data:", data);
       setAgents(data || []);
+      setOrganizationError(null);
     } catch (error: any) {
       console.error("Failed to load agents:", error);
       toast({
@@ -87,7 +89,14 @@ const AgentList = () => {
 
   useEffect(() => {
     if (user) {
-      fetchAgents();
+      if (organization) {
+        fetchAgents();
+        setOrganizationError(null);
+      } else {
+        console.log("No organization found for user", userProfile);
+        setOrganizationError("No organization found for your account. Please set up an organization first.");
+        setIsLoading(false);
+      }
     }
   }, [user, organization]);
 
@@ -135,6 +144,8 @@ const AgentList = () => {
         title: "Organization required",
         description: "You must be part of an organization to create an agent.",
       });
+      setIsCreateDialogOpen(false);
+      navigate("/organization-setup");
       return;
     }
 
@@ -176,22 +187,42 @@ const AgentList = () => {
     setIsDeleteDialogOpen(true);
   };
 
+  const handleSetupOrganization = () => {
+    navigate("/organization-setup");
+  };
+
   return (
     <MainLayout>
       <div className="w-full">
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-3xl font-bold">AI Agents</h1>
-          <Button onClick={() => setIsCreateDialogOpen(true)}>
+          <Button onClick={() => setIsCreateDialogOpen(true)} disabled={!organization}>
             <Plus className="mr-2 h-4 w-4" />
             Create New Agent
           </Button>
         </div>
 
+        {organizationError && (
+          <Alert variant="destructive" className="mb-6">
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle>Organization Required</AlertTitle>
+            <AlertDescription>
+              {organizationError}
+              <div className="mt-4">
+                <Button onClick={handleSetupOrganization} variant="secondary">
+                  <Building className="mr-2 h-4 w-4" />
+                  Set Up Organization
+                </Button>
+              </div>
+            </AlertDescription>
+          </Alert>
+        )}
+
         {isLoading ? (
           <div className="flex justify-center py-12">
             <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
           </div>
-        ) : agents.length === 0 ? (
+        ) : agents.length === 0 && !organizationError ? (
           <Card className="bg-muted/50">
             <CardContent className="py-12 flex flex-col items-center justify-center">
               <Building className="h-12 w-12 text-muted-foreground mb-4" />
@@ -199,13 +230,13 @@ const AgentList = () => {
               <p className="text-muted-foreground mb-6 text-center max-w-md">
                 Create your first AI agent to help automate customer interactions and provide valuable assistance.
               </p>
-              <Button onClick={() => setIsCreateDialogOpen(true)}>
+              <Button onClick={() => setIsCreateDialogOpen(true)} disabled={!organization}>
                 <Plus className="mr-2 h-4 w-4" />
                 Create Your First Agent
               </Button>
             </CardContent>
           </Card>
-        ) : (
+        ) : !organizationError && (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {agents.map((agent) => (
               <Card key={agent.id} className="overflow-hidden hover:shadow-md transition-shadow">
