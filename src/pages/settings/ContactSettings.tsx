@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Mail, Phone, Link } from "lucide-react";
+import { Mail, Phone, Link, Calendar } from "lucide-react";
 import { LucideGlobe as Globe } from "@/components/ui/globals";
 import { useToast } from "@/hooks/use-toast";
 import MainLayout from "@/components/layout/MainLayout";
@@ -184,7 +184,7 @@ const ContactSettings = () => {
                       <FormLabel>Scheduling Link</FormLabel>
                       <FormControl>
                         <div className="relative">
-                          <Link className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                          <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                           <Input 
                             placeholder="https://calendly.com/yourusername" 
                             className="pl-10"
