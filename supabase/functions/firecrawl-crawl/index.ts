@@ -28,7 +28,8 @@ serve(async (req) => {
       );
     }
     
-    const { url, limit = 100 } = body;
+    // Use the provided limit or default to 10 (changed from 100)
+    const { url, limit = 10 } = body;
     
     if (!url) {
       return new Response(
@@ -46,7 +47,7 @@ serve(async (req) => {
       );
     }
 
-    console.log(`Making crawl request to Firecrawl API for URL: ${url}`);
+    console.log(`Making crawl request to Firecrawl API for URL: ${url} with limit: ${limit}`);
     
     const response = await fetch(FIRECRAWL_API_URL, {
       method: "POST",

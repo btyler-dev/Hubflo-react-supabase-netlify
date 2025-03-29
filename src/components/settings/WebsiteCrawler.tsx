@@ -111,12 +111,9 @@ const WebsiteCrawler = ({ websiteUrl, onContentExtracted }: WebsiteCrawlerProps)
         )}
         
         <p className="text-xs text-muted-foreground mt-2">
-          This will extract content from your website and add it to the content field above.
-          The crawling process may take a few minutes depending on the size of your website.
+          This will extract content from your website (up to 10 pages) and add it to the content field above.
+          The crawling process may take a minute or two.
         </p>
       </div>
     </div>
   );
-};
-
-export default WebsiteCrawler;

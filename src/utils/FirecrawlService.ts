@@ -26,7 +26,7 @@ export class FirecrawlService {
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ url, limit: 100 })
+        body: JSON.stringify({ url, limit: 10 })
       });
 
       // Check if the response is ok before trying to parse JSON
