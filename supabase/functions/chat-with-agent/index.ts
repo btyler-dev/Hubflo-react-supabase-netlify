@@ -19,7 +19,7 @@ serve(async (req) => {
       throw new Error('OpenAI API key is not configured');
     }
 
-    const { messages, agent, organization, conversationId, previousResponseId, isPublic = false } = await req.json();
+    const { messages, agent, organization, conversationId, previousResponseId, isPublic = false, rules = [], knowledgeItems = [] } = await req.json();
 
     if (!messages || !Array.isArray(messages)) {
       throw new Error('Invalid messages format');
@@ -31,71 +31,117 @@ serve(async (req) => {
       conversation_id: conversationId,
       is_public: isPublic,
       message_count: messages.length,
-      organization: organization ? "provided" : "not provided"
+      organization: organization ? "provided" : "not provided",
+      rules_count: rules.length,
+      knowledge_items_count: knowledgeItems.length
     });
 
     // Determine if this is the first message in the conversation
     const isFirstMessage = messages.length === 1 && messages[0].type === 'user';
     
-    // Prepare core agent instructions
-    let instructions = `You are ${agent.agent_name || agent.title}, an AI assistant.`;
-    
-    // Add organization name if available
-    if (organization?.name) {
-      instructions += ` You were created by ${organization.name}.`;
-    }
-    
-    // Add agent instructions if available
-    if (agent.instructions) {
-      instructions += `\n\n${agent.instructions}`;
-    }
-    
-    // Important Instructions has been removed
-    
-    // Add restrictions with emphasis
-    if (agent.restrictions) {
-      instructions += `\n\nRESTRICTIONS - NEVER DO THESE THINGS:\n${agent.restrictions}`;
-    }
-    
     // Format input messages for the Responses API
     const input = [];
     
-    // Add organization information as a system message if available
-    if (organization) {
-      // Create a detailed organization info object for the AI
-      const orgInfo = {
-        name: organization.name || 'Not specified',
-        description: organization.description || 'Not specified',
-        services_overview: organization.services_overview || 'Not specified',
-        business_overview: organization.business_overview || 'Not specified',
-        contact_info: organization.contact_info || {},
-        website: organization.website || ''
-      };
+    // STEP 2: Build the developer block (core AI personality)
+    let developerPrompt = `You are ${agent.agent_name || agent.title}, an AI assistant.`;
+    if (organization?.name) {
+      developerPrompt += ` You were created by ${organization.name}.`;
+    }
+    if (organization?.general_instructions) {
+      developerPrompt += `\n\nGENERAL INSTRUCTIONS:\n${organization.general_instructions}`;
+    }
+    if (organization?.tone_of_voice) {
+      developerPrompt += `\n\nTONE OF VOICE:\n${organization.tone_of_voice}`;
+    }
+    if (agent.instructions) {
+      developerPrompt += `\n\nAGENT-SPECIFIC INSTRUCTIONS:\n${agent.instructions}`;
+    }
+    if (organization?.general_restrictions || agent.restrictions) {
+      developerPrompt += `\n\nRESTRICTIONS — NEVER DO THESE THINGS:\n`;
+      if (organization?.general_restrictions) developerPrompt += `- ${organization.general_restrictions}\n`;
+      if (agent.restrictions) developerPrompt += `- ${agent.restrictions}\n`;
+    }
 
+    input.push({
+      role: 'developer',
+      content: developerPrompt
+    });
+    
+    // STEP 3.1: Build Organization Profile system block
+    if (organization) {
       input.push({
         role: 'system',
         content: `ABOUT THE ORGANIZATION:
-Organization: ${orgInfo.name}
-Description: ${orgInfo.description}
-Services: ${orgInfo.services_overview}
-Business Information: ${orgInfo.business_overview}
-${orgInfo.contact_info.email ? `Email: ${orgInfo.contact_info.email}` : ''}
-${orgInfo.contact_info.phone ? `Phone: ${orgInfo.contact_info.phone}` : ''}
-${orgInfo.website ? `Website: ${orgInfo.website}` : ''}
-${organization.tone_of_voice ? `\nTONE OF VOICE:\n${organization.tone_of_voice}` : ''}`
+Name: ${organization.name || 'Not specified'}
+Description: ${organization.description || 'N/A'}
+Services: ${organization.services_overview || 'N/A'}
+Business Info: ${organization.business_overview || 'N/A'}
+${organization.contact_info?.email ? `Email: ${organization.contact_info.email}` : ''}
+${organization.contact_info?.phone ? `Phone: ${organization.contact_info.phone}` : ''}
+${organization.website ? `Website: ${organization.website}` : ''}`
       });
-
-      console.log("Added organization information to the AI context:", orgInfo);
     }
     
-    // Add welcome message as first assistant message if this is the first message in the conversation
+    // STEP 3.2: Agent Additional Info
+    if (agent.business_overview || agent.services_overview || agent.important_instructions || agent.contact_info) {
+      input.push({
+        role: 'system',
+        content: `ABOUT THIS AGENT:
+${agent.business_overview ? `Business Overview: ${agent.business_overview}` : ''}
+${agent.services_overview ? `\nServices: ${agent.services_overview}` : ''}
+${agent.important_instructions ? `\nImportant Notes: ${agent.important_instructions}` : ''}
+${agent.contact_info?.email ? `\nContact: ${agent.contact_info.email}` : ''}`
+      });
+    }
+    
+    // STEP 3.3: Rules
+    if (rules && rules.length > 0) {
+      rules.forEach(rule => {
+        input.push({
+          role: 'system',
+          content: `RULE: ${rule.when_condition} → ${rule.then_action}`
+        });
+      });
+    }
+    
+    // STEP 3.4: Knowledge Items (text-based only for now)
+    if (knowledgeItems && knowledgeItems.length > 0) {
+      const snippets = knowledgeItems
+        .filter(item => item.is_active && item.type === 'snippet' && item.content);
+        
+      if (snippets.length > 0) {
+        snippets.forEach(item => {
+          input.push({
+            role: 'system',
+            content: `KNOWLEDGE: ${item.title}\n${item.content}`
+          });
+        });
+      }
+      
+      // Add links as additional knowledge
+      const links = knowledgeItems
+        .filter(item => item.is_active && item.type === 'link' && item.url);
+        
+      if (links.length > 0) {
+        const linksContent = links.map(link => 
+          `${link.title}: ${link.url}${link.description ? ` - ${link.description}` : ''}`
+        ).join('\n');
+        
+        input.push({
+          role: 'system',
+          content: `RELEVANT LINKS:\n${linksContent}`
+        });
+      }
+    }
+    
+    // STEP 4: Add welcome message as first assistant message if this is the first message in the conversation
     if (isFirstMessage && agent.welcome_message) {
       // Skip adding welcome message if it's already in the UI (it's handled by the frontend)
       // This prevents duplication of the welcome message in the conversation
       console.log("First message in conversation, welcome message will be shown in UI");
     }
     
-    // Convert messages from the frontend format to the Responses API format
+    // STEP 5: Add live conversation history
     messages.forEach(msg => {
       input.push({
         role: msg.type === 'user' ? 'user' : 'assistant',
@@ -105,8 +151,7 @@ ${organization.tone_of_voice ? `\nTONE OF VOICE:\n${organization.tone_of_voice}`
 
     // Create request body for OpenAI Responses API
     const requestBody = {
-      model: 'gpt-4o-mini',
-      instructions: instructions,
+      model: 'gpt-4o-mini',  // Can be upgraded to gpt-4o for more complex cases
       input: input,
       temperature: 0.7,
       max_output_tokens: 1000,
@@ -117,7 +162,11 @@ ${organization.tone_of_voice ? `\nTONE OF VOICE:\n${organization.tone_of_voice}`
       requestBody.previous_response_id = previousResponseId;
     }
 
-    console.log("Sending request to OpenAI Responses API with body:", JSON.stringify(requestBody));
+    console.log("Sending request to OpenAI Responses API with structure:", {
+      model: requestBody.model,
+      input_count: requestBody.input.length,
+      has_previous_response_id: !!previousResponseId
+    });
 
     // Call OpenAI Responses API
     const response = await fetch('https://api.openai.com/v1/responses', {

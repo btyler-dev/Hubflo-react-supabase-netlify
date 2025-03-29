@@ -89,6 +89,35 @@ export const useMessageHandling = (
         .update({ updated_at: new Date().toISOString() })
         .eq('id', conversationId);
       
+      // Fetch rules and knowledge items for the organization
+      let rules = [];
+      let knowledgeItems = [];
+      
+      if (organization?.id) {
+        // Fetch rules
+        const { data: rulesData, error: rulesError } = await supabase
+          .from('rules')
+          .select('*')
+          .eq('organization_id', organization.id);
+          
+        if (!rulesError && rulesData) {
+          rules = rulesData;
+          console.log(`Fetched ${rules.length} rules for organization`);
+        }
+        
+        // Fetch knowledge items
+        const { data: knowledgeData, error: knowledgeError } = await supabase
+          .from('knowledge_items')
+          .select('*')
+          .eq('organization_id', organization.id)
+          .eq('is_active', true);
+          
+        if (!knowledgeError && knowledgeData) {
+          knowledgeItems = knowledgeData;
+          console.log(`Fetched ${knowledgeItems.length} knowledge items for organization`);
+        }
+      }
+      
       const { data, error } = await supabase.functions.invoke('chat-with-agent', {
         body: {
           messages: [...chatMessages, userMessage],
@@ -96,7 +125,9 @@ export const useMessageHandling = (
           organization: organization,
           conversationId: conversationId,
           previousResponseId: previousResponseId,
-          isPublic: isPublic
+          isPublic: isPublic,
+          rules: rules,
+          knowledgeItems: knowledgeItems
         }
       });
       
