@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -42,18 +41,40 @@ const AgentList = () => {
   });
 
   const fetchAgents = async () => {
-    if (!user || !organization) return;
+    if (!user) {
+      console.log("No user found, cannot fetch agents");
+      setIsLoading(false);
+      return;
+    }
     
     setIsLoading(true);
     try {
-      const { data, error } = await supabase
+      console.log("Fetching agents for user:", user.id);
+      console.log("Organization:", organization);
+      
+      let query = supabase
         .from("agents")
         .select("*")
         .order("created_at", { ascending: false });
+        
+      if (organization) {
+        query = query.eq("organization_id", organization.id);
+      } else {
+        console.log("No organization ID available, fetching agents by user ID");
+        query = query.eq("created_by", user.id);
+      }
+      
+      const { data, error } = await query;
 
-      if (error) throw error;
+      if (error) {
+        console.error("Error fetching agents:", error);
+        throw error;
+      }
+      
+      console.log("Agents data:", data);
       setAgents(data || []);
     } catch (error: any) {
+      console.error("Failed to load agents:", error);
       toast({
         variant: "destructive",
         title: "Failed to load agents",
@@ -65,7 +86,9 @@ const AgentList = () => {
   };
 
   useEffect(() => {
-    fetchAgents();
+    if (user) {
+      fetchAgents();
+    }
   }, [user, organization]);
 
   const handleDelete = async () => {
@@ -97,7 +120,23 @@ const AgentList = () => {
   };
 
   const handleCreateAgent = async (values: z.infer<typeof newAgentSchema>) => {
-    if (!user || !organization) return;
+    if (!user) {
+      toast({
+        variant: "destructive",
+        title: "Authentication required",
+        description: "You must be logged in to create an agent.",
+      });
+      return;
+    }
+
+    if (!organization) {
+      toast({
+        variant: "destructive",
+        title: "Organization required",
+        description: "You must be part of an organization to create an agent.",
+      });
+      return;
+    }
 
     try {
       const { data, error } = await supabase
