@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import MainLayout from "@/components/layout/MainLayout";
 import InboxLayout from "@/components/inbox/InboxLayout";
@@ -111,7 +110,7 @@ const Inbox = () => {
 
   return (
     <MainLayout>
-      <div className="w-full max-w-none">
+      <div className="w-full">
         <InboxLayout
           conversationList={
             isLoading ? (

@@ -101,13 +101,13 @@ const ConversationList = ({
               <li key={conversation.id}
                   onMouseEnter={() => setHoveredId(conversation.id)}
                   onMouseLeave={() => setHoveredId(null)}>
-                <button
-                  className={`w-full text-left p-3 border-b hover:bg-accent transition-colors flex items-start gap-3 relative ${
+                <div
+                  className={`w-full text-left p-3 border-b hover:bg-accent transition-colors flex items-start gap-3 relative cursor-pointer ${
                     selectedId === conversation.id ? "bg-accent" : ""
                   }`}
                   onClick={() => onSelect(conversation)}
                 >
-                  <Avatar className="h-10 w-10 mt-1">
+                  <Avatar className="h-10 w-10 mt-1 flex-shrink-0">
                     <div className="bg-primary text-white rounded-full h-full w-full flex items-center justify-center font-semibold">
                       {conversation.agent_name.substring(0, 1).toUpperCase()}
                     </div>
@@ -124,7 +124,7 @@ const ConversationList = ({
                     <div className="text-sm text-muted-foreground truncate">
                       {conversation.user_name}
                     </div>
-                    <div className="text-sm truncate mt-1">
+                    <div className="text-sm truncate mt-1 line-clamp-1">
                       {conversation.last_message}
                     </div>
                   </div>
@@ -140,7 +140,7 @@ const ConversationList = ({
                       <Archive className="h-4 w-4 text-muted-foreground" />
                     </Button>
                   )}
-                </button>
+                </div>
               </li>
             ))}
           </ul>
