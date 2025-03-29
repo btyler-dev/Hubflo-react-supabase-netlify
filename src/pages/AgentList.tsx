@@ -5,7 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Pencil, Trash2, Plus, Building, Eye } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
@@ -178,7 +178,7 @@ const AgentList = () => {
 
   return (
     <MainLayout>
-      <div className="container mx-auto py-8">
+      <div className="w-full">
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-3xl font-bold">AI Agents</h1>
           <Button onClick={() => setIsCreateDialogOpen(true)}>

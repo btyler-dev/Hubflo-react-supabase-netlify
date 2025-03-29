@@ -25,6 +25,18 @@
     --input: 214.3 31.8% 91.4%;
     --ring: 221.2 83.2% 53.3%;
     --radius: 0.5rem;
+    
+    /* Sidebar colors */
+    --sidebar: 260 33.3% 21.6%;
+    --sidebar-foreground: 210 40% 98%;
+    --sidebar-border: 214.3 31.8% 91.4%;
+    --sidebar-ring: 222.2 84% 4.9%;
+    --sidebar-accent: 224 71.4% 4.1%;
+    --sidebar-accent-foreground: 210 40% 98%;
+    
+    /* Sidebar widths */
+    --sidebar-width: 280px;
+    --sidebar-width-icon: 3rem;
   }
 
   .dark {
@@ -47,6 +59,14 @@
     --border: 217.2 32.6% 17.5%;
     --input: 217.2 32.6% 17.5%;
     --ring: 224.3 76.3% 48%;
+    
+    /* Sidebar colors - dark theme */
+    --sidebar: 260 33.3% 21.6%;
+    --sidebar-foreground: 210 40% 98%;
+    --sidebar-border: 217.2 32.6% 17.5%;
+    --sidebar-ring: 224.3 76.3% 48%;
+    --sidebar-accent: 216 34% 17%;
+    --sidebar-accent-foreground: 210 40% 98%;
   }
 }
 
