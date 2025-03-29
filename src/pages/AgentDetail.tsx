@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -7,7 +6,6 @@ import { Tabs } from "@/components/ui/tabs";
 import AgentSettingsTab from "@/components/agent/tabs/AgentSettingsTab";
 import AgentPreviewTab from "@/components/agent/tabs/AgentPreviewTab";
 import AgentKnowledgeTab from "@/components/agent/tabs/AgentKnowledgeTab";
-import AgentChatHistoryTab from "@/components/agent/tabs/AgentChatHistoryTab";
 import AgentPublishTab from "@/components/agent/tabs/AgentPublishTab";
 import { useToast } from "@/hooks/use-toast";
 import MainLayout from "@/components/layout/MainLayout";
@@ -61,7 +59,6 @@ const AgentDetail = () => {
       
       if (error) throw error;
       
-      // Update local state with new data
       setAgent(prev => ({ ...prev, ...data }));
       
       toast({
@@ -110,7 +107,6 @@ const AgentDetail = () => {
     settings: "Configure your agent's settings, persona, and behavior.",
     preview: "See how your agent will appear to end users and test its functionality.",
     knowledge: "Upload documents and manage your agent's knowledge base.",
-    "chat-history": "View past conversations with your agent.",
     publish: "Publish your agent and make it available to users."
   };
 
@@ -152,14 +148,6 @@ const AgentDetail = () => {
             description={tabDescriptions.knowledge}
           >
             <AgentKnowledgeTab agent={agent} updateAgent={updateAgent} />
-          </AgentTabContent>
-
-          <AgentTabContent 
-            value="chat-history" 
-            isFullWidth={true} 
-            description={tabDescriptions["chat-history"]}
-          >
-            <AgentChatHistoryTab agent={agent} />
           </AgentTabContent>
 
           <AgentTabContent 

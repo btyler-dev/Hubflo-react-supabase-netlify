@@ -27,12 +27,6 @@ const AgentDetailTabs = ({ activeTab }: AgentDetailTabsProps) => {
         Knowledge
       </TabsTrigger>
       <TabsTrigger
-        value="chat-history"
-        className="rounded-none data-[state=active]:border-primary data-[state=active]:border-b-2 border-b-2 border-transparent px-4 py-2"
-      >
-        Chat History
-      </TabsTrigger>
-      <TabsTrigger
         value="publish"
         className="rounded-none data-[state=active]:border-primary data-[state=active]:border-b-2 border-b-2 border-transparent px-4 py-2"
       >
