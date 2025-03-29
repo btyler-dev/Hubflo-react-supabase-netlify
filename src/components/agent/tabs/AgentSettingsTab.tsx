@@ -17,10 +17,8 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
   const [avatarUrl, setAvatarUrl] = useState<string | null>(agent.avatar_url || null);
   const [instructions, setInstructions] = useState(agent.instructions || "");
   const [restrictions, setRestrictions] = useState(agent.restrictions || "");
-  const [importantInstructions, setImportantInstructions] = useState(agent.important_instructions || "");
   const [isSavingInstructions, setIsSavingInstructions] = useState(false);
   const [isSavingRestrictions, setIsSavingRestrictions] = useState(false);
-  const [isSavingImportantInstructions, setIsSavingImportantInstructions] = useState(false);
   const { toast } = useToast();
   
   const handleSaveInstructions = async () => {
@@ -33,12 +31,6 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
     setIsSavingRestrictions(true);
     await updateAgent({ restrictions });
     setIsSavingRestrictions(false);
-  };
-  
-  const handleSaveImportantInstructions = async () => {
-    setIsSavingImportantInstructions(true);
-    await updateAgent({ important_instructions: importantInstructions });
-    setIsSavingImportantInstructions(false);
   };
   
   return (
@@ -98,27 +90,6 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
             )}
             <Save className="h-4 w-4 mr-2" />
             Save Restrictions
-          </Button>
-        </div>
-      </SettingsCard>
-      
-      <SettingsCard
-        title="Important Instructions"
-        description="Add critical instructions that your agent must follow."
-      >
-        <Textarea
-          value={importantInstructions}
-          onChange={(e) => setImportantInstructions(e.target.value)}
-          placeholder="Enter critical instructions your agent must follow..."
-          className="min-h-[150px]"
-        />
-        <div className="mt-4 flex justify-end">
-          <Button onClick={handleSaveImportantInstructions} disabled={isSavingImportantInstructions}>
-            {isSavingImportantInstructions && (
-              <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent mr-2"></div>
-            )}
-            <Save className="h-4 w-4 mr-2" />
-            Save Important Instructions
           </Button>
         </div>
       </SettingsCard>

@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Pencil, Trash2, Plus, Building, Eye, AlertCircle } from "lucide-react";
+import { Trash2, Plus, Building, AlertCircle, Power } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import MainLayout from "@/components/layout/MainLayout";
@@ -18,6 +18,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 const newAgentSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -128,6 +129,33 @@ const AgentList = () => {
     }
   };
 
+  const handleToggleActivation = async (agentId: string, currentState: boolean) => {
+    try {
+      const { error } = await supabase
+        .from("agents")
+        .update({ is_active: !currentState })
+        .eq("id", agentId);
+
+      if (error) throw error;
+
+      // Update the local state to reflect the change
+      setAgents(agents.map(agent => 
+        agent.id === agentId ? { ...agent, is_active: !currentState } : agent
+      ));
+
+      toast({
+        title: `Agent ${!currentState ? 'activated' : 'deactivated'}`,
+        description: `The agent has been ${!currentState ? 'activated' : 'deactivated'} successfully.`,
+      });
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Failed to update agent",
+        description: error.message || "An unexpected error occurred.",
+      });
+    }
+  };
+
   const handleCreateAgent = async (values: z.infer<typeof newAgentSchema>) => {
     if (!user) {
       toast({
@@ -171,7 +199,7 @@ const AgentList = () => {
       // Close the dialog and navigate to the edit page
       setIsCreateDialogOpen(false);
       form.reset();
-      navigate(`/agents/${data.id}/edit`);
+      await fetchAgents();
       
     } catch (error: any) {
       toast({
@@ -189,6 +217,16 @@ const AgentList = () => {
 
   const handleSetupOrganization = () => {
     navigate("/organization-setup");
+  };
+
+  // Get initials for avatar fallback
+  const getInitials = (name: string) => {
+    return name
+      .split(' ')
+      .map(word => word[0])
+      .join('')
+      .toUpperCase()
+      .substring(0, 2);
   };
 
   return (
@@ -241,47 +279,38 @@ const AgentList = () => {
             {agents.map((agent) => (
               <Card 
                 key={agent.id} 
-                className="overflow-hidden hover:shadow-md transition-shadow cursor-pointer"
-                onClick={() => navigate(`/agents/${agent.id}`)}
+                className="overflow-hidden hover:shadow-md transition-shadow"
               >
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-xl truncate">{agent.title}</CardTitle>
-                  <CardDescription className="text-sm">
-                    Created {format(new Date(agent.created_at), "MMM d, yyyy")}
-                  </CardDescription>
+                <CardHeader className="pb-3 flex flex-row items-center gap-4">
+                  <Avatar className="h-12 w-12">
+                    <AvatarImage src={agent.avatar_url} alt={agent.title} />
+                    <AvatarFallback>{getInitials(agent.title)}</AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <CardTitle className="text-xl truncate">{agent.title}</CardTitle>
+                    <CardDescription className="text-sm">
+                      {agent.agent_name || "Unnamed Agent"} • Created {format(new Date(agent.created_at), "MMM d, yyyy")}
+                    </CardDescription>
+                  </div>
                 </CardHeader>
-                <CardContent className="h-24 overflow-hidden">
-                  <p className="text-sm text-muted-foreground line-clamp-4">
-                    {agent.description || "No description provided."}
-                  </p>
-                </CardContent>
-                <CardFooter className="flex justify-between pt-3 border-t bg-muted/20">
-                  <div></div>
+                <CardFooter className="flex justify-end pt-3 border-t bg-muted/20">
                   <div className="flex space-x-3">
-                    <Button variant="ghost" size="icon" asChild onClick={e => e.stopPropagation()}>
-                      <Link to={`/agents/${agent.id}`}>
-                        <Eye className="h-4 w-4" />
-                      </Link>
+                    <Button 
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleToggleActivation(agent.id, agent.is_active)}
+                      className={agent.is_active ? "text-amber-500" : "text-green-500"}
+                    >
+                      <Power className="h-4 w-4 mr-2" />
+                      {agent.is_active ? "Disable" : "Enable"}
                     </Button>
                     <Button 
-                      variant="ghost" 
-                      size="icon" 
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        navigate(`/agents/${agent.id}/edit`);
-                      }}
+                      variant="destructive"
+                      size="sm"
+                      onClick={() => openDeleteDialog(agent.id)}
                     >
-                      <Pencil className="h-4 w-4" />
-                    </Button>
-                    <Button 
-                      variant="ghost" 
-                      size="icon" 
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openDeleteDialog(agent.id);
-                      }}
-                    >
-                      <Trash2 className="h-4 w-4" />
+                      <Trash2 className="h-4 w-4 mr-2" />
+                      Delete
                     </Button>
                   </div>
                 </CardFooter>

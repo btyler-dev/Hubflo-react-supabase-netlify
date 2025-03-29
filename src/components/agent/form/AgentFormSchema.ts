@@ -7,7 +7,6 @@ export const agentFormSchema = z.object({
   description: z.string().optional(),
   instructions: z.string().optional(),
   restrictions: z.string().optional(),
-  important_instructions: z.string().optional(),
   notification_email: z.string().email("Invalid email").optional().or(z.literal("")),
   is_active: z.boolean().default(true),
   general_instructions: z.string().optional(),

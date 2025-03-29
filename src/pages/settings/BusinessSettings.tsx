@@ -16,7 +16,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 
 const businessSchema = z.object({
   name: z.string().min(2, { message: "Organization name must be at least 2 characters" }),
-  description: z.string().optional(),
   hubflo_api_key: z.string().optional(),
   business_overview: z.string().optional(),
   services_overview: z.string().optional(),
@@ -33,7 +32,6 @@ const BusinessSettings = () => {
     resolver: zodResolver(businessSchema),
     defaultValues: {
       name: organization?.name || "",
-      description: organization?.description || "",
       hubflo_api_key: organization?.hubflo_api_key || "",
       business_overview: organization?.business_overview || "",
       services_overview: organization?.services_overview || "",
@@ -45,7 +43,6 @@ const BusinessSettings = () => {
     if (organization) {
       form.reset({
         name: organization.name || "",
-        description: organization.description || "",
         hubflo_api_key: organization.hubflo_api_key || "",
         business_overview: organization.business_overview || "",
         services_overview: organization.services_overview || "",
@@ -63,7 +60,6 @@ const BusinessSettings = () => {
         .from("organizations")
         .update({ 
           name: data.name,
-          description: data.description || null,
           hubflo_api_key: data.hubflo_api_key || null,
           business_overview: data.business_overview || null,
           services_overview: data.services_overview || null,
@@ -118,25 +114,6 @@ const BusinessSettings = () => {
                           disabled={isLoading} 
                         />
                       </div>
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <FormField
-                control={form.control}
-                name="description"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Short Description</FormLabel>
-                    <FormControl>
-                      <Textarea 
-                        placeholder="Brief description of your organization" 
-                        {...field} 
-                        value={field.value || ''}
-                        disabled={isLoading} 
-                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

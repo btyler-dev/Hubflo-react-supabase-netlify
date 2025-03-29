@@ -88,7 +88,7 @@ const AIInstructions = () => {
         
         <Card>
           <CardHeader>
-            <CardTitle>AI Agent Instructions</CardTitle>
+            <CardTitle>Organization Instructions</CardTitle>
             <CardDescription>
               Define default behavior for all agents in your organization
             </CardDescription>
