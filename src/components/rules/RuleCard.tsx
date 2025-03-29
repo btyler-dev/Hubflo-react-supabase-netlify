@@ -59,22 +59,22 @@ const RuleCard = ({ rule, onEdit, onDelete }: RuleCardProps) => {
   return (
     <>
       <Card 
-        className="shadow-sm hover:bg-muted/50 transition-colors cursor-pointer"
+        className="shadow-sm hover:bg-muted/50 transition-colors cursor-pointer w-full"
         onClick={onEdit}
       >
         <CardContent className="p-4 flex items-center justify-between">
-          <div>
-            <p className="font-medium truncate pr-4 max-w-[500px]">
+          <div className="w-full pr-2">
+            <p className="font-medium truncate w-full">
               When: {rule.when_condition}
             </p>
-            <p className="text-sm text-muted-foreground truncate pr-4 max-w-[500px]">
+            <p className="text-sm text-muted-foreground truncate w-full">
               Then: {rule.then_action}
             </p>
           </div>
           <Button 
             variant="ghost" 
             size="icon" 
-            className="text-muted-foreground hover:text-destructive"
+            className="text-muted-foreground hover:text-destructive shrink-0 ml-2"
             onClick={(e) => {
               e.stopPropagation();
               setShowDeleteDialog(true);
