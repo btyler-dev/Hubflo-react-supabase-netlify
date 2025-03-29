@@ -57,13 +57,13 @@ export default function App() {
             <Route index element={<Navigate to="/agents" replace />} />
             <Route path="/organization-setup" element={<OrganizationSetup />} />
             
-            {/* New unified settings page */}
+            {/* Settings routes */}
             <Route path="/settings/general" element={<GeneralSetupPage />} />
+            <Route path="/settings/appearance" element={<AppearanceSettingsPage />} />
             
             {/* Redirects for old settings routes */}
             <Route path="/organization-settings" element={<Navigate to="/settings/general" replace />} />
             <Route path="/settings/business" element={<Navigate to="/settings/general" replace />} />
-            <Route path="/settings/appearance" element={<Navigate to="/settings/general" replace />} />
             <Route path="/settings/website" element={<Navigate to="/settings/general" replace />} />
             <Route path="/settings/contact" element={<Navigate to="/settings/general" replace />} />
             <Route path="/instructions" element={<Navigate to="/settings/general" replace />} />
