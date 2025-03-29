@@ -1,7 +1,7 @@
 
 import { useAuth } from "@/contexts/AuthContext";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { BookOpen, Inbox, LucideHammer, LogOut, Users, Coffee, UserPlus, Bookmark } from "lucide-react";
+import { BookOpen, Inbox, LucideHammer, LogOut, Users, Coffee, UserPlus, Bookmark, Globe } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { 
@@ -26,6 +26,7 @@ const settingsItems = [
   { to: "/knowledge", label: "Knowledge", icon: BookOpen },
   { to: "/rules", label: "Rules", icon: LucideHammer },
   { to: "/settings/business", label: "Business", icon: Bookmark },
+  { to: "/settings/website", label: "Website", icon: Globe },
   { to: "/settings/appearance", label: "Appearance", icon: Coffee },
   { to: "/settings/contact", label: "Contact", icon: UserPlus }
 ];
