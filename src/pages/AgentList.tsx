@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -231,9 +232,9 @@ const AgentList = () => {
 
   return (
     <MainLayout>
-      <div className="w-full px-6 py-6">
+      <div className="w-full px-6 py-6 max-w-4xl mx-auto">
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-3xl font-bold">AI Agents</h1>
+          <h1 className="font-bold">AI Agents</h1>
           <Button onClick={() => setIsCreateDialogOpen(true)} disabled={!organization}>
             <Plus className="mr-2 h-4 w-4" />
             Create New Agent

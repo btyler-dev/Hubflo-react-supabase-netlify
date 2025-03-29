@@ -79,6 +79,9 @@
   body {
     @apply bg-background text-foreground font-sans;
   }
+  h1 {
+    font-size: 24px;
+  }
 }
 
 /* Auth styles */
@@ -136,4 +139,9 @@
 /* Rule card text truncation */
 .text-ellipsis {
   text-overflow: ellipsis;
+}
+
+/* Max width for all internal pages */
+.max-w-4xl {
+  max-width: 56rem;
 }
