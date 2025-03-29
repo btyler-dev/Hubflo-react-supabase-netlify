@@ -1,7 +1,7 @@
 
 import { useAuth } from "@/contexts/AuthContext";
-import { Link, useLocation } from "react-router-dom";
-import { BookOpen, Bookmark, Coffee, Home, Inbox, LucideHammer, Settings, UserPlus, Users } from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { BookOpen, Inbox, LucideHammer, LogOut, Users, Coffee, UserPlus, Bookmark } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { 
@@ -14,24 +14,26 @@ import {
   SidebarMenuButton
 } from "@/components/ui/sidebar";
 
+// Main navigation items
 const navItems = [
-  { to: "/dashboard", label: "Dashboard", icon: Home },
   { to: "/agents", label: "Agents", icon: Users },
   { to: "/inbox", label: "Inbox", icon: Inbox },
-  { to: "/knowledge", label: "Knowledge", icon: BookOpen },
-  { to: "/rules", label: "Rules", icon: LucideHammer },
-  { to: "/instructions", label: "AI Instructions", icon: BookOpen } // Added new item
 ];
 
+// Settings navigation items
 const settingsItems = [
+  { to: "/instructions", label: "AI Instructions", icon: BookOpen },
+  { to: "/knowledge", label: "Knowledge", icon: BookOpen },
+  { to: "/rules", label: "Rules", icon: LucideHammer },
   { to: "/settings/business", label: "Business", icon: Bookmark },
   { to: "/settings/appearance", label: "Appearance", icon: Coffee },
   { to: "/settings/contact", label: "Contact", icon: UserPlus }
 ];
 
 const AppSidebar = () => {
-  const { user, organization } = useAuth();
+  const { user, organization, signOut } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
 
   const isActive = (path: string) => {
     if (path === "/agents" && location.pathname.startsWith("/agents/")) {
@@ -51,6 +53,11 @@ const AppSidebar = () => {
       .join('')
       .toUpperCase()
       .substring(0, 2);
+  };
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate("/login");
   };
 
   return (
@@ -105,8 +112,7 @@ const AppSidebar = () => {
         </ScrollArea>
       </SidebarContent>
       <SidebarFooter>
-        <div className="px-4 py-3 flex items-center gap-3">
-          <Settings className="h-5 w-5 text-sidebar-foreground/70" />
+        <div className="px-4 py-3 flex items-center justify-between">
           <div className="truncate">
             <div className="text-sm font-medium truncate">
               {organization?.name || "Organization"}
@@ -115,6 +121,13 @@ const AppSidebar = () => {
               {user?.email || ""}
             </div>
           </div>
+          <button 
+            onClick={handleSignOut} 
+            className="text-sidebar-foreground/70 hover:text-sidebar-foreground"
+            title="Sign out"
+          >
+            <LogOut className="h-5 w-5" />
+          </button>
         </div>
       </SidebarFooter>
     </Sidebar>

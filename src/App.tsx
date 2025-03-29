@@ -6,7 +6,6 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
-import Dashboard from "@/pages/Dashboard";
 import ForgotPassword from "@/pages/ForgotPassword";
 import ResetPassword from "@/pages/ResetPassword";
 import OrganizationSetup from "@/pages/OrganizationSetup";
@@ -57,7 +56,6 @@ export default function App() {
           {/* Protected Routes */}
           <Route path="/" element={<ProtectedRoute><Outlet /></ProtectedRoute>}>
             <Route index element={<Navigate to="/agents" replace />} />
-            <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/organization-setup" element={<OrganizationSetup />} />
             <Route path="/organization-settings" element={<Navigate to="/settings/business" replace />} />
             
@@ -71,7 +69,7 @@ export default function App() {
             <Route path="/agents/:id" element={<AgentDetail />} />
             <Route path="/agents/:id/edit" element={<AgentEdit />} />
             
-            {/* New AI Instructions route */}
+            {/* AI Instructions route */}
             <Route path="/instructions" element={<AIInstructions />} />
             
             {/* Inbox route */}
