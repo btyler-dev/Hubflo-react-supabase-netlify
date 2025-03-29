@@ -111,25 +111,27 @@ const Inbox = () => {
 
   return (
     <MainLayout>
-      <InboxLayout
-        conversationList={
-          isLoading ? (
-            <div className="flex justify-center items-center h-full">
-              <Spinner size="lg" />
-            </div>
-          ) : (
-            <ConversationList
-              conversations={filteredConversations}
-              selectedId={selectedConversation?.id}
-              onSelect={setSelectedConversation}
-              onSearch={setSearchTerm}
-            />
-          )
-        }
-        conversationDetails={
-          <ConversationDetails conversation={selectedConversation} />
-        }
-      />
+      <div className="w-full max-w-none">
+        <InboxLayout
+          conversationList={
+            isLoading ? (
+              <div className="flex justify-center items-center h-full">
+                <Spinner size="lg" />
+              </div>
+            ) : (
+              <ConversationList
+                conversations={filteredConversations}
+                selectedId={selectedConversation?.id}
+                onSelect={setSelectedConversation}
+                onSearch={setSearchTerm}
+              />
+            )
+          }
+          conversationDetails={
+            <ConversationDetails conversation={selectedConversation} />
+          }
+        />
+      </div>
     </MainLayout>
   );
 };

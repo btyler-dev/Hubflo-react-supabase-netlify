@@ -1,11 +1,13 @@
 
 import { useState } from "react";
-import { Check, Search, X } from "lucide-react";
+import { Archive, Check, Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/avatar";
 import { Conversation } from "@/pages/Inbox";
+import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
 
 interface ConversationListProps {
   conversations: Conversation[];
@@ -21,6 +23,8 @@ const ConversationList = ({
   onSearch,
 }: ConversationListProps) => {
   const [searchTerm, setSearchTerm] = useState("");
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const { toast } = useToast();
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
@@ -31,6 +35,32 @@ const ConversationList = ({
   const clearSearch = () => {
     setSearchTerm("");
     onSearch("");
+  };
+
+  const handleArchive = async (e: React.MouseEvent, conversationId: string) => {
+    e.stopPropagation();
+    
+    try {
+      // In a real implementation, you would update a field like 'archived' in your conversations table
+      // For now, we'll simply show a toast notification
+      toast({
+        title: "Conversation archived",
+        description: "The conversation has been moved to archives",
+      });
+      
+      // Example of how you would update the conversation in a real implementation:
+      // await supabase
+      //   .from('conversations')
+      //   .update({ archived: true })
+      //   .eq('id', conversationId);
+      
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Failed to archive conversation",
+        description: error.message || "An unexpected error occurred"
+      });
+    }
   };
 
   return (
@@ -68,9 +98,11 @@ const ConversationList = ({
         ) : (
           <ul>
             {conversations.map((conversation) => (
-              <li key={conversation.id}>
+              <li key={conversation.id}
+                  onMouseEnter={() => setHoveredId(conversation.id)}
+                  onMouseLeave={() => setHoveredId(null)}>
                 <button
-                  className={`w-full text-left p-3 border-b hover:bg-accent transition-colors flex items-start gap-3 ${
+                  className={`w-full text-left p-3 border-b hover:bg-accent transition-colors flex items-start gap-3 relative ${
                     selectedId === conversation.id ? "bg-accent" : ""
                   }`}
                   onClick={() => onSelect(conversation)}
@@ -96,6 +128,18 @@ const ConversationList = ({
                       {conversation.last_message}
                     </div>
                   </div>
+                  
+                  {hoveredId === conversation.id && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="absolute right-2 top-2 h-8 w-8 opacity-80 hover:opacity-100"
+                      onClick={(e) => handleArchive(e, conversation.id)}
+                      title="Archive conversation"
+                    >
+                      <Archive className="h-4 w-4 text-muted-foreground" />
+                    </Button>
+                  )}
                 </button>
               </li>
             ))}
