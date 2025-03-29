@@ -1,6 +1,6 @@
 
 import { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import AgentPreviewTab from "@/components/agent/tabs/AgentPreviewTab";
 import { Loader2 } from "lucide-react";
@@ -9,6 +9,8 @@ import { useIsMobile } from "@/hooks/use-mobile";
 
 const PublicAgentChat = () => {
   const { publicId } = useParams<{ publicId: string }>();
+  const [searchParams] = useSearchParams();
+  const isEmbedded = searchParams.get('embed') === 'true';
   const [agent, setAgent] = useState<any>(null);
   const [organization, setOrganization] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -100,12 +102,14 @@ const PublicAgentChat = () => {
           <p className="text-muted-foreground">
             {error || "The agent you're looking for doesn't exist or has been deactivated."}
           </p>
-          <button 
-            onClick={() => navigate("/")}
-            className="bg-[#060520] text-white px-4 py-2 rounded hover:bg-[#060520]/90"
-          >
-            Go Home
-          </button>
+          {!isEmbedded && (
+            <button 
+              onClick={() => navigate("/")}
+              className="bg-[#060520] text-white px-4 py-2 rounded hover:bg-[#060520]/90"
+            >
+              Go Home
+            </button>
+          )}
         </div>
       </div>
     );
@@ -132,6 +136,25 @@ const PublicAgentChat = () => {
       description: errorMessage || "Something went wrong. Please try again."
     });
   };
+
+  // If embedded, use a simpler layout
+  if (isEmbedded) {
+    return (
+      <div 
+        style={customStyles}
+        className="w-full h-full flex flex-col bg-white overflow-hidden"
+      >
+        <AgentPreviewTab 
+          agent={agent} 
+          organization={organization}
+          isPublic={true}
+          onError={handleError}
+          brandColor={brandColor}
+          hideHeader={true}
+        />
+      </div>
+    );
+  }
 
   return (
     <div 
