@@ -110,16 +110,20 @@ const PublicAgentChat = () => {
 
   // Apply organization branding if available
   let customStyles = {};
-  let gradientBg = "bg-gradient-to-b from-primary/2 to-primary/5";
+  let bgColor = "bg-background";
   
   if (organization?.brand_color) {
     const primaryColor = organization.brand_color;
     const primaryForeground = organization.brand_color === "#ffffff" || organization.brand_color === "#fff" ? "#000000" : "#ffffff";
+    const brandColorWithOpacity = organization.brand_color + "14"; // Adding 8% opacity (14 in hex)
     
     customStyles = {
       "--primary": primaryColor,
-      "--primary-foreground": primaryForeground
+      "--primary-foreground": primaryForeground,
+      backgroundColor: brandColorWithOpacity
     } as React.CSSProperties;
+    
+    bgColor = "";
   }
 
   // This function will handle capturing any errors from the AgentPreviewTab component
@@ -134,7 +138,7 @@ const PublicAgentChat = () => {
   return (
     <div 
       style={customStyles} 
-      className={`min-h-screen ${gradientBg} flex flex-col items-center justify-center p-4`}
+      className={`min-h-screen ${bgColor} flex flex-col items-center justify-center p-4`}
     >
       <div 
         className={`
@@ -181,6 +185,6 @@ const PublicAgentChat = () => {
       </div>
     </div>
   );
-};
+}
 
 export default PublicAgentChat;

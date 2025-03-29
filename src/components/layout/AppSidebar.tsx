@@ -1,6 +1,8 @@
 
 import { Link, useLocation } from "react-router-dom";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
 import { 
   Sidebar, 
   SidebarContent, 
@@ -11,7 +13,10 @@ import {
   SidebarHeader,
   SidebarMenu,
   SidebarMenuItem,
-  SidebarMenuButton
+  SidebarMenuButton,
+  SidebarMenuSub,
+  SidebarMenuSubItem,
+  SidebarMenuSubButton
 } from "@/components/ui/sidebar";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
@@ -21,6 +26,32 @@ import { Button } from "@/components/ui/button";
 export function AppSidebar() {
   const { user, userProfile, organization, signOut } = useAuth();
   const location = useLocation();
+  const [agents, setAgents] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  
+  useEffect(() => {
+    const fetchAgents = async () => {
+      try {
+        const { data, error } = await supabase
+          .from("agents")
+          .select("id, title")
+          .order("created_at", { ascending: false });
+          
+        if (error) {
+          console.error("Error fetching agents:", error);
+          return;
+        }
+        
+        setAgents(data || []);
+      } catch (err) {
+        console.error("Error in fetchAgents:", err);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    
+    fetchAgents();
+  }, []);
   
   const getInitials = (name: string) => {
     return name
@@ -32,6 +63,10 @@ export function AppSidebar() {
 
   const handleSignOut = async () => {
     await signOut();
+  };
+
+  const isAgentActive = (agentId: string) => {
+    return location.pathname === `/agents/${agentId}`;
   };
 
   return (
@@ -68,6 +103,25 @@ export function AppSidebar() {
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
+              
+              {/* Agent Subtabs */}
+              {!isLoading && agents.length > 0 && (
+                <SidebarMenuSub>
+                  {agents.map((agent) => (
+                    <SidebarMenuSubItem key={agent.id}>
+                      <SidebarMenuSubButton
+                        asChild
+                        isActive={isAgentActive(agent.id)}
+                      >
+                        <Link to={`/agents/${agent.id}`}>
+                          {agent.title}
+                        </Link>
+                      </SidebarMenuSubButton>
+                    </SidebarMenuSubItem>
+                  ))}
+                </SidebarMenuSub>
+              )}
+              
               <SidebarMenuItem>
                 <SidebarMenuButton 
                   asChild 

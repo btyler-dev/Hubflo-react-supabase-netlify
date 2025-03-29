@@ -105,3 +105,12 @@
 .auth-link {
   @apply text-primary font-medium hover:underline;
 }
+
+/* Agent chat styles */
+.chat-message-user {
+  @apply flex justify-end !important;
+}
+
+.chat-message-user > div {
+  @apply ml-auto !important;
+}
