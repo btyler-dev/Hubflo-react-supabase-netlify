@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Globe } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import WebsiteCrawler from "@/components/settings/WebsiteCrawler";
 
 const websiteSchema = z.object({
   website: z.string().url("Invalid URL").optional().or(z.literal("")),
@@ -77,6 +78,10 @@ const WebsiteSettings = () => {
     }
   };
 
+  const handleContentExtracted = (content: string) => {
+    form.setValue("website_content", content);
+  };
+
   return (
     <div>
       <Form {...form}>
@@ -134,6 +139,14 @@ const WebsiteSettings = () => {
                   </FormItem>
                 )}
               />
+              
+              <div className="border-t pt-4 mt-4">
+                <h3 className="text-sm font-medium mb-2">Extract Content from Website</h3>
+                <WebsiteCrawler 
+                  websiteUrl={form.watch("website")} 
+                  onContentExtracted={handleContentExtracted} 
+                />
+              </div>
             </CardContent>
           </Card>
           
