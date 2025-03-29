@@ -11,7 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { useAutoSave } from "@/hooks/useAutoSave";
 
 const instructionsSchema = z.object({
   general_instructions: z.string().optional(),
@@ -46,10 +46,9 @@ const AIInstructions = () => {
     }
   }, [organization, form]);
 
-  const onSubmit = async (data: FormValues) => {
-    if (!organization?.id) return;
+  const saveChanges = async (data: FormValues): Promise<boolean> => {
+    if (!organization?.id) return false;
     
-    setIsLoading(true);
     try {
       // Update the organization
       const { error: updateError } = await supabase
@@ -65,21 +64,34 @@ const AIInstructions = () => {
 
       // Refresh the profile to get the updated organization data
       await refreshProfile();
-
-      toast({
-        title: "AI instructions updated",
-        description: "Your agent instructions have been updated successfully.",
-      });
+      return true;
     } catch (error: any) {
       toast({
         variant: "destructive",
         title: "Failed to update AI instructions",
         description: error.message || "An unexpected error occurred.",
       });
-    } finally {
-      setIsLoading(false);
+      return false;
     }
   };
+
+  const { isSaving, setDirty } = useAutoSave({
+    onSave: async () => {
+      const values = form.getValues();
+      return await saveChanges(values);
+    },
+    successMessage: "AI instructions saved automatically",
+    errorMessage: "Failed to auto-save AI instructions",
+  });
+
+  // Set up form change subscriptions for auto-save
+  useEffect(() => {
+    const subscription = form.watch(() => {
+      setDirty();
+    });
+    
+    return () => subscription.unsubscribe();
+  }, [form, setDirty]);
 
   return (
     <MainLayout>
@@ -95,7 +107,7 @@ const AIInstructions = () => {
           </CardHeader>
           <CardContent>
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+              <form className="space-y-6">
                 <FormField
                   control={form.control}
                   name="general_instructions"
@@ -108,7 +120,7 @@ const AIInstructions = () => {
                           className="min-h-32"
                           {...field}
                           value={field.value || ''}
-                          disabled={isLoading} 
+                          disabled={isLoading || isSaving} 
                         />
                       </FormControl>
                       <FormMessage />
@@ -128,7 +140,7 @@ const AIInstructions = () => {
                           className="min-h-32"
                           {...field}
                           value={field.value || ''}
-                          disabled={isLoading} 
+                          disabled={isLoading || isSaving} 
                         />
                       </FormControl>
                       <FormMessage />
@@ -147,7 +159,7 @@ const AIInstructions = () => {
                           placeholder="e.g., Professional, Friendly, Casual"
                           {...field}
                           value={field.value || ''}
-                          disabled={isLoading} 
+                          disabled={isLoading || isSaving} 
                         />
                       </FormControl>
                       <FormMessage />
@@ -155,16 +167,13 @@ const AIInstructions = () => {
                   )}
                 />
 
-                <Button type="submit" className="w-full" disabled={isLoading}>
-                  {isLoading ? (
-                    <span className="flex items-center gap-1">
-                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                      Saving...
+                {isSaving && (
+                  <div className="flex justify-end">
+                    <span className="text-sm text-muted-foreground">
+                      Auto-saving...
                     </span>
-                  ) : (
-                    <span>Save Changes</span>
-                  )}
-                </Button>
+                  </div>
+                )}
               </form>
             </Form>
           </CardContent>

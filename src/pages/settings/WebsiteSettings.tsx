@@ -7,9 +7,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Globe, Save } from "lucide-react";
+import { Globe } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import WebsiteCrawler from "@/components/settings/WebsiteCrawler";
@@ -45,7 +44,7 @@ const WebsiteSettings = () => {
     }
   }, [organization, form]);
 
-  const saveChanges = async (data: FormValues) => {
+  const saveChanges = async (data: FormValues): Promise<boolean> => {
     if (!organization?.id) return false;
     
     try {
@@ -78,19 +77,14 @@ const WebsiteSettings = () => {
     onSave: async () => {
       const values = form.getValues();
       setIsLoading(true);
-      await saveChanges(values);
+      const result = await saveChanges(values);
       setIsLoading(false);
+      return result;
     },
     debounceMs: 1500,
     successMessage: "Website settings saved automatically",
     errorMessage: "Failed to auto-save website settings",
   });
-
-  const onSubmit = async (data: FormValues) => {
-    setIsLoading(true);
-    await saveChanges(data);
-    setIsLoading(false);
-  };
 
   const handleContentExtracted = (content: string) => {
     form.setValue("website_content", content);
@@ -100,7 +94,7 @@ const WebsiteSettings = () => {
   return (
     <div>
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        <form className="space-y-6">
           <Card>
             <CardHeader>
               <CardTitle>Website Settings</CardTitle>
@@ -123,7 +117,7 @@ const WebsiteSettings = () => {
                           className="pl-10"
                           {...field}
                           value={field.value || ''}
-                          disabled={isLoading} 
+                          disabled={isLoading || isSaving} 
                           onChange={(e) => {
                             field.onChange(e);
                             setDirty();
@@ -148,7 +142,7 @@ const WebsiteSettings = () => {
                         className="min-h-32"
                         {...field}
                         value={field.value || ''}
-                        disabled={isLoading} 
+                        disabled={isLoading || isSaving} 
                         onChange={(e) => {
                           field.onChange(e);
                           setDirty();
@@ -173,19 +167,13 @@ const WebsiteSettings = () => {
             </CardContent>
           </Card>
           
-          <Button type="submit" className="w-full" disabled={isLoading || isSaving}>
-            {isLoading || isSaving ? (
-              <span className="flex items-center gap-1">
-                <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                {isSaving ? "Auto-saving..." : "Saving..."}
+          {isSaving && (
+            <div className="flex justify-end">
+              <span className="text-sm text-muted-foreground">
+                Auto-saving...
               </span>
-            ) : (
-              <span className="flex items-center gap-1">
-                <Save className="h-4 w-4" />
-                Save Changes
-              </span>
-            )}
-          </Button>
+            </div>
+          )}
         </form>
       </Form>
     </div>

@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Image, Building, Upload } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useAutoSave } from "@/hooks/useAutoSave";
 
 const appearanceSchema = z.object({
   brand_color: z.string().regex(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/, {
@@ -43,19 +44,18 @@ const AppearanceSettings = () => {
     }
   }, [organization, form]);
 
-  const onSubmit = async (data: FormValues) => {
-    if (!organization?.id) return;
+  const saveChanges = async (data: FormValues, files?: { logo?: File, banner?: File }): Promise<boolean> => {
+    if (!organization?.id) return false;
     
-    setIsLoading(true);
     try {
       // Upload the logo if provided
       let logoUrl = organization?.logo_url;
-      if (logoFile) {
-        const fileExt = logoFile.name.split('.').pop();
+      if (files?.logo) {
+        const fileExt = files.logo.name.split('.').pop();
         const fileName = `${organization.id}-logo.${fileExt}`;
         const { data: uploadData, error: uploadError } = await supabase.storage
           .from('organization_logos')
-          .upload(fileName, logoFile, {
+          .upload(fileName, files.logo, {
             upsert: true,
           });
 
@@ -71,12 +71,12 @@ const AppearanceSettings = () => {
 
       // Upload the banner if provided
       let bannerUrl = organization?.banner_url;
-      if (bannerFile) {
-        const fileExt = bannerFile.name.split('.').pop();
+      if (files?.banner) {
+        const fileExt = files.banner.name.split('.').pop();
         const fileName = `${organization.id}-banner.${fileExt}`;
         const { data: uploadData, error: uploadError } = await supabase.storage
           .from('organization_logos')
-          .upload(fileName, bannerFile, {
+          .upload(fileName, files.banner, {
             upsert: true,
           });
 
@@ -104,21 +104,47 @@ const AppearanceSettings = () => {
 
       // Refresh the profile to get the updated organization data
       await refreshProfile();
-
-      toast({
-        title: "Appearance updated",
-        description: "Your organization appearance has been updated successfully.",
-      });
+      return true;
     } catch (error: any) {
       toast({
         variant: "destructive",
         title: "Failed to update appearance",
         description: error.message || "An unexpected error occurred.",
       });
-    } finally {
-      setIsLoading(false);
+      return false;
     }
   };
+
+  const { isSaving, setDirty } = useAutoSave({
+    onSave: async () => {
+      const values = form.getValues();
+      const files = {
+        logo: logoFile || undefined,
+        banner: bannerFile || undefined
+      };
+      setLogoFile(null);
+      setBannerFile(null);
+      return await saveChanges(values, files);
+    },
+    successMessage: "Appearance settings saved automatically",
+    errorMessage: "Failed to auto-save appearance settings",
+  });
+
+  // Set up form change subscriptions for auto-save
+  useEffect(() => {
+    const subscription = form.watch(() => {
+      setDirty();
+    });
+    
+    return () => subscription.unsubscribe();
+  }, [form, setDirty]);
+
+  // Trigger auto-save when files change
+  useEffect(() => {
+    if (logoFile || bannerFile) {
+      setDirty();
+    }
+  }, [logoFile, bannerFile, setDirty]);
 
   const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -153,7 +179,7 @@ const AppearanceSettings = () => {
   return (
     <div>
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        <form className="space-y-6">
           <Card>
             <CardHeader>
               <CardTitle>Visual Identity</CardTitle>
@@ -187,7 +213,7 @@ const AppearanceSettings = () => {
                       type="button"
                       variant="outline"
                       className="w-full"
-                      disabled={isLoading}
+                      disabled={isLoading || isSaving}
                       onClick={() => document.getElementById('logo-upload')?.click()}
                     >
                       <Upload className="mr-2 h-4 w-4" />
@@ -199,7 +225,7 @@ const AppearanceSettings = () => {
                       accept="image/*"
                       className="hidden"
                       onChange={handleLogoChange}
-                      disabled={isLoading}
+                      disabled={isLoading || isSaving}
                     />
                     <p className="mt-2 text-xs text-muted-foreground">
                       Recommended: Square image, max 2MB. PNG or JPG.
@@ -233,7 +259,7 @@ const AppearanceSettings = () => {
                       type="button"
                       variant="outline"
                       className="w-full"
-                      disabled={isLoading}
+                      disabled={isLoading || isSaving}
                       onClick={() => document.getElementById('banner-upload')?.click()}
                     >
                       <Upload className="mr-2 h-4 w-4" />
@@ -245,7 +271,7 @@ const AppearanceSettings = () => {
                       accept="image/*"
                       className="hidden"
                       onChange={handleBannerChange}
-                      disabled={isLoading}
+                      disabled={isLoading || isSaving}
                     />
                     <p className="mt-2 text-xs text-muted-foreground">
                       Recommended: Wide image (1200×300px), max 5MB. PNG or JPG.
@@ -271,7 +297,7 @@ const AppearanceSettings = () => {
                           placeholder="#3B82F6" 
                           {...field} 
                           value={field.value || ''} 
-                          disabled={isLoading} 
+                          disabled={isLoading || isSaving} 
                         />
                       </FormControl>
                     </div>
@@ -282,16 +308,13 @@ const AppearanceSettings = () => {
             </CardContent>
           </Card>
           
-          <Button type="submit" className="w-full" disabled={isLoading}>
-            {isLoading ? (
-              <span className="flex items-center gap-1">
-                <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                Saving...
+          {isSaving && (
+            <div className="flex justify-end">
+              <span className="text-sm text-muted-foreground">
+                Auto-saving...
               </span>
-            ) : (
-              <span>Save Changes</span>
-            )}
-          </Button>
+            </div>
+          )}
         </form>
       </Form>
     </div>

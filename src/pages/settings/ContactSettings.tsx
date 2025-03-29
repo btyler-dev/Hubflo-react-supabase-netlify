@@ -7,10 +7,10 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import { Mail, Phone, Calendar } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useAutoSave } from "@/hooks/useAutoSave";
 
 const contactSchema = z.object({
   contact_email: z.string().email("Invalid email").optional().or(z.literal("")),
@@ -45,10 +45,9 @@ const ContactSettings = () => {
     }
   }, [organization, form]);
 
-  const onSubmit = async (data: FormValues) => {
-    if (!organization?.id) return;
+  const saveChanges = async (data: FormValues): Promise<boolean> => {
+    if (!organization?.id) return false;
     
-    setIsLoading(true);
     try {
       // Prepare contact info
       const contact_info = {
@@ -69,26 +68,39 @@ const ContactSettings = () => {
 
       // Refresh the profile to get the updated organization data
       await refreshProfile();
-
-      toast({
-        title: "Contact information updated",
-        description: "Your organization contact information has been updated successfully.",
-      });
+      return true;
     } catch (error: any) {
       toast({
         variant: "destructive",
         title: "Failed to update contact information",
         description: error.message || "An unexpected error occurred.",
       });
-    } finally {
-      setIsLoading(false);
+      return false;
     }
   };
+
+  const { isSaving, setDirty } = useAutoSave({
+    onSave: async () => {
+      const values = form.getValues();
+      return await saveChanges(values);
+    },
+    successMessage: "Contact information saved automatically",
+    errorMessage: "Failed to auto-save contact information",
+  });
+
+  // Set up form change subscriptions for auto-save
+  useEffect(() => {
+    const subscription = form.watch(() => {
+      setDirty();
+    });
+    
+    return () => subscription.unsubscribe();
+  }, [form, setDirty]);
 
   return (
     <div>
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        <form className="space-y-6">
           <Card>
             <CardHeader>
               <CardTitle>Contact Details</CardTitle>
@@ -112,7 +124,7 @@ const ContactSettings = () => {
                           className="pl-10"
                           {...field}
                           value={field.value || ''}
-                          disabled={isLoading} 
+                          disabled={isLoading || isSaving} 
                         />
                       </div>
                     </FormControl>
@@ -135,7 +147,7 @@ const ContactSettings = () => {
                           className="pl-10"
                           {...field}
                           value={field.value || ''}
-                          disabled={isLoading} 
+                          disabled={isLoading || isSaving} 
                         />
                       </div>
                     </FormControl>
@@ -158,7 +170,7 @@ const ContactSettings = () => {
                           className="pl-10"
                           {...field}
                           value={field.value || ''}
-                          disabled={isLoading} 
+                          disabled={isLoading || isSaving} 
                         />
                       </div>
                     </FormControl>
@@ -172,16 +184,13 @@ const ContactSettings = () => {
             </CardContent>
           </Card>
           
-          <Button type="submit" className="w-full" disabled={isLoading}>
-            {isLoading ? (
-              <span className="flex items-center gap-1">
-                <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                Saving...
+          {isSaving && (
+            <div className="flex justify-end">
+              <span className="text-sm text-muted-foreground">
+                Auto-saving...
               </span>
-            ) : (
-              <span>Save Changes</span>
-            )}
-          </Button>
+            </div>
+          )}
         </form>
       </Form>
     </div>

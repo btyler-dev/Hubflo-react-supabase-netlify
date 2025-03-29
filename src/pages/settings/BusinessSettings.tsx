@@ -7,12 +7,12 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Building } from "lucide-react";
 import { LucideGlobe as Globe } from "@/components/ui/globals";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useAutoSave } from "@/hooks/useAutoSave";
 
 const businessSchema = z.object({
   name: z.string().min(2, { message: "Organization name must be at least 2 characters" }),
@@ -50,10 +50,9 @@ const BusinessSettings = () => {
     }
   }, [organization, form]);
 
-  const onSubmit = async (data: FormValues) => {
-    if (!organization?.id) return;
+  const saveChanges = async (data: FormValues): Promise<boolean> => {
+    if (!organization?.id) return false;
     
-    setIsLoading(true);
     try {
       // Update the organization
       const { error: updateError } = await supabase
@@ -70,26 +69,39 @@ const BusinessSettings = () => {
 
       // Refresh the profile to get the updated organization data
       await refreshProfile();
-
-      toast({
-        title: "Business information updated",
-        description: "Your organization information has been updated successfully.",
-      });
+      return true;
     } catch (error: any) {
       toast({
         variant: "destructive",
         title: "Failed to update business information",
         description: error.message || "An unexpected error occurred.",
       });
-    } finally {
-      setIsLoading(false);
+      return false;
     }
   };
+
+  const { isSaving, setDirty } = useAutoSave({
+    onSave: async () => {
+      const values = form.getValues();
+      return await saveChanges(values);
+    },
+    successMessage: "Business information saved automatically",
+    errorMessage: "Failed to auto-save business information",
+  });
+
+  // Set up form change subscriptions for auto-save
+  useEffect(() => {
+    const subscription = form.watch(() => {
+      setDirty();
+    });
+    
+    return () => subscription.unsubscribe();
+  }, [form, setDirty]);
 
   return (
     <div>
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        <form className="space-y-6">
           <Card>
             <CardHeader>
               <CardTitle>General Information</CardTitle>
@@ -111,7 +123,7 @@ const BusinessSettings = () => {
                           placeholder="Acme Inc." 
                           className="pl-10"
                           {...field} 
-                          disabled={isLoading} 
+                          disabled={isLoading || isSaving} 
                         />
                       </div>
                     </FormControl>
@@ -131,7 +143,7 @@ const BusinessSettings = () => {
                         placeholder="API key" 
                         {...field} 
                         value={field.value || ''}
-                        disabled={isLoading} 
+                        disabled={isLoading || isSaving} 
                       />
                     </FormControl>
                     <FormMessage />
@@ -161,7 +173,7 @@ const BusinessSettings = () => {
                         className="min-h-32"
                         {...field}
                         value={field.value || ''}
-                        disabled={isLoading} 
+                        disabled={isLoading || isSaving} 
                       />
                     </FormControl>
                     <FormMessage />
@@ -181,7 +193,7 @@ const BusinessSettings = () => {
                         className="min-h-32"
                         {...field}
                         value={field.value || ''}
-                        disabled={isLoading} 
+                        disabled={isLoading || isSaving} 
                       />
                     </FormControl>
                     <FormMessage />
@@ -191,16 +203,13 @@ const BusinessSettings = () => {
             </CardContent>
           </Card>
           
-          <Button type="submit" className="w-full" disabled={isLoading}>
-            {isLoading ? (
-              <span className="flex items-center gap-1">
-                <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                Saving...
+          {isSaving && (
+            <div className="flex justify-end">
+              <span className="text-sm text-muted-foreground">
+                Auto-saving...
               </span>
-            ) : (
-              <span>Save Changes</span>
-            )}
-          </Button>
+            </div>
+          )}
         </form>
       </Form>
     </div>
