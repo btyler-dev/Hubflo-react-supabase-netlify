@@ -1,0 +1,131 @@
+
+import { useRef, useEffect } from "react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { ChatMessage } from "./types";
+
+type ChatMessagesProps = {
+  chatMessages: ChatMessage[];
+  isLoading: boolean;
+  agent: any;
+  organization?: any;
+  brandColor: string;
+  textColor: string;
+  isPublic?: boolean;
+  isMobile?: boolean;
+};
+
+export const ChatMessages = ({ 
+  chatMessages, 
+  isLoading, 
+  agent, 
+  organization, 
+  brandColor, 
+  textColor,
+  isPublic,
+  isMobile
+}: ChatMessagesProps) => {
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [chatMessages, isLoading]);
+
+  // Helper function to get initials from a name
+  const getInitials = (name: string) => {
+    return name.charAt(0).toUpperCase();
+  };
+
+  return (
+    <div className={`flex-1 overflow-y-auto p-4 space-y-4 bg-white ${
+      isPublic && isMobile ? `pt-20 ${organization?.banner_url ? 'pb-24' : 'pb-20'}` : ''
+    }`}>
+      {chatMessages.length === 0 ? (
+        <div className="text-center text-muted-foreground py-20">
+          Start a conversation to see how this agent responds.
+        </div>
+      ) : (
+        chatMessages.map((msg, index) => (
+          <div 
+            key={index} 
+            className={`flex gap-2 items-start ${msg.type === 'user' ? 'justify-end w-full' : 'max-w-[85%]'}`}
+          >
+            {msg.type === 'agent' && (
+              <div className="flex-shrink-0 mt-1">
+                <Avatar className="h-8 w-8">
+                  {agent.avatar_url ? (
+                    <AvatarImage 
+                      src={agent.avatar_url} 
+                      alt={agent.agent_name || agent.title} 
+                    />
+                  ) : organization?.logo_url ? (
+                    <AvatarImage 
+                      src={organization.logo_url} 
+                      alt={organization.name || "Organization"} 
+                    />
+                  ) : (
+                    <AvatarFallback 
+                      style={{ backgroundColor: brandColor }}
+                      className="text-white"
+                    >
+                      {getInitials(agent.agent_name || agent.title)}
+                    </AvatarFallback>
+                  )}
+                </Avatar>
+              </div>
+            )}
+            <div 
+              className={`p-3 rounded-2xl ${
+                msg.type === 'user' 
+                  ? 'bg-primary text-primary-foreground rounded-tr-none' 
+                  : 'bg-muted rounded-tl-none'
+              }`}
+              style={msg.type === 'user' ? {
+                backgroundColor: brandColor,
+                color: textColor
+              } : {}}
+            >
+              {msg.content}
+            </div>
+            {msg.type === 'user' && (
+              <div className="invisible w-8 flex-shrink-0"></div>
+            )}
+          </div>
+        ))
+      )}
+      {isLoading && (
+        <div className="flex gap-2 items-start max-w-[85%]">
+          <div className="flex-shrink-0 mt-1">
+            <Avatar className="h-8 w-8">
+              {agent.avatar_url ? (
+                <AvatarImage 
+                  src={agent.avatar_url} 
+                  alt={agent.agent_name || agent.title} 
+                />
+              ) : organization?.logo_url ? (
+                <AvatarImage 
+                  src={organization.logo_url} 
+                  alt={organization.name || "Organization"} 
+                />
+              ) : (
+                <AvatarFallback 
+                  style={{ backgroundColor: brandColor }}
+                  className="text-white"
+                >
+                  {getInitials(agent.agent_name || agent.title)}
+                </AvatarFallback>
+              )}
+            </Avatar>
+          </div>
+          <div className="bg-muted p-3 rounded-2xl rounded-tl-none">
+            <div className="flex space-x-2">
+              <div className="h-2 w-2 bg-muted-foreground/40 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
+              <div className="h-2 w-2 bg-muted-foreground/40 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
+              <div className="h-2 w-2 bg-muted-foreground/40 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
+            </div>
+          </div>
+        </div>
+      )}
+      <div ref={messagesEndRef} />
+    </div>
+  );
+};
