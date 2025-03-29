@@ -19,46 +19,76 @@ serve(async (req) => {
       throw new Error('OpenAI API key is not configured');
     }
 
-    const { messages, agent, conversationId, previousResponseId } = await req.json();
+    const { messages, agent, organization, conversationId, previousResponseId } = await req.json();
 
     if (!messages || !Array.isArray(messages)) {
       throw new Error('Invalid messages format');
     }
 
-    // Prepare system instructions from agent data
-    let systemInstructions = "You are a helpful AI assistant.";
+    // Determine if this is the first message in the conversation
+    const isFirstMessage = messages.length === 1 && messages[0].type === 'user';
     
-    if (agent) {
-      systemInstructions = `You are ${agent.agent_name || agent.title}, an AI assistant.`;
-      
-      if (agent.description) {
-        systemInstructions += ` ${agent.description}`;
-      }
-      
-      if (agent.instructions) {
-        systemInstructions += ` ${agent.instructions}`;
-      }
-      
-      if (agent.restrictions) {
-        systemInstructions += ` RESTRICTIONS: ${agent.restrictions}`;
-      }
-      
-      if (agent.important_instructions) {
-        systemInstructions += ` IMPORTANT: ${agent.important_instructions}`;
-      }
+    // Prepare core agent instructions
+    let instructions = `You are ${agent.agent_name || agent.title}, an AI assistant.`;
+    
+    // Add organization name if available
+    if (organization?.name) {
+      instructions += ` You were created by ${organization.name}.`;
     }
     
-    // Format user input for the Responses API
-    const userInput = messages.map(msg => ({
-      role: msg.type === 'user' ? 'user' : 'assistant',
-      content: msg.content
-    }));
+    // Add agent instructions if available
+    if (agent.instructions) {
+      instructions += `\n\n${agent.instructions}`;
+    }
+    
+    // Add important instructions with emphasis
+    if (agent.important_instructions) {
+      instructions += `\n\nIMPORTANT INSTRUCTIONS YOU MUST FOLLOW:\n${agent.important_instructions}`;
+    }
+    
+    // Add restrictions with emphasis
+    if (agent.restrictions) {
+      instructions += `\n\nRESTRICTIONS - NEVER DO THESE THINGS:\n${agent.restrictions}`;
+    }
+    
+    // Format input messages for the Responses API
+    const input = [];
+    
+    // Add organization information as a system message if available
+    if (organization) {
+      input.push({
+        role: 'system',
+        content: `ABOUT THE ORGANIZATION:
+Organization: ${organization.name || 'Not specified'}
+Description: ${organization.description || 'Not specified'}
+Services: ${organization.services_overview || 'Not specified'}
+Business Information: ${organization.business_overview || 'Not specified'}
+${organization.contact_info ? `Contact Information: ${JSON.stringify(organization.contact_info)}` : ''}
+${organization.website ? `Website: ${organization.website}` : ''}
+${organization.tone_of_voice ? `\nTONE OF VOICE:\n${organization.tone_of_voice}` : ''}`
+      });
+    }
+    
+    // Add welcome message as first assistant message if this is the first message in the conversation
+    if (isFirstMessage && agent.welcome_message) {
+      // Skip adding welcome message if it's already in the UI (it's handled by the frontend)
+      // This prevents duplication of the welcome message in the conversation
+      console.log("First message in conversation, welcome message will be shown in UI");
+    }
+    
+    // Convert messages from the frontend format to the Responses API format
+    messages.forEach(msg => {
+      input.push({
+        role: msg.type === 'user' ? 'user' : 'assistant',
+        content: msg.content
+      });
+    });
 
     // Create request body for OpenAI Responses API
     const requestBody = {
       model: 'gpt-4o-mini',
-      instructions: systemInstructions,
-      input: userInput,
+      instructions: instructions,
+      input: input,
       temperature: 0.7,
       max_output_tokens: 1000,
     };

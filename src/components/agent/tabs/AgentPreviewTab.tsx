@@ -182,6 +182,7 @@ const AgentPreviewTab = ({ agent }: AgentPreviewTabProps) => {
         body: {
           messages: [...chatMessages, userMessage],
           agent: agent,
+          organization: organization,
           conversationId: conversationId,
           previousResponseId: previousResponseId
         }
