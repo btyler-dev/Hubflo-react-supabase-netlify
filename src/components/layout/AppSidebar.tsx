@@ -1,9 +1,9 @@
 
 import { useAuth } from "@/contexts/AuthContext";
 import { Link, useLocation } from "react-router-dom";
-import { BookOpen, Bookmark, Coffee, Home, Inbox, Settings, UserPlus, Users } from "lucide-react";
-import { LucideHammer } from "@/components/ui/globals";
+import { BookOpen, Bookmark, Coffee, Home, Inbox, LucideHammer, Settings, UserPlus, Users } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { 
   Sidebar, 
   SidebarContent, 
@@ -19,7 +19,8 @@ const navItems = [
   { to: "/agents", label: "Agents", icon: Users },
   { to: "/inbox", label: "Inbox", icon: Inbox },
   { to: "/knowledge", label: "Knowledge", icon: BookOpen },
-  { to: "/rules", label: "Rules", icon: LucideHammer }
+  { to: "/rules", label: "Rules", icon: LucideHammer },
+  { to: "/instructions", label: "AI Instructions", icon: BookOpen } // Added new item
 ];
 
 const settingsItems = [
@@ -42,15 +43,33 @@ const AppSidebar = () => {
     return location.pathname === path;
   };
 
+  const getOrgInitials = (name: string) => {
+    if (!name) return "AI";
+    return name
+      .split(' ')
+      .map(word => word[0])
+      .join('')
+      .toUpperCase()
+      .substring(0, 2);
+  };
+
   return (
     <Sidebar>
       <SidebarContent>
-        <div className="px-3 py-5 md:py-7 flex items-center justify-center">
-          <Link to="/" className="flex items-center gap-2 text-sidebar-foreground">
-            <h1 className="text-lg font-bold">Hubflo AI</h1>
-          </Link>
+        <div className="px-3 py-5 md:py-7 flex flex-col items-center gap-2">
+          <Avatar className="h-16 w-16">
+            <AvatarImage src={organization?.logo_url || ""} alt={organization?.name || "Organization"} />
+            <AvatarFallback className="text-lg font-semibold">
+              {getOrgInitials(organization?.name || "AI")}
+            </AvatarFallback>
+          </Avatar>
+          <div className="text-center">
+            <Link to="/" className="text-sidebar-foreground">
+              <h1 className="text-sm font-medium">{organization?.name || "Organization"}</h1>
+            </Link>
+          </div>
         </div>
-        <ScrollArea className="h-[calc(100vh-120px)]">
+        <ScrollArea className="h-[calc(100vh-200px)]">
           <SidebarGroup>
             <SidebarMenu>
               {navItems.map((item) => (

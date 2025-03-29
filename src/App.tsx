@@ -21,7 +21,8 @@ import NotFound from "@/pages/NotFound";
 import PublicAgentAPI from "@/pages/PublicAgentAPI";
 import KnowledgeBase from "@/pages/KnowledgeBase";
 import Inbox from "@/pages/Inbox"; 
-import PublicAgentChat from "@/components/PublicAgentChat"; // Add this import
+import AIInstructions from "@/pages/AIInstructions";
+import PublicAgentChat from "@/components/PublicAgentChat";
 
 // New settings pages
 import BusinessSettingsPage from "@/pages/settings/BusinessSettingsPage";
@@ -49,7 +50,7 @@ export default function App() {
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           
-          {/* Public agent routes - UPDATE: changed the route path to correctly handle publicId param */}
+          {/* Public agent routes */}
           <Route path="/chat/:publicId" element={<PublicAgentChat />} />
           <Route path="/api/agents/:publicId/public" element={<PublicAgentAPI />} />
 
@@ -70,7 +71,10 @@ export default function App() {
             <Route path="/agents/:id" element={<AgentDetail />} />
             <Route path="/agents/:id/edit" element={<AgentEdit />} />
             
-            {/* New Inbox route */}
+            {/* New AI Instructions route */}
+            <Route path="/instructions" element={<AIInstructions />} />
+            
+            {/* Inbox route */}
             <Route path="/inbox" element={<Inbox />} />
             
             {/* Knowledge Base route */}
