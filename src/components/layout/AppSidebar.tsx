@@ -36,17 +36,17 @@ export function AppSidebar() {
 
   return (
     <Sidebar>
-      <SidebarHeader className="p-4">
-        <Link to="/agents" className="flex items-center space-x-2">
+      <SidebarHeader className="p-4 flex flex-col items-center">
+        <Link to="/agents" className="flex flex-col items-center space-y-2">
           {organization?.logo_url ? (
-            <Avatar className="h-8 w-8">
+            <Avatar className="h-12 w-12">
               <AvatarImage src={organization.logo_url} alt={organization.name || "Organization"} />
               <AvatarFallback>{organization?.name ? getInitials(organization.name) : "Org"}</AvatarFallback>
             </Avatar>
           ) : (
-            <Building className="h-8 w-8" />
+            <Building className="h-12 w-12" />
           )}
-          <span className="font-semibold text-lg truncate">{organization?.name || "Organization"}</span>
+          <span className="font-semibold text-lg text-center">{organization?.name || "Organization"}</span>
         </Link>
       </SidebarHeader>
       
