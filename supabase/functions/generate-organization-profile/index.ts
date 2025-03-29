@@ -125,36 +125,59 @@ async function generateOrganizationProfile(organizationName, websiteContent) {
 
   try {
     console.log("Making OpenAI API request...");
-    const response = await fetch('https://api.openai.com/v1/responses', {
+    
+    // Create the request payload
+    const requestPayload = {
+      model: "gpt-4o",
+      input: [
+        {
+          role: "system",
+          content: "You are an AI expert specializing in creating AI agent configurations. Your task is to analyze website content and extract/generate appropriate information for an organization's AI system."
+        },
+        {
+          role: "user",
+          content: `Organization Name: ${organizationName}\n\nWebsite Content:\n${websiteContent}\n\nGenerate a comprehensive organization profile based on this information. Extract contact details if present, and create thoughtful default instructions and restrictions for the organization's AI agents. If specific information is not available, generate appropriate content based on the industry, tone, and style of the website.`
+        }
+      ],
+      tools: [
+        {
+          type: "function",
+          function: toolDefinition
+        }
+      ],
+      tool_choice: { type: "function", function: { name: "fillOrganizationProfile" } }
+    };
+    
+    // Debug log the request payload
+    console.log("Request payload:", JSON.stringify(requestPayload).substring(0, 500) + "...");
+    
+    const response = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${openaiApiKey}`,
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({
-        model: "gpt-4o",
-        messages: [
-          {
-            role: "system",
-            content: "You are an AI expert specializing in creating AI agent configurations. Your task is to analyze website content and extract/generate appropriate information for an organization's AI system."
-          },
-          {
-            role: "user",
-            content: `Organization Name: ${organizationName}\n\nWebsite Content:\n${websiteContent}\n\nGenerate a comprehensive organization profile based on this information. Extract contact details if present, and create thoughtful default instructions and restrictions for the organization's AI agents. If specific information is not available, generate appropriate content based on the industry, tone, and style of the website.`
-          }
-        ],
-        tools: [
-          {
-            type: "function",
-            function: toolDefinition
-          }
-        ],
-        tool_choice: { type: "function", function: { name: "fillOrganizationProfile" } }
-      })
-    })
-
-    const data = await response.json()
-    console.log("OpenAI API response:", JSON.stringify(data).substring(0, 500) + "...");
+      body: JSON.stringify(requestPayload)
+    });
+    
+    // Debug log the raw response
+    const rawResponse = await response.text();
+    console.log("Raw API response:", rawResponse.substring(0, 500) + "...");
+    
+    // Parse the response as JSON
+    const data = JSON.parse(rawResponse);
+    
+    // Debug log the parsed response
+    console.log("Parsed API response object keys:", Object.keys(data));
+    if (data.choices && data.choices.length > 0) {
+      console.log("First choice object keys:", Object.keys(data.choices[0]));
+      if (data.choices[0].message) {
+        console.log("Message object keys:", Object.keys(data.choices[0].message));
+        if (data.choices[0].message.tool_calls) {
+          console.log("Tool calls length:", data.choices[0].message.tool_calls.length);
+        }
+      }
+    }
     
     // Extract the function call arguments from the response
     if (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.tool_calls) {
@@ -163,11 +186,23 @@ async function generateOrganizationProfile(organizationName, websiteContent) {
       );
       
       if (toolCall && toolCall.function.arguments) {
-        return JSON.parse(toolCall.function.arguments);
+        try {
+          const parsedArguments = JSON.parse(toolCall.function.arguments);
+          console.log("Successfully parsed function arguments");
+          return parsedArguments;
+        } catch (parseError) {
+          console.error("Error parsing function arguments:", parseError);
+          throw new Error(`Failed to parse function arguments: ${parseError.message}`);
+        }
+      } else {
+        console.error("Function call found but arguments missing or invalid");
+        console.log("Tool call details:", JSON.stringify(toolCall).substring(0, 500) + "...");
+        throw new Error("Function call arguments not found in response");
       }
+    } else {
+      console.error("No valid tool calls found in response");
+      throw new Error("Function call output not found in response");
     }
-    
-    throw new Error("Function call output not found in response");
   } catch (error) {
     console.error("Error generating organization profile:", error);
     throw new Error(`Failed to generate organization profile: ${error.message}`);
