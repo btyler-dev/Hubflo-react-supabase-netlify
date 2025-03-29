@@ -4,8 +4,9 @@ import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import AgentPreviewTab from "@/components/agent/tabs/AgentPreviewTab";
 import { Button } from "@/components/ui/button";
-import { Loader2 } from "lucide-react";
+import { Loader2, ArrowLeft } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 const PublicAgentChat = () => {
   const { publicId } = useParams<{ publicId: string }>();
@@ -15,6 +16,7 @@ const PublicAgentChat = () => {
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
   const { toast } = useToast();
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     const fetchAgentAndOrganization = async () => {
@@ -108,10 +110,15 @@ const PublicAgentChat = () => {
 
   // Apply organization branding if available
   let customStyles = {};
+  let gradientBg = "bg-gradient-to-b from-primary/2 to-primary/5";
+  
   if (organization?.brand_color) {
+    const primaryColor = organization.brand_color;
+    const primaryForeground = organization.brand_color === "#ffffff" || organization.brand_color === "#fff" ? "#000000" : "#ffffff";
+    
     customStyles = {
-      "--primary": organization.brand_color,
-      "--primary-foreground": organization.brand_color === "#ffffff" || organization.brand_color === "#fff" ? "#000000" : "#ffffff"
+      "--primary": primaryColor,
+      "--primary-foreground": primaryForeground
     } as React.CSSProperties;
   }
 
@@ -125,23 +132,53 @@ const PublicAgentChat = () => {
   };
 
   return (
-    <div style={customStyles} className="min-h-screen bg-background">
-      {organization?.logo_url && (
-        <div className="p-4 flex justify-center">
-          <img 
-            src={organization.logo_url} 
-            alt={organization.name} 
-            className="h-12 object-contain"
+    <div 
+      style={customStyles} 
+      className={`min-h-screen ${gradientBg} flex flex-col items-center justify-center p-4`}
+    >
+      <div 
+        className={`
+          bg-white rounded-xl shadow-lg overflow-hidden 
+          ${isMobile ? 'w-full max-w-full' : 'w-full max-w-4xl'}
+          flex flex-col h-[calc(100vh-2rem)]
+        `}
+      >
+        {/* Header with organization branding */}
+        <div className="bg-primary text-primary-foreground p-4 flex items-center gap-4">
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="text-primary-foreground hover:bg-primary/90"
+            onClick={() => window.history.back()}
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          
+          <div className="flex items-center gap-3 flex-1">
+            {organization?.logo_url && (
+              <img 
+                src={organization.logo_url} 
+                alt={organization.name} 
+                className="h-10 w-10 object-contain rounded-full bg-white p-1"
+              />
+            )}
+            <div>
+              <h2 className="font-bold text-lg">{organization?.name || agent.agent_name || agent.title}</h2>
+              <p className="text-xs opacity-90">Online now</p>
+            </div>
+          </div>
+        </div>
+        
+        {/* Chat content area */}
+        <div className="flex-1 overflow-hidden">
+          <AgentPreviewTab 
+            agent={agent} 
+            organization={organization}
+            isPublic={true}
+            onError={handleError}
           />
         </div>
-      )}
-      
-      <AgentPreviewTab 
-        agent={agent} 
-        organization={organization}
-        isPublic={true}
-        onError={handleError}
-      />
+      </div>
     </div>
   );
 };

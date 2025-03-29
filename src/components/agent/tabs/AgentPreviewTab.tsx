@@ -1,12 +1,13 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Play, Send } from "lucide-react";
+import { Play, Send, Lightning } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 type AgentPreviewTabProps = {
   agent: any;
@@ -23,6 +24,8 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError }: Age
   const [previousResponseId, setPreviousResponseId] = useState<string | null>(null);
   const { user } = useAuth();
   const { toast } = useToast();
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const isMobile = useIsMobile();
   
   useEffect(() => {
     const initializeConversation = async () => {
@@ -165,6 +168,10 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError }: Age
     
     initializeConversation();
   }, [user, agent, isPublic]);
+  
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [chatMessages, isLoading]);
   
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -347,53 +354,62 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError }: Age
 
   const renderChatInterface = () => {
     return (
-      <div className={`border rounded-lg p-4 mb-4 bg-muted/20 min-h-[300px] ${isPublic ? 'max-h-[600px]' : 'max-h-[500px]'} flex flex-col`}>
-        <div className="flex-1 overflow-y-auto space-y-4 mb-4">
+      <div className={`flex flex-col ${isPublic ? 'h-full' : 'min-h-[300px] max-h-[500px]'}`}>
+        <div className="flex-1 overflow-y-auto p-4 space-y-4">
           {chatMessages.length === 0 ? (
-            <div className="text-center text-muted-foreground pt-20">
+            <div className="text-center text-muted-foreground py-20">
               Start a conversation to see how this agent responds.
             </div>
           ) : (
             chatMessages.map((msg, index) => (
-              <div key={index} className={`flex gap-2 items-start ${msg.type === 'user' ? 'justify-end' : ''}`}>
+              <div 
+                key={index} 
+                className={`flex gap-2 items-start max-w-[85%] ${msg.type === 'user' ? 'ml-auto' : 'mr-auto'}`}
+              >
                 {msg.type === 'agent' && (
-                  <Avatar className="h-8 w-8 mt-1">
-                    {agent.avatar_url ? (
-                      <AvatarImage src={agent.avatar_url} alt={agent.agent_name || agent.title} />
-                    ) : (
-                      <AvatarFallback>
-                        {getInitials(agent.agent_name || agent.title)}
-                      </AvatarFallback>
+                  <div className="flex-shrink-0 mt-1">
+                    {msg.type === 'agent' && (
+                      <Avatar className="h-8 w-8">
+                        {agent.avatar_url ? (
+                          <AvatarImage src={agent.avatar_url} alt={agent.agent_name || agent.title} />
+                        ) : (
+                          <AvatarFallback className="bg-primary text-primary-foreground">
+                            {getInitials(agent.agent_name || agent.title)}
+                          </AvatarFallback>
+                        )}
+                      </Avatar>
                     )}
-                  </Avatar>
+                  </div>
                 )}
-                <div className={`p-2 rounded-lg max-w-[80%] ${
-                  msg.type === 'user' 
-                    ? 'bg-primary text-primary-foreground' 
-                    : 'bg-primary/10'
-                }`}>
+                <div 
+                  className={`p-3 rounded-2xl ${
+                    msg.type === 'user' 
+                      ? 'bg-primary text-primary-foreground rounded-tr-none' 
+                      : 'bg-muted rounded-tl-none'
+                  }`}
+                >
                   {msg.content}
                 </div>
                 {msg.type === 'user' && (
-                  <Avatar className="h-8 w-8 mt-1">
-                    <AvatarFallback>U</AvatarFallback>
-                  </Avatar>
+                  <div className="invisible w-8 flex-shrink-0"></div>
                 )}
               </div>
             ))
           )}
           {isLoading && (
-            <div className="flex gap-2 items-start">
-              <Avatar className="h-8 w-8 mt-1">
-                {agent.avatar_url ? (
-                  <AvatarImage src={agent.avatar_url} alt={agent.agent_name || agent.title} />
-                ) : (
-                  <AvatarFallback>
-                    {getInitials(agent.agent_name || agent.title)}
-                  </AvatarFallback>
-                )}
-              </Avatar>
-              <div className="bg-primary/10 p-2 rounded-lg">
+            <div className="flex gap-2 items-start max-w-[85%]">
+              <div className="flex-shrink-0 mt-1">
+                <Avatar className="h-8 w-8">
+                  {agent.avatar_url ? (
+                    <AvatarImage src={agent.avatar_url} alt={agent.agent_name || agent.title} />
+                  ) : (
+                    <AvatarFallback className="bg-primary text-primary-foreground">
+                      {getInitials(agent.agent_name || agent.title)}
+                    </AvatarFallback>
+                  )}
+                </Avatar>
+              </div>
+              <div className="bg-muted p-3 rounded-2xl rounded-tl-none">
                 <div className="flex space-x-2">
                   <div className="h-2 w-2 bg-muted-foreground/40 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
                   <div className="h-2 w-2 bg-muted-foreground/40 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
@@ -402,17 +418,26 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError }: Age
               </div>
             </div>
           )}
+          <div ref={messagesEndRef} />
         </div>
         
-        <form onSubmit={handleSendMessage} className="mt-auto flex gap-2 pt-4">
+        <form 
+          onSubmit={handleSendMessage} 
+          className={`flex gap-2 p-4 ${isPublic ? 'border-t' : ''}`}
+        >
           <Input
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             placeholder="Type a message..."
-            className="flex-1"
+            className="flex-1 rounded-full"
             disabled={isLoading}
           />
-          <Button type="submit" size="icon" disabled={isLoading}>
+          <Button 
+            type="submit" 
+            size="icon" 
+            disabled={isLoading}
+            className="rounded-full h-10 w-10 flex-shrink-0 bg-primary"
+          >
             <Send className="h-4 w-4" />
           </Button>
         </form>
@@ -422,52 +447,36 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError }: Age
 
   if (isPublic) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-6">
-        <div className="flex items-center space-x-4 mb-6">
-          <Avatar className="h-14 w-14">
-            {agent.avatar_url ? (
-              <AvatarImage src={agent.avatar_url} alt={agent.agent_name || agent.title} />
-            ) : (
-              <AvatarFallback>
-                {getInitials(agent.agent_name || agent.title)}
-              </AvatarFallback>
-            )}
-          </Avatar>
-          <div>
-            <div className="font-semibold text-xl">{agent.agent_name || agent.title}</div>
-            <div className="text-muted-foreground">{agent.description || "No description provided."}</div>
-          </div>
-        </div>
-        
-        {renderChatInterface()}
-        
-        {canResetConversation && (
-          <div className="text-center">
+      <div className="h-full flex flex-col">
+        {canResetConversation && !isMobile && (
+          <div className="text-center py-2 border-b">
             <Button 
-              variant="outline" 
+              variant="ghost" 
               onClick={handleResetConversation} 
               disabled={isLoading}
-              className="mt-2"
+              size="sm"
+              className="text-xs"
             >
-              <Play className="h-4 w-4 mr-2" />
+              <Play className="h-3 w-3 mr-1" />
               Start New Conversation
             </Button>
           </div>
         )}
         
-        {organization && (
-          <div className="mt-8 text-center text-sm text-muted-foreground">
-            <p>Powered by {organization.name}</p>
-            {organization.website && (
-              <a 
-                href={organization.website.startsWith('http') ? organization.website : `https://${organization.website}`} 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="underline hover:text-primary"
-              >
-                {organization.website}
-              </a>
-            )}
+        {renderChatInterface()}
+        
+        {canResetConversation && isMobile && (
+          <div className="text-center p-2 border-t">
+            <Button 
+              variant="outline" 
+              onClick={handleResetConversation} 
+              disabled={isLoading}
+              size="sm"
+              className="rounded-full text-xs"
+            >
+              <Play className="h-3 w-3 mr-1" />
+              Start New Conversation
+            </Button>
           </div>
         )}
       </div>
