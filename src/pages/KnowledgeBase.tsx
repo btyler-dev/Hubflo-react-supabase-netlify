@@ -5,18 +5,28 @@ import MainLayout from "@/components/layout/MainLayout";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Plus, FileText, Link, BookOpen } from "lucide-react";
+import { Plus, FileText, Link, BookOpen, FileSymlink } from "lucide-react";
 import KnowledgeSnippetsTab from "@/components/knowledge/KnowledgeSnippetsTab";
 import KnowledgeLinksTab from "@/components/knowledge/KnowledgeLinksTab";
+import KnowledgeFilesTab from "@/components/knowledge/KnowledgeFilesTab";
 import AddKnowledgeItemDialog from "@/components/knowledge/AddKnowledgeItemDialog";
 
 const KnowledgeBase = () => {
-  const [activeTab, setActiveTab] = useState<"snippets" | "links">("snippets");
+  const [activeTab, setActiveTab] = useState<"snippets" | "links" | "files">("snippets");
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const { organization } = useAuth();
 
   const handleTabChange = (value: string) => {
-    setActiveTab(value as "snippets" | "links");
+    setActiveTab(value as "snippets" | "links" | "files");
+  };
+
+  const getAddButtonLabel = () => {
+    switch (activeTab) {
+      case "snippets": return "Add Snippet";
+      case "links": return "Add Link";
+      case "files": return "Upload File";
+      default: return "Add Item";
+    }
   };
 
   if (!organization) {
@@ -38,7 +48,7 @@ const KnowledgeBase = () => {
           <h1 className="text-3xl font-bold">Knowledge Base</h1>
           <Button onClick={() => setIsAddDialogOpen(true)}>
             <Plus className="mr-2 h-4 w-4" />
-            Add {activeTab === "snippets" ? "Snippet" : "Link"}
+            {getAddButtonLabel()}
           </Button>
         </div>
 
@@ -52,14 +62,22 @@ const KnowledgeBase = () => {
               <Link className="mr-2 h-4 w-4" />
               Links
             </TabsTrigger>
+            <TabsTrigger value="files">
+              <FileSymlink className="mr-2 h-4 w-4" />
+              Files
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="snippets">
-            <KnowledgeSnippetsTab />
+            <KnowledgeSnippetsTab onEdit={() => setIsAddDialogOpen(true)} />
           </TabsContent>
 
           <TabsContent value="links">
-            <KnowledgeLinksTab />
+            <KnowledgeLinksTab onEdit={() => setIsAddDialogOpen(true)} />
+          </TabsContent>
+
+          <TabsContent value="files">
+            <KnowledgeFilesTab />
           </TabsContent>
         </Tabs>
       </div>

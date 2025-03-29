@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { FileText, Link as LinkIcon, Trash, ExternalLink, Download, Eye } from "lucide-react";
+import { FileText, Link as LinkIcon, Trash, ExternalLink, Download, Eye, Edit } from "lucide-react";
 import { KnowledgeItem } from "@/hooks/knowledge/useKnowledgeItems";
 import { formatDistanceToNow } from "date-fns";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
@@ -12,9 +12,10 @@ import KnowledgeItemDetailDialog from "./KnowledgeItemDetailDialog";
 interface KnowledgeItemCardProps {
   item: KnowledgeItem;
   onDelete: () => Promise<boolean>;
+  onEdit?: () => void;
 }
 
-const KnowledgeItemCard = ({ item, onDelete }: KnowledgeItemCardProps) => {
+const KnowledgeItemCard = ({ item, onDelete, onEdit }: KnowledgeItemCardProps) => {
   const [isDeleting, setIsDeleting] = useState(false);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
 
@@ -37,6 +38,13 @@ const KnowledgeItemCard = ({ item, onDelete }: KnowledgeItemCardProps) => {
     setIsDeleting(true);
     await onDelete();
     setIsDeleting(false);
+  };
+
+  const handleEdit = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (onEdit) {
+      onEdit();
+    }
   };
 
   const downloadFile = async () => {
@@ -115,6 +123,13 @@ const KnowledgeItemCard = ({ item, onDelete }: KnowledgeItemCardProps) => {
       </Button>
     );
 
+    const editButton = onEdit && (
+      <Button variant="outline" size="sm" onClick={handleEdit}>
+        <Edit className="h-4 w-4 mr-1" />
+        Edit
+      </Button>
+    );
+
     const typeSpecificButton = () => {
       switch (item.type) {
         case "file":
@@ -141,6 +156,7 @@ const KnowledgeItemCard = ({ item, onDelete }: KnowledgeItemCardProps) => {
     return (
       <div className="flex space-x-2">
         {viewButton}
+        {editButton}
         {typeSpecificButton()}
         <AlertDialog>
           <AlertDialogTrigger asChild>
