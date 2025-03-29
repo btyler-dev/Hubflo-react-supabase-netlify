@@ -104,39 +104,54 @@ async function generateOrganizationProfile(organizationName, websiteContent) {
         },
         general_instructions: {
           type: "string",
-          description: "Default instructions for how AI agents should represent this organization (1-2 paragraphs)"
+          description: "Default instructions for how AI agents should represent this organization when speaking directly to clients (1-2 paragraphs). Focus on how the AI should represent the company values and approach to customer service."
         },
         general_restrictions: {
           type: "string",
-          description: "Default limitations for AI agents, including topics to avoid and information they should not provide"
+          description: "Default limitations for client-facing AI agents, including topics to avoid, information they should not provide, and disclaimers (e.g., never guarantee results, never provide legal advice unless explicitly qualified, etc.)"
         },
         tone_of_voice: {
           type: "string",
-          description: "The recommended communication style (e.g., professional, friendly, casual, formal) based on the website's tone"
+          description: "The recommended communication style (e.g., professional, friendly, casual, formal) based on the website's tone that the client-facing AI should adopt"
         },
         brand_color: {
           type: "string",
-          description: "Primary brand color in hex format if detectable from website information"
+          description: "Primary brand color in hex format if detectable from website information. If not directly detectable, provide a color that aligns with the industry standards or the sentiment of the organization"
         }
       },
-      required: ["description", "business_overview", "services_overview", "general_instructions", "general_restrictions", "tone_of_voice"]
+      required: ["description", "business_overview", "services_overview", "general_instructions", "general_restrictions", "tone_of_voice", "brand_color"]
     }
   };
 
   try {
     console.log("Making OpenAI API request...");
     
-    // Create the request payload for the /v1/responses endpoint
+    // Create the request payload for the /v1/chat/completions endpoint
     const requestPayload = {
       model: "gpt-4o",
       messages: [
         {
           role: "system",
-          content: "You are an AI expert specializing in creating AI agent configurations. Your task is to analyze website content and extract/generate appropriate information for an organization's AI system."
+          content: "You are an AI expert specializing in creating AI agent configurations. Your task is to analyze website content and extract/generate appropriate information for a client-facing organization's AI assistant system. This AI assistant will directly communicate with customers/clients, so make sure the guidance is appropriate for customer interactions."
         },
         {
           role: "user",
-          content: `Organization Name: ${organizationName}\n\nWebsite Content:\n${websiteContent}\n\nGenerate a comprehensive organization profile based on this information. Extract contact details if present, and create thoughtful default instructions and restrictions for the organization's AI agents. If specific information is not available, generate appropriate content based on the industry, tone, and style of the website.`
+          content: `Organization Name: ${organizationName}
+
+Website Content:
+${websiteContent}
+
+Generate a comprehensive organization profile based on this information. This profile will be used to configure an AI agent that will be client-facing and respond directly to customers/clients.
+
+IMPORTANT:
+1. Extract contact details if present
+2. Create thoughtful default instructions and restrictions for client-facing AI agents
+3. The general_restrictions MUST include appropriate disclaimers like "never guarantee results" and other relevant industry-specific limitations
+4. Identify or suggest an appropriate tone of voice based on the website content
+5. For brand color, identify the primary color from the website, or if not possible, suggest a color appropriate for the industry
+6. If specific information is not available, generate appropriate content based on the industry, tone, and style of the website
+
+Be comprehensive in your response as this will directly impact how AI agents represent this organization to clients.`
         }
       ],
       functions: [

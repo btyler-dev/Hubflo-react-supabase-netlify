@@ -119,23 +119,19 @@ const WebsiteSettings = () => {
       if (error) throw error;
       
       if (data) {
-        // Update the website content
-        if (data.website_content) {
-          form.setValue("website_content", data.website_content);
-        }
-        
         // Save to the database
-        await saveChanges(form.getValues());
-        
-        // Update other organization settings if available
         if (organization?.id) {
           const updateData: any = {};
           
+          // Only update fields that were returned by the AI
           if (data.description) updateData.description = data.description;
           if (data.business_overview) updateData.business_overview = data.business_overview;
           if (data.services_overview) updateData.services_overview = data.services_overview;
-          if (data.contact_info) updateData.contact_info = data.contact_info;
+          if (data.general_instructions) updateData.general_instructions = data.general_instructions;
+          if (data.general_restrictions) updateData.general_restrictions = data.general_restrictions;
+          if (data.tone_of_voice) updateData.tone_of_voice = data.tone_of_voice;
           if (data.brand_color) updateData.brand_color = data.brand_color;
+          if (data.contact_info) updateData.contact_info = data.contact_info;
           
           if (Object.keys(updateData).length > 0) {
             const { error: updateError } = await supabase
