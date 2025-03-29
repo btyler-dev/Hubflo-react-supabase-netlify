@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Building } from "lucide-react";
 import { LucideGlobe as Globe } from "@/components/ui/globals";
 import { useToast } from "@/hooks/use-toast";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { useAutoSave } from "@/hooks/useAutoSave";
 
 const businessSchema = z.object({
@@ -103,19 +103,13 @@ const BusinessSettings = () => {
       <Form {...form}>
         <form className="space-y-6">
           <Card>
-            <CardHeader>
-              <CardTitle>General Information</CardTitle>
-              <CardDescription>
-                Update your organization's basic details
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent className="space-y-6 p-3 md:p-4 lg:p-5">
               <FormField
                 control={form.control}
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Organization Name *</FormLabel>
+                    <FormLabel className="text-base font-medium text-gray-700">Organization Name *</FormLabel>
                     <FormControl>
                       <div className="relative">
                         <Building className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -137,7 +131,7 @@ const BusinessSettings = () => {
                 name="hubflo_api_key"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Hubflo API Key</FormLabel>
+                    <FormLabel className="text-base font-medium text-gray-700">Hubflo API Key</FormLabel>
                     <FormControl>
                       <Input 
                         placeholder="API key" 
@@ -154,19 +148,13 @@ const BusinessSettings = () => {
           </Card>
 
           <Card>
-            <CardHeader>
-              <CardTitle>Detailed Business Information</CardTitle>
-              <CardDescription>
-                Provide information about your business for agents to reference
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent className="space-y-6 p-3 md:p-4 lg:p-5">
               <FormField
                 control={form.control}
                 name="business_overview"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Business Overview</FormLabel>
+                    <FormLabel className="text-base font-medium text-gray-700">Business Overview</FormLabel>
                     <FormControl>
                       <Textarea 
                         placeholder="General information about your company" 
@@ -186,7 +174,7 @@ const BusinessSettings = () => {
                 name="services_overview"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Services Overview</FormLabel>
+                    <FormLabel className="text-base font-medium text-gray-700">Services Overview</FormLabel>
                     <FormControl>
                       <Textarea 
                         placeholder="Description of products or services your company offers" 

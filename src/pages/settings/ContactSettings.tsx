@@ -9,7 +9,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Mail, Phone, Calendar } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { useAutoSave } from "@/hooks/useAutoSave";
 
 const contactSchema = z.object({
@@ -102,13 +102,7 @@ const ContactSettings = () => {
       <Form {...form}>
         <form className="space-y-4">
           <Card>
-            <CardHeader>
-              <CardTitle className="text-xl md:text-2xl font-semibold text-gray-800">Contact Details</CardTitle>
-              <CardDescription>
-                Provide contact details for your organization that will be used by your agents
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-4 p-3 md:p-4 lg:p-5">
               <FormField
                 control={form.control}
                 name="contact_email"

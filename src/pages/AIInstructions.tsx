@@ -7,11 +7,12 @@ import MainLayout from "@/components/layout/MainLayout";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { useAutoSave } from "@/hooks/useAutoSave";
+import SettingsLayout from "@/components/settings/SettingsLayout";
 
 const instructionsSchema = z.object({
   general_instructions: z.string().optional(),
@@ -95,16 +96,11 @@ const AIInstructions = () => {
 
   return (
     <MainLayout>
-      <div className="container mx-auto p-3 md:p-4 lg:p-6">
-        <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-4">AI Agent Instructions</h1>
+      <SettingsLayout 
+        title="AI Agent Instructions" 
+        description="Define default behavior for all agents in your organization">
         
         <Card>
-          <CardHeader className="p-3 md:p-4 lg:p-5 pb-0 md:pb-0 lg:pb-0">
-            <CardTitle className="text-xl md:text-2xl font-semibold text-gray-800">Organization Instructions</CardTitle>
-            <CardDescription>
-              Define default behavior for all agents in your organization
-            </CardDescription>
-          </CardHeader>
           <CardContent className="p-3 md:p-4 lg:p-5 space-y-4">
             <Form {...form}>
               <form className="space-y-4">
@@ -178,7 +174,7 @@ const AIInstructions = () => {
             </Form>
           </CardContent>
         </Card>
-      </div>
+      </SettingsLayout>
     </MainLayout>
   );
 };

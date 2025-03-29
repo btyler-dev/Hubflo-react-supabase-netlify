@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Globe } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import WebsiteCrawler from "@/components/settings/WebsiteCrawler";
 import { useAutoSave } from "@/hooks/useAutoSave";
 
@@ -96,13 +96,7 @@ const WebsiteSettings = () => {
       <Form {...form}>
         <form className="space-y-4">
           <Card>
-            <CardHeader>
-              <CardTitle className="text-xl md:text-2xl font-semibold text-gray-800">Website Settings</CardTitle>
-              <CardDescription>
-                Manage your organization's website information
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-4 p-3 md:p-4 lg:p-5">
               <FormField
                 control={form.control}
                 name="website"
@@ -158,7 +152,7 @@ const WebsiteSettings = () => {
               />
               
               <div className="border-t pt-4 mt-2">
-                <h3 className="text-lg md:text-xl font-medium text-gray-800 mb-2">Extract Content from Website</h3>
+                <h3 className="text-lg md:text-xl font-medium text-gray-800 mb-2 mt-4">Extract Content from Website</h3>
                 <WebsiteCrawler 
                   websiteUrl={form.watch("website")} 
                   onContentExtracted={handleContentExtracted} 
