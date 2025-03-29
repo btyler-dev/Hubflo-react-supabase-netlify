@@ -1,118 +1,92 @@
-import React from "react";
-import { NavLink } from "react-router-dom";
-import { useAuth } from "@/contexts/AuthContext";
-import { 
-  LucideUsers, 
-  Layout, 
-  Settings, 
-  Book, 
-  LucideBook,
-  FileText,
-  LogOut,
-  Home,
-  Bot,
-  BookOpen,
-  BookMarked
-} from "lucide-react";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { Separator } from "@/components/ui/separator";
-import { ScrollArea } from "@/components/ui/scroll-area";
 
-const navLinks = [
-  {
-    label: "Dashboard",
-    path: "/dashboard",
-    icon: <Home className="h-5 w-5" />,
-  },
-  {
-    label: "AI Agents",
-    path: "/agents",
-    icon: <Bot className="h-5 w-5" />,
-  },
-  {
-    label: "Knowledge Base",
-    path: "/knowledge",
-    icon: <BookOpen className="h-5 w-5" />,
-  },
-  {
-    label: "Rules",
-    path: "/rules",
-    icon: <BookMarked className="h-5 w-5" />,
-  },
-  {
-    label: "Settings",
-    path: "/settings/business",
-    icon: <Settings className="h-5 w-5" />,
-  },
+import { useAuth } from "@/contexts/AuthContext";
+import { Link, useLocation } from "react-router-dom";
+import { BookOpen, Bookmark, Coffee, Home, Inbox, Settings, UserPlus, Users } from "lucide-react";
+import { LucideHammer as Hammer } from "@/components/ui/globals";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarItem, SidebarItemIcon, SidebarItemText } from "@/components/ui/sidebar";
+
+const navItems = [
+  { to: "/dashboard", label: "Dashboard", icon: Home },
+  { to: "/agents", label: "Agents", icon: Users },
+  { to: "/inbox", label: "Inbox", icon: Inbox },
+  { to: "/knowledge", label: "Knowledge", icon: BookOpen },
+  { to: "/rules", label: "Rules", icon: Hammer }
+];
+
+const settingsItems = [
+  { to: "/settings/business", label: "Business", icon: Bookmark },
+  { to: "/settings/appearance", label: "Appearance", icon: Coffee },
+  { to: "/settings/contact", label: "Contact", icon: UserPlus }
 ];
 
 const AppSidebar = () => {
-  const { user, userProfile, organization, signOut } = useAuth();
-  
-  const getInitials = (name: string | null) => {
-    if (!name) return "?";
-    return name
-      .split(" ")
-      .map((n) => n[0])
-      .join("")
-      .toUpperCase()
-      .substring(0, 2);
+  const { user, organization } = useAuth();
+  const location = useLocation();
+
+  const isActive = (path: string) => {
+    if (path === "/agents" && location.pathname.startsWith("/agents/")) {
+      return true;
+    }
+    if (path === "/settings/business" && location.pathname.startsWith("/settings/")) {
+      return location.pathname === path;
+    }
+    return location.pathname === path;
   };
 
   return (
-    <div className="h-screen flex flex-col bg-sidebar text-sidebar-foreground border-r border-sidebar-border">
-      <div className="p-3 flex justify-between items-center border-b border-sidebar-border">
-        <span className="font-semibold flex-1 px-2">
-          {organization?.name || "My Organization"}
-        </span>
-      </div>
-      
-      <ScrollArea className="flex-1">
-        <nav className="p-3 space-y-1">
-          {navLinks.map((link) => (
-            <NavLink
-              key={link.path}
-              to={link.path}
-              className={({ isActive }) =>
-                `flex items-center rounded-md px-3 py-2 text-sm font-medium ${
-                  isActive
-                    ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                    : "text-sidebar-foreground hover:bg-sidebar-accent/50 hover:text-sidebar-accent-foreground"
-                }`
-              }
-            >
-              {link.icon}
-              <span className="ml-3">{link.label}</span>
-            </NavLink>
-          ))}
-        </nav>
-      </ScrollArea>
-      
-      <div className="p-3 mt-auto border-t border-sidebar-border">
-        <div className="flex items-center">
-          <Avatar className="h-8 w-8">
-            <AvatarImage src={userProfile?.avatar_url || undefined} />
-            <AvatarFallback>{getInitials(userProfile?.full_name || null)}</AvatarFallback>
-          </Avatar>
-          <div className="ml-3 flex-1 truncate">
-            <p className="text-sm font-medium truncate">{userProfile?.full_name || user?.email?.split('@')[0] || "User"}</p>
-            <p className="text-xs text-sidebar-foreground/70 truncate">{user?.email}</p>
-          </div>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                onClick={signOut}
-                className="ml-2 text-sidebar-foreground/70 hover:text-sidebar-foreground rounded p-1"
-              >
-                <LogOut className="h-4 w-4" />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent side="top">Sign out</TooltipContent>
-          </Tooltip>
+    <Sidebar>
+      <SidebarContent>
+        <div className="px-3 py-5 md:py-7 flex items-center justify-center">
+          <Link to="/" className="flex items-center gap-2 text-sidebar-foreground">
+            <h1 className="text-lg font-bold">Hubflo AI</h1>
+          </Link>
         </div>
-      </div>
-    </div>
+        <ScrollArea className="h-[calc(100vh-120px)]">
+          <SidebarGroup>
+            {navItems.map((item) => (
+              <SidebarItem key={item.to} active={isActive(item.to)}>
+                <Link to={item.to} className="flex items-center gap-3 w-full">
+                  <SidebarItemIcon>
+                    <item.icon className="h-5 w-5" />
+                  </SidebarItemIcon>
+                  <SidebarItemText>{item.label}</SidebarItemText>
+                </Link>
+              </SidebarItem>
+            ))}
+          </SidebarGroup>
+
+          <SidebarGroup className="mt-6">
+            <div className="px-4 mb-2 text-xs font-medium text-sidebar-foreground/70">
+              Settings
+            </div>
+            {settingsItems.map((item) => (
+              <SidebarItem key={item.to} active={isActive(item.to)}>
+                <Link to={item.to} className="flex items-center gap-3 w-full">
+                  <SidebarItemIcon>
+                    <item.icon className="h-5 w-5" />
+                  </SidebarItemIcon>
+                  <SidebarItemText>{item.label}</SidebarItemText>
+                </Link>
+              </SidebarItem>
+            ))}
+          </SidebarGroup>
+        </ScrollArea>
+      </SidebarContent>
+      <SidebarFooter>
+        <div className="px-4 py-3 flex items-center gap-3">
+          <Settings className="h-5 w-5 text-sidebar-foreground/70" />
+          <div className="truncate">
+            <div className="text-sm font-medium truncate">
+              {organization?.name || "Organization"}
+            </div>
+            <div className="text-xs text-sidebar-foreground/70 truncate">
+              {user?.email || ""}
+            </div>
+          </div>
+        </div>
+      </SidebarFooter>
+    </Sidebar>
   );
 };
 
