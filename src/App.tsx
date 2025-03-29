@@ -1,4 +1,3 @@
-
 import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
@@ -27,6 +26,7 @@ import PublicAgentChat from "@/components/PublicAgentChat";
 import BusinessSettingsPage from "@/pages/settings/BusinessSettingsPage";
 import AppearanceSettingsPage from "@/pages/settings/AppearanceSettingsPage";
 import ContactSettingsPage from "@/pages/settings/ContactSettingsPage";
+import WebsiteSettingsPage from "@/pages/settings/WebsiteSettingsPage";
 
 export default function App() {
   const [isHydrated, setIsHydrated] = useState(false);
@@ -63,6 +63,7 @@ export default function App() {
             <Route path="/settings/business" element={<BusinessSettingsPage />} />
             <Route path="/settings/appearance" element={<AppearanceSettingsPage />} />
             <Route path="/settings/contact" element={<ContactSettingsPage />} />
+            <Route path="/settings/website" element={<WebsiteSettingsPage />} />
             <Route path="/settings" element={<BusinessSettingsPage />} />
             
             <Route path="/agents" element={<AgentList />} />

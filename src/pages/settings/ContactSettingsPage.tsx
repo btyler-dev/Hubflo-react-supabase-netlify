@@ -6,7 +6,10 @@ import MainLayout from "@/components/layout/MainLayout";
 const ContactSettingsPage = () => {
   return (
     <MainLayout>
-      <SettingsLayout title="Contact Information">
+      <SettingsLayout 
+        title="Contact Information"
+        description="Manage your organization's contact details"
+      >
         <ContactSettings />
       </SettingsLayout>
     </MainLayout>

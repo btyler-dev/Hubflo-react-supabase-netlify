@@ -317,6 +317,7 @@ export type Database = {
           tone_of_voice: string | null
           updated_at: string | null
           website: string | null
+          website_content: string | null
         }
         Insert: {
           banner_url?: string | null
@@ -335,6 +336,7 @@ export type Database = {
           tone_of_voice?: string | null
           updated_at?: string | null
           website?: string | null
+          website_content?: string | null
         }
         Update: {
           banner_url?: string | null
@@ -353,6 +355,7 @@ export type Database = {
           tone_of_voice?: string | null
           updated_at?: string | null
           website?: string | null
+          website_content?: string | null
         }
         Relationships: []
       }
@@ -462,6 +465,7 @@ export type Database = {
           tone_of_voice: string | null
           updated_at: string | null
           website: string | null
+          website_content: string | null
         }[]
       }
       user_belongs_to_organization: {

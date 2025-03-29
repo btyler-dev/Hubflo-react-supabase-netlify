@@ -1,0 +1,156 @@
+
+import { useState, useEffect } from "react";
+import { z } from "zod";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Globe } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+
+const websiteSchema = z.object({
+  website: z.string().url("Invalid URL").optional().or(z.literal("")),
+  website_content: z.string().optional(),
+});
+
+type FormValues = z.infer<typeof websiteSchema>;
+
+const WebsiteSettings = () => {
+  const [isLoading, setIsLoading] = useState(false);
+  const { organization, refreshProfile } = useAuth();
+  const { toast } = useToast();
+
+  const form = useForm<FormValues>({
+    resolver: zodResolver(websiteSchema),
+    defaultValues: {
+      website: organization?.website || "",
+      website_content: organization?.website_content || "",
+    },
+  });
+
+  // Update form values when organization data changes
+  useEffect(() => {
+    if (organization) {
+      form.reset({
+        website: organization.website || "",
+        website_content: organization.website_content || "",
+      });
+    }
+  }, [organization, form]);
+
+  const onSubmit = async (data: FormValues) => {
+    if (!organization?.id) return;
+    
+    setIsLoading(true);
+    try {
+      // Update the organization
+      const { error: updateError } = await supabase
+        .from("organizations")
+        .update({ 
+          website: data.website || null,
+          website_content: data.website_content || null,
+        })
+        .eq("id", organization.id);
+
+      if (updateError) throw updateError;
+
+      // Refresh the profile to get the updated organization data
+      await refreshProfile();
+
+      toast({
+        title: "Website settings updated",
+        description: "Your organization website settings have been updated successfully.",
+      });
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Failed to update website settings",
+        description: error.message || "An unexpected error occurred.",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <div>
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Website Settings</CardTitle>
+              <CardDescription>
+                Manage your organization's website information
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <FormField
+                control={form.control}
+                name="website"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Website URL</FormLabel>
+                    <FormControl>
+                      <div className="relative">
+                        <Globe className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input 
+                          placeholder="https://example.com" 
+                          className="pl-10"
+                          {...field}
+                          value={field.value || ''}
+                          disabled={isLoading} 
+                        />
+                      </div>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="website_content"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Website Content</FormLabel>
+                    <FormControl>
+                      <Textarea 
+                        placeholder="Content from your website that will be used for AI context" 
+                        className="min-h-32"
+                        {...field}
+                        value={field.value || ''}
+                        disabled={isLoading} 
+                      />
+                    </FormControl>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      This content will be used to provide context for AI agents about your website
+                    </p>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </CardContent>
+          </Card>
+          
+          <Button type="submit" className="w-full" disabled={isLoading}>
+            {isLoading ? (
+              <span className="flex items-center gap-1">
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                Saving...
+              </span>
+            ) : (
+              <span>Save Changes</span>
+            )}
+          </Button>
+        </form>
+      </Form>
+    </div>
+  );
+};
+
+export default WebsiteSettings;

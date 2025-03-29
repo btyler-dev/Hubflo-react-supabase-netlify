@@ -8,15 +8,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Mail, Phone, Link, Calendar } from "lucide-react";
-import { LucideGlobe as Globe } from "@/components/ui/globals";
+import { Mail, Phone, Calendar } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 const contactSchema = z.object({
   contact_email: z.string().email("Invalid email").optional().or(z.literal("")),
   contact_phone: z.string().optional(),
-  contact_website: z.string().url("Invalid URL").optional().or(z.literal("")),
   scheduling_link: z.string().url("Invalid URL").optional().or(z.literal("")),
 });
 
@@ -32,7 +30,6 @@ const ContactSettings = () => {
     defaultValues: {
       contact_email: organization?.contact_info?.email || "",
       contact_phone: organization?.contact_info?.phone || "",
-      contact_website: organization?.contact_info?.website || "",
       scheduling_link: organization?.contact_info?.scheduling_link || "",
     },
   });
@@ -43,7 +40,6 @@ const ContactSettings = () => {
       form.reset({
         contact_email: organization.contact_info?.email || "",
         contact_phone: organization.contact_info?.phone || "",
-        contact_website: organization.contact_info?.website || "",
         scheduling_link: organization.contact_info?.scheduling_link || "",
       });
     }
@@ -58,7 +54,6 @@ const ContactSettings = () => {
       const contact_info = {
         email: data.contact_email || null,
         phone: data.contact_phone || null,
-        website: data.contact_website || null,
         scheduling_link: data.scheduling_link || null,
       };
 
@@ -137,29 +132,6 @@ const ContactSettings = () => {
                         <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                         <Input 
                           placeholder="+1 (555) 123-4567" 
-                          className="pl-10"
-                          {...field}
-                          value={field.value || ''}
-                          disabled={isLoading} 
-                        />
-                      </div>
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <FormField
-                control={form.control}
-                name="contact_website"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Website</FormLabel>
-                    <FormControl>
-                      <div className="relative">
-                        <Globe className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input 
-                          placeholder="https://example.com" 
                           className="pl-10"
                           {...field}
                           value={field.value || ''}
