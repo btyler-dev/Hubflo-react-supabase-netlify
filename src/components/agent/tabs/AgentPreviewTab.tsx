@@ -1,3 +1,4 @@
+
 import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -361,7 +362,7 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError, brand
   const ChatBanner = () => {
     return (
       <div 
-        className="text-white p-4 flex items-center gap-4"
+        className={`text-white p-4 flex items-center gap-4 ${isPublic && isMobile ? 'fixed top-0 left-0 right-0 z-10' : ''}`}
         style={{ backgroundColor: brandColor }}
       >
         {(organization?.logo_url || agent.avatar_url) && (
@@ -373,7 +374,7 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError, brand
         )}
         <div>
           <h2 className="font-bold text-lg">{organization?.name || agent.agent_name || agent.title}</h2>
-          {isPublic && <p className="text-xs opacity-90">Online now</p>}
+          {isPublic && <p className="text-xs opacity-90">How can we help you today?</p>}
         </div>
       </div>
     );
@@ -384,7 +385,7 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError, brand
       <div className={`flex flex-col ${isPublic ? 'h-full' : 'h-full'}`}>
         <ChatBanner />
         
-        <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-white">
+        <div className={`flex-1 overflow-y-auto p-4 space-y-4 bg-white ${isPublic && isMobile ? 'pt-20 pb-20' : ''}`}>
           {chatMessages.length === 0 ? (
             <div className="text-center text-muted-foreground py-20">
               Start a conversation to see how this agent responds.
@@ -393,7 +394,7 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError, brand
             chatMessages.map((msg, index) => (
               <div 
                 key={index} 
-                className={`flex gap-2 items-start ${msg.type === 'user' ? 'chat-message-user' : 'max-w-[85%]'}`}
+                className={`flex gap-2 items-start ${msg.type === 'user' ? 'justify-end w-full' : 'max-w-[85%]'}`}
               >
                 {msg.type === 'agent' && (
                   <div className="flex-shrink-0 mt-1">
@@ -417,7 +418,7 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError, brand
                 <div 
                   className={`p-3 rounded-2xl ${
                     msg.type === 'user' 
-                      ? 'ml-auto bg-primary text-primary-foreground rounded-tr-none' 
+                      ? 'bg-primary text-primary-foreground rounded-tr-none' 
                       : 'bg-muted rounded-tl-none'
                   }`}
                   style={msg.type === 'user' ? {
@@ -466,7 +467,7 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError, brand
         
         <form 
           onSubmit={handleSendMessage} 
-          className={`flex gap-2 p-4 ${isPublic ? 'border-t' : ''} bg-white`}
+          className={`flex gap-2 p-4 ${isPublic ? 'border-t' : ''} bg-white ${isPublic && isMobile ? 'fixed bottom-0 left-0 right-0 z-10' : ''}`}
         >
           <Input
             value={message}
@@ -491,7 +492,7 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError, brand
 
   if (isPublic) {
     return (
-      <div className="h-full flex flex-col" style={{ background: brandOpacityColor }}>
+      <div className={`h-full flex flex-col ${isMobile ? 'p-0' : ''}`} style={{ background: brandOpacityColor }}>
         {canResetConversation && !isMobile && (
           <div className="text-center py-2">
             <Button 
@@ -510,7 +511,7 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError, brand
         {renderChatInterface()}
         
         {canResetConversation && isMobile && (
-          <div className="text-center p-2 border-t">
+          <div className="text-center p-2 border-t fixed bottom-16 left-0 right-0 bg-white z-10">
             <Button 
               variant="outline" 
               onClick={handleResetConversation} 

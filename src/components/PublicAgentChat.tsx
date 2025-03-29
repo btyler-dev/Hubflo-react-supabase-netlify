@@ -138,13 +138,13 @@ const PublicAgentChat = () => {
         ...customStyles,
         backgroundColor: brandOpacityColor
       }}
-      className="min-h-screen flex flex-col items-center justify-center p-4"
+      className={`min-h-screen flex flex-col items-center justify-center ${isMobile ? 'p-0' : 'p-4'}`}
     >
       <div 
         className={`
           bg-white rounded-xl shadow-lg overflow-hidden 
-          ${isMobile ? 'w-full max-w-full' : 'w-full max-w-4xl'}
-          flex flex-col h-[calc(100vh-2rem)]
+          ${isMobile ? 'w-full h-screen max-w-full rounded-none' : 'w-full max-w-4xl h-[calc(100vh-2rem)]'}
+          flex flex-col
         `}
       >
         <AgentPreviewTab 
