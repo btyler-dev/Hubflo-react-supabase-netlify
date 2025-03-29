@@ -6,7 +6,7 @@ const AgentDetailSkeleton = () => {
   return (
     <MainLayout>
       <div className="flex items-center justify-center h-64">
-        <Spinner size="lg" className="text-muted-foreground" />
+        <Spinner size="lg" variant="muted" />
       </div>
     </MainLayout>
   );

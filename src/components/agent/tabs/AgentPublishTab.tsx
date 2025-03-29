@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
@@ -11,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Textarea } from "@/components/ui/textarea";
 import ChatBubble from "@/components/agent/ChatBubble";
+import { EmptyState } from "@/components/ui/empty-state";
 
 type AgentPublishTabProps = {
   agent: any;
@@ -34,7 +34,6 @@ const AgentPublishTab = ({ agent, updateAgent }: AgentPublishTabProps) => {
   };
   
   const handleCopyLink = () => {
-    // Use the actual public URL
     const shareableLink = `${window.location.origin}/chat/${agent.public_id}`;
     navigator.clipboard.writeText(shareableLink);
     toast({
@@ -177,7 +176,6 @@ const AgentPublishTab = ({ agent, updateAgent }: AgentPublishTabProps) => {
                   <div className="mt-6">
                     <Label className="mb-2 block">Preview</Label>
                     <div className="bg-slate-100 rounded-lg p-6 h-80 relative">
-                      {/* Chat bubble preview */}
                       <div className="absolute bottom-0 right-0 scale-75 origin-bottom-right">
                         <ChatBubble 
                           agentId={agent.public_id}
@@ -217,13 +215,12 @@ const AgentPublishTab = ({ agent, updateAgent }: AgentPublishTabProps) => {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center justify-center py-8 text-center">
-            <div className="flex flex-col items-center space-y-2 text-muted-foreground">
-              <BarChart className="h-12 w-12" />
-              <p>Usage statistics will appear here once your agent is active.</p>
-              <p className="text-sm">Track conversations, user retention, and more.</p>
-            </div>
-          </div>
+          <EmptyState
+            icon={BarChart}
+            title="No usage data yet"
+            description="Usage statistics will appear here once your agent is active. Track conversations, user retention, and more."
+            iconSize={48}
+          />
         </CardContent>
       </Card>
     </div>
