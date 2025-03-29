@@ -2,6 +2,7 @@
 import { useRef, useEffect } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ChatMessage } from "./types";
+import ReactMarkdown from 'react-markdown';
 
 type ChatMessagesProps = {
   chatMessages: ChatMessage[];
@@ -84,7 +85,15 @@ export const ChatMessages = ({
                 color: textColor
               } : {}}
             >
-              {msg.content}
+              {msg.type === 'agent' ? (
+                <div className="prose prose-sm max-w-none dark:prose-invert">
+                  <ReactMarkdown>
+                    {msg.content}
+                  </ReactMarkdown>
+                </div>
+              ) : (
+                msg.content
+              )}
             </div>
             {msg.type === 'user' && (
               <div className="invisible w-8 flex-shrink-0"></div>

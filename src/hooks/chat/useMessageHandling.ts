@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { ChatMessage } from '@/components/agent/chat/types';
+import { marked } from 'marked';
 
 export const useMessageHandling = (
   agent: any,
@@ -133,9 +134,13 @@ export const useMessageHandling = (
       
       if (error) throw error;
       
+      // Process Markdown response
+      const markdownContent = data.response;
+      
       const agentResponse = {
         type: 'agent' as const,
-        content: data.response
+        content: markdownContent,
+        rawContent: markdownContent, // Store the raw markdown for potential future use
       };
       
       setChatMessages([...chatMessages, userMessage, agentResponse]);

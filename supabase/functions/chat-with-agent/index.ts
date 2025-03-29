@@ -61,6 +61,18 @@ serve(async (req) => {
       if (organization?.general_restrictions) developerPrompt += `- ${organization.general_restrictions}\n`;
       if (agent.restrictions) developerPrompt += `- ${agent.restrictions}\n`;
     }
+    
+    // Add instruction to format responses in Markdown
+    developerPrompt += `\n\nFORMATTING INSTRUCTIONS:
+- Always format your responses using Markdown syntax.
+- Use headings (# ## ###) for organizing information.
+- Use **bold** for emphasis and important points.
+- Use *italics* for subtle emphasis.
+- Use bullet points or numbered lists where appropriate.
+- Use code blocks with backticks for code, commands, or technical content.
+- Use > blockquotes for important notes or callouts.
+- Format tables with | and - when presenting tabular data.
+- Use links with [text](URL) format when referencing websites.`;
 
     input.push({
       role: 'developer',
