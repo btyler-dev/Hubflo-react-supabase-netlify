@@ -27,7 +27,9 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError }: Age
   const isMobile = useIsMobile();
   
   const brandColor = organization?.brand_color || "#060520";
-  
+  const textColor = (brandColor === "#ffffff" || brandColor === "#fff") ? "#000000" : "#ffffff";
+  const brandOpacityColor = `${brandColor}17`;
+
   useEffect(() => {
     const initializeConversation = async () => {
       if ((!user && !isPublic) || !agent) return;
@@ -375,8 +377,6 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError }: Age
   };
 
   const renderChatInterface = () => {
-    const textColor = (brandColor === "#ffffff" || brandColor === "#fff") ? "#000000" : "#ffffff";
-    
     return (
       <div className={`flex flex-col ${isPublic ? 'h-full' : 'h-full'}`}>
         <ChatBanner />
@@ -487,8 +487,6 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError }: Age
   };
 
   if (isPublic) {
-    const brandOpacityColor = organization?.brand_color ? `${organization.brand_color}17` : '#06052017';
-    
     return (
       <div className="h-full flex flex-col" style={{ background: brandOpacityColor }}>
         {canResetConversation && !isMobile && (
@@ -526,8 +524,6 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError }: Age
     );
   }
 
-  const brandOpacityColor = organization?.brand_color ? `${organization.brand_color}17` : '#06052017';
-  
   return (
     <div className="w-full h-full" style={{ background: brandOpacityColor }}>
       <div className="h-full">

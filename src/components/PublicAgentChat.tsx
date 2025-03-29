@@ -108,12 +108,15 @@ const PublicAgentChat = () => {
     );
   }
 
+  // Create variable for brand color and ensure it's always available
+  const brandColor = organization?.brand_color || "#060520";
+  
   // Use exactly 9% opacity for the background color
-  const brandOpacityColor = organization?.brand_color ? `${organization.brand_color}17` : '#06052017';
+  const brandOpacityColor = `${brandColor}17`;
   
   const customStyles = {
-    "--primary": organization?.brand_color || "#060520",
-    "--primary-foreground": (organization?.brand_color === "#ffffff" || organization?.brand_color === "#fff") 
+    "--primary": brandColor,
+    "--primary-foreground": (brandColor === "#ffffff" || brandColor === "#fff") 
       ? "#000000" 
       : "#ffffff"
   } as React.CSSProperties;
