@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -353,10 +352,14 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError }: Age
 
   const canResetConversation = chatMessages.length > (agent.welcome_message ? 1 : 0);
 
-  // Banner component for the chat header
   const ChatBanner = () => {
+    const brandColor = organization?.brand_color || "#060520";
+    
     return (
-      <div className="bg-primary text-primary-foreground p-4 flex items-center gap-4">
+      <div 
+        className="text-white p-4 flex items-center gap-4"
+        style={{ backgroundColor: brandColor }}
+      >
         {(organization?.logo_url || agent.avatar_url) && (
           <img 
             src={organization?.logo_url || agent.avatar_url} 
@@ -373,9 +376,11 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError }: Age
   };
 
   const renderChatInterface = () => {
+    const brandColor = organization?.brand_color || "#060520";
+    
     return (
-      <div className={`flex flex-col ${isPublic ? 'h-full' : 'min-h-[300px] max-h-[500px]'}`}>
-        {isPublic && <ChatBanner />}
+      <div className={`flex flex-col ${isPublic ? 'h-full' : 'h-full'}`}>
+        <ChatBanner />
         
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
           {chatMessages.length === 0 ? (
@@ -386,7 +391,7 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError }: Age
             chatMessages.map((msg, index) => (
               <div 
                 key={index} 
-                className={`flex gap-2 items-start ${msg.type === 'user' ? 'chat-message-user' : 'max-w-[85%]'}`}
+                className={`flex gap-2 items-start ${msg.type === 'user' ? 'justify-end w-full mb-2' : 'max-w-[85%]'}`}
               >
                 {msg.type === 'agent' && (
                   <div className="flex-shrink-0 mt-1">
@@ -397,7 +402,10 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError }: Age
                           alt={agent.agent_name || agent.title} 
                         />
                       ) : (
-                        <AvatarFallback className="bg-primary text-primary-foreground">
+                        <AvatarFallback 
+                          style={{ backgroundColor: organization?.brand_color || "#060520" }}
+                          className="text-white"
+                        >
                           {getInitials(agent.agent_name || agent.title)}
                         </AvatarFallback>
                       )}
@@ -407,9 +415,15 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError }: Age
                 <div 
                   className={`p-3 rounded-2xl ${
                     msg.type === 'user' 
-                      ? 'bg-primary text-primary-foreground rounded-tr-none' 
+                      ? 'ml-auto bg-primary text-primary-foreground rounded-tr-none' 
                       : 'bg-muted rounded-tl-none'
                   }`}
+                  style={msg.type === 'user' ? {
+                    backgroundColor: organization?.brand_color || "#060520",
+                    color: (organization?.brand_color === "#ffffff" || organization?.brand_color === "#fff") 
+                      ? "#000000" 
+                      : "#ffffff"
+                  } : {}}
                 >
                   {msg.content}
                 </div>
@@ -429,7 +443,10 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError }: Age
                       alt={agent.agent_name || agent.title} 
                     />
                   ) : (
-                    <AvatarFallback className="bg-primary text-primary-foreground">
+                    <AvatarFallback 
+                      style={{ backgroundColor: organization?.brand_color || "#060520" }}
+                      className="text-white"
+                    >
                       {getInitials(agent.agent_name || agent.title)}
                     </AvatarFallback>
                   )}
@@ -462,7 +479,8 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError }: Age
             type="submit" 
             size="icon" 
             disabled={isLoading}
-            className="rounded-full h-10 w-10 flex-shrink-0 bg-primary"
+            className="rounded-full h-10 w-10 flex-shrink-0"
+            style={{ backgroundColor: brandColor }}
           >
             <Send className="h-4 w-4" />
           </Button>
@@ -472,8 +490,7 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError }: Age
   };
 
   if (isPublic) {
-    // Public view with brand-colored background
-    const brandOpacityColor = organization?.brand_color ? `${organization.brand_color}14` : '#06052014';
+    const brandOpacityColor = organization?.brand_color ? `${organization.brand_color}17` : '#06052017';
     
     return (
       <div className="h-full flex flex-col" style={{ background: brandOpacityColor }}>
@@ -512,25 +529,24 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError }: Age
     );
   }
 
-  // Preview view
+  const brandOpacityColor = organization?.brand_color ? `${organization.brand_color}17` : '#06052017';
+  
   return (
-    <div className="w-full">
-      <Card className="mb-6 w-full">
-        <CardContent className="p-0">
-          <ChatBanner />
-          {renderChatInterface()}
-        </CardContent>
-        <CardFooter>
+    <div className="w-full h-full" style={{ background: brandOpacityColor }}>
+      <div className="h-full">
+        {renderChatInterface()}
+        <div className="p-4">
           <Button 
             className="w-full" 
             onClick={handleResetConversation}
             disabled={isLoading || chatMessages.length === 0}
+            style={{ backgroundColor: organization?.brand_color || "#060520" }}
           >
             <Play className="h-4 w-4 mr-2" />
             Reset Conversation
           </Button>
-        </CardFooter>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 };

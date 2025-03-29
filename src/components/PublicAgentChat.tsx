@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -107,7 +108,8 @@ const PublicAgentChat = () => {
     );
   }
 
-  const brandOpacityColor = organization?.brand_color ? `${organization.brand_color}14` : '#06052014';
+  // Use exactly 9% opacity for the background color
+  const brandOpacityColor = organization?.brand_color ? `${organization.brand_color}17` : '#06052017';
   
   const customStyles = {
     "--primary": organization?.brand_color || "#060520",
