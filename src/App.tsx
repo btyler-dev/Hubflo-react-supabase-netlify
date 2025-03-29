@@ -25,6 +25,8 @@ import PublicAgentChat from "@/components/PublicAgentChat";
 
 // Settings pages
 import BusinessSettingsPage from "@/pages/settings/BusinessSettingsPage";
+import AppearanceSettingsPage from "@/pages/settings/AppearanceSettingsPage";
+import ContactSettingsPage from "@/pages/settings/ContactSettingsPage";
 
 export default function App() {
   const [isHydrated, setIsHydrated] = useState(false);
@@ -57,8 +59,10 @@ export default function App() {
             <Route path="/organization-setup" element={<OrganizationSetup />} />
             <Route path="/organization-settings" element={<BusinessSettingsPage />} />
             
-            {/* Settings routes - consolidated into one */}
+            {/* Settings routes */}
             <Route path="/settings/business" element={<BusinessSettingsPage />} />
+            <Route path="/settings/appearance" element={<AppearanceSettingsPage />} />
+            <Route path="/settings/contact" element={<ContactSettingsPage />} />
             <Route path="/settings" element={<BusinessSettingsPage />} />
             
             <Route path="/agents" element={<AgentList />} />
