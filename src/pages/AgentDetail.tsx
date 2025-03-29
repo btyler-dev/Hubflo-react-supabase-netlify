@@ -1,16 +1,9 @@
 
 import { useState, useEffect } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs";
-import { Button } from "@/components/ui/button";
-import { PanelLeftClose, PanelLeftOpen, Loader2 } from "lucide-react";
+import { Tabs } from "@/components/ui/tabs";
 import AgentSettingsTab from "@/components/agent/tabs/AgentSettingsTab";
 import AgentPreviewTab from "@/components/agent/tabs/AgentPreviewTab";
 import AgentKnowledgeTab from "@/components/agent/tabs/AgentKnowledgeTab";
@@ -19,6 +12,10 @@ import AgentUsageStatsTab from "@/components/agent/tabs/AgentUsageStatsTab";
 import AgentPublishTab from "@/components/agent/tabs/AgentPublishTab";
 import { useToast } from "@/hooks/use-toast";
 import MainLayout from "@/components/layout/MainLayout";
+import AgentDetailHeader from "@/components/agent/detail/AgentDetailHeader";
+import AgentDetailTabs from "@/components/agent/detail/AgentDetailTabs";
+import AgentDetailSkeleton from "@/components/agent/detail/AgentDetailSkeleton";
+import AgentTabContent from "@/components/agent/detail/AgentTabContent";
 
 const AgentDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -88,25 +85,18 @@ const AgentDetail = () => {
   };
 
   if (loading) {
-    return (
-      <MainLayout>
-        <div className="flex items-center justify-center h-64">
-          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-        </div>
-      </MainLayout>
-    );
+    return <AgentDetailSkeleton />;
   }
 
   if (error || !agent) {
     return (
       <MainLayout>
-        <div className="text-center p-8">
-          <h2 className="text-2xl font-bold mb-4">Error</h2>
-          <p className="text-muted-foreground mb-6">{error || "Agent not found"}</p>
-          <Button asChild>
-            <Link to="/agents">Back to Agents</Link>
-          </Button>
-        </div>
+        <AgentDetailHeader 
+          agent={{}} 
+          isFullWidth={false} 
+          toggleWidth={() => {}} 
+          error={error} 
+        />
       </MainLayout>
     );
   }
@@ -115,106 +105,77 @@ const AgentDetail = () => {
     setIsFullWidth(!isFullWidth);
   };
 
+  const tabDescriptions = {
+    settings: "Configure your agent's settings, persona, and behavior.",
+    preview: "See how your agent will appear to end users and test its functionality.",
+    knowledge: "Upload documents and manage your agent's knowledge base.",
+    "chat-history": "View past conversations with your agent.",
+    "usage-stats": "Track metrics and analytics for your agent.",
+    publish: "Publish your agent and make it available to users."
+  };
+
   return (
     <MainLayout>
       <div className="space-y-6">
-        <div className="flex items-start justify-between">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight">{agent.title}</h1>
-            <p className="text-muted-foreground mt-2">{agent.description}</p>
-          </div>
-          <Button variant="outline" size="icon" onClick={toggleWidth}>
-            {isFullWidth ? <PanelLeftOpen /> : <PanelLeftClose />}
-          </Button>
-        </div>
+        <AgentDetailHeader 
+          agent={agent} 
+          isFullWidth={isFullWidth} 
+          toggleWidth={toggleWidth} 
+        />
 
         <Tabs
           defaultValue={activeTab}
           className="w-full"
           onValueChange={setActiveTab}
         >
-          <TabsList className="w-full h-auto flex-wrap justify-start border-b rounded-none p-0 mb-4">
-            <TabsTrigger
-              value="settings"
-              className="rounded-none data-[state=active]:border-primary data-[state=active]:border-b-2 border-b-2 border-transparent px-4 py-2"
-            >
-              Settings
-            </TabsTrigger>
-            <TabsTrigger
-              value="preview"
-              className="rounded-none data-[state=active]:border-primary data-[state=active]:border-b-2 border-b-2 border-transparent px-4 py-2"
-            >
-              Preview
-            </TabsTrigger>
-            <TabsTrigger
-              value="knowledge"
-              className="rounded-none data-[state=active]:border-primary data-[state=active]:border-b-2 border-b-2 border-transparent px-4 py-2"
-            >
-              Knowledge
-            </TabsTrigger>
-            <TabsTrigger
-              value="chat-history"
-              className="rounded-none data-[state=active]:border-primary data-[state=active]:border-b-2 border-b-2 border-transparent px-4 py-2"
-            >
-              Chat History
-            </TabsTrigger>
-            <TabsTrigger
-              value="usage-stats"
-              className="rounded-none data-[state=active]:border-primary data-[state=active]:border-b-2 border-b-2 border-transparent px-4 py-2"
-            >
-              Usage Stats
-            </TabsTrigger>
-            <TabsTrigger
-              value="publish"
-              className="rounded-none data-[state=active]:border-primary data-[state=active]:border-b-2 border-b-2 border-transparent px-4 py-2"
-            >
-              Publish
-            </TabsTrigger>
-          </TabsList>
+          <AgentDetailTabs activeTab={activeTab} />
 
-          <TabsContent value="settings" className={isFullWidth ? "w-full" : "max-w-3xl"}>
-            <p className="text-sm text-muted-foreground mb-4">
-              Configure your agent's settings, persona, and behavior.
-            </p>
-            <div className="mt-4">
-              <AgentSettingsTab agent={agent} updateAgent={updateAgent} />
-            </div>
-          </TabsContent>
+          <AgentTabContent 
+            value="settings" 
+            isFullWidth={isFullWidth} 
+            description={tabDescriptions.settings}
+          >
+            <AgentSettingsTab agent={agent} updateAgent={updateAgent} />
+          </AgentTabContent>
 
-          <TabsContent value="preview" className="mt-4 w-full">
-            <p className="text-sm text-muted-foreground mb-4">
-              See how your agent will appear to end users and test its functionality.
-            </p>
+          <AgentTabContent 
+            value="preview" 
+            description={tabDescriptions.preview}
+          >
             <AgentPreviewTab agent={agent} organization={organization} />
-          </TabsContent>
+          </AgentTabContent>
 
-          <TabsContent value="knowledge" className={isFullWidth ? "w-full" : "max-w-3xl"}>
-            <p className="text-sm text-muted-foreground mb-4">
-              Upload documents and manage your agent's knowledge base.
-            </p>
+          <AgentTabContent 
+            value="knowledge" 
+            isFullWidth={isFullWidth} 
+            description={tabDescriptions.knowledge}
+          >
             <AgentKnowledgeTab agent={agent} updateAgent={updateAgent} />
-          </TabsContent>
+          </AgentTabContent>
 
-          <TabsContent value="chat-history" className={isFullWidth ? "w-full" : "max-w-3xl"}>
-            <p className="text-sm text-muted-foreground mb-4">
-              View past conversations with your agent.
-            </p>
+          <AgentTabContent 
+            value="chat-history" 
+            isFullWidth={isFullWidth} 
+            description={tabDescriptions["chat-history"]}
+          >
             <AgentChatHistoryTab agent={agent} />
-          </TabsContent>
+          </AgentTabContent>
 
-          <TabsContent value="usage-stats" className={isFullWidth ? "w-full" : "max-w-3xl"}>
-            <p className="text-sm text-muted-foreground mb-4">
-              Track metrics and analytics for your agent.
-            </p>
+          <AgentTabContent 
+            value="usage-stats" 
+            isFullWidth={isFullWidth} 
+            description={tabDescriptions["usage-stats"]}
+          >
             <AgentUsageStatsTab agent={agent} />
-          </TabsContent>
+          </AgentTabContent>
 
-          <TabsContent value="publish" className={isFullWidth ? "w-full" : "max-w-3xl"}>
-            <p className="text-sm text-muted-foreground mb-4">
-              Publish your agent and make it available to users.
-            </p>
+          <AgentTabContent 
+            value="publish" 
+            isFullWidth={isFullWidth} 
+            description={tabDescriptions.publish}
+          >
             <AgentPublishTab agent={agent} updateAgent={updateAgent} />
-          </TabsContent>
+          </AgentTabContent>
         </Tabs>
       </div>
     </MainLayout>
