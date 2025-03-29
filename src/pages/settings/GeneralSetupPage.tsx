@@ -15,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import SettingsLayout from "@/components/settings/SettingsLayout";
-import { Building, Globe, BookOpen, Upload, Image } from "lucide-react";
+import { Building, Globe, BookOpen } from "lucide-react";
 
 // Combined form schema for all settings
 const generalSetupSchema = z.object({
@@ -27,9 +27,6 @@ const generalSetupSchema = z.object({
   contact_email: z.string().email("Invalid email").optional().or(z.literal("")),
   contact_phone: z.string().optional(),
   contact_website: z.string().url("Invalid URL").optional().or(z.literal("")),
-  brand_color: z.string().regex(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/, {
-    message: "Please enter a valid hex color code (e.g., #3B82F6)",
-  }).default("#3B82F6").optional(),
   
   // AI Instructions settings
   general_instructions: z.string().optional(),
@@ -59,7 +56,6 @@ const GeneralSetupPage = () => {
       contact_email: organization?.contact_info?.email || "",
       contact_phone: organization?.contact_info?.phone || "",
       contact_website: organization?.contact_info?.website || "",
-      brand_color: organization?.brand_color || "#3B82F6",
       general_instructions: organization?.general_instructions || "",
       general_restrictions: organization?.general_restrictions || "",
       tone_of_voice: organization?.tone_of_voice || "",
@@ -78,7 +74,6 @@ const GeneralSetupPage = () => {
         contact_email: organization.contact_info?.email || "",
         contact_phone: organization.contact_info?.phone || "",
         contact_website: organization.contact_info?.website || "",
-        brand_color: organization.brand_color || "#3B82F6",
         general_instructions: organization.general_instructions || "",
         general_restrictions: organization.general_restrictions || "",
         tone_of_voice: organization.tone_of_voice || "",
@@ -148,7 +143,6 @@ const GeneralSetupPage = () => {
           name: data.name,
           description: data.description || null,
           hubflo_api_key: data.hubflo_api_key || null,
-          brand_color: data.brand_color || null,
           logo_url: logoUrl,
           banner_url: bannerUrl,
           business_overview: data.business_overview || null,
@@ -292,7 +286,7 @@ const GeneralSetupPage = () => {
                   
                   <Card>
                     <CardContent className="p-6 space-y-4">
-                      <h3 className="text-lg font-medium">Appearance</h3>
+                      <h3 className="text-lg font-medium">Organization Logo & Banner</h3>
                       
                       <div className="space-y-4">
                         <FormItem>
@@ -323,7 +317,6 @@ const GeneralSetupPage = () => {
                                 disabled={isLoading}
                                 onClick={() => document.getElementById('logo-upload')?.click()}
                               >
-                                <Upload className="mr-2 h-4 w-4" />
                                 Upload Logo
                               </Button>
                               <Input
@@ -358,7 +351,9 @@ const GeneralSetupPage = () => {
                                   className="w-full h-full object-cover"
                                 />
                               ) : (
-                                <Image className="h-12 w-12 text-muted-foreground" />
+                                <div className="h-full w-full bg-muted-foreground/10 flex items-center justify-center">
+                                  <span className="text-muted-foreground">No banner uploaded</span>
+                                </div>
                               )}
                             </div>
                             <div>
@@ -369,7 +364,6 @@ const GeneralSetupPage = () => {
                                 disabled={isLoading}
                                 onClick={() => document.getElementById('banner-upload')?.click()}
                               >
-                                <Upload className="mr-2 h-4 w-4" />
                                 Upload Banner
                               </Button>
                               <Input
@@ -386,32 +380,6 @@ const GeneralSetupPage = () => {
                             </div>
                           </div>
                         </FormItem>
-                        
-                        <FormField
-                          control={form.control}
-                          name="brand_color"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Brand Color</FormLabel>
-                              <div className="flex items-center gap-4">
-                                <div 
-                                  className="h-10 w-10 rounded-md border"
-                                  style={{ backgroundColor: field.value || "#3B82F6" }}
-                                />
-                                <FormControl>
-                                  <Input 
-                                    type="text" 
-                                    placeholder="#3B82F6" 
-                                    {...field} 
-                                    value={field.value || ''} 
-                                    disabled={isLoading} 
-                                  />
-                                </FormControl>
-                              </div>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
                       </div>
                     </CardContent>
                   </Card>

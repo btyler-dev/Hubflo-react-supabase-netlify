@@ -1,17 +1,19 @@
+
 import { useState, useEffect } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Building, Upload, Image } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { useAutoSave } from "@/hooks/useAutoSave";
-import ImageLibraryPicker from "@/components/common/ImageLibraryPicker";
+import { Upload, Image } from "lucide-react";
 
+// Appearance settings schema
 const appearanceSchema = z.object({
   brand_color: z.string().regex(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/, {
     message: "Please enter a valid hex color code (e.g., #3B82F6)",
@@ -34,6 +36,7 @@ const AppearanceSettings = () => {
     },
   });
 
+  // Update form values when organization data changes
   useEffect(() => {
     if (organization) {
       form.reset({
@@ -42,22 +45,25 @@ const AppearanceSettings = () => {
     }
   }, [organization, form]);
 
-  const saveChanges = async (data: FormValues, files?: { logo?: File, banner?: File }, newBannerUrl?: string): Promise<boolean> => {
-    if (!organization?.id) return false;
+  const onSubmit = async (data: FormValues) => {
+    if (!organization?.id) return;
     
+    setIsLoading(true);
     try {
+      // Upload the logo if provided
       let logoUrl = organization?.logo_url;
-      if (files?.logo) {
-        const fileExt = files.logo.name.split('.').pop();
+      if (logoFile) {
+        const fileExt = logoFile.name.split('.').pop();
         const fileName = `${organization.id}-logo.${fileExt}`;
         const { data: uploadData, error: uploadError } = await supabase.storage
           .from('organization_logos')
-          .upload(fileName, files.logo, {
+          .upload(fileName, logoFile, {
             upsert: true,
           });
 
         if (uploadError) throw uploadError;
 
+        // Get the public URL
         const { data: publicUrlData } = supabase.storage
           .from('organization_logos')
           .getPublicUrl(fileName);
@@ -65,18 +71,20 @@ const AppearanceSettings = () => {
         logoUrl = publicUrlData.publicUrl;
       }
 
+      // Upload the banner if provided
       let bannerUrl = organization?.banner_url;
-      if (files?.banner) {
-        const fileExt = files.banner.name.split('.').pop();
+      if (bannerFile) {
+        const fileExt = bannerFile.name.split('.').pop();
         const fileName = `${organization.id}-banner.${fileExt}`;
         const { data: uploadData, error: uploadError } = await supabase.storage
           .from('organization_logos')
-          .upload(fileName, files.banner, {
+          .upload(fileName, bannerFile, {
             upsert: true,
           });
 
         if (uploadError) throw uploadError;
 
+        // Get the public URL
         const { data: publicUrlData } = supabase.storage
           .from('organization_logos')
           .getPublicUrl(fileName);
@@ -84,10 +92,7 @@ const AppearanceSettings = () => {
         bannerUrl = publicUrlData.publicUrl;
       }
 
-      if (newBannerUrl) {
-        bannerUrl = newBannerUrl;
-      }
-
+      // Update the organization
       const { error: updateError } = await supabase
         .from("organizations")
         .update({ 
@@ -99,46 +104,23 @@ const AppearanceSettings = () => {
 
       if (updateError) throw updateError;
 
+      // Refresh the profile to get the updated organization data
       await refreshProfile();
-      return true;
+
+      toast({
+        title: "Appearance updated",
+        description: "Your appearance settings have been updated successfully.",
+      });
     } catch (error: any) {
       toast({
         variant: "destructive",
         title: "Failed to update appearance",
         description: error.message || "An unexpected error occurred.",
       });
-      return false;
+    } finally {
+      setIsLoading(false);
     }
   };
-
-  const { isSaving, setDirty } = useAutoSave({
-    onSave: async () => {
-      const values = form.getValues();
-      const files = {
-        logo: logoFile || undefined,
-        banner: bannerFile || undefined
-      };
-      setLogoFile(null);
-      setBannerFile(null);
-      return await saveChanges(values, files);
-    },
-    successMessage: "Appearance settings saved automatically",
-    errorMessage: "Failed to auto-save appearance settings",
-  });
-
-  useEffect(() => {
-    const subscription = form.watch(() => {
-      setDirty();
-    });
-    
-    return () => subscription.unsubscribe();
-  }, [form, setDirty]);
-
-  useEffect(() => {
-    if (logoFile || bannerFile) {
-      setDirty();
-    }
-  }, [logoFile, bannerFile, setDirty]);
 
   const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -170,146 +152,176 @@ const AppearanceSettings = () => {
     }
   };
 
-  return (
-    <div>
-      <Form {...form}>
-        <form className="space-y-6">
-          <Card>
-            <CardContent className="pt-6">
-              <div className="space-y-6">
-                <FormItem>
-                  <FormLabel className="text-base font-medium text-gray-700">Logo</FormLabel>
-                  <div className="flex items-center gap-4">
-                    <div className="h-24 w-24 rounded-md border border-input flex items-center justify-center bg-muted">
-                      {logoFile ? (
-                        <img 
-                          src={URL.createObjectURL(logoFile)} 
-                          alt="Logo preview" 
-                          className="max-h-full max-w-full object-contain"
-                        />
-                      ) : organization?.logo_url ? (
-                        <img 
-                          src={organization.logo_url} 
-                          alt="Organization logo" 
-                          className="max-h-full max-w-full object-contain"
-                        />
-                      ) : (
-                        <Building className="h-12 w-12 text-muted-foreground" />
-                      )}
-                    </div>
-                    <div className="flex-1 space-y-2">
-                      <div
-                        className="w-full relative overflow-hidden cursor-pointer h-10 inline-flex items-center justify-center whitespace-nowrap rounded-md bg-muted text-sm font-medium text-muted-foreground ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input hover:bg-accent hover:text-accent-foreground"
-                        onClick={() => document.getElementById('logo-upload')?.click()}
-                      >
-                        <Upload className="mr-2 h-4 w-4" />
-                        Upload Logo
-                        <Input
-                          id="logo-upload"
-                          type="file"
-                          accept="image/*"
-                          className="absolute inset-0 opacity-0 cursor-pointer"
-                          onChange={handleLogoChange}
-                          disabled={isLoading || isSaving}
-                        />
-                      </div>
-                      <p className="mt-2 text-xs text-muted-foreground">
-                        Recommended: Square image, max 2MB. PNG or JPG.
-                      </p>
-                    </div>
-                  </div>
-                </FormItem>
+  const { isSaving, setDirty } = useAutoSave({
+    onSave: async () => {
+      return form.handleSubmit(onSubmit)();
+    },
+    successMessage: "Appearance saved automatically",
+    errorMessage: "Failed to auto-save appearance settings",
+  });
 
+  useEffect(() => {
+    const subscription = form.watch(() => {
+      setDirty();
+    });
+    return () => subscription.unsubscribe();
+  }, [form, setDirty]);
+
+  return (
+    <Form {...form}>
+      <form className="space-y-6">
+        <Card>
+          <CardContent className="p-6 space-y-4">
+            <h3 className="text-lg font-medium">Brand Appearance</h3>
+            
+            <FormField
+              control={form.control}
+              name="brand_color"
+              render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-base font-medium text-gray-700">Chat Banner</FormLabel>
-                  <div className="flex flex-col gap-4">
-                    <div className="h-32 w-full rounded-md border border-input flex items-center justify-center bg-muted overflow-hidden">
-                      {bannerFile ? (
-                        <img 
-                          src={URL.createObjectURL(bannerFile)} 
-                          alt="Banner preview" 
-                          className="w-full h-full object-cover"
-                        />
-                      ) : organization?.banner_url ? (
-                        <img 
-                          src={organization.banner_url} 
-                          alt="Organization banner" 
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <Image className="h-12 w-12 text-muted-foreground" />
-                      )}
-                    </div>
-                    <div className="flex gap-2">
-                      <div
-                        className="flex-1 relative overflow-hidden cursor-pointer h-10 inline-flex items-center justify-center whitespace-nowrap rounded-md bg-muted text-sm font-medium text-muted-foreground ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input hover:bg-accent hover:text-accent-foreground"
-                        onClick={() => document.getElementById('banner-upload')?.click()}
-                      >
-                        <Upload className="mr-2 h-4 w-4" />
-                        Upload Banner
-                        <Input
-                          id="banner-upload"
-                          type="file"
-                          accept="image/*"
-                          className="absolute inset-0 opacity-0 cursor-pointer"
-                          onChange={handleBannerChange}
-                          disabled={isLoading || isSaving}
-                        />
-                      </div>
-                      <ImageLibraryPicker
-                        onSelectImage={(url) => {
-                          saveChanges({ brand_color: form.getValues("brand_color") }, { banner: null }, url);
-                        }}
-                        imageType="banner"
-                        selectedImage={organization?.banner_url}
-                        className="flex-1"
+                  <FormLabel>Brand Color</FormLabel>
+                  <div className="flex items-center gap-4">
+                    <div 
+                      className="h-10 w-10 rounded-md border"
+                      style={{ backgroundColor: field.value || "#3B82F6" }}
+                    />
+                    <FormControl>
+                      <Input 
+                        type="text" 
+                        placeholder="#3B82F6" 
+                        {...field} 
+                        value={field.value || ''} 
+                        disabled={isLoading} 
                       />
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      Recommended: Wide image (1200×300px), max 5MB. PNG or JPG.
-                    </p>
+                    </FormControl>
                   </div>
+                  <FormMessage />
                 </FormItem>
-                
-                <FormField
-                  control={form.control}
-                  name="brand_color"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-base font-medium text-gray-700">Brand Color</FormLabel>
-                      <div className="flex items-center gap-4">
-                        <div 
-                          className="h-10 w-10 rounded-md border"
-                          style={{ backgroundColor: field.value || "#3B82F6" }}
-                        />
-                        <FormControl>
-                          <Input 
-                            type="text" 
-                            placeholder="#3B82F6" 
-                            {...field} 
-                            value={field.value || ''} 
-                            disabled={isLoading || isSaving} 
-                          />
-                        </FormControl>
-                      </div>
-                      <FormMessage />
-                    </FormItem>
+              )}
+            />
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardContent className="p-6 space-y-4">
+            <h3 className="text-lg font-medium">Logo & Branding</h3>
+            
+            <FormItem>
+              <FormLabel>Organization Logo</FormLabel>
+              <div className="flex items-center gap-4">
+                <div className="h-24 w-24 rounded-md border border-input flex items-center justify-center bg-muted">
+                  {logoFile ? (
+                    <img 
+                      src={URL.createObjectURL(logoFile)} 
+                      alt="Logo preview" 
+                      className="max-h-full max-w-full object-contain"
+                    />
+                  ) : organization?.logo_url ? (
+                    <img 
+                      src={organization.logo_url} 
+                      alt="Organization logo" 
+                      className="max-h-full max-w-full object-contain"
+                    />
+                  ) : (
+                    <div className="h-12 w-12 text-muted-foreground flex items-center justify-center">
+                      <span>Logo</span>
+                    </div>
                   )}
-                />
+                </div>
+                <div className="flex-1">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full"
+                    disabled={isLoading}
+                    onClick={() => document.getElementById('logo-upload')?.click()}
+                  >
+                    <Upload className="mr-2 h-4 w-4" />
+                    Upload Logo
+                  </Button>
+                  <Input
+                    id="logo-upload"
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleLogoChange}
+                    disabled={isLoading}
+                  />
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    Recommended: Square image, max 2MB. PNG or JPG.
+                  </p>
+                </div>
               </div>
-            </CardContent>
-          </Card>
-          
-          {isSaving && (
-            <div className="flex justify-end">
-              <span className="text-sm text-muted-foreground">
-                Auto-saving...
-              </span>
-            </div>
+            </FormItem>
+
+            <FormItem>
+              <FormLabel>Chat Banner</FormLabel>
+              <div className="flex flex-col gap-4">
+                <div className="h-32 w-full rounded-md border border-input flex items-center justify-center bg-muted overflow-hidden">
+                  {bannerFile ? (
+                    <img 
+                      src={URL.createObjectURL(bannerFile)} 
+                      alt="Banner preview" 
+                      className="w-full h-full object-cover"
+                    />
+                  ) : organization?.banner_url ? (
+                    <img 
+                      src={organization.banner_url} 
+                      alt="Organization banner" 
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <Image className="h-12 w-12 text-muted-foreground" />
+                  )}
+                </div>
+                <div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full"
+                    disabled={isLoading}
+                    onClick={() => document.getElementById('banner-upload')?.click()}
+                  >
+                    <Upload className="mr-2 h-4 w-4" />
+                    Upload Banner
+                  </Button>
+                  <Input
+                    id="banner-upload"
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleBannerChange}
+                    disabled={isLoading}
+                  />
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    Recommended: Wide image (1200×300px), max 5MB. PNG or JPG.
+                  </p>
+                </div>
+              </div>
+            </FormItem>
+          </CardContent>
+        </Card>
+        
+        {isSaving && (
+          <div className="flex justify-end">
+            <span className="text-sm text-muted-foreground">
+              Auto-saving...
+            </span>
+          </div>
+        )}
+        
+        <Button type="submit" className="w-full" disabled={isLoading || isSaving}>
+          {isLoading ? (
+            <span className="flex items-center gap-1">
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+              Saving...
+            </span>
+          ) : (
+            <span>Save Appearance Settings</span>
           )}
-        </form>
-      </Form>
-    </div>
+        </Button>
+      </form>
+    </Form>
   );
 };
 
