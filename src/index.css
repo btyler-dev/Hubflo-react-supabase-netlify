@@ -132,3 +132,8 @@
     max-height: 80px !important; /* Smaller on mobile */
   }
 }
+
+/* Rule card text truncation */
+.text-ellipsis {
+  text-overflow: ellipsis;
+}
