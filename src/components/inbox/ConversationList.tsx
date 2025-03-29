@@ -5,11 +5,12 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/avatar";
+import { Conversation } from "@/pages/Inbox";
 
 interface ConversationListProps {
-  conversations: any[];
+  conversations: Conversation[];
   selectedId: string | null;
-  onSelect: (conversation: any) => void;
+  onSelect: (conversation: Conversation) => void;
   onSearch: (term: string) => void;
 }
 

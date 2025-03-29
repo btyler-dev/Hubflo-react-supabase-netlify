@@ -1,60 +1,108 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import MainLayout from "@/components/layout/MainLayout";
 import InboxLayout from "@/components/inbox/InboxLayout";
 import ConversationList from "@/components/inbox/ConversationList";
 import ConversationDetails from "@/components/inbox/ConversationDetails";
+import { useToast } from "@/hooks/use-toast";
+import { Spinner } from "@/components/ui/spinner";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 
-// Mock data for conversations across all agents
-const mockConversations = [
-  {
-    id: "conv1",
-    agent_id: "agent1",
-    agent_name: "Support Bot",
-    last_message: "Thanks for contacting us. How can I help you today?",
-    last_message_at: "2023-06-15T10:30:00Z",
-    message_count: 12,
-    user_name: "John Doe",
-    user_email: "john@example.com"
-  },
-  {
-    id: "conv2",
-    agent_id: "agent2",
-    agent_name: "Sales Assistant",
-    last_message: "I'd be happy to provide more information about our premium plan.",
-    last_message_at: "2023-06-14T15:45:00Z",
-    message_count: 8,
-    user_name: "Sarah Smith",
-    user_email: "sarah@example.com"
-  },
-  {
-    id: "conv3",
-    agent_id: "agent3",
-    agent_name: "Technical Support",
-    last_message: "Have you tried clearing your browser cache?",
-    last_message_at: "2023-06-13T09:15:00Z",
-    message_count: 15,
-    user_name: "Michael Johnson",
-    user_email: "michael@example.com"
-  },
-  {
-    id: "conv4",
-    agent_id: "agent1",
-    agent_name: "Support Bot",
-    last_message: "Your ticket has been updated. You can check the status anytime.",
-    last_message_at: "2023-06-12T14:20:00Z",
-    message_count: 5,
-    user_name: "Emily Davis",
-    user_email: "emily@example.com"
-  }
-];
+// Define the conversation type
+export type Conversation = {
+  id: string;
+  agent_id: string;
+  agent_name: string;
+  last_message: string;
+  last_message_at: string;
+  user_name: string;
+  user_email: string;
+};
 
 const Inbox = () => {
-  const [selectedConversation, setSelectedConversation] = useState<any>(null);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+  const { toast } = useToast();
+  const { user } = useAuth();
+
+  useEffect(() => {
+    const fetchConversations = async () => {
+      try {
+        setIsLoading(true);
+        
+        // Fetch conversations along with related agents and the last message
+        const { data: conversationsData, error } = await supabase
+          .from('conversations')
+          .select(`
+            id,
+            agent_id,
+            updated_at,
+            agents (
+              id,
+              agent_name,
+              title
+            ),
+            messages (
+              id,
+              content,
+              role,
+              created_at
+            )
+          `)
+          .order('updated_at', { ascending: false })
+          .eq('user_id', user?.id);
+          
+        if (error) throw error;
+        
+        if (conversationsData) {
+          // Format the data to match our conversation type
+          const formattedConversations: Conversation[] = conversationsData.map(conv => {
+            // Sort messages by created_at in descending order to get the latest message
+            const sortedMessages = conv.messages ? 
+              [...conv.messages].sort((a, b) => 
+                new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+              ) : [];
+            
+            // Get the latest message content
+            const lastMessage = sortedMessages.length > 0 ? sortedMessages[0].content : "No messages yet";
+            
+            return {
+              id: conv.id,
+              agent_id: conv.agent_id,
+              agent_name: conv.agents?.agent_name || "Unknown Agent",
+              last_message: lastMessage,
+              last_message_at: conv.updated_at,
+              user_name: user?.email?.split('@')[0] || "User", // Simple name extraction from email
+              user_email: user?.email || ""
+            };
+          });
+          
+          setConversations(formattedConversations);
+        }
+      } catch (error: any) {
+        console.error("Error fetching conversations:", error);
+        toast({
+          variant: "destructive",
+          title: "Failed to load conversations",
+          description: error.message || "An unexpected error occurred"
+        });
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    if (user?.id) {
+      fetchConversations();
+    } else {
+      setIsLoading(false);
+    }
+  }, [user, toast]);
   
   // Filter conversations based on search term
-  const filteredConversations = mockConversations.filter(
+  const filteredConversations = conversations.filter(
     (conv) =>
       conv.agent_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       conv.user_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -65,12 +113,18 @@ const Inbox = () => {
     <MainLayout>
       <InboxLayout
         conversationList={
-          <ConversationList
-            conversations={filteredConversations}
-            selectedId={selectedConversation?.id}
-            onSelect={setSelectedConversation}
-            onSearch={setSearchTerm}
-          />
+          isLoading ? (
+            <div className="flex justify-center items-center h-full">
+              <Spinner size="lg" />
+            </div>
+          ) : (
+            <ConversationList
+              conversations={filteredConversations}
+              selectedId={selectedConversation?.id}
+              onSelect={setSelectedConversation}
+              onSearch={setSearchTerm}
+            />
+          )
         }
         conversationDetails={
           <ConversationDetails conversation={selectedConversation} />

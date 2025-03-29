@@ -7,8 +7,12 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar } from "@/components/ui/avatar";
 import { useAuth } from "@/contexts/AuthContext";
 import InboxEmptyState from "./InboxEmptyState";
+import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { Conversation } from "@/pages/Inbox";
+import { Spinner } from "@/components/ui/spinner";
 
-// Corrected message type 
+// Message type
 type Message = {
   id: string;
   content: string;
@@ -17,54 +21,65 @@ type Message = {
 };
 
 interface ConversationDetailsProps {
-  conversation?: {
-    id: string;
-    agent_name: string;
-    last_message_at: string;
-  };
+  conversation?: Conversation | null;
 }
 
 const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
   const { user } = useAuth();
+  const { toast } = useToast();
   const [newMessage, setNewMessage] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
 
-  // Convert to useEffect instead of useState
+  // Fetch messages when conversation changes
   useEffect(() => {
-    if (conversation) {
-      // Initialize with some demo messages
-      setMessages([
-        {
-          id: "1",
-          content: "Hello, I need help with my account.",
-          sender: "user",
-          timestamp: new Date(Date.now() - 3600000).toISOString(),
-        },
-        {
-          id: "2",
-          content: "Hi there! I'd be happy to help with your account. What seems to be the issue?",
-          sender: "agent",
-          timestamp: new Date(Date.now() - 3500000).toISOString(),
-        },
-        {
-          id: "3",
-          content: "I can't reset my password. The reset link isn't being sent to my email.",
-          sender: "user",
-          timestamp: new Date(Date.now() - 3400000).toISOString(),
-        },
-        {
-          id: "4",
-          content: "I'm sorry to hear that. Let me check your account. Could you please confirm your email address?",
-          sender: "agent",
-          timestamp: new Date(Date.now() - 3300000).toISOString(),
-        },
-      ]);
-    }
-  }, [conversation]);
+    const fetchMessages = async () => {
+      if (!conversation) return;
+      
+      try {
+        setIsLoading(true);
+        
+        const { data, error } = await supabase
+          .from('messages')
+          .select('*')
+          .eq('conversation_id', conversation.id)
+          .order('created_at', { ascending: true });
+          
+        if (error) throw error;
+        
+        if (data) {
+          // Transform the messages to our format
+          const formattedMessages: Message[] = data.map(msg => ({
+            id: msg.id,
+            content: msg.content,
+            sender: msg.role === 'user' ? 'user' : 'agent',
+            timestamp: msg.created_at
+          }));
+          
+          setMessages(formattedMessages);
+        }
+      } catch (error: any) {
+        console.error("Error fetching messages:", error);
+        toast({
+          variant: "destructive",
+          title: "Failed to load messages",
+          description: error.message || "An unexpected error occurred"
+        });
+      } finally {
+        setIsLoading(false);
+      }
+    };
 
-  const handleSendMessage = () => {
-    if (newMessage.trim() && conversation) {
-      // Add user message
+    if (conversation) {
+      fetchMessages();
+    } else {
+      setMessages([]);
+    }
+  }, [conversation, toast]);
+
+  const handleSendMessage = async () => {
+    if (newMessage.trim() && conversation && user) {
+      // Add user message to UI first for immediate feedback
       const userMessage: Message = {
         id: Date.now().toString(),
         content: newMessage,
@@ -73,18 +88,69 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
       };
       
       setMessages((prev) => [...prev, userMessage]);
+      const messageContent = newMessage;
       setNewMessage("");
       
-      // Simulate agent response after a short delay
-      setTimeout(() => {
-        const agentMessage: Message = {
-          id: (Date.now() + 1).toString(),
-          content: "Thank you for your message. I'll look into this for you right away.",
-          sender: "agent",
-          timestamp: new Date().toISOString(),
-        };
-        setMessages((prev) => [...prev, agentMessage]);
-      }, 1000);
+      try {
+        // Insert the message into the database
+        const { data: insertedMessage, error: insertError } = await supabase
+          .from('messages')
+          .insert({
+            conversation_id: conversation.id,
+            content: messageContent,
+            role: 'user'
+          })
+          .select()
+          .single();
+          
+        if (insertError) throw insertError;
+        
+        // Update the conversation's updated_at timestamp
+        const { error: updateError } = await supabase
+          .from('conversations')
+          .update({ updated_at: new Date().toISOString() })
+          .eq('id', conversation.id);
+          
+        if (updateError) throw updateError;
+        
+        // In a real app, this is where you'd trigger the agent to respond
+        // For now, we'll simulate a response
+        setTimeout(async () => {
+          const agentResponse = "Thank you for your message. I'll look into this for you right away.";
+          
+          // Add agent response to UI
+          const agentMessage: Message = {
+            id: (Date.now() + 1).toString(),
+            content: agentResponse,
+            sender: "agent",
+            timestamp: new Date().toISOString(),
+          };
+          setMessages((prev) => [...prev, agentMessage]);
+          
+          // Insert the agent's response into the database
+          await supabase
+            .from('messages')
+            .insert({
+              conversation_id: conversation.id,
+              content: agentResponse,
+              role: 'assistant'
+            });
+            
+          // Update the conversation's updated_at timestamp again
+          await supabase
+            .from('conversations')
+            .update({ updated_at: new Date().toISOString() })
+            .eq('id', conversation.id);
+        }, 1000);
+        
+      } catch (error: any) {
+        console.error("Error sending message:", error);
+        toast({
+          variant: "destructive",
+          title: "Failed to send message",
+          description: error.message || "An unexpected error occurred"
+        });
+      }
     }
   };
 
@@ -113,27 +179,37 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
 
       {/* Messages area */}
       <ScrollArea className="flex-1 p-4">
-        <div className="space-y-4">
-          {messages.map((message) => (
-            <div 
-              key={message.id}
-              className={`flex ${message.sender === "user" ? "justify-end" : "justify-start"}`}
-            >
+        {isLoading ? (
+          <div className="flex justify-center items-center h-full">
+            <Spinner size="sm" />
+          </div>
+        ) : messages.length === 0 ? (
+          <div className="text-center text-muted-foreground p-4">
+            No messages yet. Start the conversation!
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {messages.map((message) => (
               <div 
-                className={`rounded-lg px-4 py-2 max-w-[80%] ${
-                  message.sender === "user" 
-                    ? "bg-primary text-primary-foreground ml-auto" 
-                    : "bg-muted"
-                }`}
+                key={message.id}
+                className={`flex ${message.sender === "user" ? "justify-end" : "justify-start"}`}
               >
-                <p>{message.content}</p>
-                <p className="text-xs opacity-70 mt-1">
-                  {new Date(message.timestamp).toLocaleTimeString()}
-                </p>
+                <div 
+                  className={`rounded-lg px-4 py-2 max-w-[80%] ${
+                    message.sender === "user" 
+                      ? "bg-primary text-primary-foreground ml-auto" 
+                      : "bg-muted"
+                  }`}
+                >
+                  <p>{message.content}</p>
+                  <p className="text-xs opacity-70 mt-1">
+                    {new Date(message.timestamp).toLocaleTimeString()}
+                  </p>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </ScrollArea>
 
       {/* Message input */}
