@@ -92,9 +92,9 @@ const RulesList = () => {
         </div>
 
         {isLoading ? (
-          <div className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {[1, 2, 3].map(i => (
-              <Card key={i} className="shadow-sm animate-pulse w-full">
+              <Card key={i} className="shadow-sm animate-pulse">
                 <CardHeader className="bg-muted/20 h-24"></CardHeader>
                 <CardContent className="h-16 mt-2"></CardContent>
               </Card>
@@ -116,7 +116,7 @@ const RulesList = () => {
           </Card>
         ) : (
           <ScrollArea className="h-[calc(100vh-12rem)]">
-            <div className="space-y-4 pb-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pb-6">
               {rules.map(rule => (
                 <RuleCard
                   key={rule.id}
