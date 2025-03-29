@@ -30,7 +30,8 @@ serve(async (req) => {
       agent_id: agent.id,
       conversation_id: conversationId,
       is_public: isPublic,
-      message_count: messages.length
+      message_count: messages.length,
+      organization: organization ? "provided" : "not provided"
     });
 
     // Determine if this is the first message in the conversation
@@ -64,17 +65,30 @@ serve(async (req) => {
     
     // Add organization information as a system message if available
     if (organization) {
+      // Create a detailed organization info object for the AI
+      const orgInfo = {
+        name: organization.name || 'Not specified',
+        description: organization.description || 'Not specified',
+        services_overview: organization.services_overview || 'Not specified',
+        business_overview: organization.business_overview || 'Not specified',
+        contact_info: organization.contact_info || {},
+        website: organization.website || ''
+      };
+
       input.push({
         role: 'system',
         content: `ABOUT THE ORGANIZATION:
-Organization: ${organization.name || 'Not specified'}
-Description: ${organization.description || 'Not specified'}
-Services: ${organization.services_overview || 'Not specified'}
-Business Information: ${organization.business_overview || 'Not specified'}
-${organization.contact_info ? `Contact Information: ${JSON.stringify(organization.contact_info)}` : ''}
-${organization.website ? `Website: ${organization.website}` : ''}
+Organization: ${orgInfo.name}
+Description: ${orgInfo.description}
+Services: ${orgInfo.services_overview}
+Business Information: ${orgInfo.business_overview}
+${orgInfo.contact_info.email ? `Email: ${orgInfo.contact_info.email}` : ''}
+${orgInfo.contact_info.phone ? `Phone: ${orgInfo.contact_info.phone}` : ''}
+${orgInfo.website ? `Website: ${orgInfo.website}` : ''}
 ${organization.tone_of_voice ? `\nTONE OF VOICE:\n${organization.tone_of_voice}` : ''}`
       });
+
+      console.log("Added organization information to the AI context:", orgInfo);
     }
     
     // Add welcome message as first assistant message if this is the first message in the conversation
