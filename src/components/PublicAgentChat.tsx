@@ -31,30 +31,29 @@ const PublicAgentChat = () => {
           .from("agents")
           .select("*, organization_id")
           .eq("public_id", publicId)
-          .eq("is_active", true);
+          .eq("is_active", true)
+          .maybeSingle();
 
         if (agentError) {
           console.error("Error fetching agent:", agentError);
           throw new Error("Agent not found");
         }
 
-        if (!agentData || agentData.length === 0) {
+        if (!agentData) {
           console.error("No agent found with public_id:", publicId);
           throw new Error("Agent not found or inactive");
         }
 
-        // Use the first agent found
-        const agent = agentData[0];
-        console.log("Found agent:", agent);
-        setAgent(agent);
+        console.log("Found agent:", agentData);
+        setAgent(agentData);
 
         // Fetch the organization data
-        if (agent.organization_id) {
+        if (agentData.organization_id) {
           try {
             const { data: orgData, error: orgError } = await supabase
               .from("organizations")
               .select("name, logo_url, brand_color")
-              .eq("id", agent.organization_id)
+              .eq("id", agentData.organization_id)
               .maybeSingle();
 
             if (orgError) {
@@ -64,7 +63,7 @@ const PublicAgentChat = () => {
               console.log("Found organization:", orgData);
               setOrganization(orgData);
             } else {
-              console.warn("Organization not found for id:", agent.organization_id);
+              console.warn("Organization not found for id:", agentData.organization_id);
             }
           } catch (orgErr) {
             console.error("Exception fetching organization:", orgErr);
