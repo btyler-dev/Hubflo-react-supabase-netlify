@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import AgentAvatarUpload from "./settings/AgentAvatarUpload";
 import AgentBasicSettingsForm from "./settings/AgentBasicSettingsForm";
+import GeneralInstructionsForm from "./settings/GeneralInstructionsForm";
 import SettingsCard from "./settings/SettingsCard";
 
 type AgentSettingsTabProps = {
@@ -30,6 +31,16 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
         <AgentBasicSettingsForm 
           agent={agent} 
           updateAgent={updateAgent} 
+        />
+      </SettingsCard>
+
+      <SettingsCard
+        title="General Instructions"
+        description="Define how your agent should behave and respond to queries."
+      >
+        <GeneralInstructionsForm
+          agent={agent}
+          updateAgent={updateAgent}
         />
       </SettingsCard>
     </div>

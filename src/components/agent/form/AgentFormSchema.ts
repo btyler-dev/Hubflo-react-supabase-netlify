@@ -10,6 +10,9 @@ export const agentFormSchema = z.object({
   important_instructions: z.string().optional(),
   notification_email: z.string().email("Invalid email").optional().or(z.literal("")),
   is_active: z.boolean().default(true),
+  general_instructions: z.string().optional(),
+  general_restrictions: z.string().optional(),
+  tone_of_voice: z.string().optional(),
 });
 
 export type AgentFormValues = z.infer<typeof agentFormSchema>;
