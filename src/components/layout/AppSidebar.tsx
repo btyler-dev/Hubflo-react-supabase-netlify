@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/sidebar";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
-import { Plus, LogOut, Settings, Database, Bot, Building } from "lucide-react";
+import { Plus, LogOut, Settings, Database, Bot, Building, Globe, Phone, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export function AppSidebar() {
@@ -67,6 +67,10 @@ export function AppSidebar() {
 
   const isAgentActive = (agentId: string) => {
     return location.pathname === `/agents/${agentId}`;
+  };
+
+  const isSettingsActive = (path: string) => {
+    return location.pathname.includes(path);
   };
 
   return (
@@ -153,15 +157,48 @@ export function AppSidebar() {
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        {/* Settings Section */}
+        <SidebarGroup>
+          <SidebarGroupLabel>Settings</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton 
                   asChild 
-                  isActive={location.pathname === "/organization-settings"}
-                  tooltip="Settings"
+                  isActive={isSettingsActive("/settings/business")}
+                  tooltip="Business Settings"
                 >
-                  <Link to="/organization-settings">
+                  <Link to="/settings/business">
+                    <Building className="h-4 w-4" />
+                    <span>Business</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton 
+                  asChild 
+                  isActive={isSettingsActive("/settings/appearance")}
+                  tooltip="Appearance Settings"
+                >
+                  <Link to="/settings/appearance">
                     <Settings className="h-4 w-4" />
-                    <span>Settings</span>
+                    <span>Appearance</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton 
+                  asChild 
+                  isActive={isSettingsActive("/settings/contact")}
+                  tooltip="Contact Settings"
+                >
+                  <Link to="/settings/contact">
+                    <Mail className="h-4 w-4" />
+                    <span>Contact</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
