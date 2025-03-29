@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -13,9 +12,10 @@ type AgentPreviewTabProps = {
   agent: any;
   organization?: any;
   isPublic?: boolean;
+  onError?: (message: string) => void;
 };
 
-const AgentPreviewTab = ({ agent, organization, isPublic = false }: AgentPreviewTabProps) => {
+const AgentPreviewTab = ({ agent, organization, isPublic = false, onError }: AgentPreviewTabProps) => {
   const [message, setMessage] = useState("");
   const [chatMessages, setChatMessages] = useState<Array<{type: 'user' | 'agent', content: string}>>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -24,19 +24,16 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false }: AgentPreview
   const { user } = useAuth();
   const { toast } = useToast();
   
-  // Fetch existing conversation or create a new one when component mounts
   useEffect(() => {
     const initializeConversation = async () => {
       if ((!user && !isPublic) || !agent) return;
       
       try {
-        // For public chats, try to load conversation ID from localStorage
         if (isPublic) {
           const storedConversationId = localStorage.getItem(`public_chat_${agent.public_id}`);
           if (storedConversationId) {
             setConversationId(storedConversationId);
             
-            // Fetch messages for this conversation
             const { data: existingMessages, error: messagesError } = await supabase
               .from('messages')
               .select('*')
@@ -53,7 +50,6 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false }: AgentPreview
               
               setChatMessages(formattedMessages);
               
-              // Get the openai_message_id from the last assistant message
               const lastAssistantMsg = [...existingMessages]
                 .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
                 .find(msg => msg.role === 'assistant');
@@ -62,14 +58,11 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false }: AgentPreview
                 setPreviousResponseId(lastAssistantMsg.openai_message_id);
               }
             } else {
-              // No messages found for this conversation, it might have been deleted
               localStorage.removeItem(`public_chat_${agent.public_id}`);
               setConversationId(null);
             }
           }
           
-          // If no valid conversation found or no conversation ID in localStorage,
-          // we'll create a new one when the user sends their first message
           if (!storedConversationId && agent.welcome_message) {
             const welcomeMessage = {type: 'agent' as const, content: agent.welcome_message};
             setChatMessages([welcomeMessage]);
@@ -78,7 +71,6 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false }: AgentPreview
           return;
         }
         
-        // For authenticated users, try to find an existing conversation
         const { data: existingConversations, error: fetchError } = await supabase
           .from('conversations')
           .select('id, messages(id, content, role, created_at, openai_message_id)')
@@ -90,11 +82,9 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false }: AgentPreview
         if (fetchError) throw fetchError;
         
         if (existingConversations && existingConversations.length > 0) {
-          // Use existing conversation
           const conversation = existingConversations[0];
           setConversationId(conversation.id);
           
-          // Load messages if available
           if (conversation.messages && conversation.messages.length > 0) {
             const formattedMessages = conversation.messages
               .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
@@ -105,7 +95,6 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false }: AgentPreview
             
             setChatMessages(formattedMessages);
             
-            // Get the openai_message_id from the last assistant message
             const lastAssistantMsg = [...conversation.messages]
               .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
               .find(msg => msg.role === 'assistant');
@@ -114,11 +103,9 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false }: AgentPreview
               setPreviousResponseId(lastAssistantMsg.openai_message_id);
             }
           } else if (agent.welcome_message) {
-            // If no messages but welcome message exists, add it
             const welcomeMessage = {type: 'agent' as const, content: agent.welcome_message};
             setChatMessages([welcomeMessage]);
             
-            // Save welcome message to database
             const { data: msgData, error: msgError } = await supabase.from('messages').insert({
               conversation_id: conversation.id,
               content: agent.welcome_message,
@@ -132,7 +119,6 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false }: AgentPreview
             }
           }
         } else {
-          // Create a new conversation
           const { data: newConversation, error: createError } = await supabase
             .from('conversations')
             .insert({
@@ -146,12 +132,10 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false }: AgentPreview
           
           setConversationId(newConversation.id);
           
-          // Add welcome message if available
           if (agent.welcome_message) {
             const welcomeMessage = {type: 'agent' as const, content: agent.welcome_message};
             setChatMessages([welcomeMessage]);
             
-            // Save welcome message to database
             const { data: msgData, error: msgError } = await supabase.from('messages').insert({
               conversation_id: newConversation.id,
               content: agent.welcome_message,
@@ -167,11 +151,15 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false }: AgentPreview
         }
       } catch (error: any) {
         console.error("Error initializing conversation:", error);
-        toast({
-          variant: "destructive",
-          title: "Conversation Error",
-          description: "Failed to initialize conversation. Please try again."
-        });
+        if (onError) {
+          onError("Failed to initialize conversation. Please try again.");
+        } else {
+          toast({
+            variant: "destructive",
+            title: "Conversation Error",
+            description: "Failed to initialize conversation. Please try again."
+          });
+        }
       }
     };
     
@@ -183,28 +171,28 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false }: AgentPreview
     if (!message.trim() || isLoading) return;
     
     if (!conversationId) {
-      // Create a new conversation
       try {
         if (isPublic) {
-          // For public chats, create a conversation with user_id set to null
+          console.log("Creating public conversation for agent:", agent.id);
           const { data: newConversation, error } = await supabase
             .from('conversations')
             .insert({
               agent_id: agent.id,
-              user_id: user?.id || null
+              user_id: null
             })
             .select()
             .single();
           
-          if (error) throw error;
+          if (error) {
+            console.error("Error creating public conversation:", error);
+            throw new Error(error.message || "Failed to create conversation");
+          }
+          
+          console.log("Created public conversation:", newConversation);
           setConversationId(newConversation.id);
           
-          // Store conversation ID in localStorage for public chats
-          if (isPublic) {
-            localStorage.setItem(`public_chat_${agent.public_id}`, newConversation.id);
-          }
+          localStorage.setItem(`public_chat_${agent.public_id}`, newConversation.id);
         } else if (user) {
-          // For authenticated users
           const { data: newConversation, error } = await supabase
             .from('conversations')
             .insert({
@@ -215,43 +203,43 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false }: AgentPreview
             .single();
           
           if (error) throw error;
+          
           setConversationId(newConversation.id);
         } else {
-          // Should never happen as we check for isPublic || user above
           throw new Error("Cannot create conversation: No user ID and not a public chat");
         }
       } catch (error: any) {
         console.error("Error creating conversation:", error);
-        toast({
-          variant: "destructive",
-          title: "Conversation Error",
-          description: "Failed to create conversation. Please try again."
-        });
+        if (onError) {
+          onError(error.message || "Failed to create conversation. Please try again.");
+        } else {
+          toast({
+            variant: "destructive",
+            title: "Conversation Error",
+            description: "Failed to create conversation. Please try again."
+          });
+        }
         return;
       }
     }
     
-    // Add user message to chat UI
     const userMessage = {type: 'user' as const, content: message};
     setChatMessages(prev => [...prev, userMessage]);
     setMessage("");
     setIsLoading(true);
     
     try {
-      // Save user message to database
       await supabase.from('messages').insert({
         conversation_id: conversationId,
         content: message,
         role: 'user'
       });
       
-      // Update conversation timestamp
       await supabase
         .from('conversations')
         .update({ updated_at: new Date().toISOString() })
         .eq('id', conversationId);
       
-      // Call the Supabase Edge Function to get a response from OpenAI
       const { data, error } = await supabase.functions.invoke('chat-with-agent', {
         body: {
           messages: [...chatMessages, userMessage],
@@ -265,7 +253,6 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false }: AgentPreview
       
       if (error) throw error;
       
-      // Add the agent's response to the chat UI
       const agentResponse = {
         type: 'agent' as const,
         content: data.response
@@ -273,7 +260,6 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false }: AgentPreview
       
       setChatMessages(prev => [...prev, agentResponse]);
       
-      // Save agent response to database
       const { data: msgData } = await supabase.from('messages').insert({
         conversation_id: conversationId,
         content: data.response,
@@ -281,23 +267,23 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false }: AgentPreview
         openai_message_id: data.responseId
       }).select();
       
-      // Update the previous response ID for the next message
       if (data.responseId) {
         setPreviousResponseId(data.responseId);
       }
       
-      // Log usage statistics for potential future analytics
       console.log("OpenAI API usage:", data.usage);
-      
     } catch (error: any) {
       console.error("Error calling OpenAI:", error);
-      toast({
-        variant: "destructive",
-        title: "Error getting response",
-        description: error.message || "Failed to get a response from the AI service."
-      });
+      if (onError) {
+        onError(error.message || "Failed to get a response from the AI service.");
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Error getting response",
+          description: error.message || "Failed to get a response from the AI service."
+        });
+      }
       
-      // Add a fallback error message from the agent
       setChatMessages(prev => [...prev, {
         type: 'agent',
         content: "I'm sorry, I encountered an error while processing your request. Please try again later."
@@ -307,7 +293,6 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false }: AgentPreview
     }
   };
 
-  // Reset conversation function
   const handleResetConversation = async () => {
     if (isLoading) return;
     
@@ -315,30 +300,24 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false }: AgentPreview
     setPreviousResponseId(null);
     
     if (isPublic) {
-      // For public chats, clear localStorage and create a new conversation
       localStorage.removeItem(`public_chat_${agent.public_id}`);
       setConversationId(null);
       
-      // Add welcome message if available
       if (agent.welcome_message) {
         const welcomeMessage = {type: 'agent' as const, content: agent.welcome_message};
         setChatMessages([welcomeMessage]);
       }
     } else if (conversationId && user) {
-      // For authenticated users, clear existing messages
       try {
-        // Clear existing messages for this conversation
         await supabase
           .from('messages')
           .delete()
           .eq('conversation_id', conversationId);
         
-        // Add welcome message if available
         if (agent.welcome_message) {
           const welcomeMessage = {type: 'agent' as const, content: agent.welcome_message};
           setChatMessages([welcomeMessage]);
           
-          // Save welcome message to database
           const { data } = await supabase.from('messages').insert({
             conversation_id: conversationId,
             content: agent.welcome_message,
@@ -360,15 +339,12 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false }: AgentPreview
     }
   };
 
-  // Get initial letter for avatar fallback
   const getInitials = (name: string) => {
     return name.charAt(0).toUpperCase();
   };
 
-  // Determine if we should show reset button
   const canResetConversation = chatMessages.length > (agent.welcome_message ? 1 : 0);
 
-  // Render the chat interface
   const renderChatInterface = () => {
     return (
       <div className={`border rounded-lg p-4 mb-4 bg-muted/20 min-h-[300px] ${isPublic ? 'max-h-[600px]' : 'max-h-[500px]'} flex flex-col`}>
@@ -444,7 +420,6 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false }: AgentPreview
     );
   };
 
-  // Public mode has a simpler UI
   if (isPublic) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-6">
@@ -499,7 +474,6 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false }: AgentPreview
     );
   }
 
-  // Preview mode with organization details
   return (
     <div className="grid md:grid-cols-2 gap-8">
       <div>

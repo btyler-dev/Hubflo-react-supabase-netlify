@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import AgentPreviewTab from "@/components/agent/tabs/AgentPreviewTab";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 const PublicAgentChat = () => {
   const { publicId } = useParams<{ publicId: string }>();
@@ -13,6 +14,7 @@ const PublicAgentChat = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
+  const { toast } = useToast();
 
   useEffect(() => {
     const fetchAgentAndOrganization = async () => {
@@ -114,6 +116,15 @@ const PublicAgentChat = () => {
     } as React.CSSProperties;
   }
 
+  // This function will handle capturing any errors from the AgentPreviewTab component
+  const handleError = (errorMessage: string) => {
+    toast({
+      variant: "destructive",
+      title: "Error",
+      description: errorMessage || "Something went wrong. Please try again."
+    });
+  };
+
   return (
     <div style={customStyles} className="min-h-screen bg-background">
       {organization?.logo_url && (
@@ -129,7 +140,8 @@ const PublicAgentChat = () => {
       <AgentPreviewTab 
         agent={agent} 
         organization={organization}
-        isPublic={true} 
+        isPublic={true}
+        onError={handleError}
       />
     </div>
   );

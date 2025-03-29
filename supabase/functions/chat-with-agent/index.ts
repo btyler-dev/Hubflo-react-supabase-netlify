@@ -25,6 +25,14 @@ serve(async (req) => {
       throw new Error('Invalid messages format');
     }
 
+    // Log request details to help with debugging
+    console.log("Processing chat request:", {
+      agent_id: agent.id,
+      conversation_id: conversationId,
+      is_public: isPublic,
+      message_count: messages.length
+    });
+
     // Determine if this is the first message in the conversation
     const isFirstMessage = messages.length === 1 && messages[0].type === 'user';
     
