@@ -9,10 +9,11 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Globe } from "lucide-react";
+import { Globe, Save } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import WebsiteCrawler from "@/components/settings/WebsiteCrawler";
+import { useAutoSave } from "@/hooks/useAutoSave";
 
 const websiteSchema = z.object({
   website: z.string().url("Invalid URL").optional().or(z.literal("")),
@@ -44,10 +45,9 @@ const WebsiteSettings = () => {
     }
   }, [organization, form]);
 
-  const onSubmit = async (data: FormValues) => {
-    if (!organization?.id) return;
+  const saveChanges = async (data: FormValues) => {
+    if (!organization?.id) return false;
     
-    setIsLoading(true);
     try {
       // Update the organization
       const { error: updateError } = await supabase
@@ -62,24 +62,39 @@ const WebsiteSettings = () => {
 
       // Refresh the profile to get the updated organization data
       await refreshProfile();
-
-      toast({
-        title: "Website settings updated",
-        description: "Your organization website settings have been updated successfully.",
-      });
+      
+      return true;
     } catch (error: any) {
       toast({
         variant: "destructive",
         title: "Failed to update website settings",
         description: error.message || "An unexpected error occurred.",
       });
-    } finally {
-      setIsLoading(false);
+      return false;
     }
+  };
+
+  const { isSaving, setDirty } = useAutoSave({
+    onSave: async () => {
+      const values = form.getValues();
+      setIsLoading(true);
+      await saveChanges(values);
+      setIsLoading(false);
+    },
+    debounceMs: 1500,
+    successMessage: "Website settings saved automatically",
+    errorMessage: "Failed to auto-save website settings",
+  });
+
+  const onSubmit = async (data: FormValues) => {
+    setIsLoading(true);
+    await saveChanges(data);
+    setIsLoading(false);
   };
 
   const handleContentExtracted = (content: string) => {
     form.setValue("website_content", content);
+    setDirty();
   };
 
   return (
@@ -109,6 +124,10 @@ const WebsiteSettings = () => {
                           {...field}
                           value={field.value || ''}
                           disabled={isLoading} 
+                          onChange={(e) => {
+                            field.onChange(e);
+                            setDirty();
+                          }}
                         />
                       </div>
                     </FormControl>
@@ -130,6 +149,10 @@ const WebsiteSettings = () => {
                         {...field}
                         value={field.value || ''}
                         disabled={isLoading} 
+                        onChange={(e) => {
+                          field.onChange(e);
+                          setDirty();
+                        }}
                       />
                     </FormControl>
                     <p className="text-sm text-muted-foreground mt-1">
@@ -150,14 +173,17 @@ const WebsiteSettings = () => {
             </CardContent>
           </Card>
           
-          <Button type="submit" className="w-full" disabled={isLoading}>
-            {isLoading ? (
+          <Button type="submit" className="w-full" disabled={isLoading || isSaving}>
+            {isLoading || isSaving ? (
               <span className="flex items-center gap-1">
                 <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                Saving...
+                {isSaving ? "Auto-saving..." : "Saving..."}
               </span>
             ) : (
-              <span>Save Changes</span>
+              <span className="flex items-center gap-1">
+                <Save className="h-4 w-4" />
+                Save Changes
+              </span>
             )}
           </Button>
         </form>

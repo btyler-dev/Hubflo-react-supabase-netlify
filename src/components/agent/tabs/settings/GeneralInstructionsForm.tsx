@@ -7,6 +7,9 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { agentFormSchema, AgentFormValues } from "../../form/AgentFormSchema";
 import { Input } from "@/components/ui/input";
+import { useEffect } from "react";
+import { useAutoSave } from "@/hooks/useAutoSave";
+import { Save } from "lucide-react";
 
 type GeneralInstructionsFormProps = {
   agent: any;
@@ -24,6 +27,29 @@ const GeneralInstructionsForm = ({ agent, updateAgent }: GeneralInstructionsForm
       tone_of_voice: agent.tone_of_voice || "",
     },
   });
+
+  const { isSaving, setDirty } = useAutoSave({
+    onSave: async () => {
+      const data = form.getValues();
+      const updateData = {
+        general_instructions: data.general_instructions,
+        general_restrictions: data.general_restrictions,
+        tone_of_voice: data.tone_of_voice
+      };
+      return await updateAgent(updateData);
+    },
+    successMessage: "Settings saved automatically",
+    errorMessage: "Failed to auto-save settings",
+  });
+
+  // Set up form change subscriptions for auto-save
+  useEffect(() => {
+    const subscription = form.watch(() => {
+      setDirty();
+    });
+    
+    return () => subscription.unsubscribe();
+  }, [form, setDirty]);
 
   const onSubmit = async (data: AgentFormValues) => {
     const updateData = {
@@ -101,7 +127,20 @@ const GeneralInstructionsForm = ({ agent, updateAgent }: GeneralInstructionsForm
           )}
         />
 
-        <Button type="submit">Save Changes</Button>
+        <div className="flex items-center justify-end">
+          <Button type="submit" disabled={isSaving}>
+            {isSaving && (
+              <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent mr-2"></div>
+            )}
+            <Save className="h-4 w-4 mr-2" />
+            Save Changes
+          </Button>
+          {isSaving && (
+            <span className="ml-2 text-sm text-muted-foreground">
+              Auto-saving...
+            </span>
+          )}
+        </div>
       </form>
     </Form>
   );

@@ -6,6 +6,7 @@ import { Save } from "lucide-react";
 import AgentAvatarUpload from "./settings/AgentAvatarUpload";
 import AgentBasicSettingsForm from "./settings/AgentBasicSettingsForm";
 import { Card, CardContent } from "@/components/ui/card";
+import { useAutoSave } from "@/hooks/useAutoSave";
 
 type AgentSettingsTabProps = {
   agent: any;
@@ -16,19 +17,39 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
   const [avatarUrl, setAvatarUrl] = useState<string | null>(agent.avatar_url || null);
   const [instructions, setInstructions] = useState(agent.instructions || "");
   const [restrictions, setRestrictions] = useState(agent.restrictions || "");
-  const [isSavingInstructions, setIsSavingInstructions] = useState(false);
-  const [isSavingRestrictions, setIsSavingRestrictions] = useState(false);
+  
+  const { isSaving: isSavingInstructions, setDirty: setInstructionsDirty } = useAutoSave({
+    onSave: async () => {
+      return await updateAgent({ instructions });
+    },
+    successMessage: "Instructions saved automatically",
+    errorMessage: "Failed to auto-save instructions",
+  });
+  
+  const { isSaving: isSavingRestrictions, setDirty: setRestrictionsDirty } = useAutoSave({
+    onSave: async () => {
+      return await updateAgent({ restrictions });
+    },
+    successMessage: "Restrictions saved automatically",
+    errorMessage: "Failed to auto-save restrictions",
+  });
+  
+  const handleInstructionsChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setInstructions(e.target.value);
+    setInstructionsDirty();
+  };
+  
+  const handleRestrictionsChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setRestrictions(e.target.value);
+    setRestrictionsDirty();
+  };
   
   const handleSaveInstructions = async () => {
-    setIsSavingInstructions(true);
     await updateAgent({ instructions });
-    setIsSavingInstructions(false);
   };
   
   const handleSaveRestrictions = async () => {
-    setIsSavingRestrictions(true);
     await updateAgent({ restrictions });
-    setIsSavingRestrictions(false);
   };
   
   return (
@@ -48,6 +69,7 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
               agent={agent} 
               updateAgent={updateAgent} 
               hideTitle={true}
+              enableAutoSave={true}
             />
           </div>
           
@@ -58,7 +80,7 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
             </p>
             <Textarea
               value={instructions}
-              onChange={(e) => setInstructions(e.target.value)}
+              onChange={handleInstructionsChange}
               placeholder="Enter custom instructions for your agent..."
               className="min-h-[150px]"
             />
@@ -70,6 +92,11 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
                 <Save className="h-4 w-4 mr-2" />
                 Save Instructions
               </Button>
+              {isSavingInstructions && (
+                <span className="ml-2 flex items-center text-sm text-muted-foreground">
+                  Auto-saving...
+                </span>
+              )}
             </div>
           </div>
           
@@ -80,7 +107,7 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
             </p>
             <Textarea
               value={restrictions}
-              onChange={(e) => setRestrictions(e.target.value)}
+              onChange={handleRestrictionsChange}
               placeholder="Enter topics or responses your agent should avoid..."
               className="min-h-[150px]"
             />
@@ -92,6 +119,11 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
                 <Save className="h-4 w-4 mr-2" />
                 Save Restrictions
               </Button>
+              {isSavingRestrictions && (
+                <span className="ml-2 flex items-center text-sm text-muted-foreground">
+                  Auto-saving...
+                </span>
+              )}
             </div>
           </div>
         </div>

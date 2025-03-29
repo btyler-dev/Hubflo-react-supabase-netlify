@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -8,6 +8,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { useAutoSave } from "@/hooks/useAutoSave";
 
 const basicSettingsSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -23,9 +24,15 @@ interface AgentBasicSettingsFormProps {
   agent: any;
   updateAgent: (data: Partial<any>) => Promise<boolean>;
   hideTitle?: boolean;
+  enableAutoSave?: boolean;
 }
 
-const AgentBasicSettingsForm = ({ agent, updateAgent, hideTitle = false }: AgentBasicSettingsFormProps) => {
+const AgentBasicSettingsForm = ({ 
+  agent, 
+  updateAgent, 
+  hideTitle = false,
+  enableAutoSave = false
+}: AgentBasicSettingsFormProps) => {
   const [isSavingBasic, setIsSavingBasic] = useState(false);
   
   const basicForm = useForm<BasicSettingsFormValues>({
@@ -38,6 +45,30 @@ const AgentBasicSettingsForm = ({ agent, updateAgent, hideTitle = false }: Agent
       notification_email: agent.notification_email || "",
     },
   });
+  
+  const { isSaving, setDirty } = useAutoSave({
+    onSave: async () => {
+      if (!enableAutoSave) return;
+      const data = basicForm.getValues();
+      setIsSavingBasic(true);
+      const result = await updateAgent(data);
+      setIsSavingBasic(false);
+      return result;
+    },
+    successMessage: "Basic settings saved automatically",
+    errorMessage: "Failed to auto-save basic settings",
+  });
+  
+  // Set up form change subscriptions for auto-save
+  useEffect(() => {
+    if (!enableAutoSave) return;
+    
+    const subscription = basicForm.watch(() => {
+      setDirty();
+    });
+    
+    return () => subscription.unsubscribe();
+  }, [basicForm, enableAutoSave, setDirty]);
   
   const handleSaveBasicSettings = async (data: BasicSettingsFormValues) => {
     setIsSavingBasic(true);
@@ -132,14 +163,19 @@ const AgentBasicSettingsForm = ({ agent, updateAgent, hideTitle = false }: Agent
           )}
         />
         
-        <div className="flex justify-end">
-          <Button type="submit" disabled={isSavingBasic}>
-            {isSavingBasic && (
+        <div className="flex justify-end items-center">
+          <Button type="submit" disabled={isSavingBasic || isSaving}>
+            {(isSavingBasic || isSaving) && (
               <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent mr-2"></div>
             )}
             <Save className="h-4 w-4 mr-2" />
             Save Settings
           </Button>
+          {enableAutoSave && isSaving && (
+            <span className="ml-2 text-sm text-muted-foreground">
+              Auto-saving...
+            </span>
+          )}
         </div>
       </form>
     </Form>
