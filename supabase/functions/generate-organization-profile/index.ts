@@ -67,71 +67,65 @@ async function generateOrganizationProfile(organizationName, websiteContent) {
     throw new Error("OpenAI API key is not configured");
   }
   
-  // Define the exact function we want OpenAI to call
-  const tools = [
-    {
-      type: "function",
-      function: {
-        name: "fillOrganizationProfile",
-        description: "Generate organization profile data based on website content",
-        parameters: {
+  const toolDefinition = {
+    name: "fillOrganizationProfile",
+    description: "Generate organization profile data based on website content",
+    parameters: {
+      type: "object",
+      properties: {
+        description: {
+          type: "string",
+          description: "A concise description of the organization (1-2 sentences)"
+        },
+        business_overview: {
+          type: "string",
+          description: "Comprehensive information about the company, including history, mission, vision, and key differentiators (2-3 paragraphs)"
+        },
+        services_overview: {
+          type: "string",
+          description: "Detailed description of the products or services offered by the organization (1-2 paragraphs)"
+        },
+        contact_info: {
           type: "object",
           properties: {
-            description: {
+            email: {
               type: "string",
-              description: "A concise description of the organization (1-2 sentences)"
+              description: "Business email address extracted from the website"
             },
-            business_overview: {
+            phone: {
               type: "string",
-              description: "Comprehensive information about the company, including history, mission, vision, and key differentiators (2-3 paragraphs)"
+              description: "Business phone number extracted from the website"
             },
-            services_overview: {
+            scheduling_link: {
               type: "string",
-              description: "Detailed description of the products or services offered by the organization (1-2 paragraphs)"
-            },
-            contact_info: {
-              type: "object",
-              properties: {
-                email: {
-                  type: "string",
-                  description: "Business email address extracted from the website"
-                },
-                phone: {
-                  type: "string",
-                  description: "Business phone number extracted from the website"
-                },
-                scheduling_link: {
-                  type: "string",
-                  description: "Booking/calendar link if available on the website"
-                }
-              }
-            },
-            general_instructions: {
-              type: "string",
-              description: "Default instructions for how AI agents should represent this organization (1-2 paragraphs)"
-            },
-            general_restrictions: {
-              type: "string",
-              description: "Default limitations for AI agents, including topics to avoid and information they should not provide"
-            },
-            tone_of_voice: {
-              type: "string",
-              description: "The recommended communication style (e.g., professional, friendly, casual, formal) based on the website's tone"
-            },
-            brand_color: {
-              type: "string",
-              description: "Primary brand color in hex format if detectable from website information"
+              description: "Booking/calendar link if available on the website"
             }
-          },
-          required: ["description", "business_overview", "services_overview", "general_instructions", "general_restrictions", "tone_of_voice"]
+          }
+        },
+        general_instructions: {
+          type: "string",
+          description: "Default instructions for how AI agents should represent this organization (1-2 paragraphs)"
+        },
+        general_restrictions: {
+          type: "string",
+          description: "Default limitations for AI agents, including topics to avoid and information they should not provide"
+        },
+        tone_of_voice: {
+          type: "string",
+          description: "The recommended communication style (e.g., professional, friendly, casual, formal) based on the website's tone"
+        },
+        brand_color: {
+          type: "string",
+          description: "Primary brand color in hex format if detectable from website information"
         }
-      }
+      },
+      required: ["description", "business_overview", "services_overview", "general_instructions", "general_restrictions", "tone_of_voice"]
     }
-  ]
+  };
 
   try {
     console.log("Making OpenAI API request...");
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    const response = await fetch('https://api.openai.com/v1/responses', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${openaiApiKey}`,
@@ -149,64 +143,13 @@ async function generateOrganizationProfile(organizationName, websiteContent) {
             content: `Organization Name: ${organizationName}\n\nWebsite Content:\n${websiteContent}\n\nGenerate a comprehensive organization profile based on this information. Extract contact details if present, and create thoughtful default instructions and restrictions for the organization's AI agents. If specific information is not available, generate appropriate content based on the industry, tone, and style of the website.`
           }
         ],
-        functions: [
+        tools: [
           {
-            name: "fillOrganizationProfile",
-            description: "Generate organization profile data based on website content",
-            parameters: {
-              type: "object",
-              properties: {
-                description: {
-                  type: "string",
-                  description: "A concise description of the organization (1-2 sentences)"
-                },
-                business_overview: {
-                  type: "string",
-                  description: "Comprehensive information about the company, including history, mission, vision, and key differentiators (2-3 paragraphs)"
-                },
-                services_overview: {
-                  type: "string",
-                  description: "Detailed description of the products or services offered by the organization (1-2 paragraphs)"
-                },
-                contact_info: {
-                  type: "object",
-                  properties: {
-                    email: {
-                      type: "string",
-                      description: "Business email address extracted from the website"
-                    },
-                    phone: {
-                      type: "string",
-                      description: "Business phone number extracted from the website"
-                    },
-                    scheduling_link: {
-                      type: "string",
-                      description: "Booking/calendar link if available on the website"
-                    }
-                  }
-                },
-                general_instructions: {
-                  type: "string",
-                  description: "Default instructions for how AI agents should represent this organization (1-2 paragraphs)"
-                },
-                general_restrictions: {
-                  type: "string",
-                  description: "Default limitations for AI agents, including topics to avoid and information they should not provide"
-                },
-                tone_of_voice: {
-                  type: "string",
-                  description: "The recommended communication style (e.g., professional, friendly, casual, formal) based on the website's tone"
-                },
-                brand_color: {
-                  type: "string",
-                  description: "Primary brand color in hex format if detectable from website information"
-                }
-              },
-              required: ["description", "business_overview", "services_overview", "general_instructions", "general_restrictions", "tone_of_voice"]
-            }
+            type: "function",
+            function: toolDefinition
           }
         ],
-        function_call: { name: "fillOrganizationProfile" }
+        tool_choice: { type: "function", function: { name: "fillOrganizationProfile" } }
       })
     })
 
@@ -214,8 +157,14 @@ async function generateOrganizationProfile(organizationName, websiteContent) {
     console.log("OpenAI API response:", JSON.stringify(data).substring(0, 500) + "...");
     
     // Extract the function call arguments from the response
-    if (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.function_call) {
-      return JSON.parse(data.choices[0].message.function_call.arguments);
+    if (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.tool_calls) {
+      const toolCall = data.choices[0].message.tool_calls.find(
+        call => call.function?.name === "fillOrganizationProfile"
+      );
+      
+      if (toolCall && toolCall.function.arguments) {
+        return JSON.parse(toolCall.function.arguments);
+      }
     }
     
     throw new Error("Function call output not found in response");
