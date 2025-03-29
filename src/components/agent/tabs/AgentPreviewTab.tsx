@@ -14,9 +14,10 @@ type AgentPreviewTabProps = {
   isPublic?: boolean;
   onError?: (message: string) => void;
   brandColor?: string;
+  hideHeader?: boolean;
 };
 
-const AgentPreviewTab = ({ agent, organization, isPublic = false, onError, brandColor: propBrandColor }: AgentPreviewTabProps) => {
+const AgentPreviewTab = ({ agent, organization, isPublic = false, onError, brandColor: propBrandColor, hideHeader = false }: AgentPreviewTabProps) => {
   const [message, setMessage] = useState("");
   const [chatMessages, setChatMessages] = useState<Array<{type: 'user' | 'agent', content: string}>>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -358,6 +359,8 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError, brand
   const canResetConversation = chatMessages.length > (agent.welcome_message ? 1 : 0);
 
   const ChatBanner = () => {
+    if (hideHeader) return null;
+    
     return (
       <div 
         className={`text-white p-4 flex items-center justify-between ${isPublic && isMobile ? 'fixed top-0 left-0 right-0 z-10' : ''}`}
@@ -541,7 +544,7 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError, brand
   if (isPublic) {
     return (
       <div className={`h-full flex flex-col ${isMobile ? 'p-0' : ''}`} style={{ background: brandOpacityColor }}>
-        {canResetConversation && !isMobile && (
+        {canResetConversation && !isMobile && !hideHeader && (
           <div className="text-center py-2">
             <Button 
               variant="ghost" 
@@ -558,7 +561,7 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError, brand
         
         {renderChatInterface()}
         
-        {canResetConversation && isMobile && (
+        {canResetConversation && isMobile && !hideHeader && (
           <div className="text-center p-2 border-t fixed bottom-16 left-0 right-0 bg-white z-10">
             <Button 
               variant="outline" 
