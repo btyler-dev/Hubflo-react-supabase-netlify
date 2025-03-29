@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -138,7 +137,6 @@ const AgentList = () => {
 
       if (error) throw error;
 
-      // Update the local state to reflect the change
       setAgents(agents.map(agent => 
         agent.id === agentId ? { ...agent, is_active: !currentState } : agent
       ));
@@ -196,7 +194,6 @@ const AgentList = () => {
         description: "Your new agent has been created successfully.",
       });
       
-      // Close the dialog and navigate to the edit page
       setIsCreateDialogOpen(false);
       form.reset();
       await fetchAgents();
@@ -219,7 +216,10 @@ const AgentList = () => {
     navigate("/organization-setup");
   };
 
-  // Get initials for avatar fallback
+  const handleNavigateToDetail = (id: string) => {
+    navigate(`/agents/${id}`);
+  };
+
   const getInitials = (name: string) => {
     return name
       .split(' ')
@@ -279,7 +279,8 @@ const AgentList = () => {
             {agents.map((agent) => (
               <Card 
                 key={agent.id} 
-                className="overflow-hidden hover:shadow-md transition-shadow"
+                className="overflow-hidden hover:shadow-md transition-shadow cursor-pointer"
+                onClick={() => handleNavigateToDetail(agent.id)}
               >
                 <CardHeader className="pb-3 flex flex-row items-center gap-4">
                   <Avatar className="h-12 w-12">
@@ -293,12 +294,15 @@ const AgentList = () => {
                     </CardDescription>
                   </div>
                 </CardHeader>
-                <CardFooter className="flex justify-end pt-3 border-t bg-muted/20">
+                <CardFooter className="flex justify-end pt-3 border-t bg-muted/20" onClick={e => e.stopPropagation()}>
                   <div className="flex space-x-3">
                     <Button 
                       variant="outline"
                       size="sm"
-                      onClick={() => handleToggleActivation(agent.id, agent.is_active)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleToggleActivation(agent.id, agent.is_active);
+                      }}
                       className={agent.is_active ? "text-amber-500" : "text-green-500"}
                     >
                       <Power className="h-4 w-4 mr-2" />
@@ -307,7 +311,10 @@ const AgentList = () => {
                     <Button 
                       variant="destructive"
                       size="sm"
-                      onClick={() => openDeleteDialog(agent.id)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openDeleteDialog(agent.id);
+                      }}
                     >
                       <Trash2 className="h-4 w-4 mr-2" />
                       Delete
@@ -319,7 +326,6 @@ const AgentList = () => {
           </div>
         )}
 
-        {/* Delete Confirmation Dialog */}
         <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
           <DialogContent>
             <DialogHeader>
@@ -339,7 +345,6 @@ const AgentList = () => {
           </DialogContent>
         </Dialog>
 
-        {/* Create Agent Dialog */}
         <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
           <DialogContent>
             <DialogHeader>

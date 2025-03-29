@@ -39,32 +39,30 @@ const AgentDetailHeader = ({ agent, error, updateAgent }: AgentDetailHeaderProps
   };
 
   return (
-    <div className="flex items-start mb-6">
-      <div className="flex-1">
-        {isEditingTitle ? (
-          <div className="flex items-center">
-            <Input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="text-3xl font-bold h-auto py-1 mr-2"
-              autoFocus
-              onBlur={handleTitleSave}
-              onKeyDown={(e) => e.key === 'Enter' && handleTitleSave()}
-            />
-            <Button size="sm" onClick={handleTitleSave}>
-              <Check className="h-4 w-4" />
-            </Button>
-          </div>
-        ) : (
-          <h1 
-            className="text-3xl font-bold tracking-tight flex items-center group cursor-pointer"
-            onClick={handleTitleEdit}
-          >
-            {agent.title}
-            <Edit className="h-4 w-4 ml-2 opacity-0 group-hover:opacity-100 transition-opacity" />
-          </h1>
-        )}
-      </div>
+    <div className="mb-6">
+      {isEditingTitle ? (
+        <div className="flex items-center">
+          <Input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            className="text-3xl font-bold h-auto py-1 mr-2"
+            autoFocus
+            onBlur={handleTitleSave}
+            onKeyDown={(e) => e.key === 'Enter' && handleTitleSave()}
+          />
+          <Button size="sm" onClick={handleTitleSave}>
+            <Check className="h-4 w-4" />
+          </Button>
+        </div>
+      ) : (
+        <h1 
+          className="text-3xl font-bold tracking-tight flex items-center group cursor-pointer"
+          onClick={handleTitleEdit}
+        >
+          {agent.title}
+          <Edit className="h-4 w-4 ml-2 opacity-0 group-hover:opacity-100 transition-opacity" />
+        </h1>
+      )}
     </div>
   );
 };

@@ -1,29 +1,36 @@
 
 import { useKnowledgeItems, useDeleteKnowledgeItem } from "@/hooks/knowledge/useKnowledgeItems";
-import KnowledgeItemCard from "./KnowledgeItemCard";
 import { EmptyState } from "@/components/ui/empty-state";
-import { FileText, Plus } from "lucide-react";
+import { FileText, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import AddKnowledgeItemDialog from "./AddKnowledgeItemDialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { format } from "date-fns";
+import { Card, CardContent } from "@/components/ui/card";
+import KnowledgeItemDetailDialog from "./KnowledgeItemDetailDialog";
 
 const KnowledgeSnippetsTab = () => {
   const { items, isLoading } = useKnowledgeItems("snippet");
   const { deleteItem } = useDeleteKnowledgeItem();
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [selectedItem, setSelectedItem] = useState<any | null>(null);
+  const [isDetailOpen, setIsDetailOpen] = useState(false);
 
   const handleDelete = async (id: string) => {
     return await deleteItem(id, "snippet");
   };
 
+  const handleItemClick = (item: any) => {
+    setSelectedItem(item);
+    setIsDetailOpen(true);
+  };
+
   if (isLoading) {
     return (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="space-y-4">
         {[...Array(3)].map((_, i) => (
-          <div key={i} className="space-y-2">
-            <Skeleton className="h-40 w-full" />
-          </div>
+          <Skeleton key={i} className="h-16 w-full" />
         ))}
       </div>
     );
@@ -54,20 +61,52 @@ const KnowledgeSnippetsTab = () => {
 
   return (
     <>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="space-y-3">
         {items.map((item) => (
-          <KnowledgeItemCard
-            key={item.id}
-            item={item}
-            onDelete={() => handleDelete(item.id)}
-          />
+          <Card 
+            key={item.id} 
+            className="hover:bg-muted/50 transition-colors cursor-pointer"
+            onClick={() => handleItemClick(item)}
+          >
+            <CardContent className="p-4 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <FileText className="h-5 w-5 text-muted-foreground" />
+                <div>
+                  <h3 className="font-medium">{item.title}</h3>
+                  <p className="text-xs text-muted-foreground">
+                    Added {format(new Date(item.created_at), "MMM d, yyyy")}
+                  </p>
+                </div>
+              </div>
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="text-muted-foreground hover:text-destructive"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleDelete(item.id);
+                }}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </CardContent>
+          </Card>
         ))}
       </div>
+      
       <AddKnowledgeItemDialog
         open={isAddDialogOpen}
         onOpenChange={setIsAddDialogOpen}
         itemType="snippets"
       />
+      
+      {selectedItem && (
+        <KnowledgeItemDetailDialog
+          open={isDetailOpen}
+          onOpenChange={setIsDetailOpen}
+          item={selectedItem}
+        />
+      )}
     </>
   );
 };

@@ -127,6 +127,7 @@ const AgentDetail = () => {
           <AgentTabContent 
             value="preview" 
             description={tabDescriptions.preview}
+            fullHeight={true}
           >
             <div className="h-[calc(100vh-250px)]">
               <AgentPreviewTab agent={agent} organization={organization} />

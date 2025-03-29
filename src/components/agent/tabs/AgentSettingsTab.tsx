@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Save } from "lucide-react";
 import AgentAvatarUpload from "./settings/AgentAvatarUpload";
 import AgentBasicSettingsForm from "./settings/AgentBasicSettingsForm";
-import SettingsCard from "./settings/SettingsCard";
+import { Card, CardContent } from "@/components/ui/card";
 
 type AgentSettingsTabProps = {
   agent: any;
@@ -32,11 +32,8 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
   };
   
   return (
-    <div className="space-y-6 max-w-3xl">
-      <SettingsCard 
-        title="Agent Settings" 
-        description="Configure your agent's appearance and behavior"
-      >
+    <Card className="max-w-3xl">
+      <CardContent className="pt-6">
         <div className="space-y-6">
           <AgentAvatarUpload 
             agent={agent} 
@@ -98,8 +95,8 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
             </div>
           </div>
         </div>
-      </SettingsCard>
-    </div>
+      </CardContent>
+    </Card>
   );
 };
 

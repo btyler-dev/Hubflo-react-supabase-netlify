@@ -23,10 +23,8 @@ import Inbox from "@/pages/Inbox";
 import AIInstructions from "@/pages/AIInstructions";
 import PublicAgentChat from "@/components/PublicAgentChat";
 
-// New settings pages
+// Settings pages
 import BusinessSettingsPage from "@/pages/settings/BusinessSettingsPage";
-import AppearanceSettingsPage from "@/pages/settings/AppearanceSettingsPage";
-import ContactSettingsPage from "@/pages/settings/ContactSettingsPage";
 
 export default function App() {
   const [isHydrated, setIsHydrated] = useState(false);
@@ -57,12 +55,11 @@ export default function App() {
           <Route path="/" element={<ProtectedRoute><Outlet /></ProtectedRoute>}>
             <Route index element={<Navigate to="/agents" replace />} />
             <Route path="/organization-setup" element={<OrganizationSetup />} />
-            <Route path="/organization-settings" element={<Navigate to="/settings/business" replace />} />
+            <Route path="/organization-settings" element={<BusinessSettingsPage />} />
             
-            {/* New settings routes */}
+            {/* Settings routes - consolidated into one */}
             <Route path="/settings/business" element={<BusinessSettingsPage />} />
-            <Route path="/settings/appearance" element={<AppearanceSettingsPage />} />
-            <Route path="/settings/contact" element={<ContactSettingsPage />} />
+            <Route path="/settings" element={<BusinessSettingsPage />} />
             
             <Route path="/agents" element={<AgentList />} />
             <Route path="/agents/create" element={<AgentCreate />} />

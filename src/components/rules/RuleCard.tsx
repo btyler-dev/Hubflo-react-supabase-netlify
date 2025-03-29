@@ -3,9 +3,9 @@ import { useState } from "react";
 import { Rule } from "@/pages/RulesList";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Edit, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -58,30 +58,31 @@ const RuleCard = ({ rule, onEdit, onDelete }: RuleCardProps) => {
 
   return (
     <>
-      <Card className="shadow-sm hover:shadow transition-shadow">
-        <CardHeader className="bg-primary/5 pb-2">
-          <CardTitle className="text-lg leading-tight line-clamp-2">
-            When: {rule.when_condition}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="pt-4">
-          <p className="text-muted-foreground mb-2 line-clamp-3">
-            Then: {rule.then_action}
-          </p>
-        </CardContent>
-        <CardFooter className="flex justify-end gap-2 pt-0">
-          <Button variant="outline" size="sm" onClick={onEdit}>
-            <Edit className="h-4 w-4 mr-1" /> Edit
-          </Button>
+      <Card 
+        className="shadow-sm hover:bg-muted/50 transition-colors cursor-pointer"
+        onClick={onEdit}
+      >
+        <CardContent className="p-4 flex items-center justify-between">
+          <div>
+            <p className="font-medium truncate pr-4 max-w-[500px]">
+              When: {rule.when_condition}
+            </p>
+            <p className="text-sm text-muted-foreground truncate pr-4 max-w-[500px]">
+              Then: {rule.then_action}
+            </p>
+          </div>
           <Button 
-            variant="outline" 
-            size="sm" 
-            onClick={() => setShowDeleteDialog(true)}
-            className="text-destructive hover:text-destructive"
+            variant="ghost" 
+            size="icon" 
+            className="text-muted-foreground hover:text-destructive"
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowDeleteDialog(true);
+            }}
           >
-            <Trash2 className="h-4 w-4 mr-1" /> Delete
+            <Trash2 className="h-4 w-4" />
           </Button>
-        </CardFooter>
+        </CardContent>
       </Card>
 
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
