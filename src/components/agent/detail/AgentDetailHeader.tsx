@@ -45,7 +45,7 @@ const AgentDetailHeader = ({ agent, error, updateAgent }: AgentDetailHeaderProps
           <Input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="text-3xl font-bold h-auto py-1 mr-2"
+            className="text-xl font-bold h-auto py-1 mr-2"
             autoFocus
             onBlur={handleTitleSave}
             onKeyDown={(e) => e.key === 'Enter' && handleTitleSave()}
@@ -56,7 +56,7 @@ const AgentDetailHeader = ({ agent, error, updateAgent }: AgentDetailHeaderProps
         </div>
       ) : (
         <h1 
-          className="text-3xl font-bold tracking-tight flex items-center group cursor-pointer"
+          className="font-bold tracking-tight flex items-center group cursor-pointer"
           onClick={handleTitleEdit}
         >
           {agent.title}

@@ -17,7 +17,7 @@ const FormHeader = ({ title, backPath = "/agents" }: FormHeaderProps) => {
         <ArrowLeft className="h-4 w-4 mr-1" />
         Back to Agents
       </Button>
-      <h1 className="text-3xl font-bold">{title}</h1>
+      <h1 className="font-bold">{title}</h1>
     </div>
   );
 };
