@@ -1,15 +1,18 @@
 
 import ContactSettings from "./ContactSettings";
 import SettingsLayout from "@/components/settings/SettingsLayout";
+import MainLayout from "@/components/layout/MainLayout";
 
 const ContactSettingsPage = () => {
   return (
-    <SettingsLayout
-      title="Contact Information"
-      description="Manage your organization's contact details"
-    >
-      <ContactSettings />
-    </SettingsLayout>
+    <MainLayout>
+      <SettingsLayout
+        title="Contact Information"
+        description="Manage your organization's contact details"
+      >
+        <ContactSettings />
+      </SettingsLayout>
+    </MainLayout>
   );
 };
 
