@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -60,12 +61,11 @@ const AgentList = () => {
       if (organization) {
         query = query.eq("organization_id", organization.id);
       } else {
-        console.log("No organization ID available, fetching agents by user ID");
         query = query.eq("created_by", user.id);
       }
       
       const { data, error } = await query;
-
+      
       if (error) {
         console.error("Error fetching agents:", error);
         throw error;
