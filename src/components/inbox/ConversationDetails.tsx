@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { SendHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -29,8 +29,8 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
   const [newMessage, setNewMessage] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
 
-  // Demo messages - fix the useState hook to have just one argument
-  useState(() => {
+  // Convert to useEffect instead of useState
+  useEffect(() => {
     if (conversation) {
       // Initialize with some demo messages
       setMessages([
