@@ -20,6 +20,9 @@ const businessSchema = z.object({
   hubflo_api_key: z.string().optional(),
   business_overview: z.string().optional(),
   services_overview: z.string().optional(),
+  general_instructions: z.string().optional(),
+  general_restrictions: z.string().optional(),
+  tone_of_voice: z.string().optional(),
 });
 
 type FormValues = z.infer<typeof businessSchema>;
@@ -37,6 +40,9 @@ const BusinessSettings = () => {
       hubflo_api_key: organization?.hubflo_api_key || "",
       business_overview: organization?.business_overview || "",
       services_overview: organization?.services_overview || "",
+      general_instructions: organization?.general_instructions || "",
+      general_restrictions: organization?.general_restrictions || "",
+      tone_of_voice: organization?.tone_of_voice || "",
     },
   });
 
@@ -49,6 +55,9 @@ const BusinessSettings = () => {
         hubflo_api_key: organization.hubflo_api_key || "",
         business_overview: organization.business_overview || "",
         services_overview: organization.services_overview || "",
+        general_instructions: organization?.general_instructions || "",
+        general_restrictions: organization?.general_restrictions || "",
+        tone_of_voice: organization?.tone_of_voice || "",
       });
     }
   }, [organization, form]);
@@ -67,6 +76,9 @@ const BusinessSettings = () => {
           hubflo_api_key: data.hubflo_api_key || null,
           business_overview: data.business_overview || null,
           services_overview: data.services_overview || null,
+          general_instructions: data.general_instructions || null,
+          general_restrictions: data.general_restrictions || null,
+          tone_of_voice: data.tone_of_voice || null,
         })
         .eq("id", organization.id);
 
@@ -153,6 +165,75 @@ const BusinessSettings = () => {
                       <Input 
                         placeholder="API key" 
                         {...field} 
+                        value={field.value || ''}
+                        disabled={isLoading} 
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>AI Agent Instructions</CardTitle>
+              <CardDescription>
+                Define default behavior for all agents in your organization
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <FormField
+                control={form.control}
+                name="general_instructions"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>General Instructions</FormLabel>
+                    <FormControl>
+                      <Textarea 
+                        placeholder="Enter general instructions for all agents" 
+                        className="min-h-32"
+                        {...field}
+                        value={field.value || ''}
+                        disabled={isLoading} 
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="general_restrictions"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>General Restrictions</FormLabel>
+                    <FormControl>
+                      <Textarea 
+                        placeholder="Enter general restrictions for all agents" 
+                        className="min-h-32"
+                        {...field}
+                        value={field.value || ''}
+                        disabled={isLoading} 
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="tone_of_voice"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Tone of Voice</FormLabel>
+                    <FormControl>
+                      <Input 
+                        placeholder="e.g., Professional, Friendly, Casual"
+                        {...field}
                         value={field.value || ''}
                         disabled={isLoading} 
                       />

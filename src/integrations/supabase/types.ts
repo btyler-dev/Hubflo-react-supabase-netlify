@@ -153,8 +153,6 @@ export type Database = {
           created_at: string
           created_by: string
           description: string | null
-          general_instructions: string | null
-          general_restrictions: string | null
           id: string
           important_instructions: string | null
           instructions: string | null
@@ -165,7 +163,6 @@ export type Database = {
           restrictions: string | null
           services_overview: string | null
           title: string
-          tone_of_voice: string | null
           updated_at: string
           welcome_message: string | null
         }
@@ -177,8 +174,6 @@ export type Database = {
           created_at?: string
           created_by: string
           description?: string | null
-          general_instructions?: string | null
-          general_restrictions?: string | null
           id?: string
           important_instructions?: string | null
           instructions?: string | null
@@ -189,7 +184,6 @@ export type Database = {
           restrictions?: string | null
           services_overview?: string | null
           title: string
-          tone_of_voice?: string | null
           updated_at?: string
           welcome_message?: string | null
         }
@@ -201,8 +195,6 @@ export type Database = {
           created_at?: string
           created_by?: string
           description?: string | null
-          general_instructions?: string | null
-          general_restrictions?: string | null
           id?: string
           important_instructions?: string | null
           instructions?: string | null
@@ -213,7 +205,6 @@ export type Database = {
           restrictions?: string | null
           services_overview?: string | null
           title?: string
-          tone_of_voice?: string | null
           updated_at?: string
           welcome_message?: string | null
         }
@@ -364,6 +355,8 @@ export type Database = {
           contact_info: Json | null
           created_at: string | null
           description: string | null
+          general_instructions: string | null
+          general_restrictions: string | null
           hubflo_api_key: string | null
           id: string
           logo_url: string | null
@@ -380,6 +373,8 @@ export type Database = {
           contact_info?: Json | null
           created_at?: string | null
           description?: string | null
+          general_instructions?: string | null
+          general_restrictions?: string | null
           hubflo_api_key?: string | null
           id?: string
           logo_url?: string | null
@@ -396,6 +391,8 @@ export type Database = {
           contact_info?: Json | null
           created_at?: string | null
           description?: string | null
+          general_instructions?: string | null
+          general_restrictions?: string | null
           hubflo_api_key?: string | null
           id?: string
           logo_url?: string | null
@@ -503,6 +500,8 @@ export type Database = {
           contact_info: Json | null
           created_at: string | null
           description: string | null
+          general_instructions: string | null
+          general_restrictions: string | null
           hubflo_api_key: string | null
           id: string
           logo_url: string | null
