@@ -82,7 +82,8 @@ const CreateRuleModal = ({
 
     try {
       if (isEditing && rule) {
-        const { data: updatedRule, error } = await supabase
+        // Update existing rule
+        const { data: updatedRuleData, error } = await supabase
           .from("rules")
           .update({
             when_condition: data.when_condition,
@@ -99,9 +100,10 @@ const CreateRuleModal = ({
           description: "The rule has been successfully updated.",
         });
         
-        onRuleUpdated(updatedRule as Rule);
+        onRuleUpdated(updatedRuleData as Rule);
       } else {
-        const { data: newRule, error } = await supabase
+        // Create new rule
+        const { data: newRuleData, error } = await supabase
           .from("rules")
           .insert({
             when_condition: data.when_condition,
@@ -118,7 +120,7 @@ const CreateRuleModal = ({
           description: "The rule has been successfully created.",
         });
         
-        onRuleCreated(newRule as Rule);
+        onRuleCreated(newRuleData as Rule);
       }
     } catch (error: any) {
       toast({

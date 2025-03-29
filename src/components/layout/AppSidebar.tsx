@@ -1,256 +1,120 @@
-import { Link, useLocation } from "react-router-dom";
-import { useState, useEffect } from "react";
+
+import React from "react";
+import { NavLink } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
 import { 
-  Sidebar, 
-  SidebarContent, 
-  SidebarFooter,
-  SidebarGroup,
-  SidebarGroupLabel,
-  SidebarGroupContent,
-  SidebarHeader,
-  SidebarMenu,
-  SidebarMenuItem,
-  SidebarMenuButton,
-  SidebarMenuSub,
-  SidebarMenuSubItem,
-  SidebarMenuSubButton
-} from "@/components/ui/sidebar";
+  LucideUsers, 
+  Layout, 
+  Settings, 
+  Book, 
+  LucideBook,
+  FileText,
+  LogOut,
+  Home,
+  Bot,
+  BookOpen,
+  BookMarked
+} from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Separator } from "@/components/ui/separator";
-import { Plus, LogOut, Settings, Database, Bot, Building, Globe, Phone, Mail, BookOpen } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
-export function AppSidebar() {
-  const { user, userProfile, organization, signOut } = useAuth();
-  const location = useLocation();
-  const [agents, setAgents] = useState<any[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+const navLinks = [
+  {
+    label: "Dashboard",
+    path: "/dashboard",
+    icon: <Home className="h-5 w-5" />,
+  },
+  {
+    label: "AI Agents",
+    path: "/agents",
+    icon: <Bot className="h-5 w-5" />,
+  },
+  {
+    label: "Knowledge Base",
+    path: "/knowledge",
+    icon: <BookOpen className="h-5 w-5" />,
+  },
+  {
+    label: "Rules",
+    path: "/rules",
+    icon: <BookMarked className="h-5 w-5" />,
+  },
+  {
+    label: "Settings",
+    path: "/settings/business",
+    icon: <Settings className="h-5 w-5" />,
+  },
+];
+
+const AppSidebar = () => {
+  const { user, organization, signOut } = useAuth();
   
-  useEffect(() => {
-    const fetchAgents = async () => {
-      try {
-        const { data, error } = await supabase
-          .from("agents")
-          .select("id, title")
-          .order("created_at", { ascending: false });
-          
-        if (error) {
-          console.error("Error fetching agents:", error);
-          return;
-        }
-        
-        setAgents(data || []);
-      } catch (err) {
-        console.error("Error in fetchAgents:", err);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    
-    fetchAgents();
-  }, []);
-  
-  const getInitials = (name: string) => {
+  const getInitials = (name: string | null) => {
+    if (!name) return "?";
     return name
-      .split(' ')
-      .map(part => part[0])
-      .join('')
-      .toUpperCase();
-  };
-
-  const handleSignOut = async () => {
-    await signOut();
-  };
-
-  const isAgentActive = (agentId: string) => {
-    return location.pathname === `/agents/${agentId}`;
-  };
-
-  const isSettingsActive = (path: string) => {
-    return location.pathname.includes(path);
-  };
-
-  const isRulesActive = () => {
-    return location.pathname === "/rules";
+      .split(" ")
+      .map((n) => n[0])
+      .join("")
+      .toUpperCase()
+      .substring(0, 2);
   };
 
   return (
-    <Sidebar>
-      <SidebarHeader className="p-4 flex flex-col items-center">
-        <Link to="/agents" className="flex flex-col items-center space-y-2">
-          {organization?.logo_url ? (
-            <Avatar className="h-12 w-12">
-              <AvatarImage src={organization.logo_url} alt={organization.name || "Organization"} />
-              <AvatarFallback>{organization?.name ? getInitials(organization.name) : "Org"}</AvatarFallback>
-            </Avatar>
-          ) : (
-            <Building className="h-12 w-12" />
-          )}
-          <span className="font-semibold text-lg text-center">{organization?.name || "Organization"}</span>
-        </Link>
-      </SidebarHeader>
+    <div className="h-screen flex flex-col bg-background border-r border-border">
+      <div className="p-3 flex justify-between items-center border-b">
+        <span className="font-semibold flex-1 px-2">
+          {organization?.name || "My Organization"}
+        </span>
+      </div>
       
-      <SidebarContent>
-        {/* Agents Section */}
-        <SidebarGroup>
-          <SidebarGroupLabel>Agents</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton 
-                  asChild 
-                  isActive={location.pathname === "/agents" || location.pathname === "/"}
-                  tooltip="Agents"
-                >
-                  <Link to="/agents">
-                    <Bot className="h-4 w-4" />
-                    <span>All Agents</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              
-              {/* Agent Subtabs */}
-              {!isLoading && agents.length > 0 && (
-                <SidebarMenuSub>
-                  {agents.map((agent) => (
-                    <SidebarMenuSubItem key={agent.id}>
-                      <SidebarMenuSubButton
-                        asChild
-                        isActive={isAgentActive(agent.id)}
-                      >
-                        <Link to={`/agents/${agent.id}`}>
-                          {agent.title}
-                        </Link>
-                      </SidebarMenuSubButton>
-                    </SidebarMenuSubItem>
-                  ))}
-                </SidebarMenuSub>
-              )}
-              
-              <SidebarMenuItem>
-                <SidebarMenuButton 
-                  asChild 
-                  tooltip="Create New Agent"
-                >
-                  <Link to="/agents/create">
-                    <Plus className="h-4 w-4" />
-                    <span>Create New</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-        
-        {/* Knowledge Section */}
-        <SidebarGroup>
-          <SidebarGroupLabel>Knowledge</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton 
-                  asChild 
-                  tooltip="Knowledge Base"
-                >
-                  <Link to="/knowledge">
-                    <Database className="h-4 w-4" />
-                    <span>Knowledge Base</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-        
-        {/* Rules Section */}
-        <SidebarGroup>
-          <SidebarGroupLabel>Rules</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton 
-                  asChild 
-                  isActive={isRulesActive()}
-                  tooltip="AI Rules"
-                >
-                  <Link to="/rules">
-                    <BookOpen className="h-4 w-4" />
-                    <span>AI Rules</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        {/* Settings Section */}
-        <SidebarGroup>
-          <SidebarGroupLabel>Settings</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton 
-                  asChild 
-                  isActive={isSettingsActive("/settings/business")}
-                  tooltip="Business Settings"
-                >
-                  <Link to="/settings/business">
-                    <Building className="h-4 w-4" />
-                    <span>Business</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton 
-                  asChild 
-                  isActive={isSettingsActive("/settings/appearance")}
-                  tooltip="Appearance Settings"
-                >
-                  <Link to="/settings/appearance">
-                    <Settings className="h-4 w-4" />
-                    <span>Appearance</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton 
-                  asChild 
-                  isActive={isSettingsActive("/settings/contact")}
-                  tooltip="Contact Settings"
-                >
-                  <Link to="/settings/contact">
-                    <Mail className="h-4 w-4" />
-                    <span>Contact</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-      </SidebarContent>
+      <ScrollArea className="flex-1">
+        <nav className="p-3 space-y-1">
+          {navLinks.map((link) => (
+            <NavLink
+              key={link.path}
+              to={link.path}
+              className={({ isActive }) =>
+                `flex items-center rounded-md px-3 py-2 text-sm font-medium ${
+                  isActive
+                    ? "bg-primary/10 text-primary"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                }`
+              }
+            >
+              {link.icon}
+              <span className="ml-3">{link.label}</span>
+            </NavLink>
+          ))}
+        </nav>
+      </ScrollArea>
       
-      <SidebarFooter className="p-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-2">
-            <Avatar className="h-8 w-8">
-              <AvatarFallback>
-                {user?.email ? getInitials(user.email.split('@')[0]) : "U"}
-              </AvatarFallback>
-            </Avatar>
-            <div className="flex flex-col">
-              <span className="text-sm font-medium">
-                Welcome {userProfile?.full_name || user?.email?.split('@')[0] || "User"}
-              </span>
-            </div>
+      <div className="p-3 mt-auto border-t">
+        <div className="flex items-center">
+          <Avatar className="h-8 w-8">
+            <AvatarImage src={user?.avatar_url || undefined} />
+            <AvatarFallback>{getInitials(user?.full_name)}</AvatarFallback>
+          </Avatar>
+          <div className="ml-3 flex-1 truncate">
+            <p className="text-sm font-medium truncate">{user?.full_name || "User"}</p>
+            <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
           </div>
-          <Button variant="ghost" size="icon" onClick={handleSignOut}>
-            <LogOut className="h-4 w-4" />
-            <span className="sr-only">Sign Out</span>
-          </Button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                onClick={signOut}
+                className="ml-2 text-muted-foreground hover:text-foreground rounded p-1"
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="top">Sign out</TooltipContent>
+          </Tooltip>
         </div>
-      </SidebarFooter>
-    </Sidebar>
+      </div>
+    </div>
   );
-}
+};
+
+export default AppSidebar;

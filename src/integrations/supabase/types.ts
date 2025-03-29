@@ -374,6 +374,41 @@ export type Database = {
           },
         ]
       }
+      rules: {
+        Row: {
+          created_at: string | null
+          id: string
+          organization_id: string
+          then_action: string
+          updated_at: string | null
+          when_condition: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          organization_id: string
+          then_action: string
+          updated_at?: string | null
+          when_condition: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          organization_id?: string
+          then_action?: string
+          updated_at?: string | null
+          when_condition?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rules_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
