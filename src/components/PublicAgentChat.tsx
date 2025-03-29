@@ -50,11 +50,10 @@ const PublicAgentChat = () => {
         if (agentData.organization_id) {
           try {
             console.log("Fetching organization with ID:", agentData.organization_id);
+            // For public access, we need to use RPC (stored procedure) since regular select 
+            // might be restricted by RLS policies
             const { data: orgData, error: orgError } = await supabase
-              .from("organizations")
-              .select("*")
-              .eq("id", agentData.organization_id)
-              .single();
+              .rpc('get_organization_by_id', { org_id: agentData.organization_id });
 
             if (orgError) {
               console.error("Error fetching organization:", orgError);
