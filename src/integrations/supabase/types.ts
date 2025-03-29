@@ -287,6 +287,7 @@ export type Database = {
       }
       organizations: {
         Row: {
+          banner_url: string | null
           brand_color: string | null
           business_overview: string | null
           contact_info: Json | null
@@ -302,6 +303,7 @@ export type Database = {
           website: string | null
         }
         Insert: {
+          banner_url?: string | null
           brand_color?: string | null
           business_overview?: string | null
           contact_info?: Json | null
@@ -317,6 +319,7 @@ export type Database = {
           website?: string | null
         }
         Update: {
+          banner_url?: string | null
           brand_color?: string | null
           business_overview?: string | null
           contact_info?: Json | null
@@ -388,6 +391,7 @@ export type Database = {
           org_id: string
         }
         Returns: {
+          banner_url: string | null
           brand_color: string | null
           business_overview: string | null
           contact_info: Json | null

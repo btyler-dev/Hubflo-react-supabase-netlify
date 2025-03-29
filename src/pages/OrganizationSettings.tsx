@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
-import { Upload, Building } from "lucide-react";
+import { Upload, Building, Image } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
 import MainLayout from "@/components/layout/MainLayout";
@@ -34,6 +34,7 @@ type FormValues = z.infer<typeof formSchema>;
 
 const OrganizationSettings = () => {
   const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [bannerFile, setBannerFile] = useState<File | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const { organization, refreshProfile } = useAuth();
   const navigate = useNavigate();
@@ -87,7 +88,7 @@ const OrganizationSettings = () => {
       let logoUrl = organization?.logo_url;
       if (logoFile) {
         const fileExt = logoFile.name.split('.').pop();
-        const fileName = `${organization.id}.${fileExt}`;
+        const fileName = `${organization.id}-logo.${fileExt}`;
         const { data: uploadData, error: uploadError } = await supabase.storage
           .from('organization_logos')
           .upload(fileName, logoFile, {
@@ -104,6 +105,27 @@ const OrganizationSettings = () => {
         logoUrl = publicUrlData.publicUrl;
       }
 
+      // Upload the banner if provided
+      let bannerUrl = organization?.banner_url;
+      if (bannerFile) {
+        const fileExt = bannerFile.name.split('.').pop();
+        const fileName = `${organization.id}-banner.${fileExt}`;
+        const { data: uploadData, error: uploadError } = await supabase.storage
+          .from('organization_logos')
+          .upload(fileName, bannerFile, {
+            upsert: true,
+          });
+
+        if (uploadError) throw uploadError;
+
+        // Get the public URL
+        const { data: publicUrlData } = supabase.storage
+          .from('organization_logos')
+          .getPublicUrl(fileName);
+
+        bannerUrl = publicUrlData.publicUrl;
+      }
+
       // Update the organization
       const { error: updateError } = await supabase
         .from("organizations")
@@ -113,6 +135,7 @@ const OrganizationSettings = () => {
           hubflo_api_key: data.hubflo_api_key || null,
           brand_color: data.brand_color || null,
           logo_url: logoUrl,
+          banner_url: bannerUrl,
           business_overview: data.business_overview || null,
           services_overview: data.services_overview || null,
           contact_info
@@ -139,7 +162,7 @@ const OrganizationSettings = () => {
     }
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
       if (file.size > 1024 * 1024 * 2) { // 2MB max
@@ -154,6 +177,21 @@ const OrganizationSettings = () => {
     }
   };
 
+  const handleBannerChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      if (file.size > 1024 * 1024 * 5) { // 5MB max
+        toast({
+          variant: "destructive",
+          title: "File too large",
+          description: "Banner image must be less than 5MB.",
+        });
+        return;
+      }
+      setBannerFile(file);
+    }
+  };
+
   return (
     <MainLayout>
       <div className="container mx-auto py-8">
@@ -164,6 +202,7 @@ const OrganizationSettings = () => {
             <Tabs defaultValue="basic">
               <TabsList className="mb-6">
                 <TabsTrigger value="basic">Basic Information</TabsTrigger>
+                <TabsTrigger value="appearance">Appearance</TabsTrigger>
                 <TabsTrigger value="business">Business Information</TabsTrigger>
                 <TabsTrigger value="contact">Contact Information</TabsTrigger>
               </TabsList>
@@ -210,6 +249,37 @@ const OrganizationSettings = () => {
                       )}
                     />
                     
+                    <FormField
+                      control={form.control}
+                      name="hubflo_api_key"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Hubflo API Key</FormLabel>
+                          <FormControl>
+                            <Input 
+                              placeholder="API key" 
+                              {...field} 
+                              value={field.value || ''}
+                              disabled={isLoading} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
+              <TabsContent value="appearance">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Appearance</CardTitle>
+                    <CardDescription>
+                      Customize your organization's visual identity
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
                     <FormItem>
                       <FormLabel>Logo</FormLabel>
                       <div className="flex items-center gap-4">
@@ -246,11 +316,57 @@ const OrganizationSettings = () => {
                             type="file"
                             accept="image/*"
                             className="hidden"
-                            onChange={handleFileChange}
+                            onChange={handleLogoChange}
                             disabled={isLoading}
                           />
                           <p className="mt-2 text-xs text-muted-foreground">
                             Recommended: Square image, max 2MB. PNG or JPG.
+                          </p>
+                        </div>
+                      </div>
+                    </FormItem>
+
+                    <FormItem>
+                      <FormLabel>Chat Banner</FormLabel>
+                      <div className="flex flex-col gap-4">
+                        <div className="h-32 w-full rounded-md border border-input flex items-center justify-center bg-muted overflow-hidden">
+                          {bannerFile ? (
+                            <img 
+                              src={URL.createObjectURL(bannerFile)} 
+                              alt="Banner preview" 
+                              className="w-full h-full object-cover"
+                            />
+                          ) : organization?.banner_url ? (
+                            <img 
+                              src={organization.banner_url} 
+                              alt="Organization banner" 
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <Image className="h-12 w-12 text-muted-foreground" />
+                          )}
+                        </div>
+                        <div>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="w-full"
+                            disabled={isLoading}
+                            onClick={() => document.getElementById('banner-upload')?.click()}
+                          >
+                            <Upload className="mr-2 h-4 w-4" />
+                            Upload Banner
+                          </Button>
+                          <Input
+                            id="banner-upload"
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={handleBannerChange}
+                            disabled={isLoading}
+                          />
+                          <p className="mt-2 text-xs text-muted-foreground">
+                            Recommended: Wide image (1200×300px), max 5MB. PNG or JPG.
                           </p>
                         </div>
                       </div>
@@ -277,25 +393,6 @@ const OrganizationSettings = () => {
                               />
                             </FormControl>
                           </div>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    
-                    <FormField
-                      control={form.control}
-                      name="hubflo_api_key"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Hubflo API Key</FormLabel>
-                          <FormControl>
-                            <Input 
-                              placeholder="API key" 
-                              {...field} 
-                              value={field.value || ''}
-                              disabled={isLoading} 
-                            />
-                          </FormControl>
                           <FormMessage />
                         </FormItem>
                       )}

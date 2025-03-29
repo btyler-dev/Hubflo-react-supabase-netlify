@@ -385,7 +385,21 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError, brand
       <div className={`flex flex-col ${isPublic ? 'h-full' : 'h-full'}`}>
         <ChatBanner />
         
-        <div className={`flex-1 overflow-y-auto p-4 space-y-4 bg-white ${isPublic && isMobile ? 'pt-20 pb-20' : ''}`}>
+        {/* Banner section - displayed only if organization has a banner URL */}
+        {organization?.banner_url && (
+          <div className="w-full banner-container">
+            <img 
+              src={organization.banner_url} 
+              alt={`${organization.name || 'Organization'} banner`}
+              className="w-full object-cover"
+              style={{ maxHeight: '120px' }}
+            />
+          </div>
+        )}
+        
+        <div className={`flex-1 overflow-y-auto p-4 space-y-4 bg-white ${
+          isPublic && isMobile ? `pt-20 ${organization?.banner_url ? 'pb-24' : 'pb-20'}` : ''
+        }`}>
           {chatMessages.length === 0 ? (
             <div className="text-center text-muted-foreground py-20">
               Start a conversation to see how this agent responds.

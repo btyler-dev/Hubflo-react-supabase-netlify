@@ -114,3 +114,21 @@
 .chat-message-user > div {
   @apply ml-auto !important;
 }
+
+/* Banner container styles */
+.banner-container {
+  width: 100%;
+  overflow: hidden;
+  line-height: 0; /* Remove any unwanted space */
+}
+
+.banner-container img {
+  width: 100%;
+  transition: all 0.3s ease;
+}
+
+@media (max-width: 640px) {
+  .banner-container img {
+    max-height: 80px !important; /* Smaller on mobile */
+  }
+}
