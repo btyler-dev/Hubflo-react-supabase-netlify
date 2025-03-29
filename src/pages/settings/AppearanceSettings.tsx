@@ -10,6 +10,8 @@ import { Image, Building, Upload } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
 import { useAutoSave } from "@/hooks/useAutoSave";
+import AddToImageLibraryDialog from "@/components/common/AddToImageLibraryDialog";
+import { Button } from "@/components/ui/button";
 
 const appearanceSchema = z.object({
   brand_color: z.string().regex(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/, {
@@ -33,7 +35,6 @@ const AppearanceSettings = () => {
     },
   });
 
-  // Update form values when organization data changes
   useEffect(() => {
     if (organization) {
       form.reset({
@@ -46,7 +47,6 @@ const AppearanceSettings = () => {
     if (!organization?.id) return false;
     
     try {
-      // Upload the logo if provided
       let logoUrl = organization?.logo_url;
       if (files?.logo) {
         const fileExt = files.logo.name.split('.').pop();
@@ -59,7 +59,6 @@ const AppearanceSettings = () => {
 
         if (uploadError) throw uploadError;
 
-        // Get the public URL
         const { data: publicUrlData } = supabase.storage
           .from('organization_logos')
           .getPublicUrl(fileName);
@@ -67,7 +66,6 @@ const AppearanceSettings = () => {
         logoUrl = publicUrlData.publicUrl;
       }
 
-      // Upload the banner if provided
       let bannerUrl = organization?.banner_url;
       if (files?.banner) {
         const fileExt = files.banner.name.split('.').pop();
@@ -80,7 +78,6 @@ const AppearanceSettings = () => {
 
         if (uploadError) throw uploadError;
 
-        // Get the public URL
         const { data: publicUrlData } = supabase.storage
           .from('organization_logos')
           .getPublicUrl(fileName);
@@ -88,7 +85,6 @@ const AppearanceSettings = () => {
         bannerUrl = publicUrlData.publicUrl;
       }
 
-      // Update the organization
       const { error: updateError } = await supabase
         .from("organizations")
         .update({ 
@@ -100,7 +96,6 @@ const AppearanceSettings = () => {
 
       if (updateError) throw updateError;
 
-      // Refresh the profile to get the updated organization data
       await refreshProfile();
       return true;
     } catch (error: any) {
@@ -128,7 +123,6 @@ const AppearanceSettings = () => {
     errorMessage: "Failed to auto-save appearance settings",
   });
 
-  // Set up form change subscriptions for auto-save
   useEffect(() => {
     const subscription = form.watch(() => {
       setDirty();
@@ -137,7 +131,6 @@ const AppearanceSettings = () => {
     return () => subscription.unsubscribe();
   }, [form, setDirty]);
 
-  // Trigger auto-save when files change
   useEffect(() => {
     if (logoFile || bannerFile) {
       setDirty();
@@ -147,7 +140,7 @@ const AppearanceSettings = () => {
   const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
-      if (file.size > 1024 * 1024 * 2) { // 2MB max
+      if (file.size > 1024 * 1024 * 2) {
         toast({
           variant: "destructive",
           title: "File too large",
@@ -162,7 +155,7 @@ const AppearanceSettings = () => {
   const handleBannerChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
-      if (file.size > 1024 * 1024 * 5) { // 5MB max
+      if (file.size > 1024 * 1024 * 5) {
         toast({
           variant: "destructive",
           title: "File too large",
@@ -176,6 +169,37 @@ const AppearanceSettings = () => {
 
   return (
     <div>
+      <Card className="mb-6">
+        <CardContent className="pt-6">
+          <h2 className="text-xl font-semibold mb-4">Image Library</h2>
+          <p className="text-sm text-muted-foreground mb-4">
+            Add images to your library for use throughout the application as avatars or banners.
+          </p>
+          
+          <div className="flex flex-wrap gap-4">
+            <AddToImageLibraryDialog 
+              allowedTypes={["avatar"]} 
+              onImageAdded={(url) => {
+                toast({
+                  title: "Avatar added",
+                  description: "New avatar image has been added to your library.",
+                });
+              }}
+            />
+            
+            <AddToImageLibraryDialog 
+              allowedTypes={["banner"]} 
+              onImageAdded={(url) => {
+                toast({
+                  title: "Banner added",
+                  description: "New banner image has been added to your library.",
+                });
+              }}
+            />
+          </div>
+        </CardContent>
+      </Card>
+
       <Form {...form}>
         <form className="space-y-6">
           <Card>
