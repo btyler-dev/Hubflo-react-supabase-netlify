@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Image } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface ImageLibraryPickerProps {
   onSelectImage: (url: string) => void;
@@ -28,24 +29,27 @@ const ImageLibraryPicker = ({
   const [banners, setBanners] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
+  const { organization } = useAuth();
 
   useEffect(() => {
     const fetchImages = async () => {
+      if (!organization?.id) return;
+      
       try {
         setIsLoading(true);
         
-        // Get images from the storage bucket
+        // Get images from the storage bucket with organization prefix
         const { data: avatarData, error: avatarError } = await supabase
           .storage
           .from('image_library')
-          .list('avatars', {
+          .list(`avatars/${organization.id}`, {
             sortBy: { column: 'name', order: 'asc' }
           });
         
         const { data: bannerData, error: bannerError } = await supabase
           .storage
           .from('image_library')
-          .list('banners', {
+          .list(`banners/${organization.id}`, {
             sortBy: { column: 'name', order: 'asc' }
           });
 
@@ -57,7 +61,7 @@ const ImageLibraryPicker = ({
           const avatarUrls = avatarData.map(file => {
             const { data } = supabase.storage
               .from('image_library')
-              .getPublicUrl(`avatars/${file.name}`);
+              .getPublicUrl(`avatars/${organization.id}/${file.name}`);
             return data.publicUrl;
           });
           setAvatars(avatarUrls);
@@ -68,7 +72,7 @@ const ImageLibraryPicker = ({
           const bannerUrls = bannerData.map(file => {
             const { data } = supabase.storage
               .from('image_library')
-              .getPublicUrl(`banners/${file.name}`);
+              .getPublicUrl(`banners/${organization.id}/${file.name}`);
             return data.publicUrl;
           });
           setBanners(bannerUrls);
@@ -85,10 +89,10 @@ const ImageLibraryPicker = ({
       }
     };
 
-    if (isOpen) {
+    if (isOpen && organization?.id) {
       fetchImages();
     }
-  }, [isOpen, toast]);
+  }, [isOpen, toast, organization?.id]);
 
   const handleSelectImage = (url: string) => {
     onSelectImage(url);
