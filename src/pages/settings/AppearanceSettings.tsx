@@ -6,10 +6,11 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Image, Building, Upload } from "lucide-react";
+import { Building, Upload, Image } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
 import { useAutoSave } from "@/hooks/useAutoSave";
+import ImageLibraryPicker from "@/components/common/ImageLibraryPicker";
 
 const appearanceSchema = z.object({
   brand_color: z.string().regex(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/, {
@@ -33,7 +34,6 @@ const AppearanceSettings = () => {
     },
   });
 
-  // Update form values when organization data changes
   useEffect(() => {
     if (organization) {
       form.reset({
@@ -42,11 +42,10 @@ const AppearanceSettings = () => {
     }
   }, [organization, form]);
 
-  const saveChanges = async (data: FormValues, files?: { logo?: File, banner?: File }): Promise<boolean> => {
+  const saveChanges = async (data: FormValues, files?: { logo?: File, banner?: File }, newBannerUrl?: string): Promise<boolean> => {
     if (!organization?.id) return false;
     
     try {
-      // Upload the logo if provided
       let logoUrl = organization?.logo_url;
       if (files?.logo) {
         const fileExt = files.logo.name.split('.').pop();
@@ -59,7 +58,6 @@ const AppearanceSettings = () => {
 
         if (uploadError) throw uploadError;
 
-        // Get the public URL
         const { data: publicUrlData } = supabase.storage
           .from('organization_logos')
           .getPublicUrl(fileName);
@@ -67,7 +65,6 @@ const AppearanceSettings = () => {
         logoUrl = publicUrlData.publicUrl;
       }
 
-      // Upload the banner if provided
       let bannerUrl = organization?.banner_url;
       if (files?.banner) {
         const fileExt = files.banner.name.split('.').pop();
@@ -80,7 +77,6 @@ const AppearanceSettings = () => {
 
         if (uploadError) throw uploadError;
 
-        // Get the public URL
         const { data: publicUrlData } = supabase.storage
           .from('organization_logos')
           .getPublicUrl(fileName);
@@ -88,7 +84,10 @@ const AppearanceSettings = () => {
         bannerUrl = publicUrlData.publicUrl;
       }
 
-      // Update the organization
+      if (newBannerUrl) {
+        bannerUrl = newBannerUrl;
+      }
+
       const { error: updateError } = await supabase
         .from("organizations")
         .update({ 
@@ -100,7 +99,6 @@ const AppearanceSettings = () => {
 
       if (updateError) throw updateError;
 
-      // Refresh the profile to get the updated organization data
       await refreshProfile();
       return true;
     } catch (error: any) {
@@ -128,7 +126,6 @@ const AppearanceSettings = () => {
     errorMessage: "Failed to auto-save appearance settings",
   });
 
-  // Set up form change subscriptions for auto-save
   useEffect(() => {
     const subscription = form.watch(() => {
       setDirty();
@@ -137,7 +134,6 @@ const AppearanceSettings = () => {
     return () => subscription.unsubscribe();
   }, [form, setDirty]);
 
-  // Trigger auto-save when files change
   useEffect(() => {
     if (logoFile || bannerFile) {
       setDirty();
@@ -201,7 +197,7 @@ const AppearanceSettings = () => {
                         <Building className="h-12 w-12 text-muted-foreground" />
                       )}
                     </div>
-                    <div className="flex-1">
+                    <div className="flex-1 space-y-2">
                       <div
                         className="w-full relative overflow-hidden cursor-pointer h-10 inline-flex items-center justify-center whitespace-nowrap rounded-md bg-muted text-sm font-medium text-muted-foreground ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input hover:bg-accent hover:text-accent-foreground"
                         onClick={() => document.getElementById('logo-upload')?.click()}
@@ -244,9 +240,9 @@ const AppearanceSettings = () => {
                         <Image className="h-12 w-12 text-muted-foreground" />
                       )}
                     </div>
-                    <div>
+                    <div className="flex gap-2">
                       <div
-                        className="w-full relative overflow-hidden cursor-pointer h-10 inline-flex items-center justify-center whitespace-nowrap rounded-md bg-muted text-sm font-medium text-muted-foreground ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input hover:bg-accent hover:text-accent-foreground"
+                        className="flex-1 relative overflow-hidden cursor-pointer h-10 inline-flex items-center justify-center whitespace-nowrap rounded-md bg-muted text-sm font-medium text-muted-foreground ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input hover:bg-accent hover:text-accent-foreground"
                         onClick={() => document.getElementById('banner-upload')?.click()}
                       >
                         <Upload className="mr-2 h-4 w-4" />
@@ -260,10 +256,18 @@ const AppearanceSettings = () => {
                           disabled={isLoading || isSaving}
                         />
                       </div>
-                      <p className="mt-2 text-xs text-muted-foreground">
-                        Recommended: Wide image (1200×300px), max 5MB. PNG or JPG.
-                      </p>
+                      <ImageLibraryPicker
+                        onSelectImage={(url) => {
+                          saveChanges({ brand_color: form.getValues("brand_color") }, { banner: null }, url);
+                        }}
+                        imageType="banner"
+                        selectedImage={organization?.banner_url}
+                        className="flex-1"
+                      />
                     </div>
+                    <p className="text-xs text-muted-foreground">
+                      Recommended: Wide image (1200×300px), max 5MB. PNG or JPG.
+                    </p>
                   </div>
                 </FormItem>
                 
