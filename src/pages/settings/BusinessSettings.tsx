@@ -12,7 +12,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Building } from "lucide-react";
 import { LucideGlobe as Globe } from "@/components/ui/globals";
 import { useToast } from "@/hooks/use-toast";
-import MainLayout from "@/components/layout/MainLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 const businessSchema = z.object({
@@ -92,146 +91,142 @@ const BusinessSettings = () => {
   };
 
   return (
-    <MainLayout>
-      <div className="container mx-auto py-8">
-        <h1 className="text-3xl font-bold mb-6">Business Information</h1>
-        
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>General Information</CardTitle>
-                <CardDescription>
-                  Update your organization's basic details
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <FormField
-                  control={form.control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Organization Name *</FormLabel>
-                      <FormControl>
-                        <div className="relative">
-                          <Building className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                          <Input 
-                            placeholder="Acme Inc." 
-                            className="pl-10"
-                            {...field} 
-                            disabled={isLoading} 
-                          />
-                        </div>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                
-                <FormField
-                  control={form.control}
-                  name="description"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Short Description</FormLabel>
-                      <FormControl>
-                        <Textarea 
-                          placeholder="Brief description of your organization" 
-                          {...field} 
-                          value={field.value || ''}
-                          disabled={isLoading} 
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                
-                <FormField
-                  control={form.control}
-                  name="hubflo_api_key"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Hubflo API Key</FormLabel>
-                      <FormControl>
+    <div>
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>General Information</CardTitle>
+              <CardDescription>
+                Update your organization's basic details
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <FormField
+                control={form.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Organization Name *</FormLabel>
+                    <FormControl>
+                      <div className="relative">
+                        <Building className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                         <Input 
-                          placeholder="API key" 
+                          placeholder="Acme Inc." 
+                          className="pl-10"
                           {...field} 
-                          value={field.value || ''}
                           disabled={isLoading} 
                         />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </CardContent>
-            </Card>
+                      </div>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Short Description</FormLabel>
+                    <FormControl>
+                      <Textarea 
+                        placeholder="Brief description of your organization" 
+                        {...field} 
+                        value={field.value || ''}
+                        disabled={isLoading} 
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="hubflo_api_key"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Hubflo API Key</FormLabel>
+                    <FormControl>
+                      <Input 
+                        placeholder="API key" 
+                        {...field} 
+                        value={field.value || ''}
+                        disabled={isLoading} 
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </CardContent>
+          </Card>
 
-            <Card>
-              <CardHeader>
-                <CardTitle>Detailed Business Information</CardTitle>
-                <CardDescription>
-                  Provide information about your business for agents to reference
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <FormField
-                  control={form.control}
-                  name="business_overview"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Business Overview</FormLabel>
-                      <FormControl>
-                        <Textarea 
-                          placeholder="General information about your company" 
-                          className="min-h-32"
-                          {...field}
-                          value={field.value || ''}
-                          disabled={isLoading} 
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                
-                <FormField
-                  control={form.control}
-                  name="services_overview"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Services Overview</FormLabel>
-                      <FormControl>
-                        <Textarea 
-                          placeholder="Description of products or services your company offers" 
-                          className="min-h-32"
-                          {...field}
-                          value={field.value || ''}
-                          disabled={isLoading} 
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </CardContent>
-            </Card>
-            
-            <Button type="submit" className="w-full" disabled={isLoading}>
-              {isLoading ? (
-                <span className="flex items-center gap-1">
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                  Saving...
-                </span>
-              ) : (
-                <span>Save Changes</span>
-              )}
-            </Button>
-          </form>
-        </Form>
-      </div>
-    </MainLayout>
+          <Card>
+            <CardHeader>
+              <CardTitle>Detailed Business Information</CardTitle>
+              <CardDescription>
+                Provide information about your business for agents to reference
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <FormField
+                control={form.control}
+                name="business_overview"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Business Overview</FormLabel>
+                    <FormControl>
+                      <Textarea 
+                        placeholder="General information about your company" 
+                        className="min-h-32"
+                        {...field}
+                        value={field.value || ''}
+                        disabled={isLoading} 
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="services_overview"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Services Overview</FormLabel>
+                    <FormControl>
+                      <Textarea 
+                        placeholder="Description of products or services your company offers" 
+                        className="min-h-32"
+                        {...field}
+                        value={field.value || ''}
+                        disabled={isLoading} 
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </CardContent>
+          </Card>
+          
+          <Button type="submit" className="w-full" disabled={isLoading}>
+            {isLoading ? (
+              <span className="flex items-center gap-1">
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                Saving...
+              </span>
+            ) : (
+              <span>Save Changes</span>
+            )}
+          </Button>
+        </form>
+      </Form>
+    </div>
   );
 };
 
