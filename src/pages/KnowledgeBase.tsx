@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import MainLayout from "@/components/layout/MainLayout";
@@ -34,7 +35,7 @@ const KnowledgeBase = () => {
     <MainLayout>
       <div className="container mx-auto py-8 max-w-4xl">
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-3xl font-bold">Knowledge Base</h1>
+          <h1 className="font-bold">Knowledge Base</h1>
           <Button onClick={() => setIsAddDialogOpen(true)}>
             <Plus className="mr-2 h-4 w-4" />
             Add {activeTab === "snippets" ? "Snippet" : "Link"}
