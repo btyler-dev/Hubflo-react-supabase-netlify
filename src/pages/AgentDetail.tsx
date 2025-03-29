@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -114,20 +113,12 @@ const AgentDetail = () => {
         </div>
 
         <div className="flex gap-6 h-[calc(100vh-180px)]">
-          {/* Left column - Settings */}
-          <div className="w-2/5 overflow-y-auto pr-2">
-            <p className="text-sm text-muted-foreground mb-4">
-              Configure your agent's settings, persona, and behavior.
-            </p>
+          <div className="w-3/5 overflow-y-auto pr-2">
             <AgentSettingsTab agent={agent} updateAgent={updateAgent} />
           </div>
           
-          {/* Right column - Preview */}
-          <div className="w-3/5 bg-muted rounded-lg h-full">
-            <p className="text-sm text-muted-foreground m-4">
-              See how your agent will appear to end users and test its functionality.
-            </p>
-            <div className="h-[calc(100%-40px)]">
+          <div className="w-2/5 bg-muted rounded-lg h-full">
+            <div className="h-full">
               <AgentPreviewTab agent={agent} organization={organization} />
             </div>
           </div>

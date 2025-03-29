@@ -54,7 +54,6 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
           />
           
           <div className="border-t pt-6">
-            <h3 className="text-lg font-medium mb-2">Basic Information</h3>
             <AgentBasicSettingsForm 
               agent={agent} 
               updateAgent={updateAgent} 
@@ -65,9 +64,6 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
           
           <div className="border-t pt-6">
             <h3 className="text-lg font-medium mb-2">Instructions</h3>
-            <p className="text-sm text-muted-foreground mb-4">
-              Provide custom instructions for how your agent should respond to users.
-            </p>
             <Textarea
               value={instructions}
               onChange={handleInstructionsChange}
