@@ -64,10 +64,10 @@ const RuleCard = ({ rule, onEdit, onDelete }: RuleCardProps) => {
       >
         <CardContent className="p-4 flex items-center justify-between">
           <div className="w-full pr-2 overflow-hidden">
-            <p className="font-medium truncate w-full">
+            <p className="font-medium text-ellipsis overflow-hidden whitespace-nowrap w-full">
               When: {rule.when_condition}
             </p>
-            <p className="text-sm text-muted-foreground truncate w-full">
+            <p className="text-sm text-muted-foreground text-ellipsis overflow-hidden whitespace-nowrap w-full">
               Then: {rule.then_action}
             </p>
           </div>
