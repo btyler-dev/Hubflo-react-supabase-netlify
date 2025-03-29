@@ -49,14 +49,16 @@ const PublicAgentChat = () => {
 
         if (agentData.organization_id) {
           try {
+            console.log("Fetching organization with ID:", agentData.organization_id);
             const { data: orgData, error: orgError } = await supabase
               .from("organizations")
-              .select("name, logo_url, brand_color")
+              .select("*")  // Select all fields
               .eq("id", agentData.organization_id)
-              .maybeSingle();
+              .single();  // Changed from maybeSingle to single
 
             if (orgError) {
               console.error("Error fetching organization:", orgError);
+              // Continue without organization data
             } else if (orgData) {
               console.log("Found organization:", orgData);
               console.log("Organization brand color:", orgData.brand_color);
