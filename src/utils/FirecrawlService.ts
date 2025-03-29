@@ -21,10 +21,11 @@ export class FirecrawlService {
       }
       
       // Call the edge function to initiate the crawl
-      const response = await fetch('/functions/firecrawl-crawl', {
+      const response = await fetch('https://gvaimfxjrywshlnkxrbi.supabase.co/functions/v1/firecrawl-crawl', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd2YWltZnhqcnl3c2hsbmt4cmJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDMxOTYzODksImV4cCI6MjA1ODc3MjM4OX0.FU12ibgIIk0uG3u3oXDFl43Rn4nuzV1xWEozT7CQcNg`
         },
         body: JSON.stringify({ url, limit: 10 })
       });
@@ -67,10 +68,11 @@ export class FirecrawlService {
     
     while (!isCompleted && attempts < maxAttempts) {
       try {
-        const response = await fetch(`/functions/firecrawl-status/${id}`, {
+        const response = await fetch(`https://gvaimfxjrywshlnkxrbi.supabase.co/functions/v1/firecrawl-status/${id}`, {
           method: 'GET',
           headers: {
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd2YWltZnhqcnl3c2hsbmt4cmJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDMxOTYzODksImV4cCI6MjA1ODc3MjM4OX0.FU12ibgIIk0uG3u3oXDFl43Rn4nuzV1xWEozT7CQcNg`
           }
         });
         

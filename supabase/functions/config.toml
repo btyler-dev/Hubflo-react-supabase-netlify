@@ -1,5 +1,8 @@
 
 project_id = "gvaimfxjrywshlnkxrbi"
+[firecrawl-crawl]
+verify_jwt = false
+[firecrawl-status]
+verify_jwt = false
 [chat-with-agent]
 verify_jwt = false
-

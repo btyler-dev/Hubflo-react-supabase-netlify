@@ -28,7 +28,7 @@ serve(async (req) => {
       );
     }
     
-    // Use the provided limit or default to 10 (changed from 100)
+    // Use the provided limit or default to 10
     const { url, limit = 10 } = body;
     
     if (!url) {
