@@ -19,66 +19,65 @@ serve(async (req) => {
       throw new Error('OpenAI API key is not configured');
     }
 
-    const { messages, agent, conversationId } = await req.json();
+    const { messages, agent, conversationId, previousResponseId } = await req.json();
 
     if (!messages || !Array.isArray(messages)) {
       throw new Error('Invalid messages format');
     }
 
-    // Format messages for OpenAI
-    const formattedMessages = [];
-    
-    // Add system message with agent instructions if available
-    let systemMessage = "You are a helpful AI assistant.";
+    // Prepare system instructions from agent data
+    let systemInstructions = "You are a helpful AI assistant.";
     
     if (agent) {
-      systemMessage = `You are ${agent.agent_name || agent.title}, an AI assistant.`;
+      systemInstructions = `You are ${agent.agent_name || agent.title}, an AI assistant.`;
       
       if (agent.description) {
-        systemMessage += ` ${agent.description}`;
+        systemInstructions += ` ${agent.description}`;
       }
       
       if (agent.instructions) {
-        systemMessage += ` ${agent.instructions}`;
+        systemInstructions += ` ${agent.instructions}`;
       }
       
       if (agent.restrictions) {
-        systemMessage += ` RESTRICTIONS: ${agent.restrictions}`;
+        systemInstructions += ` RESTRICTIONS: ${agent.restrictions}`;
       }
       
       if (agent.important_instructions) {
-        systemMessage += ` IMPORTANT: ${agent.important_instructions}`;
+        systemInstructions += ` IMPORTANT: ${agent.important_instructions}`;
       }
     }
     
-    formattedMessages.push({
-      role: "system",
-      content: systemMessage
-    });
-    
-    // Add conversation history
-    messages.forEach(msg => {
-      formattedMessages.push({
-        role: msg.type === 'user' ? 'user' : 'assistant',
-        content: msg.content
-      });
-    });
+    // Format user input for the Responses API
+    const userInput = messages.map(msg => ({
+      role: msg.type === 'user' ? 'user' : 'assistant',
+      content: msg.content
+    }));
 
-    console.log("Sending request to OpenAI with messages:", formattedMessages);
+    // Create request body for OpenAI Responses API
+    const requestBody = {
+      model: 'gpt-4o-mini',
+      instructions: systemInstructions,
+      input: userInput,
+      temperature: 0.7,
+      max_output_tokens: 1000,
+    };
 
-    // Call OpenAI API
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    // Add previousResponseId if provided
+    if (previousResponseId) {
+      requestBody.previous_response_id = previousResponseId;
+    }
+
+    console.log("Sending request to OpenAI Responses API with body:", JSON.stringify(requestBody));
+
+    // Call OpenAI Responses API
+    const response = await fetch('https://api.openai.com/v1/responses', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${openAIApiKey}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        model: 'gpt-4o-mini',
-        messages: formattedMessages,
-        temperature: 0.7,
-        max_tokens: 1000,
-      }),
+      body: JSON.stringify(requestBody),
     });
 
     if (!response.ok) {
@@ -88,14 +87,15 @@ serve(async (req) => {
     }
 
     const data = await response.json();
-    const assistantResponse = data.choices[0].message.content;
-    // Get the message ID if available
-    const messageId = data.id || null;
+    // Extract assistant response from the new response format
+    const assistantResponse = data.output[0].content[0].text;
+    // Get the response ID for conversation persistence
+    const responseId = data.id;
 
     return new Response(
       JSON.stringify({ 
         response: assistantResponse,
-        messageId,
+        responseId: responseId,
         usage: data.usage
       }),
       { 

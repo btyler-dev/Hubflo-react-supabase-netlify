@@ -18,6 +18,7 @@ const AgentPreviewTab = ({ agent }: AgentPreviewTabProps) => {
   const [chatMessages, setChatMessages] = useState<Array<{type: 'user' | 'agent', content: string}>>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [conversationId, setConversationId] = useState<string | null>(null);
+  const [previousResponseId, setPreviousResponseId] = useState<string | null>(null);
   const { user, organization } = useAuth();
   const { toast } = useToast();
   
@@ -30,7 +31,7 @@ const AgentPreviewTab = ({ agent }: AgentPreviewTabProps) => {
         // Try to find an existing conversation for this user and agent
         const { data: existingConversations, error: fetchError } = await supabase
           .from('conversations')
-          .select('id, messages(id, content, role, created_at)')
+          .select('id, messages(id, content, role, created_at, openai_message_id)')
           .eq('user_id', user.id)
           .eq('agent_id', agent.id)
           .order('updated_at', { ascending: false })
@@ -53,17 +54,32 @@ const AgentPreviewTab = ({ agent }: AgentPreviewTabProps) => {
               }));
             
             setChatMessages(formattedMessages);
+            
+            // Get the openai_message_id from the last assistant message
+            const lastAssistantMsg = [...conversation.messages]
+              .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+              .find(msg => msg.role === 'assistant');
+              
+            if (lastAssistantMsg?.openai_message_id) {
+              setPreviousResponseId(lastAssistantMsg.openai_message_id);
+            }
           } else if (agent.welcome_message) {
             // If no messages but welcome message exists, add it
             const welcomeMessage = {type: 'agent' as const, content: agent.welcome_message};
             setChatMessages([welcomeMessage]);
             
             // Save welcome message to database
-            await supabase.from('messages').insert({
+            const { data: msgData, error: msgError } = await supabase.from('messages').insert({
               conversation_id: conversation.id,
               content: agent.welcome_message,
               role: 'assistant'
-            });
+            }).select();
+            
+            if (msgError) throw msgError;
+            
+            if (msgData && msgData[0].openai_message_id) {
+              setPreviousResponseId(msgData[0].openai_message_id);
+            }
           }
         } else {
           // Create a new conversation
@@ -86,11 +102,17 @@ const AgentPreviewTab = ({ agent }: AgentPreviewTabProps) => {
             setChatMessages([welcomeMessage]);
             
             // Save welcome message to database
-            await supabase.from('messages').insert({
+            const { data: msgData, error: msgError } = await supabase.from('messages').insert({
               conversation_id: newConversation.id,
               content: agent.welcome_message,
               role: 'assistant'
-            });
+            }).select();
+            
+            if (msgError) throw msgError;
+            
+            if (msgData && msgData[0].openai_message_id) {
+              setPreviousResponseId(msgData[0].openai_message_id);
+            }
           }
         }
       } catch (error: any) {
@@ -160,7 +182,8 @@ const AgentPreviewTab = ({ agent }: AgentPreviewTabProps) => {
         body: {
           messages: [...chatMessages, userMessage],
           agent: agent,
-          conversationId: conversationId
+          conversationId: conversationId,
+          previousResponseId: previousResponseId
         }
       });
       
@@ -175,12 +198,17 @@ const AgentPreviewTab = ({ agent }: AgentPreviewTabProps) => {
       setChatMessages(prev => [...prev, agentResponse]);
       
       // Save agent response to database
-      await supabase.from('messages').insert({
+      const { data: msgData } = await supabase.from('messages').insert({
         conversation_id: conversationId,
         content: data.response,
         role: 'assistant',
-        openai_message_id: data.messageId
-      });
+        openai_message_id: data.responseId
+      }).select();
+      
+      // Update the previous response ID for the next message
+      if (data.responseId) {
+        setPreviousResponseId(data.responseId);
+      }
       
       // Log usage statistics for potential future analytics
       console.log("OpenAI API usage:", data.usage);
@@ -311,6 +339,7 @@ const AgentPreviewTab = ({ agent }: AgentPreviewTabProps) => {
               className="w-full" 
               onClick={() => {
                 setChatMessages([]);
+                setPreviousResponseId(null);
                 if (conversationId && user) {
                   // Clear existing messages for this conversation
                   supabase
@@ -328,6 +357,10 @@ const AgentPreviewTab = ({ agent }: AgentPreviewTabProps) => {
                           conversation_id: conversationId,
                           content: agent.welcome_message,
                           role: 'assistant'
+                        }).select().then(({ data }) => {
+                          if (data && data[0].openai_message_id) {
+                            setPreviousResponseId(data[0].openai_message_id);
+                          }
                         });
                       }
                     });
