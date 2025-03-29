@@ -4,7 +4,6 @@ import { FirecrawlService } from "@/utils/FirecrawlService";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Progress } from "@/components/ui/progress";
-import FirecrawlApiKeyInput from "./FirecrawlApiKeyInput";
 import { Globe } from "lucide-react";
 
 interface WebsiteCrawlerProps {
@@ -23,16 +22,6 @@ const WebsiteCrawler = ({ websiteUrl, onContentExtracted }: WebsiteCrawlerProps)
         variant: "destructive",
         title: "Website URL Required",
         description: "Please enter a valid website URL before crawling.",
-      });
-      return;
-    }
-
-    const apiKey = FirecrawlService.getApiKey();
-    if (!apiKey) {
-      toast({
-        variant: "destructive",
-        title: "API Key Required",
-        description: "Please set your Firecrawl API key first.",
       });
       return;
     }
@@ -86,8 +75,6 @@ const WebsiteCrawler = ({ websiteUrl, onContentExtracted }: WebsiteCrawlerProps)
 
   return (
     <div className="space-y-4">
-      <FirecrawlApiKeyInput />
-      
       <div>
         <Button
           onClick={handleCrawl}

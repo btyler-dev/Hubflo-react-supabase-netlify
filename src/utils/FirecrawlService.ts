@@ -11,38 +11,15 @@ interface CrawlResponse {
 }
 
 export class FirecrawlService {
-  private static API_KEY_STORAGE_KEY = 'firecrawl_api_key';
-  
-  static saveApiKey(apiKey: string): void {
-    localStorage.setItem(this.API_KEY_STORAGE_KEY, apiKey);
-    console.log('Firecrawl API key saved successfully');
-  }
-
-  static getApiKey(): string | null {
-    return localStorage.getItem(this.API_KEY_STORAGE_KEY);
-  }
-
   static async crawlWebsite(url: string): Promise<{ success: boolean; error?: string; data?: any }> {
-    const apiKey = this.getApiKey();
-    if (!apiKey) {
-      return { success: false, error: 'API key not found' };
-    }
-
     try {
       console.log('Starting crawl for URL:', url);
-      const response = await fetch('https://api.firecrawl.dev/v1/crawl', {
+      const response = await fetch('/api/firecrawl/crawl', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${apiKey}`
+          'Content-Type': 'application/json'
         },
-        body: JSON.stringify({
-          url,
-          limit: 100,
-          scrapeOptions: {
-            formats: ['markdown']
-          }
-        })
+        body: JSON.stringify({ url, limit: 100 })
       });
 
       const result = await response.json();
@@ -53,7 +30,7 @@ export class FirecrawlService {
       }
 
       console.log('Crawl initiated successfully, ID:', result.id);
-      return await this.pollCrawlStatus(result.id, apiKey);
+      return await this.pollCrawlStatus(result.id);
     } catch (error) {
       console.error('Error during crawl:', error);
       return { 
@@ -63,7 +40,7 @@ export class FirecrawlService {
     }
   }
 
-  private static async pollCrawlStatus(id: string, apiKey: string): Promise<{ success: boolean; error?: string; data?: any }> {
+  private static async pollCrawlStatus(id: string): Promise<{ success: boolean; error?: string; data?: any }> {
     console.log('Polling crawl status for ID:', id);
     
     let isCompleted = false;
@@ -72,9 +49,10 @@ export class FirecrawlService {
     
     while (!isCompleted && attempts < maxAttempts) {
       try {
-        const response = await fetch(`https://api.firecrawl.dev/v1/crawl/${id}`, {
+        const response = await fetch(`/api/firecrawl/status/${id}`, {
+          method: 'GET',
           headers: {
-            'Authorization': `Bearer ${apiKey}`
+            'Content-Type': 'application/json'
           }
         });
         
@@ -108,28 +86,5 @@ export class FirecrawlService {
     }
     
     return { success: false, error: 'Unknown error occurred during crawl' };
-  }
-
-  static async testApiKey(apiKey: string): Promise<boolean> {
-    try {
-      console.log('Testing Firecrawl API key...');
-      const response = await fetch('https://api.firecrawl.dev/v1/scrape', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${apiKey}`
-        },
-        body: JSON.stringify({
-          url: 'https://example.com',
-          formats: ['markdown']
-        })
-      });
-
-      const result = await response.json();
-      return result.success === true;
-    } catch (error) {
-      console.error('Error testing API key:', error);
-      return false;
-    }
   }
 }
