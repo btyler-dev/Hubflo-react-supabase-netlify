@@ -10,7 +10,7 @@ interface SettingsLayoutProps {
 const SettingsLayout = ({ children, title, description }: SettingsLayoutProps) => {
   return (
     <div className="container mx-auto p-3 md:p-4 lg:p-6">
-      <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-2">{title}</h1>
+      <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-4">{title}</h1>
       {description && (
         <p className="text-base text-muted-foreground mb-4">{description}</p>
       )}

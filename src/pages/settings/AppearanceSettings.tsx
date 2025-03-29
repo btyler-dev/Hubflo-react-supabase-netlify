@@ -7,7 +7,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import { Image, Building, Upload } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -189,7 +188,7 @@ const AppearanceSettings = () => {
             </CardHeader>
             <CardContent className="space-y-6">
               <FormItem>
-                <FormLabel>Logo</FormLabel>
+                <FormLabel className="text-base font-medium text-gray-700">Logo</FormLabel>
                 <div className="flex items-center gap-4">
                   <div className="h-24 w-24 rounded-md border border-input flex items-center justify-center bg-muted">
                     {logoFile ? (
@@ -209,24 +208,21 @@ const AppearanceSettings = () => {
                     )}
                   </div>
                   <div className="flex-1">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="w-full"
-                      disabled={isLoading || isSaving}
+                    <div
+                      className="w-full relative overflow-hidden cursor-pointer h-10 inline-flex items-center justify-center whitespace-nowrap rounded-md bg-muted text-sm font-medium text-muted-foreground ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input hover:bg-accent hover:text-accent-foreground"
                       onClick={() => document.getElementById('logo-upload')?.click()}
                     >
                       <Upload className="mr-2 h-4 w-4" />
                       Upload Logo
-                    </Button>
-                    <Input
-                      id="logo-upload"
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={handleLogoChange}
-                      disabled={isLoading || isSaving}
-                    />
+                      <Input
+                        id="logo-upload"
+                        type="file"
+                        accept="image/*"
+                        className="absolute inset-0 opacity-0 cursor-pointer"
+                        onChange={handleLogoChange}
+                        disabled={isLoading || isSaving}
+                      />
+                    </div>
                     <p className="mt-2 text-xs text-muted-foreground">
                       Recommended: Square image, max 2MB. PNG or JPG.
                     </p>
@@ -235,7 +231,7 @@ const AppearanceSettings = () => {
               </FormItem>
 
               <FormItem>
-                <FormLabel>Chat Banner</FormLabel>
+                <FormLabel className="text-base font-medium text-gray-700">Chat Banner</FormLabel>
                 <div className="flex flex-col gap-4">
                   <div className="h-32 w-full rounded-md border border-input flex items-center justify-center bg-muted overflow-hidden">
                     {bannerFile ? (
@@ -255,24 +251,21 @@ const AppearanceSettings = () => {
                     )}
                   </div>
                   <div>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="w-full"
-                      disabled={isLoading || isSaving}
+                    <div
+                      className="w-full relative overflow-hidden cursor-pointer h-10 inline-flex items-center justify-center whitespace-nowrap rounded-md bg-muted text-sm font-medium text-muted-foreground ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input hover:bg-accent hover:text-accent-foreground"
                       onClick={() => document.getElementById('banner-upload')?.click()}
                     >
                       <Upload className="mr-2 h-4 w-4" />
                       Upload Banner
-                    </Button>
-                    <Input
-                      id="banner-upload"
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={handleBannerChange}
-                      disabled={isLoading || isSaving}
-                    />
+                      <Input
+                        id="banner-upload"
+                        type="file"
+                        accept="image/*"
+                        className="absolute inset-0 opacity-0 cursor-pointer"
+                        onChange={handleBannerChange}
+                        disabled={isLoading || isSaving}
+                      />
+                    </div>
                     <p className="mt-2 text-xs text-muted-foreground">
                       Recommended: Wide image (1200×300px), max 5MB. PNG or JPG.
                     </p>
@@ -285,7 +278,7 @@ const AppearanceSettings = () => {
                 name="brand_color"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Brand Color</FormLabel>
+                    <FormLabel className="text-base font-medium text-gray-700">Brand Color</FormLabel>
                     <div className="flex items-center gap-4">
                       <div 
                         className="h-10 w-10 rounded-md border"
