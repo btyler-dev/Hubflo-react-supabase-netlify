@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -103,9 +102,8 @@ const AgentDetail = () => {
     <MainLayout>
       <div className="container mx-auto py-6">
         <div className="flex items-center mb-6">
-          <Button variant="ghost" onClick={() => navigate("/agents")} className="mr-2">
-            <ArrowLeft className="h-4 w-4 mr-1" />
-            Back to Agents
+          <Button variant="ghost" onClick={() => navigate("/agents")} className="mr-3">
+            <ArrowLeft className="h-5 w-5" />
           </Button>
           <h1 className="text-3xl font-bold">{agent.title}</h1>
         </div>

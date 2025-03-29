@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -365,7 +364,7 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError }: Age
             chatMessages.map((msg, index) => (
               <div 
                 key={index} 
-                className={`flex gap-2 items-start max-w-[85%] ${msg.type === 'user' ? 'ml-auto' : 'mr-auto'}`}
+                className={`flex gap-2 items-start ${msg.type === 'user' ? 'chat-message-user' : 'max-w-[85%]'}`}
               >
                 {msg.type === 'agent' && (
                   <div className="flex-shrink-0 mt-1">
@@ -485,83 +484,44 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError }: Age
   }
 
   return (
-    <div className="grid md:grid-cols-2 gap-8">
-      <div>
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle>Agent Preview</CardTitle>
-            <CardDescription>
-              This is how your agent will appear to end users.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-center space-x-4 mb-4">
-              <Avatar className="h-14 w-14">
-                {agent.avatar_url ? (
-                  <AvatarImage src={agent.avatar_url} alt={agent.agent_name || agent.title} />
-                ) : (
-                  <AvatarFallback>
-                    {getInitials(agent.agent_name || agent.title)}
-                  </AvatarFallback>
-                )}
-              </Avatar>
-              <div>
-                <div className="font-semibold text-xl">{agent.agent_name || agent.title}</div>
-                <div className="text-muted-foreground">{agent.description || "No description provided."}</div>
-              </div>
-            </div>
-            
-            {renderChatInterface()}
-          </CardContent>
-          <CardFooter>
-            <Button 
-              className="w-full" 
-              onClick={handleResetConversation}
-              disabled={isLoading || chatMessages.length === 0}
-            >
-              <Play className="h-4 w-4 mr-2" />
-              Reset Conversation
-            </Button>
-          </CardFooter>
-        </Card>
-      </div>
-      
-      <div>
-        <Card>
-          <CardHeader>
-            <CardTitle>Public Information</CardTitle>
-            <CardDescription>
-              These details from your organization will be visible to users who interact with your agent.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
+    <div className="w-full">
+      <Card className="mb-6">
+        <CardHeader>
+          <CardTitle>Agent Preview</CardTitle>
+          <CardDescription>
+            This is how your agent will appear to end users.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center space-x-4 mb-4">
+            <Avatar className="h-14 w-14">
+              {agent.avatar_url ? (
+                <AvatarImage src={agent.avatar_url} alt={agent.agent_name || agent.title} />
+              ) : (
+                <AvatarFallback>
+                  {getInitials(agent.agent_name || agent.title)}
+                </AvatarFallback>
+              )}
+            </Avatar>
             <div>
-              <h3 className="font-medium mb-1">Services Overview</h3>
-              <p className="text-muted-foreground">
-                {organization?.services_overview || "No services overview provided."}
-              </p>
+              <div className="font-semibold text-xl">{agent.agent_name || agent.title}</div>
+              <div className="text-muted-foreground">{agent.description || "No description provided."}</div>
             </div>
-            
-            <div>
-              <h3 className="font-medium mb-1">Business Details</h3>
-              <p className="text-muted-foreground">
-                {organization?.business_overview || "No business details provided."}
-              </p>
-            </div>
-            
-            {organization?.contact_info && (
-              <div>
-                <h3 className="font-medium mb-1">Contact Information</h3>
-                <div className="text-muted-foreground">
-                  {organization.contact_info.email && <p>Email: {organization.contact_info.email}</p>}
-                  {organization.contact_info.phone && <p>Phone: {organization.contact_info.phone}</p>}
-                  {organization.website && <p>Website: {organization.website}</p>}
-                </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+          </div>
+          
+          {renderChatInterface()}
+        </CardContent>
+        <CardFooter>
+          <Button 
+            className="w-full" 
+            onClick={handleResetConversation}
+            disabled={isLoading || chatMessages.length === 0}
+          >
+            <Play className="h-4 w-4 mr-2" />
+            Reset Conversation
+          </Button>
+        </CardFooter>
+      </Card>
     </div>
   );
 };

@@ -108,7 +108,7 @@
 
 /* Agent chat styles */
 .chat-message-user {
-  @apply flex justify-end !important;
+  @apply flex justify-end w-full !important;
 }
 
 .chat-message-user > div {
