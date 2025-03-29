@@ -10,7 +10,9 @@ const AppearanceSettingsPage = () => {
         title="Appearance Settings"
         description="Customize your organization's visual identity"
       >
-        <AppearanceSettings />
+        <div className="max-w-4xl mx-auto">
+          <AppearanceSettings />
+        </div>
       </SettingsLayout>
     </MainLayout>
   );

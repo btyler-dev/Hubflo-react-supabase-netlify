@@ -10,7 +10,9 @@ const WebsiteSettingsPage = () => {
         title="Website Settings"
         description="Manage your organization's website information"
       >
-        <WebsiteSettings />
+        <div className="max-w-4xl mx-auto">
+          <WebsiteSettings />
+        </div>
       </SettingsLayout>
     </MainLayout>
   );

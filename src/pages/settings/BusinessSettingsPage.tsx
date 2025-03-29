@@ -10,7 +10,9 @@ const BusinessSettingsPage = () => {
         title="Business Settings"
         description="Manage your organization's core business information"
       >
-        <BusinessSettings />
+        <div className="max-w-4xl mx-auto">
+          <BusinessSettings />
+        </div>
       </SettingsLayout>
     </MainLayout>
   );
