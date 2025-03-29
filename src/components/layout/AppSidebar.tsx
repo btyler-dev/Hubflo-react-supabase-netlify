@@ -93,11 +93,11 @@ const AppSidebar = () => {
       <div className="p-3 mt-auto border-t">
         <div className="flex items-center">
           <Avatar className="h-8 w-8">
-            <AvatarImage src={user?.avatar_url || undefined} />
-            <AvatarFallback>{getInitials(user?.full_name)}</AvatarFallback>
+            <AvatarImage src={user?.avatar || undefined} />
+            <AvatarFallback>{getInitials(user?.name || null)}</AvatarFallback>
           </Avatar>
           <div className="ml-3 flex-1 truncate">
-            <p className="text-sm font-medium truncate">{user?.full_name || "User"}</p>
+            <p className="text-sm font-medium truncate">{user?.name || "User"}</p>
             <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
           </div>
           <Tooltip>
