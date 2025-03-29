@@ -115,7 +115,7 @@ const RulesList = () => {
           </Card>
         ) : (
           <ScrollArea className="h-[calc(100vh-12rem)]">
-            <div className="space-y-3 pr-4">
+            <div className="space-y-3 pr-4 w-full max-w-full">
               {rules.map(rule => (
                 <RuleCard
                   key={rule.id}

@@ -33,7 +33,7 @@ const KnowledgeBase = () => {
 
   return (
     <MainLayout>
-      <div className="container mx-auto py-8">
+      <div className="container mx-auto py-8 overflow-hidden">
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-3xl font-bold">Knowledge Base</h1>
           <Button onClick={() => setIsAddDialogOpen(true)}>
@@ -54,11 +54,11 @@ const KnowledgeBase = () => {
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="snippets">
+          <TabsContent value="snippets" className="overflow-hidden">
             <KnowledgeSnippetsTab />
           </TabsContent>
 
-          <TabsContent value="links">
+          <TabsContent value="links" className="overflow-hidden">
             <KnowledgeLinksTab />
           </TabsContent>
         </Tabs>
