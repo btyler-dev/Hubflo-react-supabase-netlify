@@ -20,7 +20,8 @@ import Index from "@/pages/Index";
 import NotFound from "@/pages/NotFound";
 import PublicAgentAPI from "@/pages/PublicAgentAPI";
 import KnowledgeBase from "@/pages/KnowledgeBase";
-import Inbox from "@/pages/Inbox"; // Add this import
+import Inbox from "@/pages/Inbox"; 
+import PublicAgentChat from "@/components/PublicAgentChat"; // Add this import
 
 // New settings pages
 import BusinessSettingsPage from "@/pages/settings/BusinessSettingsPage";
@@ -47,7 +48,10 @@ export default function App() {
           <Route path="/register" element={<Register />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
-          <Route path="/chat/:id" element={<PublicAgentAPI />} />
+          
+          {/* Public agent routes - UPDATE: changed the route path to correctly handle publicId param */}
+          <Route path="/chat/:publicId" element={<PublicAgentChat />} />
+          <Route path="/api/agents/:publicId/public" element={<PublicAgentAPI />} />
 
           {/* Protected Routes */}
           <Route path="/" element={<ProtectedRoute><Outlet /></ProtectedRoute>}>

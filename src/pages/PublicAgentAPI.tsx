@@ -10,8 +10,10 @@ const PublicAgentAPI = () => {
   useEffect(() => {
     const fetchAgentDetails = async () => {
       try {
+        console.log("PublicAgentAPI: Received publicId parameter:", publicId);
+        
         if (!publicId) {
-          console.error("Missing publicId parameter in URL");
+          console.error("PublicAgentAPI: Missing publicId parameter in URL");
           throw new Error("No agent ID provided");
         }
         
@@ -27,7 +29,7 @@ const PublicAgentAPI = () => {
           
         if (agentError) {
           console.error("Error fetching agent:", agentError);
-          throw new Error("Agent not found or inactive");
+          throw new Error("Failed to fetch agent details");
         }
         
         if (!agentData) {

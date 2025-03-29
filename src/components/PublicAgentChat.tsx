@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -20,8 +21,10 @@ const PublicAgentChat = () => {
 
   useEffect(() => {
     const fetchAgentAndOrganization = async () => {
+      console.log("PublicAgentChat: Received publicId parameter:", publicId);
+      
       if (!publicId) {
-        console.error("Missing publicId parameter in URL");
+        console.error("PublicAgentChat: Missing publicId parameter in URL");
         setError("No agent ID provided");
         setIsLoading(false);
         return;

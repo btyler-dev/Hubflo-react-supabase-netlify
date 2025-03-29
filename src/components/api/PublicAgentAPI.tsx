@@ -13,8 +13,10 @@ const PublicAgentAPI: React.FC<PublicAgentAPIProps> = ({ onData }) => {
   useEffect(() => {
     const fetchAgentDetails = async () => {
       try {
+        console.log("Component PublicAgentAPI: Received publicId parameter:", publicId);
+        
         if (!publicId) {
-          console.error("Missing publicId parameter in URL");
+          console.error("Component PublicAgentAPI: Missing publicId parameter in URL");
           onData({ error: "No agent ID provided" });
           return;
         }
