@@ -52,9 +52,9 @@ const PublicAgentChat = () => {
             console.log("Fetching organization with ID:", agentData.organization_id);
             const { data: orgData, error: orgError } = await supabase
               .from("organizations")
-              .select("*")  // Select all fields
+              .select("*")
               .eq("id", agentData.organization_id)
-              .single();  // Changed from maybeSingle to single
+              .single();
 
             if (orgError) {
               console.error("Error fetching organization:", orgError);
@@ -153,6 +153,7 @@ const PublicAgentChat = () => {
           organization={organization}
           isPublic={true}
           onError={handleError}
+          brandColor={brandColor}
         />
       </div>
     </div>

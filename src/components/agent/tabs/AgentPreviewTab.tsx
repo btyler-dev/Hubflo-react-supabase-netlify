@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,9 +13,10 @@ type AgentPreviewTabProps = {
   organization?: any;
   isPublic?: boolean;
   onError?: (message: string) => void;
+  brandColor?: string;
 };
 
-const AgentPreviewTab = ({ agent, organization, isPublic = false, onError }: AgentPreviewTabProps) => {
+const AgentPreviewTab = ({ agent, organization, isPublic = false, onError, brandColor: propBrandColor }: AgentPreviewTabProps) => {
   const [message, setMessage] = useState("");
   const [chatMessages, setChatMessages] = useState<Array<{type: 'user' | 'agent', content: string}>>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -27,8 +27,8 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError }: Age
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const isMobile = useIsMobile();
   
-  // Ensure we always have a brand color
-  const brandColor = organization?.brand_color || "#060520";
+  // Ensure we always have a brand color, prioritizing the prop if provided
+  const brandColor = propBrandColor || organization?.brand_color || "#060520";
   console.log("Using brand color in AgentPreviewTab:", brandColor);
   const textColor = (brandColor === "#ffffff" || brandColor === "#fff") ? "#000000" : "#ffffff";
   const brandOpacityColor = `${brandColor}17`;
