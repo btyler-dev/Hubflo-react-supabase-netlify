@@ -78,13 +78,16 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
     setIsUploadingAvatar(true);
 
     try {
-      // Upload to Supabase Storage
+      // Generate a unique filename to avoid collisions
       const fileName = `agent-${agent.id}-${Date.now()}.${fileExt}`;
       
-      // FIXED PATH: Use the agent_files bucket directly without a subdirectory
+      // Upload directly to the agent_files bucket
       const { data, error } = await supabase.storage
         .from('agent_files')
-        .upload(fileName, file);
+        .upload(fileName, file, {
+          cacheControl: '3600',
+          upsert: false
+        });
 
       if (error) throw error;
 
@@ -105,6 +108,7 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
         });
       }
     } catch (error: any) {
+      console.error("Storage error:", error);
       toast({
         variant: "destructive",
         title: "Failed to upload avatar",
