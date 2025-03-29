@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { SendHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -30,6 +30,7 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
   const [newMessage, setNewMessage] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // Fetch messages when conversation changes
   useEffect(() => {
@@ -76,6 +77,11 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
       setMessages([]);
     }
   }, [conversation, toast]);
+
+  // Scroll to bottom when messages change
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
 
   const handleSendMessage = async () => {
     if (newMessage.trim() && conversation && user) {
@@ -159,7 +165,7 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
   }
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full max-w-full">
       {/* Conversation header */}
       <div className="p-4 border-b flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -178,48 +184,51 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
       </div>
 
       {/* Messages area */}
-      <ScrollArea className="flex-1 p-4">
-        {isLoading ? (
-          <div className="flex justify-center items-center h-full">
-            <Spinner size="sm" />
-          </div>
-        ) : messages.length === 0 ? (
-          <div className="text-center text-muted-foreground p-4">
-            No messages yet. Start the conversation!
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {messages.map((message) => (
-              <div 
-                key={message.id}
-                className={`flex ${message.sender === "user" ? "justify-end" : "justify-start"}`}
-              >
+      <div className="flex-1 overflow-hidden">
+        <ScrollArea className="h-full px-4 py-4">
+          {isLoading ? (
+            <div className="flex justify-center items-center h-full">
+              <Spinner size="sm" />
+            </div>
+          ) : messages.length === 0 ? (
+            <div className="text-center text-muted-foreground p-4">
+              No messages yet. Start the conversation!
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {messages.map((message) => (
                 <div 
-                  className={`rounded-lg px-4 py-2 max-w-[80%] ${
-                    message.sender === "user" 
-                      ? "bg-primary text-primary-foreground ml-auto" 
-                      : "bg-muted"
-                  }`}
+                  key={message.id}
+                  className={`flex ${message.sender === "user" ? "justify-end" : "justify-start"}`}
                 >
-                  <p>{message.content}</p>
-                  <p className="text-xs opacity-70 mt-1">
-                    {new Date(message.timestamp).toLocaleTimeString()}
-                  </p>
+                  <div 
+                    className={`rounded-lg px-4 py-2 max-w-[80%] ${
+                      message.sender === "user" 
+                        ? "bg-primary text-primary-foreground ml-auto" 
+                        : "bg-muted"
+                    }`}
+                  >
+                    <p className="break-words">{message.content}</p>
+                    <p className="text-xs opacity-70 mt-1">
+                      {new Date(message.timestamp).toLocaleTimeString()}
+                    </p>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </ScrollArea>
+              ))}
+              <div ref={messagesEndRef} />
+            </div>
+          )}
+        </ScrollArea>
+      </div>
 
       {/* Message input */}
-      <div className="p-4 border-t">
+      <div className="p-4 border-t mt-auto">
         <div className="flex gap-2">
           <Textarea
             placeholder="Type your message..."
             value={newMessage}
             onChange={(e) => setNewMessage(e.target.value)}
-            className="min-h-[60px]"
+            className="min-h-[60px] resize-none"
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
