@@ -1,3 +1,4 @@
+
 import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -26,7 +27,9 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError }: Age
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const isMobile = useIsMobile();
   
+  // Ensure we always have a brand color
   const brandColor = organization?.brand_color || "#060520";
+  console.log("Using brand color in AgentPreviewTab:", brandColor);
   const textColor = (brandColor === "#ffffff" || brandColor === "#fff") ? "#000000" : "#ffffff";
   const brandOpacityColor = `${brandColor}17`;
 

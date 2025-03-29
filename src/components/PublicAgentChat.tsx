@@ -59,6 +59,7 @@ const PublicAgentChat = () => {
               console.error("Error fetching organization:", orgError);
             } else if (orgData) {
               console.log("Found organization:", orgData);
+              console.log("Organization brand color:", orgData.brand_color);
               setOrganization(orgData);
             } else {
               console.warn("Organization not found for id:", agentData.organization_id);
@@ -110,6 +111,7 @@ const PublicAgentChat = () => {
 
   // Create variable for brand color and ensure it's always available
   const brandColor = organization?.brand_color || "#060520";
+  console.log("Using brand color in PublicAgentChat:", brandColor);
   
   // Use exactly 9% opacity for the background color
   const brandOpacityColor = `${brandColor}17`;
