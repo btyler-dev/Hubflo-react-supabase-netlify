@@ -1,20 +1,38 @@
 
+import { useState } from "react";
 import { useKnowledgeItems, useDeleteKnowledgeItem } from "@/hooks/knowledge/useKnowledgeItems";
 import KnowledgeItemCard from "./KnowledgeItemCard";
 import { EmptyState } from "@/components/ui/empty-state";
-import { FileText, Plus } from "lucide-react";
+import { FileText, Plus, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
 import AddKnowledgeItemDialog from "./AddKnowledgeItemDialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/hooks/use-toast";
 
 const KnowledgeFilesTab = () => {
-  const { items, isLoading } = useKnowledgeItems("file");
+  const { items, isLoading, refetch } = useKnowledgeItems("file");
   const { deleteItem } = useDeleteKnowledgeItem();
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const { toast } = useToast();
 
   const handleDelete = async (id: string, filePath?: string) => {
     return await deleteItem(id, "file", filePath);
+  };
+
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    await refetch();
+    setIsRefreshing(false);
+  };
+
+  const handleSuccess = async () => {
+    setIsAddDialogOpen(false);
+    await refetch();
+    toast({
+      title: "File uploaded",
+      description: "Your file has been added to the knowledge base",
+    });
   };
 
   if (isLoading) {
@@ -47,6 +65,7 @@ const KnowledgeFilesTab = () => {
           open={isAddDialogOpen}
           onOpenChange={setIsAddDialogOpen}
           itemType="files"
+          onSuccess={handleSuccess}
         />
       </>
     );
@@ -54,6 +73,27 @@ const KnowledgeFilesTab = () => {
 
   return (
     <>
+      <div className="flex justify-between items-center mb-6">
+        <h2 className="text-lg font-medium">Files</h2>
+        <div className="flex gap-2">
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={handleRefresh}
+            disabled={isRefreshing}
+          >
+            <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
+            Refresh
+          </Button>
+          <Button 
+            size="sm" 
+            onClick={() => setIsAddDialogOpen(true)}
+          >
+            <Plus className="mr-2 h-4 w-4" />
+            Upload File
+          </Button>
+        </div>
+      </div>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {items.map((item) => (
           <KnowledgeItemCard
@@ -67,6 +107,7 @@ const KnowledgeFilesTab = () => {
         open={isAddDialogOpen}
         onOpenChange={setIsAddDialogOpen}
         itemType="files"
+        onSuccess={handleSuccess}
       />
     </>
   );

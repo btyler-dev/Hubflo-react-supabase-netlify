@@ -11,9 +11,10 @@ interface AddKnowledgeItemDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   itemType: string;
+  onSuccess?: () => void;
 }
 
-const AddKnowledgeItemDialog = ({ open, onOpenChange, itemType }: AddKnowledgeItemDialogProps) => {
+const AddKnowledgeItemDialog = ({ open, onOpenChange, itemType, onSuccess }: AddKnowledgeItemDialogProps) => {
   const [activeTab, setActiveTab] = useState(
     itemType === "snippets" 
       ? "snippets" 
@@ -27,7 +28,11 @@ const AddKnowledgeItemDialog = ({ open, onOpenChange, itemType }: AddKnowledgeIt
   };
 
   const handleSuccess = () => {
-    onOpenChange(false);
+    if (onSuccess) {
+      onSuccess();
+    } else {
+      onOpenChange(false);
+    }
   };
 
   return (

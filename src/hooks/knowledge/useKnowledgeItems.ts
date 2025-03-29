@@ -1,5 +1,4 @@
-
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -31,48 +30,48 @@ export const useKnowledgeItems = (type?: KnowledgeItemType) => {
   const { organization } = useAuth();
   const { toast } = useToast();
 
-  useEffect(() => {
-    const fetchItems = async () => {
-      if (!organization?.id) return;
+  const fetchItems = useCallback(async () => {
+    if (!organization?.id) return;
 
-      setIsLoading(true);
-      setError(null);
+    setIsLoading(true);
+    setError(null);
 
-      try {
-        let query = supabase
-          .from("knowledge_items")
-          .select("*")
-          .eq("organization_id", organization.id);
+    try {
+      let query = supabase
+        .from("knowledge_items")
+        .select("*")
+        .eq("organization_id", organization.id);
 
-        if (type) {
-          query = query.eq("type", type);
-        }
-
-        query = query.order("created_at", { ascending: false });
-
-        const { data, error: fetchError } = await query;
-
-        if (fetchError) {
-          throw fetchError;
-        }
-
-        setItems(data as KnowledgeItem[]);
-      } catch (err: any) {
-        setError(err.message || "Failed to fetch knowledge items");
-        toast({
-          variant: "destructive",
-          title: "Error fetching knowledge items",
-          description: err.message || "An unexpected error occurred",
-        });
-      } finally {
-        setIsLoading(false);
+      if (type) {
+        query = query.eq("type", type);
       }
-    };
 
+      query = query.order("created_at", { ascending: false });
+
+      const { data, error: fetchError } = await query;
+
+      if (fetchError) {
+        throw fetchError;
+      }
+
+      setItems(data as KnowledgeItem[]);
+    } catch (err: any) {
+      setError(err.message || "Failed to fetch knowledge items");
+      toast({
+        variant: "destructive",
+        title: "Error fetching knowledge items",
+        description: err.message || "An unexpected error occurred",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  }, [organization?.id, type, toast]);
+
+  useEffect(() => {
     fetchItems();
-  }, [organization?.id, type]);
+  }, [fetchItems]);
 
-  return { items, isLoading, error };
+  return { items, isLoading, error, refetch: fetchItems };
 };
 
 export const useCreateKnowledgeItem = () => {

@@ -13,7 +13,7 @@ import { useCreateKnowledgeItem } from "@/hooks/knowledge/useKnowledgeItems";
 import { FileUp } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
+const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20 MB
 
 const fileSchema = z.object({
   title: z.string().optional(),
@@ -21,7 +21,11 @@ const fileSchema = z.object({
   file: z
     .any()
     .refine((file) => file instanceof File, "Please select a file")
-    .refine((file) => file.size <= MAX_FILE_SIZE, "File size must be less than 10MB"),
+    .refine((file) => file.size <= MAX_FILE_SIZE, "File size must be less than 20MB")
+    .refine(
+      (file) => file.type === "application/pdf", 
+      "Only PDF files are accepted"
+    ),
 });
 
 interface AddFileFormProps {
@@ -46,6 +50,29 @@ const AddFileForm = ({ onSuccess }: AddFileFormProps) => {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    
+    // Clear any previous validation errors
+    form.clearErrors("file");
+    
+    // Validate file type
+    if (file.type !== "application/pdf") {
+      form.setError("file", { 
+        type: "validate", 
+        message: "Only PDF files are accepted" 
+      });
+      e.target.value = "";
+      return;
+    }
+    
+    // Validate file size
+    if (file.size > MAX_FILE_SIZE) {
+      form.setError("file", { 
+        type: "validate", 
+        message: "File size must be less than 20MB" 
+      });
+      e.target.value = "";
+      return;
+    }
     
     form.setValue("file", file);
     setFileName(file.name);
@@ -120,17 +147,23 @@ const AddFileForm = ({ onSuccess }: AddFileFormProps) => {
           <p className="text-sm text-muted-foreground">
             {fileName 
               ? `Selected file: ${fileName}` 
-              : "Click to select a file or drag and drop here"}
+              : "Click to select a PDF file or drag and drop here"}
           </p>
           <p className="text-xs text-muted-foreground mt-1">
-            Max file size: 10MB
+            Max file size: 20MB, PDF files only
           </p>
           <Input 
             id="file-upload"
             type="file"
             className="hidden"
             onChange={handleFileChange}
+            accept="application/pdf"
           />
+          {form.formState.errors.file && (
+            <p className="text-sm text-destructive mt-2">
+              {form.formState.errors.file.message}
+            </p>
+          )}
         </div>
         
         <FormField
