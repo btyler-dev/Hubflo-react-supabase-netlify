@@ -48,17 +48,25 @@ const PublicAgentChat = () => {
 
         // Fetch the organization data
         if (agent.organization_id) {
-          const { data: orgData, error: orgError } = await supabase
-            .from("organizations")
-            .select("*")
-            .eq("id", agent.organization_id)
-            .single();
+          try {
+            const { data: orgData, error: orgError } = await supabase
+              .from("organizations")
+              .select("name, logo_url, brand_color")
+              .eq("id", agent.organization_id)
+              .maybeSingle();
 
-          if (orgError) {
-            console.error("Error fetching organization:", orgError);
-          } else {
-            console.log("Found organization:", orgData);
-            setOrganization(orgData);
+            if (orgError) {
+              console.error("Error fetching organization:", orgError);
+              // Continue without organization data
+            } else if (orgData) {
+              console.log("Found organization:", orgData);
+              setOrganization(orgData);
+            } else {
+              console.warn("Organization not found for id:", agent.organization_id);
+            }
+          } catch (orgErr) {
+            console.error("Exception fetching organization:", orgErr);
+            // Continue without organization data
           }
         }
       } catch (err: any) {
