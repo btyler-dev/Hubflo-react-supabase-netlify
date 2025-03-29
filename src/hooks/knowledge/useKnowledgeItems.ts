@@ -1,0 +1,186 @@
+
+import { useState, useEffect } from "react";
+import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+
+export type KnowledgeItemType = "snippet" | "file" | "link";
+
+export interface KnowledgeItem {
+  id: string;
+  organization_id: string;
+  title: string;
+  description: string | null;
+  type: KnowledgeItemType;
+  content: string | null;
+  file_path: string | null;
+  file_name: string | null;
+  file_type: string | null;
+  file_size: number | null;
+  url: string | null;
+  created_by: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+  is_active: boolean | null;
+}
+
+export const useKnowledgeItems = (type?: KnowledgeItemType) => {
+  const [items, setItems] = useState<KnowledgeItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const { organization } = useAuth();
+  const { toast } = useToast();
+
+  useEffect(() => {
+    const fetchItems = async () => {
+      if (!organization?.id) return;
+
+      setIsLoading(true);
+      setError(null);
+
+      try {
+        let query = supabase
+          .from("knowledge_items")
+          .select("*")
+          .eq("organization_id", organization.id);
+
+        if (type) {
+          query = query.eq("type", type);
+        }
+
+        query = query.order("created_at", { ascending: false });
+
+        const { data, error: fetchError } = await query;
+
+        if (fetchError) {
+          throw fetchError;
+        }
+
+        setItems(data as KnowledgeItem[]);
+      } catch (err: any) {
+        setError(err.message || "Failed to fetch knowledge items");
+        toast({
+          variant: "destructive",
+          title: "Error fetching knowledge items",
+          description: err.message || "An unexpected error occurred",
+        });
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchItems();
+  }, [organization?.id, type]);
+
+  return { items, isLoading, error };
+};
+
+export const useCreateKnowledgeItem = () => {
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { organization, user } = useAuth();
+  const { toast } = useToast();
+
+  const createItem = async (item: Partial<KnowledgeItem>) => {
+    if (!organization?.id) {
+      setError("No organization found");
+      toast({
+        variant: "destructive",
+        title: "Operation failed",
+        description: "No organization found",
+      });
+      return null;
+    }
+
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const { data, error: insertError } = await supabase
+        .from("knowledge_items")
+        .insert({
+          ...item,
+          organization_id: organization.id,
+          created_by: user?.id || null,
+        })
+        .select()
+        .single();
+
+      if (insertError) {
+        throw insertError;
+      }
+
+      toast({
+        title: "Knowledge item created",
+        description: "Your knowledge item has been created successfully",
+      });
+
+      return data;
+    } catch (err: any) {
+      setError(err.message || "Failed to create knowledge item");
+      toast({
+        variant: "destructive",
+        title: "Failed to create knowledge item",
+        description: err.message || "An unexpected error occurred",
+      });
+      return null;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return { createItem, isLoading, error };
+};
+
+export const useDeleteKnowledgeItem = () => {
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { toast } = useToast();
+
+  const deleteItem = async (id: string, type: KnowledgeItemType, filePath?: string) => {
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      // If it's a file type, also delete the file from storage
+      if (type === "file" && filePath) {
+        const { error: storageError } = await supabase.storage
+          .from("knowledge_files")
+          .remove([filePath]);
+
+        if (storageError) {
+          console.error("Error deleting file from storage:", storageError);
+          // Continue with deleting the record even if file deletion fails
+        }
+      }
+
+      const { error: deleteError } = await supabase
+        .from("knowledge_items")
+        .delete()
+        .eq("id", id);
+
+      if (deleteError) {
+        throw deleteError;
+      }
+
+      toast({
+        title: "Knowledge item deleted",
+        description: "Your knowledge item has been deleted successfully",
+      });
+
+      return true;
+    } catch (err: any) {
+      setError(err.message || "Failed to delete knowledge item");
+      toast({
+        variant: "destructive",
+        title: "Failed to delete knowledge item",
+        description: err.message || "An unexpected error occurred",
+      });
+      return false;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return { deleteItem, isLoading, error };
+};

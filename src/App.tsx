@@ -19,6 +19,7 @@ import RulesList from "@/pages/RulesList";
 import Index from "@/pages/Index";
 import NotFound from "@/pages/NotFound";
 import PublicAgentAPI from "@/pages/PublicAgentAPI";
+import KnowledgeBase from "@/pages/KnowledgeBase";
 
 // New settings pages
 import BusinessSettingsPage from "@/pages/settings/BusinessSettingsPage";
@@ -63,6 +64,9 @@ export default function App() {
             <Route path="/agents/create" element={<AgentCreate />} />
             <Route path="/agents/:id" element={<AgentDetail />} />
             <Route path="/agents/:id/edit" element={<AgentEdit />} />
+            
+            {/* Knowledge Base route */}
+            <Route path="/knowledge" element={<KnowledgeBase />} />
             
             {/* Rules route */}
             <Route path="/rules" element={<RulesList />} />
