@@ -2,16 +2,24 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { Link, useLocation } from "react-router-dom";
 import { BookOpen, Bookmark, Coffee, Home, Inbox, Settings, UserPlus, Users } from "lucide-react";
-import { LucideHammer as Hammer } from "@/components/ui/globals";
+import { LucideHammer } from "@/components/ui/globals";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarItem, SidebarItemIcon, SidebarItemText } from "@/components/ui/sidebar";
+import { 
+  Sidebar, 
+  SidebarContent, 
+  SidebarFooter, 
+  SidebarGroup, 
+  SidebarMenuItem, 
+  SidebarMenu,
+  SidebarMenuButton
+} from "@/components/ui/sidebar";
 
 const navItems = [
   { to: "/dashboard", label: "Dashboard", icon: Home },
   { to: "/agents", label: "Agents", icon: Users },
   { to: "/inbox", label: "Inbox", icon: Inbox },
   { to: "/knowledge", label: "Knowledge", icon: BookOpen },
-  { to: "/rules", label: "Rules", icon: Hammer }
+  { to: "/rules", label: "Rules", icon: LucideHammer }
 ];
 
 const settingsItems = [
@@ -44,32 +52,36 @@ const AppSidebar = () => {
         </div>
         <ScrollArea className="h-[calc(100vh-120px)]">
           <SidebarGroup>
-            {navItems.map((item) => (
-              <SidebarItem key={item.to} active={isActive(item.to)}>
-                <Link to={item.to} className="flex items-center gap-3 w-full">
-                  <SidebarItemIcon>
-                    <item.icon className="h-5 w-5" />
-                  </SidebarItemIcon>
-                  <SidebarItemText>{item.label}</SidebarItemText>
-                </Link>
-              </SidebarItem>
-            ))}
+            <SidebarMenu>
+              {navItems.map((item) => (
+                <SidebarMenuItem key={item.to}>
+                  <SidebarMenuButton asChild isActive={isActive(item.to)}>
+                    <Link to={item.to} className="flex items-center gap-3 w-full">
+                      <item.icon className="h-5 w-5" />
+                      <span>{item.label}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
           </SidebarGroup>
 
           <SidebarGroup className="mt-6">
             <div className="px-4 mb-2 text-xs font-medium text-sidebar-foreground/70">
               Settings
             </div>
-            {settingsItems.map((item) => (
-              <SidebarItem key={item.to} active={isActive(item.to)}>
-                <Link to={item.to} className="flex items-center gap-3 w-full">
-                  <SidebarItemIcon>
-                    <item.icon className="h-5 w-5" />
-                  </SidebarItemIcon>
-                  <SidebarItemText>{item.label}</SidebarItemText>
-                </Link>
-              </SidebarItem>
-            ))}
+            <SidebarMenu>
+              {settingsItems.map((item) => (
+                <SidebarMenuItem key={item.to}>
+                  <SidebarMenuButton asChild isActive={isActive(item.to)}>
+                    <Link to={item.to} className="flex items-center gap-3 w-full">
+                      <item.icon className="h-5 w-5" />
+                      <span>{item.label}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
           </SidebarGroup>
         </ScrollArea>
       </SidebarContent>

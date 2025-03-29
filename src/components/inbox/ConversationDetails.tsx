@@ -1,129 +1,144 @@
 
-import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { useState } from "react";
+import { SendHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { X, ChevronLeft } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Avatar } from "@/components/ui/avatar";
 import ChatBubble from "@/components/agent/ChatBubble";
-import { Skeleton } from "@/components/ui/skeleton";
-import { ChatMessage } from "@/components/agent/chat/types";
-import { useToast } from "@/hooks/use-toast";
+import InboxEmptyState from "./InboxEmptyState";
+import { useAuth } from "@/contexts/AuthContext";
+
+// Define message type to match what ChatBubble expects
+type ChatMessage = {
+  type: "user" | "agent";
+  content: string;
+  timestamp?: string;
+};
 
 interface ConversationDetailsProps {
-  conversationId: string;
-  onClose: () => void;
+  conversation?: {
+    id: string;
+    agent_name: string;
+    last_message_at: string;
+  };
 }
 
-const ConversationDetails = ({ conversationId, onClose }: ConversationDetailsProps) => {
-  const [conversation, setConversation] = useState<any>(null);
+const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
+  const { user } = useAuth();
+  const [newMessage, setNewMessage] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const { toast } = useToast();
 
-  useEffect(() => {
-    fetchConversationDetails();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [conversationId]);
+  // Demo messages
+  useState(() => {
+    if (conversation) {
+      // Initialize with some demo messages that match the ChatMessage type
+      setMessages([
+        {
+          type: "user",
+          content: "Hello, I need help with my account.",
+          timestamp: new Date(Date.now() - 3600000).toISOString(),
+        },
+        {
+          type: "agent",
+          content: "Hi there! I'd be happy to help with your account. What seems to be the issue?",
+          timestamp: new Date(Date.now() - 3500000).toISOString(),
+        },
+        {
+          type: "user",
+          content: "I can't reset my password. The reset link isn't being sent to my email.",
+          timestamp: new Date(Date.now() - 3400000).toISOString(),
+        },
+        {
+          type: "agent",
+          content: "I'm sorry to hear that. Let me check your account. Could you please confirm your email address?",
+          timestamp: new Date(Date.now() - 3300000).toISOString(),
+        },
+      ]);
+    }
+  }, [conversation]);
 
-  const fetchConversationDetails = async () => {
-    setIsLoading(true);
-    try {
-      // First get the conversation details
-      const { data: conversationData, error: conversationError } = await supabase
-        .from("agent_chat_history")
-        .select(`
-          id,
-          session_id,
-          agent_id,
-          message_count,
-          started_at,
-          last_message_at,
-          agents(title, avatar_url)
-        `)
-        .eq("id", conversationId)
-        .single();
-
-      if (conversationError) throw conversationError;
-      setConversation(conversationData);
-
-      // Now get the messages for this conversation
-      if (conversationData.session_id) {
-        const { data: messagesData, error: messagesError } = await supabase
-          .from("messages")
-          .select("*")
-          .eq("conversation_id", conversationData.session_id)
-          .order("created_at", { ascending: true });
-
-        if (messagesError) throw messagesError;
-
-        // Transform to ChatMessage format
-        const formattedMessages = messagesData.map(msg => ({
-          type: msg.role === 'user' ? 'user' : 'agent',
-          content: msg.content
-        }));
-
-        setMessages(formattedMessages);
-      }
-    } catch (error) {
-      console.error("Error fetching conversation details:", error);
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Failed to load conversation details.",
-      });
-    } finally {
-      setIsLoading(false);
+  const handleSendMessage = () => {
+    if (newMessage.trim() && conversation) {
+      // Add user message
+      const userMessage: ChatMessage = {
+        type: "user",
+        content: newMessage,
+        timestamp: new Date().toISOString(),
+      };
+      
+      setMessages((prev) => [...prev, userMessage]);
+      setNewMessage("");
+      
+      // Simulate agent response after a short delay
+      setTimeout(() => {
+        const agentMessage: ChatMessage = {
+          type: "agent",
+          content: "Thank you for your message. I'll look into this for you right away.",
+          timestamp: new Date().toISOString(),
+        };
+        setMessages((prev) => [...prev, agentMessage]);
+      }, 1000);
     }
   };
 
-  if (isLoading) {
-    return (
-      <div className="h-full p-4 space-y-6">
-        <div className="flex justify-between items-center">
-          <Skeleton className="h-8 w-40" />
-          <Skeleton className="h-8 w-8 rounded-full" />
-        </div>
-        {[...Array(5)].map((_, index) => (
-          <div key={index} className={`flex ${index % 2 === 0 ? 'justify-end' : 'justify-start'}`}>
-            <Skeleton className={`h-24 w-2/3 rounded-lg`} />
-          </div>
-        ))}
-      </div>
-    );
+  if (!conversation) {
+    return <InboxEmptyState />;
   }
 
   return (
     <div className="flex flex-col h-full">
-      <div className="flex justify-between items-center p-3 border-b">
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={onClose} className="md:hidden">
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
-          <h2 className="font-medium">
-            {conversation?.agents?.title || "Conversation"}
-          </h2>
+      {/* Conversation header */}
+      <div className="p-4 border-b flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <Avatar className="h-8 w-8">
+            <div className="bg-primary text-white rounded-full h-full w-full flex items-center justify-center font-semibold text-sm">
+              {conversation.agent_name.substring(0, 1).toUpperCase()}
+            </div>
+          </Avatar>
+          <div>
+            <h3 className="font-semibold">{conversation.agent_name}</h3>
+            <p className="text-xs text-muted-foreground">
+              Last active: {new Date(conversation.last_message_at).toLocaleString()}
+            </p>
+          </div>
         </div>
-        <Button variant="ghost" size="icon" onClick={onClose}>
-          <X className="h-4 w-4" />
-        </Button>
       </div>
-      
+
+      {/* Messages area */}
       <ScrollArea className="flex-1 p-4">
         <div className="space-y-4">
           {messages.map((message, index) => (
-            <ChatBubble
-              key={index}
-              message={message}
-              isUser={message.type === 'user'}
+            <ChatBubble 
+              key={index} 
+              type={message.type}
+              content={message.content}
+              timestamp={message.timestamp}
             />
           ))}
-          {messages.length === 0 && (
-            <div className="flex items-center justify-center h-full p-6">
-              <p className="text-muted-foreground text-center">No messages in this conversation</p>
-            </div>
-          )}
         </div>
       </ScrollArea>
+
+      {/* Message input */}
+      <div className="p-4 border-t">
+        <div className="flex gap-2">
+          <Textarea
+            placeholder="Type your message..."
+            value={newMessage}
+            onChange={(e) => setNewMessage(e.target.value)}
+            className="min-h-[60px]"
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                handleSendMessage();
+              }
+            }}
+          />
+          <Button onClick={handleSendMessage} className="self-end">
+            <SendHorizontal className="h-5 w-5" />
+          </Button>
+        </div>
+      </div>
     </div>
   );
 };

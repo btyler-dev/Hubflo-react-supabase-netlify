@@ -1,101 +1,65 @@
 
-import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { useState } from "react";
 import MainLayout from "@/components/layout/MainLayout";
 import InboxLayout from "@/components/inbox/InboxLayout";
 import ConversationList from "@/components/inbox/ConversationList";
 import ConversationDetails from "@/components/inbox/ConversationDetails";
-import InboxEmptyState from "@/components/inbox/InboxEmptyState";
-import { useToast } from "@/hooks/use-toast";
+
+// Mock data for conversations across all agents
+const mockConversations = [
+  {
+    id: "conv1",
+    agent_id: "agent1",
+    agent_name: "Support Bot",
+    last_message: "Thanks for contacting us. How can I help you today?",
+    last_message_at: "2023-06-15T10:30:00Z",
+    message_count: 12,
+    user_name: "John Doe",
+    user_email: "john@example.com"
+  },
+  {
+    id: "conv2",
+    agent_id: "agent2",
+    agent_name: "Sales Assistant",
+    last_message: "I'd be happy to provide more information about our premium plan.",
+    last_message_at: "2023-06-14T15:45:00Z",
+    message_count: 8,
+    user_name: "Sarah Smith",
+    user_email: "sarah@example.com"
+  },
+  {
+    id: "conv3",
+    agent_id: "agent3",
+    agent_name: "Technical Support",
+    last_message: "Have you tried clearing your browser cache?",
+    last_message_at: "2023-06-13T09:15:00Z",
+    message_count: 15,
+    user_name: "Michael Johnson",
+    user_email: "michael@example.com"
+  },
+  {
+    id: "conv4",
+    agent_id: "agent1",
+    agent_name: "Support Bot",
+    last_message: "Your ticket has been updated. You can check the status anytime.",
+    last_message_at: "2023-06-12T14:20:00Z",
+    message_count: 5,
+    user_name: "Emily Davis",
+    user_email: "emily@example.com"
+  }
+];
 
 const Inbox = () => {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const conversationId = searchParams.get("id");
-  const [conversations, setConversations] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [filterStatus, setFilterStatus] = useState("all");
-  const { toast } = useToast();
-
-  useEffect(() => {
-    fetchConversations();
-  }, []);
-
-  const fetchConversations = async () => {
-    setIsLoading(true);
-    try {
-      const { data, error } = await supabase
-        .from("agent_chat_history")
-        .select(`
-          id,
-          session_id,
-          agent_id,
-          message_count,
-          started_at,
-          last_message_at,
-          agents(title, avatar_url)
-        `)
-        .order("last_message_at", { ascending: false });
-
-      if (error) throw error;
-
-      // Also fetch the last message for each conversation
-      for (const conversation of data) {
-        const { data: messagesData, error: messagesError } = await supabase
-          .from("messages")
-          .select("content, role")
-          .eq("conversation_id", conversation.session_id)
-          .order("created_at", { ascending: false })
-          .limit(1);
-          
-        if (!messagesError && messagesData.length > 0) {
-          conversation.last_message = messagesData[0].content;
-        } else {
-          conversation.last_message = "No messages";
-        }
-      }
-
-      setConversations(data);
-    } catch (error) {
-      console.error("Error fetching conversations:", error);
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Failed to load conversations.",
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleSearch = (query) => {
-    setSearchQuery(query);
-  };
-
-  const handleFilterChange = (filter) => {
-    setFilterStatus(filter);
-  };
-
-  const filteredConversations = conversations.filter((conversation) => {
-    const matchesSearch = !searchQuery || 
-      conversation.last_message?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      conversation.agents?.title?.toLowerCase().includes(searchQuery.toLowerCase());
-    
-    // Apply status filter (we could extend this with more statuses)
-    if (filterStatus === 'all') return matchesSearch;
-    // Add other filter logic as needed
-
-    return matchesSearch;
-  });
-
-  const selectConversation = (id) => {
-    setSearchParams({ id });
-  };
-
-  const closeConversation = () => {
-    setSearchParams({});
-  };
+  const [selectedConversation, setSelectedConversation] = useState<any>(null);
+  const [searchTerm, setSearchTerm] = useState("");
+  
+  // Filter conversations based on search term
+  const filteredConversations = mockConversations.filter(
+    (conv) =>
+      conv.agent_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      conv.user_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      conv.last_message.toLowerCase().includes(searchTerm.toLowerCase())
+  );
 
   return (
     <MainLayout>
@@ -103,24 +67,13 @@ const Inbox = () => {
         conversationList={
           <ConversationList
             conversations={filteredConversations}
-            isLoading={isLoading}
-            selectedId={conversationId}
-            onSelect={selectConversation}
-            onSearch={handleSearch}
-            onFilterChange={handleFilterChange}
-            searchQuery={searchQuery}
-            currentFilter={filterStatus}
+            selectedId={selectedConversation?.id}
+            onSelect={setSelectedConversation}
+            onSearch={setSearchTerm}
           />
         }
         conversationDetails={
-          conversationId ? (
-            <ConversationDetails 
-              conversationId={conversationId} 
-              onClose={closeConversation}
-            />
-          ) : (
-            <InboxEmptyState />
-          )
+          <ConversationDetails conversation={selectedConversation} />
         }
       />
     </MainLayout>
