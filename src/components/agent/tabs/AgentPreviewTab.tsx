@@ -2,7 +2,6 @@ import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Play, Send } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -26,6 +25,8 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError }: Age
   const { toast } = useToast();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const isMobile = useIsMobile();
+  
+  const brandColor = organization?.brand_color || "#060520";
   
   useEffect(() => {
     const initializeConversation = async () => {
@@ -353,8 +354,6 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError }: Age
   const canResetConversation = chatMessages.length > (agent.welcome_message ? 1 : 0);
 
   const ChatBanner = () => {
-    const brandColor = organization?.brand_color || "#060520";
-    
     return (
       <div 
         className="text-white p-4 flex items-center gap-4"
@@ -376,13 +375,13 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError }: Age
   };
 
   const renderChatInterface = () => {
-    const brandColor = organization?.brand_color || "#060520";
+    const textColor = (brandColor === "#ffffff" || brandColor === "#fff") ? "#000000" : "#ffffff";
     
     return (
       <div className={`flex flex-col ${isPublic ? 'h-full' : 'h-full'}`}>
         <ChatBanner />
         
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-white">
           {chatMessages.length === 0 ? (
             <div className="text-center text-muted-foreground py-20">
               Start a conversation to see how this agent responds.
@@ -391,7 +390,7 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError }: Age
             chatMessages.map((msg, index) => (
               <div 
                 key={index} 
-                className={`flex gap-2 items-start ${msg.type === 'user' ? 'justify-end w-full mb-2' : 'max-w-[85%]'}`}
+                className={`flex gap-2 items-start ${msg.type === 'user' ? 'chat-message-user' : 'max-w-[85%]'}`}
               >
                 {msg.type === 'agent' && (
                   <div className="flex-shrink-0 mt-1">
@@ -403,7 +402,7 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError }: Age
                         />
                       ) : (
                         <AvatarFallback 
-                          style={{ backgroundColor: organization?.brand_color || "#060520" }}
+                          style={{ backgroundColor: brandColor }}
                           className="text-white"
                         >
                           {getInitials(agent.agent_name || agent.title)}
@@ -419,10 +418,8 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError }: Age
                       : 'bg-muted rounded-tl-none'
                   }`}
                   style={msg.type === 'user' ? {
-                    backgroundColor: organization?.brand_color || "#060520",
-                    color: (organization?.brand_color === "#ffffff" || organization?.brand_color === "#fff") 
-                      ? "#000000" 
-                      : "#ffffff"
+                    backgroundColor: brandColor,
+                    color: textColor
                   } : {}}
                 >
                   {msg.content}
@@ -444,7 +441,7 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError }: Age
                     />
                   ) : (
                     <AvatarFallback 
-                      style={{ backgroundColor: organization?.brand_color || "#060520" }}
+                      style={{ backgroundColor: brandColor }}
                       className="text-white"
                     >
                       {getInitials(agent.agent_name || agent.title)}
@@ -466,7 +463,7 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError }: Age
         
         <form 
           onSubmit={handleSendMessage} 
-          className={`flex gap-2 p-4 ${isPublic ? 'border-t' : ''}`}
+          className={`flex gap-2 p-4 ${isPublic ? 'border-t' : ''} bg-white`}
         >
           <Input
             value={message}
@@ -535,12 +532,12 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError }: Age
     <div className="w-full h-full" style={{ background: brandOpacityColor }}>
       <div className="h-full">
         {renderChatInterface()}
-        <div className="p-4">
+        <div className="p-4 bg-white">
           <Button 
             className="w-full" 
             onClick={handleResetConversation}
             disabled={isLoading || chatMessages.length === 0}
-            style={{ backgroundColor: organization?.brand_color || "#060520" }}
+            style={{ backgroundColor: brandColor }}
           >
             <Play className="h-4 w-4 mr-2" />
             Reset Conversation
