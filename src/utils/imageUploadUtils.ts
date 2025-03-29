@@ -8,8 +8,7 @@ export const uploadImageToStorage = async (
   file: File,
   bucketName: string,
   folderPath: string = "",
-  uniquePrefix?: string,
-  organizationId?: string
+  uniquePrefix?: string
 ): Promise<string> => {
   // Generate a unique filename to avoid collisions
   const fileExt = file.name.split('.').pop();
@@ -74,12 +73,11 @@ export const validateImageFile = (
  */
 export const addImageToLibrary = async (
   file: File,
-  type: "avatar" | "banner",
-  organizationId: string
+  type: "avatar" | "banner"
 ): Promise<string> => {
   // Validate the image
   const validation = validateImageFile(file, {
-    maxSizeMB: type === "avatar" ? 2 : 5,
+    maxSizeMB: 5,
     allowedTypes: ['jpg', 'jpeg', 'png', 'gif', 'webp']
   });
   
@@ -87,11 +85,11 @@ export const addImageToLibrary = async (
     throw new Error(validation.error);
   }
   
-  // Upload to the image library bucket with organization-specific path
+  // Upload to the image library bucket
   return await uploadImageToStorage(
     file,
     'image_library',
-    `${type}s/${organizationId}`,
+    type === "avatar" ? "avatars" : "banners",
     type
   );
 };

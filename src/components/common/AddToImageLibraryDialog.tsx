@@ -6,7 +6,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { addImageToLibrary } from "@/utils/imageUploadUtils";
 import { Plus } from "lucide-react";
-import { useAuth } from "@/contexts/AuthContext";
 
 interface AddToImageLibraryDialogProps {
   onImageAdded?: (url: string) => void;
@@ -23,16 +22,15 @@ const AddToImageLibraryDialog = ({
     allowedTypes.includes("avatar") ? "avatar" : "banner"
   );
   const { toast } = useToast();
-  const { organization } = useAuth();
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file || !organization?.id) return;
+    if (!file) return;
 
     setIsUploading(true);
     
     try {
-      const imageUrl = await addImageToLibrary(file, activeTab, organization.id);
+      const imageUrl = await addImageToLibrary(file, activeTab);
       
       toast({
         title: "Image added to library",
@@ -69,11 +67,7 @@ const AddToImageLibraryDialog = ({
           <DialogTitle>Add Image to Library</DialogTitle>
         </DialogHeader>
         
-        {!organization?.id ? (
-          <div className="p-4 text-center text-muted-foreground">
-            You need to be part of an organization to add images to the library.
-          </div>
-        ) : allowedTypes.length > 1 ? (
+        {allowedTypes.length > 1 ? (
           <Tabs 
             defaultValue={activeTab} 
             onValueChange={(value) => setActiveTab(value as "avatar" | "banner")}
