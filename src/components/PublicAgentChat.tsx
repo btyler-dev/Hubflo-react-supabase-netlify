@@ -61,6 +61,7 @@ const PublicAgentChat = () => {
             } else if (orgData && orgData.length > 0) {
               console.log("Found organization:", orgData[0]);
               console.log("Organization brand color:", orgData[0].brand_color);
+              console.log("Organization contact info:", orgData[0].contact_info);
               setOrganization(orgData[0]);
             } else {
               console.warn("Organization not found for id:", agentData.organization_id);

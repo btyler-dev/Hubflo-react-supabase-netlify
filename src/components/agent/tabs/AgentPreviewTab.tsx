@@ -27,7 +27,6 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError, brand
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const isMobile = useIsMobile();
   
-  // Ensure we always have a brand color, prioritizing the prop if provided
   const brandColor = propBrandColor || organization?.brand_color || "#060520";
   console.log("Using brand color in AgentPreviewTab:", brandColor);
   const textColor = (brandColor === "#ffffff" || brandColor === "#fff") ? "#000000" : "#ffffff";
@@ -381,18 +380,18 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError, brand
         {/* Contact buttons */}
         {isPublic && (
           <div className="flex items-center gap-2">
-            {organization?.phone && (
+            {organization?.contact_info?.phone && (
               <a 
-                href={`tel:${organization.phone}`} 
+                href={`tel:${organization.contact_info.phone}`} 
                 className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center hover:bg-white/30 transition-colors"
                 aria-label="Call us"
               >
                 <Phone size={16} />
               </a>
             )}
-            {organization?.email && (
+            {organization?.contact_info?.email && (
               <a 
-                href={`mailto:${organization.email}`} 
+                href={`mailto:${organization.contact_info.email}`} 
                 className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center hover:bg-white/30 transition-colors"
                 aria-label="Email us"
               >
