@@ -1,7 +1,7 @@
 
 import { useAuth } from "@/contexts/AuthContext";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { BookOpen, Inbox, LucideHammer, LogOut, Users, Coffee, Bookmark, Globe } from "lucide-react";
+import { BookOpen, Inbox, LucideHammer, LogOut, Users, Cog, Bookmark, Globe } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { 
@@ -20,12 +20,9 @@ const navItems = [
   { to: "/inbox", label: "Inbox", icon: Inbox },
 ];
 
-// Basic Settings navigation items
-const basicSettingsItems = [
-  { to: "/settings/business", label: "Business", icon: Bookmark },
-  { to: "/settings/website", label: "Website", icon: Globe },
-  { to: "/settings/appearance", label: "Appearance", icon: Coffee },
-  { to: "/instructions", label: "AI Instructions", icon: BookOpen },
+// Settings navigation items
+const settingsItems = [
+  { to: "/settings/general", label: "General Setup", icon: Cog },
 ];
 
 // Advanced Settings navigation items
@@ -43,8 +40,8 @@ const AppSidebar = () => {
     if (path === "/agents" && location.pathname.startsWith("/agents/")) {
       return true;
     }
-    if (path === "/settings/business" && location.pathname.startsWith("/settings/")) {
-      return location.pathname === path;
+    if (path === "/settings/general" && location.pathname.startsWith("/settings/")) {
+      return true;
     }
     return location.pathname === path;
   };
@@ -98,10 +95,10 @@ const AppSidebar = () => {
 
           <SidebarGroup className="mt-6">
             <div className="px-4 mb-2 text-xs font-medium text-sidebar-foreground/70">
-              Basic Settings
+              Settings
             </div>
             <SidebarMenu>
-              {basicSettingsItems.map((item) => (
+              {settingsItems.map((item) => (
                 <SidebarMenuItem key={item.to}>
                   <SidebarMenuButton asChild isActive={isActive(item.to)}>
                     <Link to={item.to} className="flex items-center gap-3 w-full">

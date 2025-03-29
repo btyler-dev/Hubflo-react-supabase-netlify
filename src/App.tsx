@@ -9,7 +9,6 @@ import Register from "@/pages/Register";
 import ForgotPassword from "@/pages/ForgotPassword";
 import ResetPassword from "@/pages/ResetPassword";
 import OrganizationSetup from "@/pages/OrganizationSetup";
-import OrganizationSettings from "@/pages/OrganizationSettings";
 import AgentList from "@/pages/AgentList";
 import AgentCreate from "@/pages/AgentCreate";
 import AgentEdit from "@/pages/AgentEdit";
@@ -20,13 +19,13 @@ import NotFound from "@/pages/NotFound";
 import PublicAgentAPI from "@/pages/PublicAgentAPI";
 import KnowledgeBase from "@/pages/KnowledgeBase";
 import Inbox from "@/pages/Inbox"; 
-import AIInstructions from "@/pages/AIInstructions";
 import PublicAgentChat from "@/components/PublicAgentChat";
 
 // Settings pages
 import BusinessSettingsPage from "@/pages/settings/BusinessSettingsPage";
 import AppearanceSettingsPage from "@/pages/settings/AppearanceSettingsPage";
 import WebsiteSettingsPage from "@/pages/settings/WebsiteSettingsPage";
+import GeneralSetupPage from "@/pages/settings/GeneralSetupPage";
 
 export default function App() {
   const [isHydrated, setIsHydrated] = useState(false);
@@ -57,23 +56,23 @@ export default function App() {
           <Route path="/" element={<ProtectedRoute><Outlet /></ProtectedRoute>}>
             <Route index element={<Navigate to="/agents" replace />} />
             <Route path="/organization-setup" element={<OrganizationSetup />} />
-            <Route path="/organization-settings" element={<BusinessSettingsPage />} />
             
-            {/* Settings routes */}
-            <Route path="/settings/business" element={<BusinessSettingsPage />} />
-            <Route path="/settings/appearance" element={<AppearanceSettingsPage />} />
-            <Route path="/settings/website" element={<WebsiteSettingsPage />} />
-            {/* Redirect contact to business settings */}
-            <Route path="/settings/contact" element={<Navigate to="/settings/business" replace />} />
-            <Route path="/settings" element={<BusinessSettingsPage />} />
+            {/* New unified settings page */}
+            <Route path="/settings/general" element={<GeneralSetupPage />} />
+            
+            {/* Redirects for old settings routes */}
+            <Route path="/organization-settings" element={<Navigate to="/settings/general" replace />} />
+            <Route path="/settings/business" element={<Navigate to="/settings/general" replace />} />
+            <Route path="/settings/appearance" element={<Navigate to="/settings/general" replace />} />
+            <Route path="/settings/website" element={<Navigate to="/settings/general" replace />} />
+            <Route path="/settings/contact" element={<Navigate to="/settings/general" replace />} />
+            <Route path="/instructions" element={<Navigate to="/settings/general" replace />} />
+            <Route path="/settings" element={<Navigate to="/settings/general" replace />} />
             
             <Route path="/agents" element={<AgentList />} />
             <Route path="/agents/create" element={<AgentCreate />} />
             <Route path="/agents/:id" element={<AgentDetail />} />
             <Route path="/agents/:id/edit" element={<AgentEdit />} />
-            
-            {/* AI Instructions route */}
-            <Route path="/instructions" element={<AIInstructions />} />
             
             {/* Inbox route */}
             <Route path="/inbox" element={<Inbox />} />
