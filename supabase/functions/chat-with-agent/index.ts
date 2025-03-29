@@ -50,10 +50,7 @@ serve(async (req) => {
       instructions += `\n\n${agent.instructions}`;
     }
     
-    // Add important instructions with emphasis
-    if (agent.important_instructions) {
-      instructions += `\n\nIMPORTANT INSTRUCTIONS YOU MUST FOLLOW:\n${agent.important_instructions}`;
-    }
+    // Important Instructions has been removed
     
     // Add restrictions with emphasis
     if (agent.restrictions) {
