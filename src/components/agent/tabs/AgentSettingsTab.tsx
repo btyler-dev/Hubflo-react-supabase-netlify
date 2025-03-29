@@ -80,16 +80,18 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
     try {
       // Upload to Supabase Storage
       const fileName = `agent-${agent.id}-${Date.now()}.${fileExt}`;
+      
+      // FIXED PATH: Use the agent_files bucket directly without a subdirectory
       const { data, error } = await supabase.storage
         .from('agent_files')
-        .upload(`avatars/${fileName}`, file);
+        .upload(fileName, file);
 
       if (error) throw error;
 
       // Get public URL
       const { data: publicUrlData } = supabase.storage
         .from('agent_files')
-        .getPublicUrl(`avatars/${fileName}`);
+        .getPublicUrl(fileName);
 
       // Update agent with new avatar URL
       const newAvatarUrl = publicUrlData.publicUrl;
