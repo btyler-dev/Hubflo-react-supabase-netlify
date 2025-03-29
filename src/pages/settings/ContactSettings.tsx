@@ -100,21 +100,21 @@ const ContactSettings = () => {
   return (
     <div>
       <Form {...form}>
-        <form className="space-y-6">
+        <form className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>Contact Details</CardTitle>
+              <CardTitle className="text-xl md:text-2xl font-semibold text-gray-800">Contact Details</CardTitle>
               <CardDescription>
                 Provide contact details for your organization that will be used by your agents
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent className="space-y-4">
               <FormField
                 control={form.control}
                 name="contact_email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Business Email</FormLabel>
+                    <FormLabel className="text-base font-medium text-gray-700">Business Email</FormLabel>
                     <FormControl>
                       <div className="relative">
                         <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -138,7 +138,7 @@ const ContactSettings = () => {
                 name="contact_phone"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Business Phone</FormLabel>
+                    <FormLabel className="text-base font-medium text-gray-700">Business Phone</FormLabel>
                     <FormControl>
                       <div className="relative">
                         <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -161,7 +161,7 @@ const ContactSettings = () => {
                 name="scheduling_link"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Scheduling Link</FormLabel>
+                    <FormLabel className="text-base font-medium text-gray-700">Scheduling Link</FormLabel>
                     <FormControl>
                       <div className="relative">
                         <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />

@@ -94,21 +94,21 @@ const WebsiteSettings = () => {
   return (
     <div>
       <Form {...form}>
-        <form className="space-y-6">
+        <form className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>Website Settings</CardTitle>
+              <CardTitle className="text-xl md:text-2xl font-semibold text-gray-800">Website Settings</CardTitle>
               <CardDescription>
                 Manage your organization's website information
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent className="space-y-4">
               <FormField
                 control={form.control}
                 name="website"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Website URL</FormLabel>
+                    <FormLabel className="text-base font-medium text-gray-700">Website URL</FormLabel>
                     <FormControl>
                       <div className="relative">
                         <Globe className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -135,7 +135,7 @@ const WebsiteSettings = () => {
                 name="website_content"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Website Content</FormLabel>
+                    <FormLabel className="text-base font-medium text-gray-700">Website Content</FormLabel>
                     <FormControl>
                       <Textarea 
                         placeholder="Content from your website that will be used for AI context" 
@@ -157,8 +157,8 @@ const WebsiteSettings = () => {
                 )}
               />
               
-              <div className="border-t pt-4 mt-4">
-                <h3 className="text-sm font-medium mb-2">Extract Content from Website</h3>
+              <div className="border-t pt-4 mt-2">
+                <h3 className="text-lg md:text-xl font-medium text-gray-800 mb-2">Extract Content from Website</h3>
                 <WebsiteCrawler 
                   websiteUrl={form.watch("website")} 
                   onContentExtracted={handleContentExtracted} 

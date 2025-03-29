@@ -95,25 +95,25 @@ const AIInstructions = () => {
 
   return (
     <MainLayout>
-      <div className="container mx-auto py-8 px-4">
-        <h1 className="text-3xl font-bold mb-6">AI Agent Instructions</h1>
+      <div className="container mx-auto p-3 md:p-4 lg:p-6">
+        <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-4">AI Agent Instructions</h1>
         
         <Card>
-          <CardHeader>
-            <CardTitle>Organization Instructions</CardTitle>
+          <CardHeader className="p-3 md:p-4 lg:p-5 pb-0 md:pb-0 lg:pb-0">
+            <CardTitle className="text-xl md:text-2xl font-semibold text-gray-800">Organization Instructions</CardTitle>
             <CardDescription>
               Define default behavior for all agents in your organization
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-3 md:p-4 lg:p-5 space-y-4">
             <Form {...form}>
-              <form className="space-y-6">
+              <form className="space-y-4">
                 <FormField
                   control={form.control}
                   name="general_instructions"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>General Instructions</FormLabel>
+                      <FormLabel className="text-base font-medium text-gray-700">General Instructions</FormLabel>
                       <FormControl>
                         <Textarea 
                           placeholder="Enter general instructions for all agents" 
@@ -133,7 +133,7 @@ const AIInstructions = () => {
                   name="general_restrictions"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>General Restrictions</FormLabel>
+                      <FormLabel className="text-base font-medium text-gray-700">General Restrictions</FormLabel>
                       <FormControl>
                         <Textarea 
                           placeholder="Enter general restrictions for all agents" 
@@ -153,7 +153,7 @@ const AIInstructions = () => {
                   name="tone_of_voice"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Tone of Voice</FormLabel>
+                      <FormLabel className="text-base font-medium text-gray-700">Tone of Voice</FormLabel>
                       <FormControl>
                         <Input 
                           placeholder="e.g., Professional, Friendly, Casual"
