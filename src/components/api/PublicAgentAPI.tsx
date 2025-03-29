@@ -13,11 +13,13 @@ const PublicAgentAPI: React.FC<PublicAgentAPIProps> = ({ onData }) => {
   useEffect(() => {
     const fetchAgentDetails = async () => {
       try {
-        console.log("Fetching agent with public_id:", publicId);
-        
         if (!publicId) {
-          throw new Error("No public ID provided");
+          console.error("Missing publicId parameter in URL");
+          onData({ error: "No agent ID provided" });
+          return;
         }
+        
+        console.log("Fetching agent with public_id:", publicId);
         
         // Fetch agent data
         const { data: agentData, error: agentError } = await supabase
@@ -29,12 +31,14 @@ const PublicAgentAPI: React.FC<PublicAgentAPIProps> = ({ onData }) => {
           
         if (agentError) {
           console.error("Error fetching agent:", agentError);
-          throw new Error("Agent not found or inactive");
+          onData({ error: "Failed to fetch agent details" });
+          return;
         }
         
         if (!agentData) {
           console.error("No agent found with public_id:", publicId);
-          throw new Error("Agent not found or inactive");
+          onData({ error: "Agent not found or inactive" });
+          return;
         }
         
         console.log("Found agent:", agentData);
@@ -71,15 +75,11 @@ const PublicAgentAPI: React.FC<PublicAgentAPIProps> = ({ onData }) => {
         });
       } catch (error: any) {
         console.error("Error in fetchAgentDetails:", error);
-        onData({ error: "Failed to fetch agent details" });
+        onData({ error: error.message || "Failed to fetch agent details" });
       }
     };
     
-    if (publicId) {
-      fetchAgentDetails();
-    } else {
-      onData({ error: "No agent ID provided" });
-    }
+    fetchAgentDetails();
   }, [publicId, onData]);
   
   return null; // This component doesn't render anything

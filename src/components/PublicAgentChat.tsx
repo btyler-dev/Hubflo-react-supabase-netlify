@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -22,6 +21,7 @@ const PublicAgentChat = () => {
   useEffect(() => {
     const fetchAgentAndOrganization = async () => {
       if (!publicId) {
+        console.error("Missing publicId parameter in URL");
         setError("No agent ID provided");
         setIsLoading(false);
         return;
@@ -113,11 +113,9 @@ const PublicAgentChat = () => {
     );
   }
 
-  // Create variable for brand color and ensure it's always available
   const brandColor = organization?.brand_color || "#060520";
   console.log("Using brand color in PublicAgentChat:", brandColor);
   
-  // Use exactly 9% opacity for the background color
   const brandOpacityColor = `${brandColor}17`;
   
   const customStyles = {
@@ -135,7 +133,6 @@ const PublicAgentChat = () => {
     });
   };
 
-  // If embedded, use a simpler layout
   if (isEmbedded) {
     return (
       <div 
