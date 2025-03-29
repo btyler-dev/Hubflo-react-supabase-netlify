@@ -1,3 +1,4 @@
+
 import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
@@ -25,7 +26,6 @@ import PublicAgentChat from "@/components/PublicAgentChat";
 // Settings pages
 import BusinessSettingsPage from "@/pages/settings/BusinessSettingsPage";
 import AppearanceSettingsPage from "@/pages/settings/AppearanceSettingsPage";
-import ContactSettingsPage from "@/pages/settings/ContactSettingsPage";
 import WebsiteSettingsPage from "@/pages/settings/WebsiteSettingsPage";
 
 export default function App() {
@@ -62,8 +62,9 @@ export default function App() {
             {/* Settings routes */}
             <Route path="/settings/business" element={<BusinessSettingsPage />} />
             <Route path="/settings/appearance" element={<AppearanceSettingsPage />} />
-            <Route path="/settings/contact" element={<ContactSettingsPage />} />
             <Route path="/settings/website" element={<WebsiteSettingsPage />} />
+            {/* Redirect contact to business settings */}
+            <Route path="/settings/contact" element={<Navigate to="/settings/business" replace />} />
             <Route path="/settings" element={<BusinessSettingsPage />} />
             
             <Route path="/agents" element={<AgentList />} />

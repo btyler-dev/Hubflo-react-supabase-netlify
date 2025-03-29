@@ -1,6 +1,5 @@
 
 import { Phone, Mail } from "lucide-react";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 type ChatHeaderProps = {
   agent: any;
@@ -10,11 +9,6 @@ type ChatHeaderProps = {
 };
 
 export const ChatHeader = ({ agent, organization, brandColor, isPublic }: ChatHeaderProps) => {
-  // Helper function to get initials from a name
-  const getInitials = (name: string) => {
-    return name.charAt(0).toUpperCase();
-  };
-
   return (
     <div 
       className={`text-white p-4 flex items-center justify-between ${isPublic ? 'sticky top-0 z-10' : ''}`}

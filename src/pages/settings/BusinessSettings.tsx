@@ -8,8 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Building } from "lucide-react";
-import { LucideGlobe as Globe } from "@/components/ui/globals";
+import { Building, Calendar, Mail, Phone } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
 import { useAutoSave } from "@/hooks/useAutoSave";
@@ -19,6 +18,9 @@ const businessSchema = z.object({
   hubflo_api_key: z.string().optional(),
   business_overview: z.string().optional(),
   services_overview: z.string().optional(),
+  contact_email: z.string().email("Invalid email").optional().or(z.literal("")),
+  contact_phone: z.string().optional(),
+  scheduling_link: z.string().url("Invalid URL").optional().or(z.literal("")),
 });
 
 type FormValues = z.infer<typeof businessSchema>;
@@ -35,6 +37,9 @@ const BusinessSettings = () => {
       hubflo_api_key: organization?.hubflo_api_key || "",
       business_overview: organization?.business_overview || "",
       services_overview: organization?.services_overview || "",
+      contact_email: organization?.contact_info?.email || "",
+      contact_phone: organization?.contact_info?.phone || "",
+      scheduling_link: organization?.contact_info?.scheduling_link || "",
     },
   });
 
@@ -46,6 +51,9 @@ const BusinessSettings = () => {
         hubflo_api_key: organization.hubflo_api_key || "",
         business_overview: organization.business_overview || "",
         services_overview: organization.services_overview || "",
+        contact_email: organization.contact_info?.email || "",
+        contact_phone: organization.contact_info?.phone || "",
+        scheduling_link: organization.contact_info?.scheduling_link || "",
       });
     }
   }, [organization, form]);
@@ -54,6 +62,13 @@ const BusinessSettings = () => {
     if (!organization?.id) return false;
     
     try {
+      // Prepare contact info
+      const contact_info = {
+        email: data.contact_email || null,
+        phone: data.contact_phone || null,
+        scheduling_link: data.scheduling_link || null,
+      };
+
       // Update the organization
       const { error: updateError } = await supabase
         .from("organizations")
@@ -62,6 +77,7 @@ const BusinessSettings = () => {
           hubflo_api_key: data.hubflo_api_key || null,
           business_overview: data.business_overview || null,
           services_overview: data.services_overview || null,
+          contact_info
         })
         .eq("id", organization.id);
 
@@ -184,6 +200,83 @@ const BusinessSettings = () => {
                         disabled={isLoading || isSaving} 
                       />
                     </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </CardContent>
+          </Card>
+          
+          <Card>
+            <CardContent className="space-y-6 p-3 md:p-4 lg:p-5">
+              <FormField
+                control={form.control}
+                name="contact_email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-base font-medium text-gray-700">Business Email</FormLabel>
+                    <FormControl>
+                      <div className="relative">
+                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input 
+                          placeholder="contact@example.com" 
+                          type="email"
+                          className="pl-10"
+                          {...field}
+                          value={field.value || ''}
+                          disabled={isLoading || isSaving} 
+                        />
+                      </div>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="contact_phone"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-base font-medium text-gray-700">Business Phone</FormLabel>
+                    <FormControl>
+                      <div className="relative">
+                        <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input 
+                          placeholder="+1 (555) 123-4567" 
+                          className="pl-10"
+                          {...field}
+                          value={field.value || ''}
+                          disabled={isLoading || isSaving} 
+                        />
+                      </div>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="scheduling_link"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-base font-medium text-gray-700">Scheduling Link</FormLabel>
+                    <FormControl>
+                      <div className="relative">
+                        <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input 
+                          placeholder="https://calendly.com/yourusername" 
+                          className="pl-10"
+                          {...field}
+                          value={field.value || ''}
+                          disabled={isLoading || isSaving} 
+                        />
+                      </div>
+                    </FormControl>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Calendly or Zoom scheduling link that clients can use to book meetings
+                    </p>
                     <FormMessage />
                   </FormItem>
                 )}
