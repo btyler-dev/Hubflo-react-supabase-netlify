@@ -62,8 +62,8 @@ const AppSidebar = () => {
   };
 
   return (
-    <div className="h-screen flex flex-col bg-background border-r border-border">
-      <div className="p-3 flex justify-between items-center border-b">
+    <div className="h-screen flex flex-col bg-sidebar text-sidebar-foreground border-r border-sidebar-border">
+      <div className="p-3 flex justify-between items-center border-b border-sidebar-border">
         <span className="font-semibold flex-1 px-2">
           {organization?.name || "My Organization"}
         </span>
@@ -78,8 +78,8 @@ const AppSidebar = () => {
               className={({ isActive }) =>
                 `flex items-center rounded-md px-3 py-2 text-sm font-medium ${
                   isActive
-                    ? "bg-primary/10 text-primary"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                    ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                    : "text-sidebar-foreground hover:bg-sidebar-accent/50 hover:text-sidebar-accent-foreground"
                 }`
               }
             >
@@ -90,7 +90,7 @@ const AppSidebar = () => {
         </nav>
       </ScrollArea>
       
-      <div className="p-3 mt-auto border-t">
+      <div className="p-3 mt-auto border-t border-sidebar-border">
         <div className="flex items-center">
           <Avatar className="h-8 w-8">
             <AvatarImage src={userProfile?.avatar_url || undefined} />
@@ -98,13 +98,13 @@ const AppSidebar = () => {
           </Avatar>
           <div className="ml-3 flex-1 truncate">
             <p className="text-sm font-medium truncate">{userProfile?.full_name || user?.email?.split('@')[0] || "User"}</p>
-            <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
+            <p className="text-xs text-sidebar-foreground/70 truncate">{user?.email}</p>
           </div>
           <Tooltip>
             <TooltipTrigger asChild>
               <button
                 onClick={signOut}
-                className="ml-2 text-muted-foreground hover:text-foreground rounded p-1"
+                className="ml-2 text-sidebar-foreground/70 hover:text-sidebar-foreground rounded p-1"
               >
                 <LogOut className="h-4 w-4" />
               </button>
