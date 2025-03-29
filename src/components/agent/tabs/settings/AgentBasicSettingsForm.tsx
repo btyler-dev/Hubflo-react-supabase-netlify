@@ -1,13 +1,11 @@
 
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Save } from "lucide-react";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
 import { useAutoSave } from "@/hooks/useAutoSave";
 
 const basicSettingsSchema = z.object({
@@ -33,8 +31,6 @@ const AgentBasicSettingsForm = ({
   hideTitle = false,
   enableAutoSave = false
 }: AgentBasicSettingsFormProps) => {
-  const [isSavingBasic, setIsSavingBasic] = useState(false);
-  
   const basicForm = useForm<BasicSettingsFormValues>({
     resolver: zodResolver(basicSettingsSchema),
     defaultValues: {
@@ -50,10 +46,7 @@ const AgentBasicSettingsForm = ({
     onSave: async () => {
       if (!enableAutoSave) return;
       const data = basicForm.getValues();
-      setIsSavingBasic(true);
-      const result = await updateAgent(data);
-      setIsSavingBasic(false);
-      return result;
+      return await updateAgent(data);
     },
     successMessage: "Basic settings saved automatically",
     errorMessage: "Failed to auto-save basic settings",
@@ -69,16 +62,10 @@ const AgentBasicSettingsForm = ({
     
     return () => subscription.unsubscribe();
   }, [basicForm, enableAutoSave, setDirty]);
-  
-  const handleSaveBasicSettings = async (data: BasicSettingsFormValues) => {
-    setIsSavingBasic(true);
-    await updateAgent(data);
-    setIsSavingBasic(false);
-  };
 
   return (
     <Form {...basicForm}>
-      <form onSubmit={basicForm.handleSubmit(handleSaveBasicSettings)} className="space-y-4">
+      <form className="space-y-4">
         {!hideTitle && (
           <FormField
             control={basicForm.control}
@@ -163,20 +150,13 @@ const AgentBasicSettingsForm = ({
           )}
         />
         
-        <div className="flex justify-end items-center">
-          <Button type="submit" disabled={isSavingBasic || isSaving}>
-            {(isSavingBasic || isSaving) && (
-              <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent mr-2"></div>
-            )}
-            <Save className="h-4 w-4 mr-2" />
-            Save Settings
-          </Button>
-          {enableAutoSave && isSaving && (
-            <span className="ml-2 text-sm text-muted-foreground">
+        {enableAutoSave && isSaving && (
+          <div className="flex justify-end">
+            <span className="text-sm text-muted-foreground">
               Auto-saving...
             </span>
-          )}
-        </div>
+          </div>
+        )}
       </form>
     </Form>
   );

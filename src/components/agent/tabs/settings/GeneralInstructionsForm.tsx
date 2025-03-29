@@ -3,13 +3,10 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
-import { useToast } from "@/hooks/use-toast";
-import { agentFormSchema, AgentFormValues } from "../../form/AgentFormSchema";
 import { Input } from "@/components/ui/input";
 import { useEffect } from "react";
 import { useAutoSave } from "@/hooks/useAutoSave";
-import { Save } from "lucide-react";
+import { agentFormSchema, AgentFormValues } from "../../form/AgentFormSchema";
 
 type GeneralInstructionsFormProps = {
   agent: any;
@@ -17,8 +14,6 @@ type GeneralInstructionsFormProps = {
 };
 
 const GeneralInstructionsForm = ({ agent, updateAgent }: GeneralInstructionsFormProps) => {
-  const { toast } = useToast();
-  
   const form = useForm<AgentFormValues>({
     resolver: zodResolver(agentFormSchema),
     defaultValues: {
@@ -51,26 +46,9 @@ const GeneralInstructionsForm = ({ agent, updateAgent }: GeneralInstructionsForm
     return () => subscription.unsubscribe();
   }, [form, setDirty]);
 
-  const onSubmit = async (data: AgentFormValues) => {
-    const updateData = {
-      general_instructions: data.general_instructions,
-      general_restrictions: data.general_restrictions,
-      tone_of_voice: data.tone_of_voice
-    };
-
-    const success = await updateAgent(updateData);
-
-    if (success) {
-      toast({
-        title: "Settings updated",
-        description: "General instructions have been saved successfully.",
-      });
-    }
-  };
-
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+      <form className="space-y-6">
         <FormField
           control={form.control}
           name="general_instructions"
@@ -127,20 +105,13 @@ const GeneralInstructionsForm = ({ agent, updateAgent }: GeneralInstructionsForm
           )}
         />
 
-        <div className="flex items-center justify-end">
-          <Button type="submit" disabled={isSaving}>
-            {isSaving && (
-              <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent mr-2"></div>
-            )}
-            <Save className="h-4 w-4 mr-2" />
-            Save Changes
-          </Button>
-          {isSaving && (
-            <span className="ml-2 text-sm text-muted-foreground">
+        {isSaving && (
+          <div className="flex items-center justify-end">
+            <span className="text-sm text-muted-foreground">
               Auto-saving...
             </span>
-          )}
-        </div>
+          </div>
+        )}
       </form>
     </Form>
   );

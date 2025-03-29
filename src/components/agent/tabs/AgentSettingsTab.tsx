@@ -1,8 +1,6 @@
 
 import { useState } from "react";
 import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
-import { Save } from "lucide-react";
 import AgentAvatarUpload from "./settings/AgentAvatarUpload";
 import AgentBasicSettingsForm from "./settings/AgentBasicSettingsForm";
 import { Card, CardContent } from "@/components/ui/card";
@@ -44,14 +42,6 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
     setRestrictionsDirty();
   };
   
-  const handleSaveInstructions = async () => {
-    await updateAgent({ instructions });
-  };
-  
-  const handleSaveRestrictions = async () => {
-    await updateAgent({ restrictions });
-  };
-  
   return (
     <Card className="max-w-3xl">
       <CardContent className="pt-6">
@@ -84,20 +74,13 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
               placeholder="Enter custom instructions for your agent..."
               className="min-h-[150px]"
             />
-            <div className="mt-4 flex justify-end">
-              <Button onClick={handleSaveInstructions} disabled={isSavingInstructions}>
-                {isSavingInstructions && (
-                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent mr-2"></div>
-                )}
-                <Save className="h-4 w-4 mr-2" />
-                Save Instructions
-              </Button>
-              {isSavingInstructions && (
-                <span className="ml-2 flex items-center text-sm text-muted-foreground">
+            {isSavingInstructions && (
+              <div className="mt-2 flex justify-end">
+                <span className="text-sm text-muted-foreground">
                   Auto-saving...
                 </span>
-              )}
-            </div>
+              </div>
+            )}
           </div>
           
           <div className="border-t pt-6">
@@ -111,20 +94,13 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
               placeholder="Enter topics or responses your agent should avoid..."
               className="min-h-[150px]"
             />
-            <div className="mt-4 flex justify-end">
-              <Button onClick={handleSaveRestrictions} disabled={isSavingRestrictions}>
-                {isSavingRestrictions && (
-                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent mr-2"></div>
-                )}
-                <Save className="h-4 w-4 mr-2" />
-                Save Restrictions
-              </Button>
-              {isSavingRestrictions && (
-                <span className="ml-2 flex items-center text-sm text-muted-foreground">
+            {isSavingRestrictions && (
+              <div className="mt-2 flex justify-end">
+                <span className="text-sm text-muted-foreground">
                   Auto-saving...
                 </span>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         </div>
       </CardContent>
