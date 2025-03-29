@@ -91,12 +91,14 @@ const AgentDetail = () => {
   if (error || !agent) {
     return (
       <MainLayout>
-        <AgentDetailHeader 
-          agent={{}} 
-          isFullWidth={false} 
-          toggleWidth={() => {}} 
-          error={error} 
-        />
+        <div className="px-6 py-6 w-full">
+          <AgentDetailHeader 
+            agent={{}} 
+            isFullWidth={false} 
+            toggleWidth={() => {}} 
+            error={error} 
+          />
+        </div>
       </MainLayout>
     );
   }
@@ -116,7 +118,7 @@ const AgentDetail = () => {
 
   return (
     <MainLayout>
-      <div className="space-y-6">
+      <div className="space-y-6 px-6 py-6 w-full">
         <AgentDetailHeader 
           agent={agent} 
           isFullWidth={isFullWidth} 
@@ -132,7 +134,7 @@ const AgentDetail = () => {
 
           <AgentTabContent 
             value="settings" 
-            isFullWidth={isFullWidth} 
+            isFullWidth={true} 
             description={tabDescriptions.settings}
           >
             <AgentSettingsTab agent={agent} updateAgent={updateAgent} />
@@ -141,13 +143,14 @@ const AgentDetail = () => {
           <AgentTabContent 
             value="preview" 
             description={tabDescriptions.preview}
+            isFullWidth={true}
           >
             <AgentPreviewTab agent={agent} organization={organization} />
           </AgentTabContent>
 
           <AgentTabContent 
             value="knowledge" 
-            isFullWidth={isFullWidth} 
+            isFullWidth={true} 
             description={tabDescriptions.knowledge}
           >
             <AgentKnowledgeTab agent={agent} updateAgent={updateAgent} />
@@ -155,7 +158,7 @@ const AgentDetail = () => {
 
           <AgentTabContent 
             value="chat-history" 
-            isFullWidth={isFullWidth} 
+            isFullWidth={true} 
             description={tabDescriptions["chat-history"]}
           >
             <AgentChatHistoryTab agent={agent} />
@@ -163,7 +166,7 @@ const AgentDetail = () => {
 
           <AgentTabContent 
             value="usage-stats" 
-            isFullWidth={isFullWidth} 
+            isFullWidth={true} 
             description={tabDescriptions["usage-stats"]}
           >
             <AgentUsageStatsTab agent={agent} />
@@ -171,7 +174,7 @@ const AgentDetail = () => {
 
           <AgentTabContent 
             value="publish" 
-            isFullWidth={isFullWidth} 
+            isFullWidth={true} 
             description={tabDescriptions.publish}
           >
             <AgentPublishTab agent={agent} updateAgent={updateAgent} />

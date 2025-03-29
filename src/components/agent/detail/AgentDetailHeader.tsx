@@ -24,12 +24,12 @@ const AgentDetailHeader = ({ agent, isFullWidth, toggleWidth, error }: AgentDeta
   }
 
   return (
-    <div className="flex items-start justify-between">
+    <div className="flex items-start justify-between mb-6">
       <div>
         <h1 className="text-3xl font-bold tracking-tight">{agent.title}</h1>
         <p className="text-muted-foreground mt-2">{agent.description}</p>
       </div>
-      <Button variant="outline" size="icon" onClick={toggleWidth}>
+      <Button variant="outline" size="icon" onClick={toggleWidth} className="ml-4">
         {isFullWidth ? <PanelLeftOpen /> : <PanelLeftClose />}
       </Button>
     </div>

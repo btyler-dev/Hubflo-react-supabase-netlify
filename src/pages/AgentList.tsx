@@ -193,7 +193,7 @@ const AgentList = () => {
 
   return (
     <MainLayout>
-      <div className="w-full">
+      <div className="w-full px-6 py-6">
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-3xl font-bold">AI Agents</h1>
           <Button onClick={() => setIsCreateDialogOpen(true)} disabled={!organization}>
@@ -237,9 +237,13 @@ const AgentList = () => {
             </CardContent>
           </Card>
         ) : !organizationError && (
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-6 grid-cols-1">
             {agents.map((agent) => (
-              <Card key={agent.id} className="overflow-hidden hover:shadow-md transition-shadow">
+              <Card 
+                key={agent.id} 
+                className="overflow-hidden hover:shadow-md transition-shadow cursor-pointer"
+                onClick={() => navigate(`/agents/${agent.id}`)}
+              >
                 <CardHeader className="pb-3">
                   <CardTitle className="text-xl truncate">{agent.title}</CardTitle>
                   <CardDescription className="text-sm">
@@ -252,20 +256,32 @@ const AgentList = () => {
                   </p>
                 </CardContent>
                 <CardFooter className="flex justify-between pt-3 border-t bg-muted/20">
-                  <Button variant="ghost" size="sm" asChild>
-                    <Link to={`/agents/${agent.id}`}>
-                      <Eye className="h-4 w-4 mr-1" />
-                      View
-                    </Link>
-                  </Button>
-                  <div className="flex space-x-1">
-                    <Button variant="ghost" size="sm" onClick={() => navigate(`/agents/${agent.id}/edit`)}>
-                      <Pencil className="h-4 w-4 mr-1" />
-                      Edit
+                  <div></div>
+                  <div className="flex space-x-3">
+                    <Button variant="ghost" size="icon" asChild onClick={e => e.stopPropagation()}>
+                      <Link to={`/agents/${agent.id}`}>
+                        <Eye className="h-4 w-4" />
+                      </Link>
                     </Button>
-                    <Button variant="ghost" size="sm" onClick={() => openDeleteDialog(agent.id)}>
-                      <Trash2 className="h-4 w-4 mr-1" />
-                      Delete
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate(`/agents/${agent.id}/edit`);
+                      }}
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openDeleteDialog(agent.id);
+                      }}
+                    >
+                      <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
                 </CardFooter>
