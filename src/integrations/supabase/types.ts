@@ -54,54 +54,6 @@ export type Database = {
           },
         ]
       }
-      agent_knowledge_files: {
-        Row: {
-          agent_id: string
-          created_at: string | null
-          file_name: string
-          file_size: number | null
-          file_type: string | null
-          file_url: string
-          id: string
-          uploaded_by: string | null
-        }
-        Insert: {
-          agent_id: string
-          created_at?: string | null
-          file_name: string
-          file_size?: number | null
-          file_type?: string | null
-          file_url: string
-          id?: string
-          uploaded_by?: string | null
-        }
-        Update: {
-          agent_id?: string
-          created_at?: string | null
-          file_name?: string
-          file_size?: number | null
-          file_type?: string | null
-          file_url?: string
-          id?: string
-          uploaded_by?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "agent_knowledge_files_agent_id_fkey"
-            columns: ["agent_id"]
-            isOneToOne: false
-            referencedRelation: "agents"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "fk_agent"
-            columns: ["agent_id"]
-            isOneToOne: false
-            referencedRelation: "agents"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       agent_usage_stats: {
         Row: {
           agent_id: string

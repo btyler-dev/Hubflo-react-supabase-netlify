@@ -21,12 +21,6 @@ const AgentDetailTabs = ({ activeTab }: AgentDetailTabsProps) => {
         Preview
       </TabsTrigger>
       <TabsTrigger
-        value="knowledge"
-        className="rounded-none data-[state=active]:border-primary data-[state=active]:border-b-2 border-b-2 border-transparent px-4 py-2"
-      >
-        Knowledge
-      </TabsTrigger>
-      <TabsTrigger
         value="publish"
         className="rounded-none data-[state=active]:border-primary data-[state=active]:border-b-2 border-b-2 border-transparent px-4 py-2"
       >

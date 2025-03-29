@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -5,7 +6,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { Tabs } from "@/components/ui/tabs";
 import AgentSettingsTab from "@/components/agent/tabs/AgentSettingsTab";
 import AgentPreviewTab from "@/components/agent/tabs/AgentPreviewTab";
-import AgentKnowledgeTab from "@/components/agent/tabs/AgentKnowledgeTab";
 import AgentPublishTab from "@/components/agent/tabs/AgentPublishTab";
 import { useToast } from "@/hooks/use-toast";
 import MainLayout from "@/components/layout/MainLayout";
@@ -106,7 +106,6 @@ const AgentDetail = () => {
   const tabDescriptions = {
     settings: "Configure your agent's settings, persona, and behavior.",
     preview: "See how your agent will appear to end users and test its functionality.",
-    knowledge: "Upload documents and manage your agent's knowledge base.",
     publish: "Publish your agent and make it available to users."
   };
 
@@ -140,14 +139,6 @@ const AgentDetail = () => {
             isFullWidth={true}
           >
             <AgentPreviewTab agent={agent} organization={organization} />
-          </AgentTabContent>
-
-          <AgentTabContent 
-            value="knowledge" 
-            isFullWidth={true} 
-            description={tabDescriptions.knowledge}
-          >
-            <AgentKnowledgeTab agent={agent} updateAgent={updateAgent} />
           </AgentTabContent>
 
           <AgentTabContent 
