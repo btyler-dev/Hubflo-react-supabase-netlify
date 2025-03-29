@@ -117,3 +117,6 @@ const WebsiteCrawler = ({ websiteUrl, onContentExtracted }: WebsiteCrawlerProps)
       </div>
     </div>
   );
+};
+
+export default WebsiteCrawler;
