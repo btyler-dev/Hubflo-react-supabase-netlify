@@ -30,6 +30,9 @@ const WebsiteCrawler = ({ websiteUrl, onContentExtracted }: WebsiteCrawlerProps)
     setProgress(10);
 
     try {
+      // Log the extraction attempt
+      console.log(`Attempting to extract content from: ${websiteUrl}`);
+      
       const result = await FirecrawlService.crawlWebsite(websiteUrl);
       setProgress(90);
       
@@ -41,18 +44,21 @@ const WebsiteCrawler = ({ websiteUrl, onContentExtracted }: WebsiteCrawlerProps)
           .join("\n\n---\n\n");
         
         if (allContent) {
+          console.log("Content extracted successfully, length:", allContent.length);
           onContentExtracted(allContent);
           toast({
             title: "Content Extracted",
             description: "Website content has been successfully extracted and added to the content field.",
           });
         } else {
+          console.warn("No content was found in the crawl results");
           toast({
             title: "No Content Found",
             description: "The crawl completed successfully, but no content was found.",
           });
         }
       } else {
+        console.error("Crawl failed:", result.error);
         toast({
           variant: "destructive",
           title: "Crawl Failed",
@@ -60,10 +66,11 @@ const WebsiteCrawler = ({ websiteUrl, onContentExtracted }: WebsiteCrawlerProps)
         });
       }
     } catch (error) {
+      console.error("Unexpected error during crawl:", error);
       toast({
         variant: "destructive",
         title: "Error",
-        description: "An unexpected error occurred. Please try again.",
+        description: error instanceof Error ? error.message : "An unexpected error occurred. Please try again.",
       });
     } finally {
       setIsLoading(false);

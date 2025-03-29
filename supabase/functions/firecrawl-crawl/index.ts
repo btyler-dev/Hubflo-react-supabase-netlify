@@ -16,7 +16,19 @@ serve(async (req) => {
   }
 
   try {
-    const { url, limit = 100 } = await req.json() as RequestBody;
+    // Parse request body
+    let body: RequestBody;
+    try {
+      body = await req.json() as RequestBody;
+    } catch (e) {
+      console.error("Failed to parse request body:", e);
+      return new Response(
+        JSON.stringify({ success: false, error: "Invalid request body" }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 400 }
+      );
+    }
+    
+    const { url, limit = 100 } = body;
     
     if (!url) {
       return new Response(
@@ -27,12 +39,15 @@ serve(async (req) => {
 
     const apiKey = Deno.env.get("FIRECRAWL_API_KEY");
     if (!apiKey) {
+      console.error("Firecrawl API key not configured");
       return new Response(
         JSON.stringify({ success: false, error: "Firecrawl API key not configured" }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 500 }
       );
     }
 
+    console.log(`Making crawl request to Firecrawl API for URL: ${url}`);
+    
     const response = await fetch(FIRECRAWL_API_URL, {
       method: "POST",
       headers: {
@@ -48,15 +63,29 @@ serve(async (req) => {
       })
     });
 
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`Firecrawl API responded with ${response.status}: ${errorText}`);
+      return new Response(
+        JSON.stringify({ 
+          success: false, 
+          error: `Firecrawl API error: ${response.status} ${response.statusText}` 
+        }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: response.status }
+      );
+    }
+
     const data = await response.json();
+    console.log("Firecrawl API response:", data);
     
     return new Response(
       JSON.stringify(data),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error) {
+    console.error("Unexpected error in firecrawl-crawl:", error);
     return new Response(
-      JSON.stringify({ success: false, error: error.message }),
+      JSON.stringify({ success: false, error: error.message || "An unexpected error occurred" }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 500 }
     );
   }

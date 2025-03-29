@@ -14,6 +14,13 @@ export class FirecrawlService {
   static async crawlWebsite(url: string): Promise<{ success: boolean; error?: string; data?: any }> {
     try {
       console.log('Starting crawl for URL:', url);
+      
+      // Make sure the URL is properly formatted
+      if (!url.startsWith('http://') && !url.startsWith('https://')) {
+        url = 'https://' + url;
+      }
+      
+      // Call the edge function to initiate the crawl
       const response = await fetch('/api/firecrawl/crawl', {
         method: 'POST',
         headers: {
@@ -22,6 +29,17 @@ export class FirecrawlService {
         body: JSON.stringify({ url, limit: 100 })
       });
 
+      // Check if the response is ok before trying to parse JSON
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Crawl request failed:', response.status, errorText);
+        return { 
+          success: false, 
+          error: `Failed to start crawl: ${response.status} ${response.statusText}` 
+        };
+      }
+      
+      // Now parse the JSON
       const result = await response.json();
       
       if (!result.success) {
@@ -55,6 +73,16 @@ export class FirecrawlService {
             'Content-Type': 'application/json'
           }
         });
+        
+        // Check if the response is ok before trying to parse JSON
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error('Status check failed:', response.status, errorText);
+          return { 
+            success: false, 
+            error: `Failed to check status: ${response.status} ${response.statusText}` 
+          };
+        }
         
         const result: CrawlResponse = await response.json();
         console.log('Crawl status:', result.status, `(${result.completed}/${result.total})`);
