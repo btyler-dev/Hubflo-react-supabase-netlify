@@ -58,10 +58,10 @@ const PublicAgentChat = () => {
             if (orgError) {
               console.error("Error fetching organization:", orgError);
               // Continue without organization data
-            } else if (orgData) {
-              console.log("Found organization:", orgData);
-              console.log("Organization brand color:", orgData.brand_color);
-              setOrganization(orgData);
+            } else if (orgData && orgData.length > 0) {
+              console.log("Found organization:", orgData[0]);
+              console.log("Organization brand color:", orgData[0].brand_color);
+              setOrganization(orgData[0]);
             } else {
               console.warn("Organization not found for id:", agentData.organization_id);
             }

@@ -383,6 +383,26 @@ export type Database = {
         }
         Returns: undefined
       }
+      get_organization_by_id: {
+        Args: {
+          org_id: string
+        }
+        Returns: {
+          brand_color: string | null
+          business_overview: string | null
+          contact_info: Json | null
+          created_at: string | null
+          description: string | null
+          hubflo_api_key: string | null
+          id: string
+          logo_url: string | null
+          name: string
+          services_overview: string | null
+          tone_of_voice: string | null
+          updated_at: string | null
+          website: string | null
+        }[]
+      }
       user_belongs_to_organization: {
         Args: {
           org_id: string
