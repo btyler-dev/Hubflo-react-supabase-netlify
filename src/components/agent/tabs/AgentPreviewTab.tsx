@@ -1,11 +1,13 @@
 
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Play, Send } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useToast } from "@/hooks/use-toast";
 
 type AgentPreviewTabProps = {
   agent: any;
@@ -14,22 +16,56 @@ type AgentPreviewTabProps = {
 const AgentPreviewTab = ({ agent }: AgentPreviewTabProps) => {
   const [message, setMessage] = useState("");
   const [chatMessages, setChatMessages] = useState<Array<{type: 'user' | 'agent', content: string}>>([]);
+  const [isLoading, setIsLoading] = useState(false);
   const { organization } = useAuth();
+  const { toast } = useToast();
   
-  const handleSendMessage = (e: React.FormEvent) => {
+  const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!message.trim()) return;
+    if (!message.trim() || isLoading) return;
     
     // Add user message to chat
-    setChatMessages(prev => [...prev, {type: 'user', content: message}]);
-    
-    // In a real implementation, this would send the message to a backend
-    // For now, just simulate a response after a delay
-    setTimeout(() => {
-      setChatMessages(prev => [...prev, {type: 'agent', content: `This is a simulated response. In the future, the agent will reply with real answers.`}]);
-    }, 1000);
-    
+    const userMessage = {type: 'user' as const, content: message};
+    setChatMessages(prev => [...prev, userMessage]);
     setMessage("");
+    setIsLoading(true);
+    
+    try {
+      // Call the Supabase Edge Function to get a response from OpenAI
+      const { data, error } = await supabase.functions.invoke('chat-with-agent', {
+        body: {
+          messages: [...chatMessages, userMessage],
+          agent: agent
+        }
+      });
+      
+      if (error) throw error;
+      
+      // Add the agent's response to the chat
+      setChatMessages(prev => [...prev, {
+        type: 'agent',
+        content: data.response
+      }]);
+      
+      // Log usage statistics for potential future analytics
+      console.log("OpenAI API usage:", data.usage);
+      
+    } catch (error: any) {
+      console.error("Error calling OpenAI:", error);
+      toast({
+        variant: "destructive",
+        title: "Error getting response",
+        description: error.message || "Failed to get a response from the AI service."
+      });
+      
+      // Add a fallback error message from the agent
+      setChatMessages(prev => [...prev, {
+        type: 'agent',
+        content: "I'm sorry, I encountered an error while processing your request. Please try again later."
+      }]);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   // Get initial letter for avatar fallback
@@ -64,8 +100,8 @@ const AgentPreviewTab = ({ agent }: AgentPreviewTabProps) => {
               </div>
             </div>
             
-            <div className="border rounded-lg p-4 mb-4 bg-muted/20 min-h-[300px] flex flex-col">
-              <div className="flex-1 overflow-y-auto space-y-4">
+            <div className="border rounded-lg p-4 mb-4 bg-muted/20 min-h-[300px] max-h-[500px] flex flex-col">
+              <div className="flex-1 overflow-y-auto space-y-4 mb-4">
                 {chatMessages.length === 0 && agent.welcome_message ? (
                   <div className="flex gap-2 items-start">
                     <Avatar className="h-8 w-8 mt-1">
@@ -114,6 +150,26 @@ const AgentPreviewTab = ({ agent }: AgentPreviewTabProps) => {
                     </div>
                   ))
                 )}
+                {isLoading && (
+                  <div className="flex gap-2 items-start">
+                    <Avatar className="h-8 w-8 mt-1">
+                      {agent.avatar_url ? (
+                        <AvatarImage src={agent.avatar_url} alt={agent.agent_name || agent.title} />
+                      ) : (
+                        <AvatarFallback>
+                          {getInitials(agent.agent_name || agent.title)}
+                        </AvatarFallback>
+                      )}
+                    </Avatar>
+                    <div className="bg-primary/10 p-2 rounded-lg">
+                      <div className="flex space-x-2">
+                        <div className="h-2 w-2 bg-muted-foreground/40 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
+                        <div className="h-2 w-2 bg-muted-foreground/40 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
+                        <div className="h-2 w-2 bg-muted-foreground/40 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
               
               <form onSubmit={handleSendMessage} className="mt-auto flex gap-2 pt-4">
@@ -122,15 +178,26 @@ const AgentPreviewTab = ({ agent }: AgentPreviewTabProps) => {
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder="Type a message..."
                   className="flex-1"
+                  disabled={isLoading}
                 />
-                <Button type="submit" size="icon">
+                <Button type="submit" size="icon" disabled={isLoading}>
                   <Send className="h-4 w-4" />
                 </Button>
               </form>
             </div>
           </CardContent>
           <CardFooter>
-            <Button className="w-full" leftIcon={<Play className="h-4 w-4 mr-2" />}>
+            <Button 
+              className="w-full" 
+              onClick={() => {
+                if (chatMessages.length === 0 && agent.welcome_message) {
+                  // Start with welcome message if available
+                  handleSendMessage({ preventDefault: () => {} } as React.FormEvent);
+                }
+              }}
+              disabled={isLoading || chatMessages.length > 0}
+            >
+              <Play className="h-4 w-4 mr-2" />
               Test Agent
             </Button>
           </CardFooter>
