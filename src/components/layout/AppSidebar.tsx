@@ -1,4 +1,3 @@
-
 import { Link, useLocation } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -20,7 +19,7 @@ import {
 } from "@/components/ui/sidebar";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
-import { Plus, LogOut, Settings, Database, Bot, Building, Globe, Phone, Mail } from "lucide-react";
+import { Plus, LogOut, Settings, Database, Bot, Building, Globe, Phone, Mail, BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export function AppSidebar() {
@@ -71,6 +70,10 @@ export function AppSidebar() {
 
   const isSettingsActive = (path: string) => {
     return location.pathname.includes(path);
+  };
+
+  const isRulesActive = () => {
+    return location.pathname === "/rules";
   };
 
   return (
@@ -154,6 +157,27 @@ export function AppSidebar() {
                   <Link to="/knowledge">
                     <Database className="h-4 w-4" />
                     <span>Knowledge Base</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+        
+        {/* Rules Section */}
+        <SidebarGroup>
+          <SidebarGroupLabel>Rules</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton 
+                  asChild 
+                  isActive={isRulesActive()}
+                  tooltip="AI Rules"
+                >
+                  <Link to="/rules">
+                    <BookOpen className="h-4 w-4" />
+                    <span>AI Rules</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>

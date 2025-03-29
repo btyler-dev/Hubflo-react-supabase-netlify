@@ -15,6 +15,7 @@ import AgentList from "@/pages/AgentList";
 import AgentCreate from "@/pages/AgentCreate";
 import AgentEdit from "@/pages/AgentEdit";
 import AgentDetail from "@/pages/AgentDetail";
+import RulesList from "@/pages/RulesList";
 import Index from "@/pages/Index";
 import NotFound from "@/pages/NotFound";
 import PublicAgentAPI from "@/pages/PublicAgentAPI";
@@ -62,6 +63,9 @@ export default function App() {
             <Route path="/agents/create" element={<AgentCreate />} />
             <Route path="/agents/:id" element={<AgentDetail />} />
             <Route path="/agents/:id/edit" element={<AgentEdit />} />
+            
+            {/* Rules route */}
+            <Route path="/rules" element={<RulesList />} />
           </Route>
 
           {/* Fallback for unknown routes */}
