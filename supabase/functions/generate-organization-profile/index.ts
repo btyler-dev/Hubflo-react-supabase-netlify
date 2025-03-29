@@ -126,10 +126,10 @@ async function generateOrganizationProfile(organizationName, websiteContent) {
   try {
     console.log("Making OpenAI API request...");
     
-    // Create the request payload
+    // Create the request payload for the /v1/responses endpoint
     const requestPayload = {
       model: "gpt-4o",
-      input: [
+      messages: [
         {
           role: "system",
           content: "You are an AI expert specializing in creating AI agent configurations. Your task is to analyze website content and extract/generate appropriate information for an organization's AI system."
@@ -139,13 +139,14 @@ async function generateOrganizationProfile(organizationName, websiteContent) {
           content: `Organization Name: ${organizationName}\n\nWebsite Content:\n${websiteContent}\n\nGenerate a comprehensive organization profile based on this information. Extract contact details if present, and create thoughtful default instructions and restrictions for the organization's AI agents. If specific information is not available, generate appropriate content based on the industry, tone, and style of the website.`
         }
       ],
-      tools: [
+      functions: [
         {
-          type: "function",
-          function: toolDefinition
+          name: "fillOrganizationProfile",
+          description: "Generate organization profile data based on website content",
+          parameters: toolDefinition.parameters
         }
       ],
-      tool_choice: { type: "function", function: { name: "fillOrganizationProfile" } }
+      function_call: { name: "fillOrganizationProfile" }
     };
     
     // Debug log the request payload
@@ -173,21 +174,19 @@ async function generateOrganizationProfile(organizationName, websiteContent) {
       console.log("First choice object keys:", Object.keys(data.choices[0]));
       if (data.choices[0].message) {
         console.log("Message object keys:", Object.keys(data.choices[0].message));
-        if (data.choices[0].message.tool_calls) {
-          console.log("Tool calls length:", data.choices[0].message.tool_calls.length);
+        if (data.choices[0].message.function_call) {
+          console.log("Function call:", JSON.stringify(data.choices[0].message.function_call).substring(0, 100) + "...");
         }
       }
     }
     
     // Extract the function call arguments from the response
-    if (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.tool_calls) {
-      const toolCall = data.choices[0].message.tool_calls.find(
-        call => call.function?.name === "fillOrganizationProfile"
-      );
+    if (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.function_call) {
+      const functionCall = data.choices[0].message.function_call;
       
-      if (toolCall && toolCall.function.arguments) {
+      if (functionCall && functionCall.arguments) {
         try {
-          const parsedArguments = JSON.parse(toolCall.function.arguments);
+          const parsedArguments = JSON.parse(functionCall.arguments);
           console.log("Successfully parsed function arguments");
           return parsedArguments;
         } catch (parseError) {
@@ -196,11 +195,11 @@ async function generateOrganizationProfile(organizationName, websiteContent) {
         }
       } else {
         console.error("Function call found but arguments missing or invalid");
-        console.log("Tool call details:", JSON.stringify(toolCall).substring(0, 500) + "...");
+        console.log("Function call details:", JSON.stringify(functionCall).substring(0, 500) + "...");
         throw new Error("Function call arguments not found in response");
       }
     } else {
-      console.error("No valid tool calls found in response");
+      console.error("No valid function call found in response");
       throw new Error("Function call output not found in response");
     }
   } catch (error) {
