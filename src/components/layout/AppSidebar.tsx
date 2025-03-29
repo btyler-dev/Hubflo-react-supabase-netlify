@@ -20,15 +20,19 @@ const navItems = [
   { to: "/inbox", label: "Inbox", icon: Inbox },
 ];
 
-// Settings navigation items
-const settingsItems = [
-  { to: "/instructions", label: "AI Instructions", icon: BookOpen },
-  { to: "/knowledge", label: "Knowledge", icon: BookOpen },
-  { to: "/rules", label: "Rules", icon: LucideHammer },
+// Basic Settings navigation items
+const basicSettingsItems = [
   { to: "/settings/business", label: "Business", icon: Bookmark },
   { to: "/settings/website", label: "Website", icon: Globe },
   { to: "/settings/appearance", label: "Appearance", icon: Coffee },
-  { to: "/settings/contact", label: "Contact", icon: UserPlus }
+  { to: "/settings/contact", label: "Contact", icon: UserPlus },
+  { to: "/instructions", label: "AI Instructions", icon: BookOpen },
+];
+
+// Advanced Settings navigation items
+const advancedSettingsItems = [
+  { to: "/knowledge", label: "Knowledge", icon: BookOpen },
+  { to: "/rules", label: "Rules", icon: LucideHammer },
 ];
 
 const AppSidebar = () => {
@@ -95,10 +99,28 @@ const AppSidebar = () => {
 
           <SidebarGroup className="mt-6">
             <div className="px-4 mb-2 text-xs font-medium text-sidebar-foreground/70">
-              Settings
+              Basic Settings
             </div>
             <SidebarMenu>
-              {settingsItems.map((item) => (
+              {basicSettingsItems.map((item) => (
+                <SidebarMenuItem key={item.to}>
+                  <SidebarMenuButton asChild isActive={isActive(item.to)}>
+                    <Link to={item.to} className="flex items-center gap-3 w-full">
+                      <item.icon className="h-5 w-5" />
+                      <span>{item.label}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroup>
+          
+          <SidebarGroup className="mt-6">
+            <div className="px-4 mb-2 text-xs font-medium text-sidebar-foreground/70">
+              Advanced Settings
+            </div>
+            <SidebarMenu>
+              {advancedSettingsItems.map((item) => (
                 <SidebarMenuItem key={item.to}>
                   <SidebarMenuButton asChild isActive={isActive(item.to)}>
                     <Link to={item.to} className="flex items-center gap-3 w-full">

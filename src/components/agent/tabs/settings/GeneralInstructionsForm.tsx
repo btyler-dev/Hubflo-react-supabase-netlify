@@ -57,7 +57,7 @@ const GeneralInstructionsForm = ({ agent, updateAgent }: GeneralInstructionsForm
               name="general_instructions"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>General Instructions</FormLabel>
+                  <FormLabel className="text-base font-medium text-gray-700">General Instructions</FormLabel>
                   <FormControl>
                     <Textarea
                       placeholder="Enter general instructions for your agent"
@@ -76,7 +76,7 @@ const GeneralInstructionsForm = ({ agent, updateAgent }: GeneralInstructionsForm
               name="general_restrictions"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>General Restrictions</FormLabel>
+                  <FormLabel className="text-base font-medium text-gray-700">General Restrictions</FormLabel>
                   <FormControl>
                     <Textarea
                       placeholder="Enter general restrictions for your agent"
@@ -95,7 +95,7 @@ const GeneralInstructionsForm = ({ agent, updateAgent }: GeneralInstructionsForm
               name="tone_of_voice"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Tone of Voice</FormLabel>
+                  <FormLabel className="text-base font-medium text-gray-700">Tone of Voice</FormLabel>
                   <FormControl>
                     <Input 
                       placeholder="e.g., Professional, Friendly, Casual"

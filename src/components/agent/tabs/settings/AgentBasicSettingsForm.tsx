@@ -72,7 +72,7 @@ const AgentBasicSettingsForm = ({
             name="title"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Agent Title</FormLabel>
+                <FormLabel className="text-base font-medium text-gray-700">Agent Title</FormLabel>
                 <FormControl>
                   <Input placeholder="Enter agent title" {...field} />
                 </FormControl>
@@ -87,7 +87,7 @@ const AgentBasicSettingsForm = ({
           name="agent_name"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Agent Name</FormLabel>
+              <FormLabel className="text-base font-medium text-gray-700">Agent Name</FormLabel>
               <FormControl>
                 <Input placeholder="Enter a friendly name for your agent" {...field} />
               </FormControl>
@@ -101,7 +101,7 @@ const AgentBasicSettingsForm = ({
           name="description"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Description</FormLabel>
+              <FormLabel className="text-base font-medium text-gray-700">Description</FormLabel>
               <FormControl>
                 <Textarea
                   placeholder="Describe your agent's purpose and capabilities"
@@ -119,7 +119,7 @@ const AgentBasicSettingsForm = ({
           name="welcome_message"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Welcome Message</FormLabel>
+              <FormLabel className="text-base font-medium text-gray-700">Welcome Message</FormLabel>
               <FormControl>
                 <Textarea
                   placeholder="Enter a welcome message that will be shown to users when they first interact with your agent"
@@ -137,7 +137,7 @@ const AgentBasicSettingsForm = ({
           name="notification_email"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Notification Email</FormLabel>
+              <FormLabel className="text-base font-medium text-gray-700">Notification Email</FormLabel>
               <FormControl>
                 <Input
                   type="email"
