@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Building } from "lucide-react";
 import { LucideGlobe as Globe } from "@/components/ui/globals";
 import { useToast } from "@/hooks/use-toast";
+import MainLayout from "@/components/layout/MainLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 const businessSchema = z.object({

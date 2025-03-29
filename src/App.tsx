@@ -1,5 +1,5 @@
 
-import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { AuthProvider } from "@/contexts/AuthContext";
@@ -47,8 +47,8 @@ export default function App() {
           <Route path="/chat/:id" element={<PublicAgentAPI />} />
 
           {/* Protected Routes */}
-          <Route element={<ProtectedRoute />}>
-            <Route path="/" element={<Navigate to="/agents" replace />} />
+          <Route path="/" element={<ProtectedRoute><Outlet /></ProtectedRoute>}>
+            <Route index element={<Navigate to="/agents" replace />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/organization-setup" element={<OrganizationSetup />} />
             <Route path="/organization-settings" element={<Navigate to="/settings/business" replace />} />
