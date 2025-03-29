@@ -117,9 +117,43 @@ async function generateOrganizationProfile(organizationName, websiteContent) {
         brand_color: {
           type: "string",
           description: "Primary brand color in hex format if detectable from website information. If not directly detectable, provide a color that aligns with the industry standards or the sentiment of the organization"
+        },
+        knowledge_snippets: {
+          type: "array",
+          description: "Key information from the website broken down into digestible knowledge snippets",
+          items: {
+            type: "object",
+            properties: {
+              title: {
+                type: "string",
+                description: "Clear and concise title for the knowledge snippet"
+              },
+              content: {
+                type: "string",
+                description: "Detailed content of the knowledge snippet (1-3 paragraphs)"
+              }
+            }
+          }
+        },
+        rules: {
+          type: "array",
+          description: "Conditional rules for how the AI should respond in specific scenarios",
+          items: {
+            type: "object",
+            properties: {
+              when_condition: {
+                type: "string",
+                description: "The condition that triggers this rule (starts with 'If...')"
+              },
+              then_action: {
+                type: "string",
+                description: "The action or response the AI should take when the condition is met"
+              }
+            }
+          }
         }
       },
-      required: ["description", "business_overview", "services_overview", "general_instructions", "general_restrictions", "tone_of_voice", "brand_color"]
+      required: ["description", "business_overview", "services_overview", "general_instructions", "general_restrictions", "tone_of_voice", "brand_color", "knowledge_snippets", "rules"]
     }
   };
 
@@ -149,7 +183,9 @@ IMPORTANT:
 3. The general_restrictions MUST include appropriate disclaimers like "never guarantee results" and other relevant industry-specific limitations
 4. Identify or suggest an appropriate tone of voice based on the website content
 5. For brand color, identify the primary color from the website, or if not possible, suggest a color appropriate for the industry
-6. If specific information is not available, generate appropriate content based on the industry, tone, and style of the website
+6. Generate 3-5 knowledge snippets that summarize key information from the website
+7. Create 3-5 if-then rules for how the AI should respond in specific customer interaction scenarios
+8. If specific information is not available, generate appropriate content based on the industry, tone, and style of the website
 
 Be comprehensive in your response as this will directly impact how AI agents represent this organization to clients.`
         }

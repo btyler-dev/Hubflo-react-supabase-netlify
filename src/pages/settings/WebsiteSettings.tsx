@@ -15,6 +15,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import WebsiteCrawler from "@/components/settings/WebsiteCrawler";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import { Spinner } from "@/components/ui/spinner";
+import { useCreateKnowledgeItem } from "@/hooks/knowledge/useKnowledgeItems";
 
 const websiteSchema = z.object({
   website: z.string().url("Invalid URL").optional().or(z.literal("")),
@@ -28,6 +29,7 @@ const WebsiteSettings = () => {
   const [isGenerating, setIsGenerating] = useState(false);
   const { organization, refreshProfile } = useAuth();
   const { toast } = useToast();
+  const { createItem: createKnowledgeItem } = useCreateKnowledgeItem();
 
   const form = useForm<FormValues>({
     resolver: zodResolver(websiteSchema),
@@ -94,6 +96,65 @@ const WebsiteSettings = () => {
     setDirty();
   };
 
+  const createKnowledgeSnippets = async (snippets: any[]) => {
+    if (!snippets || snippets.length === 0) return;
+
+    try {
+      // Create knowledge snippets one by one
+      for (const snippet of snippets) {
+        await createKnowledgeItem({
+          title: snippet.title,
+          type: "snippet",
+          content: snippet.content,
+          description: "Generated from website content"
+        });
+      }
+      
+      toast({
+        title: "Knowledge Snippets Created",
+        description: `${snippets.length} knowledge snippets have been created.`,
+      });
+    } catch (error: any) {
+      console.error("Error creating knowledge snippets:", error);
+      toast({
+        variant: "destructive",
+        title: "Failed to create knowledge snippets",
+        description: error.message || "An unexpected error occurred.",
+      });
+    }
+  };
+
+  const createRules = async (rules: any[]) => {
+    if (!rules || rules.length === 0 || !organization?.id) return;
+
+    try {
+      // Insert rules into the database
+      const { error } = await supabase
+        .from("rules")
+        .insert(
+          rules.map(rule => ({
+            organization_id: organization.id,
+            when_condition: rule.when_condition,
+            then_action: rule.then_action
+          }))
+        );
+
+      if (error) throw error;
+      
+      toast({
+        title: "Rules Created",
+        description: `${rules.length} rules have been created.`,
+      });
+    } catch (error: any) {
+      console.error("Error creating rules:", error);
+      toast({
+        variant: "destructive",
+        title: "Failed to create rules",
+        description: error.message || "An unexpected error occurred.",
+      });
+    }
+  };
+
   const generateSettingsWithAI = async () => {
     const websiteUrl = form.getValues("website");
     
@@ -144,11 +205,21 @@ const WebsiteSettings = () => {
             // Refresh the profile
             await refreshProfile();
           }
+          
+          // Create knowledge snippets if they were generated
+          if (data.knowledge_snippets && data.knowledge_snippets.length > 0) {
+            await createKnowledgeSnippets(data.knowledge_snippets);
+          }
+          
+          // Create rules if they were generated
+          if (data.rules && data.rules.length > 0) {
+            await createRules(data.rules);
+          }
         }
         
         toast({
           title: "AI Generation Complete",
-          description: "Organization settings have been generated and saved. You can review them on the Business Settings page.",
+          description: "Organization settings, knowledge snippets, and rules have been generated and saved.",
         });
       }
     } catch (error: any) {
