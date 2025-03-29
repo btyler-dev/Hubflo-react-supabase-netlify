@@ -1,0 +1,15 @@
+
+import { z } from "zod";
+
+// Define form schema
+export const agentFormSchema = z.object({
+  title: z.string().min(1, "Title is required"),
+  description: z.string().optional(),
+  instructions: z.string().optional(),
+  restrictions: z.string().optional(),
+  important_instructions: z.string().optional(),
+  notification_email: z.string().email("Invalid email").optional().or(z.literal("")),
+  is_active: z.boolean().default(true),
+});
+
+export type AgentFormValues = z.infer<typeof agentFormSchema>;

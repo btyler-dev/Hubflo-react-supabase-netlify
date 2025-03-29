@@ -4,30 +4,19 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Form } from "@/components/ui/form";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Switch } from "@/components/ui/switch";
-import { ArrowLeft } from "lucide-react";
 
-// Define form schema
-const agentFormSchema = z.object({
-  title: z.string().min(1, "Title is required"),
-  description: z.string().optional(),
-  instructions: z.string().optional(),
-  restrictions: z.string().optional(),
-  important_instructions: z.string().optional(),
-  notification_email: z.string().email("Invalid email").optional().or(z.literal("")),
-  is_active: z.boolean().default(true),
-});
-
-type AgentFormValues = z.infer<typeof agentFormSchema>;
+// Import our new components
+import FormHeader from "./form/FormHeader";
+import BasicInfoTab from "./form/BasicInfoTab";
+import InstructionsTab from "./form/InstructionsTab";
+import GuidelinesTab from "./form/GuidelinesTab";
+import NotificationsTab from "./form/NotificationsTab";
+import FormActions from "./form/FormActions";
+import { agentFormSchema, AgentFormValues } from "./form/AgentFormSchema";
 
 type AgentFormProps = {
   agent?: any;
@@ -141,13 +130,7 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
 
   return (
     <div>
-      <div className="flex items-center mb-6">
-        <Button variant="ghost" onClick={() => navigate("/agents")} className="mr-2">
-          <ArrowLeft className="h-4 w-4 mr-1" />
-          Back to Agents
-        </Button>
-        <h1 className="text-3xl font-bold">{isEditMode ? "Edit Agent" : "Create Agent"}</h1>
-      </div>
+      <FormHeader title={isEditMode ? "Edit Agent" : "Create Agent"} />
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
@@ -160,210 +143,26 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
             </TabsList>
             
             <TabsContent value="basic">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Basic Information</CardTitle>
-                  <CardDescription>
-                    Set the basic details of your AI agent.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <FormField
-                    control={form.control}
-                    name="title"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Title *</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Customer Support Agent" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  
-                  <FormField
-                    control={form.control}
-                    name="description"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Description</FormLabel>
-                        <FormControl>
-                          <Textarea 
-                            placeholder="A brief description of what this agent does"
-                            className="min-h-32"
-                            {...field}
-                            value={field.value || ''}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  
-                  <FormField
-                    control={form.control}
-                    name="is_active"
-                    render={({ field }) => (
-                      <FormItem className="flex items-center justify-between rounded-lg border p-4">
-                        <div className="space-y-0.5">
-                          <FormLabel className="text-base">
-                            Active Status
-                          </FormLabel>
-                          <FormDescription>
-                            Inactive agents won't be available for interactions.
-                          </FormDescription>
-                        </div>
-                        <FormControl>
-                          <Switch
-                            checked={field.value}
-                            onCheckedChange={field.onChange}
-                          />
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
-                </CardContent>
-              </Card>
+              <BasicInfoTab form={form} />
             </TabsContent>
             
             <TabsContent value="instructions">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Instructions & Restrictions</CardTitle>
-                  <CardDescription>
-                    Define how your agent should respond and what it should avoid.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <FormField
-                    control={form.control}
-                    name="instructions"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Instructions</FormLabel>
-                        <FormControl>
-                          <Textarea 
-                            placeholder="Specific instructions for how the agent should respond"
-                            className="min-h-32"
-                            {...field}
-                            value={field.value || ''}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  
-                  <FormField
-                    control={form.control}
-                    name="restrictions"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Restrictions</FormLabel>
-                        <FormControl>
-                          <Textarea 
-                            placeholder="Topics or information the agent should avoid discussing"
-                            className="min-h-32"
-                            {...field}
-                            value={field.value || ''}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </CardContent>
-              </Card>
+              <InstructionsTab form={form} />
             </TabsContent>
             
             <TabsContent value="guidelines">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Important Guidelines</CardTitle>
-                  <CardDescription>
-                    Critical instructions that your agent must follow.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <FormField
-                    control={form.control}
-                    name="important_instructions"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Important Instructions</FormLabel>
-                        <FormControl>
-                          <Textarea 
-                            placeholder="Critical guidelines that should never be violated"
-                            className="min-h-40"
-                            {...field}
-                            value={field.value || ''}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </CardContent>
-              </Card>
+              <GuidelinesTab form={form} />
             </TabsContent>
             
             <TabsContent value="notifications">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Notification Settings</CardTitle>
-                  <CardDescription>
-                    Configure how you receive notifications about this agent.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <FormField
-                    control={form.control}
-                    name="notification_email"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Notification Email</FormLabel>
-                        <FormControl>
-                          <Input 
-                            placeholder="alerts@example.com" 
-                            type="email"
-                            {...field}
-                            value={field.value || ''}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <div className="text-sm text-muted-foreground">
-                    <p>Your organization's contact information will be used as the default contact information for this agent.</p>
-                    <p className="mt-2">You can update your organization's business and contact information in the <a href="/organization-settings" className="text-primary underline">Organization Settings</a>.</p>
-                  </div>
-                </CardContent>
-              </Card>
+              <NotificationsTab form={form} />
             </TabsContent>
           </Tabs>
           
-          <div className="flex justify-end gap-4">
-            <Button 
-              type="button" 
-              variant="outline" 
-              onClick={() => navigate("/agents")}
-              disabled={isSubmitting}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? (
-                <span className="flex items-center gap-1">
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                  Saving...
-                </span>
-              ) : (
-                <span>{isEditMode ? "Update Agent" : "Create Agent"}</span>
-              )}
-            </Button>
-          </div>
+          <FormActions 
+            isSubmitting={isSubmitting} 
+            isEditMode={isEditMode} 
+          />
         </form>
       </Form>
     </div>
