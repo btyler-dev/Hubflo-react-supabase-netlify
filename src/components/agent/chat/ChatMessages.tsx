@@ -37,7 +37,7 @@ export const ChatMessages = ({
 
   return (
     <div className={`flex-1 overflow-y-auto p-4 space-y-4 bg-white ${
-      isPublic && isMobile ? `pt-20 ${organization?.banner_url ? 'pb-24' : 'pb-20'}` : ''
+      isPublic && isMobile ? 'pt-20 pb-20' : ''
     }`}>
       {chatMessages.length === 0 ? (
         <div className="text-center text-muted-foreground py-20">

@@ -1,6 +1,6 @@
 
 import { Button } from "@/components/ui/button";
-import { Play } from "lucide-react";
+import { Play, RefreshCw } from "lucide-react";
 
 type ResetButtonProps = {
   onReset: () => void;
@@ -22,6 +22,9 @@ export const ResetButton = ({
   hideHeader
 }: ResetButtonProps) => {
   if (!canReset || hideHeader) return null;
+  
+  // For public chats, we don't render here as the reset button is now in the ChatInput
+  if (isPublic) return null;
 
   if (isInline) {
     return (
@@ -38,23 +41,6 @@ export const ResetButton = ({
     );
   }
   
-  if (isMobile && isPublic) {
-    return (
-      <div className="text-center p-2 border-t fixed bottom-16 left-0 right-0 bg-white z-10">
-        <Button 
-          variant="outline" 
-          onClick={onReset} 
-          disabled={isLoading}
-          size="sm"
-          className="rounded-full text-xs"
-        >
-          <Play className="h-3 w-3 mr-1" />
-          Start New Conversation
-        </Button>
-      </div>
-    );
-  }
-  
   return (
     <div className="text-center py-2">
       <Button 
@@ -64,7 +50,7 @@ export const ResetButton = ({
         size="sm"
         className="text-xs"
       >
-        <Play className="h-3 w-3 mr-1" />
+        <RefreshCw className="h-3 w-3 mr-1" />
         Start New Conversation
       </Button>
     </div>

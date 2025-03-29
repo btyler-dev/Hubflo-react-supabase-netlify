@@ -48,13 +48,15 @@ const AgentPreviewTab = ({
         
         {/* Banner section - displayed only if organization has a banner URL */}
         {organization?.banner_url && (
-          <div className="w-full banner-container">
-            <img 
-              src={organization.banner_url} 
-              alt={`${organization.name || 'Organization'} banner`}
-              className="w-full object-cover"
-              style={{ maxHeight: '120px' }}
-            />
+          <div className="w-full px-4 pt-4 bg-white">
+            <div className="banner-container rounded-lg overflow-hidden">
+              <img 
+                src={organization.banner_url} 
+                alt={`${organization.name || 'Organization'} banner`}
+                className="w-full object-cover"
+                style={{ maxHeight: '120px' }}
+              />
+            </div>
           </div>
         )}
         
@@ -75,6 +77,8 @@ const AgentPreviewTab = ({
           isPublic={isPublic}
           isMobile={isMobile}
           brandColor={brandColor}
+          onReset={handleResetConversation}
+          canReset={canResetConversation}
         />
       </div>
     );
@@ -83,25 +87,7 @@ const AgentPreviewTab = ({
   if (isPublic) {
     return (
       <div className={`h-full flex flex-col ${isMobile ? 'p-0' : ''}`} style={{ background: brandOpacityColor }}>
-        <ResetButton 
-          onReset={handleResetConversation}
-          isLoading={isLoading}
-          canReset={canResetConversation}
-          isMobile={false}
-          isPublic={true}
-          hideHeader={hideHeader}
-        />
-        
         {renderChatInterface()}
-        
-        <ResetButton 
-          onReset={handleResetConversation}
-          isLoading={isLoading}
-          canReset={canResetConversation}
-          isMobile={true}
-          isPublic={true}
-          hideHeader={hideHeader}
-        />
       </div>
     );
   }
