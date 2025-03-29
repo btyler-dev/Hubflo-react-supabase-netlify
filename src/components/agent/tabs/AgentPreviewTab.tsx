@@ -1,10 +1,9 @@
-
 import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Play, Send } from "lucide-react";
+import { Play, Send, Phone, Mail } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -362,20 +361,46 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError, brand
   const ChatBanner = () => {
     return (
       <div 
-        className={`text-white p-4 flex items-center gap-4 ${isPublic && isMobile ? 'fixed top-0 left-0 right-0 z-10' : ''}`}
+        className={`text-white p-4 flex items-center justify-between ${isPublic && isMobile ? 'fixed top-0 left-0 right-0 z-10' : ''}`}
         style={{ backgroundColor: brandColor }}
       >
-        {(organization?.logo_url || agent.avatar_url) && (
-          <img 
-            src={organization?.logo_url || agent.avatar_url} 
-            alt={organization?.name || agent.title} 
-            className="h-10 w-10 object-contain rounded-full bg-white p-1"
-          />
-        )}
-        <div>
-          <h2 className="font-bold text-lg">{organization?.name || agent.agent_name || agent.title}</h2>
-          {isPublic && <p className="text-xs opacity-90">How can we help you today?</p>}
+        <div className="flex items-center gap-4">
+          {(organization?.logo_url || agent.avatar_url) && (
+            <img 
+              src={organization?.logo_url || agent.avatar_url} 
+              alt={organization?.name || agent.title} 
+              className="h-10 w-10 object-contain rounded-full bg-white p-1"
+            />
+          )}
+          <div>
+            <h2 className="font-bold text-lg">{organization?.name || agent.agent_name || agent.title}</h2>
+            {isPublic && <p className="text-xs opacity-90">How can we help you today?</p>}
+          </div>
         </div>
+        
+        {/* Contact buttons */}
+        {isPublic && (
+          <div className="flex items-center gap-2">
+            {organization?.phone && (
+              <a 
+                href={`tel:${organization.phone}`} 
+                className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center hover:bg-white/30 transition-colors"
+                aria-label="Call us"
+              >
+                <Phone size={16} />
+              </a>
+            )}
+            {organization?.email && (
+              <a 
+                href={`mailto:${organization.email}`} 
+                className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center hover:bg-white/30 transition-colors"
+                aria-label="Email us"
+              >
+                <Mail size={16} />
+              </a>
+            )}
+          </div>
+        )}
       </div>
     );
   };
@@ -413,10 +438,15 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError, brand
                 {msg.type === 'agent' && (
                   <div className="flex-shrink-0 mt-1">
                     <Avatar className="h-8 w-8">
-                      {(organization?.logo_url || agent.avatar_url) ? (
+                      {agent.avatar_url ? (
                         <AvatarImage 
-                          src={organization?.logo_url || agent.avatar_url} 
+                          src={agent.avatar_url} 
                           alt={agent.agent_name || agent.title} 
+                        />
+                      ) : organization?.logo_url ? (
+                        <AvatarImage 
+                          src={organization.logo_url} 
+                          alt={organization.name || "Organization"} 
                         />
                       ) : (
                         <AvatarFallback 
@@ -452,10 +482,15 @@ const AgentPreviewTab = ({ agent, organization, isPublic = false, onError, brand
             <div className="flex gap-2 items-start max-w-[85%]">
               <div className="flex-shrink-0 mt-1">
                 <Avatar className="h-8 w-8">
-                  {(organization?.logo_url || agent.avatar_url) ? (
+                  {agent.avatar_url ? (
                     <AvatarImage 
-                      src={organization?.logo_url || agent.avatar_url} 
+                      src={agent.avatar_url} 
                       alt={agent.agent_name || agent.title} 
+                    />
+                  ) : organization?.logo_url ? (
+                    <AvatarImage 
+                      src={organization.logo_url} 
+                      alt={organization.name || "Organization"} 
                     />
                   ) : (
                     <AvatarFallback 
