@@ -4,7 +4,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import AgentActivationCard from "./publish/AgentActivationCard";
 import AgentShareLinkTab from "./publish/AgentShareLinkTab";
 import AgentChatBubbleTab from "./publish/AgentChatBubbleTab";
-import AgentUsageStatsCard from "./publish/AgentUsageStatsCard";
 
 type AgentPublishTabProps = {
   agent: any;
@@ -37,8 +36,6 @@ const AgentPublishTab = ({ agent, updateAgent }: AgentPublishTabProps) => {
           </Tabs>
         </div>
       )}
-      
-      <AgentUsageStatsCard />
     </div>
   );
 };

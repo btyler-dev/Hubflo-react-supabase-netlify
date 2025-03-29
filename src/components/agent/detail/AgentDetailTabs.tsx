@@ -33,12 +33,6 @@ const AgentDetailTabs = ({ activeTab }: AgentDetailTabsProps) => {
         Chat History
       </TabsTrigger>
       <TabsTrigger
-        value="usage-stats"
-        className="rounded-none data-[state=active]:border-primary data-[state=active]:border-b-2 border-b-2 border-transparent px-4 py-2"
-      >
-        Usage Stats
-      </TabsTrigger>
-      <TabsTrigger
         value="publish"
         className="rounded-none data-[state=active]:border-primary data-[state=active]:border-b-2 border-b-2 border-transparent px-4 py-2"
       >

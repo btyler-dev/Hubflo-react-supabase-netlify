@@ -8,7 +8,6 @@ import AgentSettingsTab from "@/components/agent/tabs/AgentSettingsTab";
 import AgentPreviewTab from "@/components/agent/tabs/AgentPreviewTab";
 import AgentKnowledgeTab from "@/components/agent/tabs/AgentKnowledgeTab";
 import AgentChatHistoryTab from "@/components/agent/tabs/AgentChatHistoryTab";
-import AgentUsageStatsTab from "@/components/agent/tabs/AgentUsageStatsTab";
 import AgentPublishTab from "@/components/agent/tabs/AgentPublishTab";
 import { useToast } from "@/hooks/use-toast";
 import MainLayout from "@/components/layout/MainLayout";
@@ -112,7 +111,6 @@ const AgentDetail = () => {
     preview: "See how your agent will appear to end users and test its functionality.",
     knowledge: "Upload documents and manage your agent's knowledge base.",
     "chat-history": "View past conversations with your agent.",
-    "usage-stats": "Track metrics and analytics for your agent.",
     publish: "Publish your agent and make it available to users."
   };
 
@@ -162,14 +160,6 @@ const AgentDetail = () => {
             description={tabDescriptions["chat-history"]}
           >
             <AgentChatHistoryTab agent={agent} />
-          </AgentTabContent>
-
-          <AgentTabContent 
-            value="usage-stats" 
-            isFullWidth={true} 
-            description={tabDescriptions["usage-stats"]}
-          >
-            <AgentUsageStatsTab agent={agent} />
           </AgentTabContent>
 
           <AgentTabContent 
