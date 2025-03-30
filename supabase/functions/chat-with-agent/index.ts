@@ -110,20 +110,25 @@ ${agent.contact_info?.email ? `\nContact: ${agent.contact_info.email}` : ''}`
     
     // STEP 3.3: Rules
     if (rules && rules.length > 0) {
+      console.log(`Adding ${rules.length} rules to the prompt`);
       rules.forEach(rule => {
         input.push({
           role: 'system',
           content: `RULE: ${rule.when_condition} → ${rule.then_action}`
         });
       });
+    } else {
+      console.log("No rules to add to the prompt");
     }
     
     // STEP 3.4: Knowledge Items (text-based only for now)
     if (knowledgeItems && knowledgeItems.length > 0) {
+      console.log(`Adding ${knowledgeItems.length} knowledge items to the prompt`);
       const snippets = knowledgeItems
         .filter(item => item.is_active && item.type === 'snippet' && item.content);
         
       if (snippets.length > 0) {
+        console.log(`Found ${snippets.length} text snippets to add`);
         snippets.forEach(item => {
           input.push({
             role: 'system',
@@ -137,6 +142,7 @@ ${agent.contact_info?.email ? `\nContact: ${agent.contact_info.email}` : ''}`
         .filter(item => item.is_active && item.type === 'link' && item.url);
         
       if (links.length > 0) {
+        console.log(`Found ${links.length} links to add`);
         const linksContent = links.map(link => 
           `${link.title}: ${link.url}${link.description ? ` - ${link.description}` : ''}`
         ).join('\n');
@@ -146,6 +152,8 @@ ${agent.contact_info?.email ? `\nContact: ${agent.contact_info.email}` : ''}`
           content: `RELEVANT LINKS:\n${linksContent}`
         });
       }
+    } else {
+      console.log("No knowledge items to add to the prompt");
     }
     
     // STEP 4: Add welcome message as first assistant message if this is the first message in the conversation

@@ -130,6 +130,8 @@ export const useMessageHandling = (
         if (!rulesError && rulesData) {
           rules = rulesData;
           console.log(`Fetched ${rules.length} rules for organization`);
+        } else if (rulesError) {
+          console.error("Error fetching rules:", rulesError);
         }
         
         // Fetch knowledge items
@@ -142,6 +144,8 @@ export const useMessageHandling = (
         if (!knowledgeError && knowledgeData) {
           knowledgeItems = knowledgeData;
           console.log(`Fetched ${knowledgeItems.length} knowledge items for organization`);
+        } else if (knowledgeError) {
+          console.error("Error fetching knowledge items:", knowledgeError);
         }
       }
       
