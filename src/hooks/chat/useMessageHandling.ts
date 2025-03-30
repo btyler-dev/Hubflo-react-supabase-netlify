@@ -142,19 +142,25 @@ export const useMessageHandling = (
       // Get authentication token
       let token = '';
       if (!isPublic) {
-        // Get the current session to retrieve the access token
-        const { data: sessionData } = await supabase.auth.getSession();
-        token = sessionData.session?.access_token || '';
-        
-        // Log authentication status to help debug
-        console.log("Authentication status:", {
-          hasSession: !!sessionData.session,
-          hasToken: !!token,
-          tokenLength: token ? token.length : 0
-        });
+        try {
+          // Get the current session to retrieve the access token
+          const { data: sessionData } = await supabase.auth.getSession();
+          token = sessionData.session?.access_token || '';
+          
+          // Log authentication status to help debug
+          console.log("Authentication status:", {
+            hasSession: !!sessionData.session,
+            hasToken: !!token,
+            tokenLength: token ? token.length : 0
+          });
+        } catch (authError) {
+          console.error("Error getting auth session:", authError);
+        }
       }
       
       console.log("Chat streaming triggered");
+      console.log("API URL:", apiUrl);
+      console.log("Has auth token:", !!token);
       
       // Call the streaming chat function
       const response = await fetch(apiUrl, {
