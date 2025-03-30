@@ -216,8 +216,7 @@ export const useMessageHandling = (
           isPublic: isPublic,
           rules: rules,
           knowledgeItems: knowledgeItems
-        }),
-        credentials: 'include' // Include credentials in the request
+        })
       });
       
       if (!response.ok) {
