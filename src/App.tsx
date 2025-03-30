@@ -14,7 +14,7 @@ import AgentCreate from "@/pages/AgentCreate";
 import AgentEdit from "@/pages/AgentEdit";
 import AgentDetail from "@/pages/AgentDetail";
 import RulesList from "@/pages/RulesList";
-import Index from "@/pages/Index";
+import Onboarding from "@/pages/Onboarding";
 import NotFound from "@/pages/NotFound";
 import PublicAgentAPI from "@/pages/PublicAgentAPI";
 import KnowledgeBase from "@/pages/KnowledgeBase";
@@ -54,7 +54,8 @@ export default function App() {
 
           {/* Protected Routes */}
           <Route path="/" element={<ProtectedRoute><Outlet /></ProtectedRoute>}>
-            <Route index element={<Navigate to="/agents" replace />} />
+            <Route index element={<Navigate to="/onboarding" replace />} />
+            <Route path="/onboarding" element={<Onboarding />} />
             <Route path="/organization-setup" element={<OrganizationSetup />} />
             
             {/* Settings routes */}
