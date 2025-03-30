@@ -29,7 +29,7 @@
     --radius: 0.5rem;
     
     /* Sidebar colors */
-    --sidebar-background: #121212;
+    --sidebar-background: #101827;
     --sidebar-foreground: 0 0% 100%;
     --sidebar-border: 214.3 31.8% 91.4%;
     --sidebar-ring: 222.2 84% 4.9%;
@@ -63,7 +63,7 @@
     --ring: 224.3 76.3% 48%;
     
     /* Sidebar colors - dark theme */
-    --sidebar-background: #121212;
+    --sidebar-background: #101827;
     --sidebar-foreground: 0 0% 100%;
     --sidebar-border: 217.2 32.6% 17.5%;
     --sidebar-ring: 224.3 76.3% 48%;
