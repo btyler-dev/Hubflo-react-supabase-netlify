@@ -120,17 +120,17 @@ async function generateOrganizationProfile(organizationName, websiteContent) {
         },
         knowledge_snippets: {
           type: "array",
-          description: "Key information from the website broken down into digestible knowledge snippets",
+          description: "Key information from the website broken down into small, focused, digestible knowledge snippets. Create at least 5-7 snippets, and include specific snippets for: team information, customer reviews/testimonials, contact information/how to reach out, and one snippet for each blog article found. Each snippet should be a small chunk of website content that would be useful when responding to user queries.",
           items: {
             type: "object",
             properties: {
               title: {
                 type: "string",
-                description: "Clear and concise title for the knowledge snippet"
+                description: "Clear and concise title for the knowledge snippet that accurately reflects its content"
               },
               content: {
                 type: "string",
-                description: "Detailed content of the knowledge snippet (1-3 paragraphs)"
+                description: "Detailed content of the knowledge snippet (1-3 paragraphs). This should be comprehensive enough to provide valuable information when referenced in conversations with users."
               }
             }
           }
@@ -183,7 +183,12 @@ IMPORTANT:
 3. The general_restrictions MUST include appropriate disclaimers like "never guarantee results" and other relevant industry-specific limitations
 4. Identify or suggest an appropriate tone of voice based on the website content
 5. For brand color, identify the primary color from the website, or if not possible, suggest a color appropriate for the industry
-6. Generate 3-5 knowledge snippets that summarize key information from the website
+6. For knowledge snippets:
+   - Create at least 5-7 focused snippets that contain small, valuable chunks of website content
+   - Each snippet must have a descriptive title and comprehensive content (1-3 paragraphs)
+   - Include specific snippets about: team information, customer reviews/testimonials, contact info/how to reach out
+   - If blog articles are found, create one dedicated knowledge snippet for each article
+   - Ensure snippets are valuable for responding to customer queries
 7. Create 3-5 if-then rules for how the AI should respond in specific customer interaction scenarios
 8. If specific information is not available, generate appropriate content based on the industry, tone, and style of the website
 
