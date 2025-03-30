@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useState } from 'react';
 import { ChatMessage } from './types';
 import { Button } from '@/components/ui/button';
 import { FollowUpSuggestions, parseFollowUpSuggestions, processMessageContent } from './FollowUpSuggestions';
@@ -33,6 +33,9 @@ const ChatMessages = ({
   isMobile = false,
   onSendMessage
 }: ChatMessagesProps) => {
+  // State to track if a suggestion was just clicked
+  const [pendingSuggestion, setPendingSuggestion] = useState<string | null>(null);
+  
   // Find the last agent message to extract suggestions from
   const lastAgentMessage = [...chatMessages].reverse().find(msg => msg.type === 'agent');
   
@@ -47,22 +50,44 @@ const ChatMessages = ({
     return msg;
   });
 
+  // Add the pending suggestion as a user message if there is one
+  const displayMessages = pendingSuggestion 
+    ? [...processedMessages, {
+        type: 'user',
+        content: pendingSuggestion,
+        timestamp: new Date().toISOString()
+      }]
+    : processedMessages;
+  
   const handleSuggestionClick = (suggestion: string) => {
+    // Set the pending suggestion to show it immediately in the UI
+    setPendingSuggestion(suggestion);
+    
     // Call the onSendMessage prop with the suggestion text
     onSendMessage(suggestion);
+    
+    // Reset pendingSuggestion when isLoading changes to false
+    // This will be handled in the useEffect
   };
+  
+  // Reset pendingSuggestion when loading state changes
+  React.useEffect(() => {
+    if (!isLoading && pendingSuggestion) {
+      setPendingSuggestion(null);
+    }
+  }, [isLoading, pendingSuggestion]);
   
   return (
     <div className="flex flex-col h-full">
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
-        {processedMessages.length === 0 && !isLoading ? (
+        {displayMessages.length === 0 && !isLoading ? (
           <div className="flex items-center justify-center h-full">
             <p className="text-muted-foreground">
               Start a conversation with {agent?.name || "the AI"}
             </p>
           </div>
         ) : (
-          processedMessages.map((message, index) => (
+          displayMessages.map((message, index) => (
             <ChatMessageBubble
               key={index}
               content={message.type === 'agent' && message.displayContent 
@@ -70,13 +95,13 @@ const ChatMessages = ({
                 : message.content}
               type={message.type}
               agent={agent}
-              isLoading={isLoading && index === processedMessages.length - 1}
+              isLoading={isLoading && index === displayMessages.length - 1 && index === processedMessages.length}
               brandColor={brandColor}
             />
           ))
         )}
         
-        {isLoading && processedMessages.length === 0 && (
+        {(isLoading || pendingSuggestion) && (
           <ChatMessageBubble
             content=""
             type="agent"
@@ -86,7 +111,7 @@ const ChatMessages = ({
         )}
       </div>
       
-      {lastAgentMessage && !isLoading && (
+      {lastAgentMessage && !isLoading && !pendingSuggestion && (
         <FollowUpSuggestions
           lastAgentMessage={lastAgentMessage}
           onSuggestionClick={handleSuggestionClick}
