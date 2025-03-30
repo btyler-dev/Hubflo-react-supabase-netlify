@@ -10,7 +10,12 @@ export const useDebugKnowledge = (organizationId: string | undefined) => {
   const [permissionChecks, setPermissionChecks] = useState<{
     rulesTableVisible: boolean;
     knowledgeTableVisible: boolean;
-  }>({ rulesTableVisible: false, knowledgeTableVisible: false });
+    userBelongsToOrg: boolean | null;
+  }>({ 
+    rulesTableVisible: false, 
+    knowledgeTableVisible: false,
+    userBelongsToOrg: null
+  });
 
   const fetchData = useCallback(async () => {
     if (!organizationId) {
@@ -26,6 +31,27 @@ export const useDebugKnowledge = (organizationId: string | undefined) => {
       // Get current user info for debugging
       const { data: { user } } = await supabase.auth.getUser();
       console.log(`Debug: Current authenticated user is ${user?.id}, email: ${user?.email}`);
+      
+      // Check if the user belongs to the organization (using the RPC function)
+      try {
+        const { data: belongsToOrg, error: belongsToOrgError } = await supabase
+          .rpc('user_belongs_to_organization', { org_id: organizationId });
+          
+        setPermissionChecks(prev => ({ ...prev, userBelongsToOrg: belongsToOrg }));
+        
+        if (belongsToOrgError) {
+          console.error("Debug: Error checking if user belongs to organization:", belongsToOrgError);
+        } else {
+          console.log(`Debug: User belongs to organization ${organizationId}: ${belongsToOrg}`);
+          
+          // If user does not belong to this organization, this could explain the RLS blocking
+          if (belongsToOrg === false) {
+            setError(`User does not belong to organization. This is likely why RLS is blocking access.`);
+          }
+        }
+      } catch (err) {
+        console.error("Debug: Exception checking organization membership:", err);
+      }
       
       console.log(`Debug: Fetching rules for organization ${organizationId}`);
       
@@ -48,6 +74,17 @@ export const useDebugKnowledge = (organizationId: string | undefined) => {
       
       // Fetch rules with more detailed error logging
       try {
+        // Try a direct SQL query first for comparison (authenticated users can still run this)
+        const { data: directSqlData, error: directSqlError } = await supabase
+          .rpc('get_organization_by_id', { org_id: organizationId });
+          
+        if (directSqlError) {
+          console.error("Debug: Error with direct SQL query:", directSqlError);
+        } else {
+          console.log(`Debug: Direct SQL query successful:`, directSqlData);
+        }
+        
+        // Fetch rules with standard query
         const { data: rulesData, error: rulesError, status: rulesStatus } = await supabase
           .from('rules')
           .select('*')

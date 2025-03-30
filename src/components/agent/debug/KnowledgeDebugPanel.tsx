@@ -4,7 +4,7 @@ import { useDebugKnowledge } from '@/hooks/chat/useDebugKnowledge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
-import { Loader2, AlertCircle } from 'lucide-react';
+import { Loader2, AlertCircle, CheckCircle2, XCircle } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -96,13 +96,40 @@ const KnowledgeDebugPanel = ({ organizationId }: KnowledgeDebugPanelProps) => {
             <span>Knowledge Items Count:</span>
             <span>{knowledgeCount}</span>
           </div>
+          
+          {/* RLS Permissions Status */}
+          <div className="mt-3 mb-1 font-medium">RLS Permissions:</div>
+          <div className="flex justify-between items-center">
+            <span>User Belongs To Organization:</span>
+            <span className="flex items-center">
+              {permissionChecks.userBelongsToOrg === null ? (
+                <span className="text-yellow-500">Unknown</span>
+              ) : permissionChecks.userBelongsToOrg ? (
+                <><CheckCircle2 className="h-4 w-4 text-green-500 mr-1" /> Yes</>
+              ) : (
+                <><XCircle className="h-4 w-4 text-red-500 mr-1" /> No</>
+              )}
+            </span>
+          </div>
           <div className="flex justify-between">
             <span>Rules Table Access:</span>
-            <span>{permissionChecks.rulesTableVisible ? 'Yes' : 'No'}</span>
+            <span className="flex items-center">
+              {permissionChecks.rulesTableVisible ? (
+                <><CheckCircle2 className="h-4 w-4 text-green-500 mr-1" /> Yes</>
+              ) : (
+                <><XCircle className="h-4 w-4 text-red-500 mr-1" /> No</>
+              )}
+            </span>
           </div>
           <div className="flex justify-between">
             <span>Knowledge Table Access:</span>
-            <span>{permissionChecks.knowledgeTableVisible ? 'Yes' : 'No'}</span>
+            <span className="flex items-center">
+              {permissionChecks.knowledgeTableVisible ? (
+                <><CheckCircle2 className="h-4 w-4 text-green-500 mr-1" /> Yes</>
+              ) : (
+                <><XCircle className="h-4 w-4 text-red-500 mr-1" /> No</>
+              )}
+            </span>
           </div>
         </div>
         
