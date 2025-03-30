@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
 export const useDebugKnowledge = (organizationId: string | undefined) => {
@@ -8,36 +8,47 @@ export const useDebugKnowledge = (organizationId: string | undefined) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const fetchData = async () => {
-      if (!organizationId) {
-        console.log("No organization ID provided for debug");
-        setLoading(false);
-        return;
-      }
+  const fetchData = useCallback(async () => {
+    if (!organizationId) {
+      console.log("Debug: No organization ID provided for debug");
+      setLoading(false);
+      return;
+    }
 
-      setLoading(true);
-      setError(null);
+    setLoading(true);
+    setError(null);
 
+    try {
+      // Get current user info for debugging
+      const { data: { user } } = await supabase.auth.getUser();
+      console.log(`Debug: Current authenticated user is ${user?.id}, email: ${user?.email}`);
+      
+      console.log(`Debug: Fetching rules for organization ${organizationId}`);
+      
+      // Fetch rules with more detailed error logging
       try {
-        console.log(`Debug: Fetching rules for organization ${organizationId}`);
-        // Fetch rules
-        const { data: rulesData, error: rulesError } = await supabase
+        const { data: rulesData, error: rulesError, status: rulesStatus } = await supabase
           .from('rules')
           .select('*')
           .eq('organization_id', organizationId);
           
         if (rulesError) {
           console.error("Debug: Error fetching rules:", rulesError);
-          setError(`Rules error: ${rulesError.message}`);
+          console.error("Debug: Rules query status:", rulesStatus);
+          setError(`Rules error: ${rulesError.message} (Status: ${rulesStatus})`);
         } else {
-          console.log(`Debug: Successfully fetched ${rulesData?.length || 0} rules`);
+          console.log(`Debug: Successfully fetched ${rulesData?.length || 0} rules:`, rulesData);
           setRules(rulesData || []);
         }
-        
-        // Fetch knowledge items
+      } catch (ruleErr: any) {
+        console.error("Debug: Exception in rules fetch:", ruleErr);
+        setError(`Rules exception: ${ruleErr.message}`);
+      }
+      
+      // Fetch knowledge items with more detailed error logging
+      try {
         console.log(`Debug: Fetching knowledge items for organization ${organizationId}`);
-        const { data: knowledgeData, error: knowledgeError } = await supabase
+        const { data: knowledgeData, error: knowledgeError, status: knowledgeStatus } = await supabase
           .from('knowledge_items')
           .select('*')
           .eq('organization_id', organizationId)
@@ -45,21 +56,32 @@ export const useDebugKnowledge = (organizationId: string | undefined) => {
           
         if (knowledgeError) {
           console.error("Debug: Error fetching knowledge items:", knowledgeError);
-          setError(error => `${error ? error + ', ' : ''}Knowledge error: ${knowledgeError.message}`);
+          console.error("Debug: Knowledge query status:", knowledgeStatus);
+          setError(prevError => 
+            `${prevError ? prevError + ', ' : ''}Knowledge error: ${knowledgeError.message} (Status: ${knowledgeStatus})`
+          );
         } else {
-          console.log(`Debug: Successfully fetched ${knowledgeData?.length || 0} knowledge items`);
+          console.log(`Debug: Successfully fetched ${knowledgeData?.length || 0} knowledge items:`, knowledgeData);
           setKnowledgeItems(knowledgeData || []);
         }
-      } catch (err: any) {
-        console.error("Debug: Unexpected error:", err);
-        setError(`Unexpected error: ${err.message}`);
-      } finally {
-        setLoading(false);
+      } catch (knowledgeErr: any) {
+        console.error("Debug: Exception in knowledge fetch:", knowledgeErr);
+        setError(prevError => 
+          `${prevError ? prevError + ', ' : ''}Knowledge exception: ${knowledgeErr.message}`
+        );
       }
-    };
-
-    fetchData();
+    } catch (err: any) {
+      console.error("Debug: Unexpected error in useDebugKnowledge:", err);
+      setError(`Unexpected error: ${err.message}`);
+    } finally {
+      setLoading(false);
+    }
   }, [organizationId]);
+
+  // Initial data fetch
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
 
   return {
     rules,
@@ -67,6 +89,7 @@ export const useDebugKnowledge = (organizationId: string | undefined) => {
     loading,
     error,
     rulesCount: rules.length,
-    knowledgeCount: knowledgeItems.length
+    knowledgeCount: knowledgeItems.length,
+    refetch: fetchData
   };
 };
