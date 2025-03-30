@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ChatMessage } from './types';
 import { Button } from '@/components/ui/button';
 import { FollowUpSuggestions, parseFollowUpSuggestions, processMessageContent } from './FollowUpSuggestions';
@@ -53,7 +53,7 @@ const ChatMessages = ({
   // Add the pending suggestion as a user message if there is one
   const displayMessages = pendingSuggestion 
     ? [...processedMessages, {
-        type: 'user',
+        type: 'user' as const,
         content: pendingSuggestion,
         timestamp: new Date().toISOString()
       }]
@@ -71,7 +71,7 @@ const ChatMessages = ({
   };
   
   // Reset pendingSuggestion when loading state changes
-  React.useEffect(() => {
+  useEffect(() => {
     if (!isLoading && pendingSuggestion) {
       setPendingSuggestion(null);
     }
@@ -90,9 +90,11 @@ const ChatMessages = ({
           displayMessages.map((message, index) => (
             <ChatMessageBubble
               key={index}
-              content={message.type === 'agent' && message.displayContent 
-                ? message.displayContent 
-                : message.content}
+              content={
+                message.type === 'agent' && 'displayContent' in message && message.displayContent
+                  ? message.displayContent
+                  : message.content
+              }
               type={message.type}
               agent={agent}
               isLoading={isLoading && index === displayMessages.length - 1 && index === processedMessages.length}
