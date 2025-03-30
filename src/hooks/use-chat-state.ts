@@ -41,12 +41,8 @@ export const useChatState = (
           setConversationId(conversationIdToUse);
         }
 
-        // Get Supabase URL from environment
-        const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-        if (!supabaseUrl) {
-          console.error("VITE_SUPABASE_URL environment variable is missing");
-          throw new Error("Supabase URL is not configured. Check your environment variables.");
-        }
+        // Get Supabase URL - using the one from the client which is already initialized
+        const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "https://gvaimfxjrywshlnkxrbi.supabase.co";
         
         // Call Supabase Edge Function to send message to agent
         const functionUrl = `${supabaseUrl}/functions/v1/chat-with-agent`;
@@ -62,7 +58,7 @@ export const useChatState = (
           headers: {
             "Content-Type": "application/json",
             Authorization: isPublic 
-              ? `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}` 
+              ? `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd2YWltZnhqcnl3c2hsbmt4cmJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDMxOTYzODksImV4cCI6MjA1ODc3MjM4OX0.FU12ibgIIk0uG3u3oXDFl43Rn4nuzV1xWEozT7CQcNg"}` 
               : `Bearer ${(await supabase.auth.getSession()).data.session?.access_token}`,
           },
           body: JSON.stringify({

@@ -23,20 +23,15 @@ const EdgeFunctionDebugger = () => {
   const [supabaseKey, setSupabaseKey] = useState<string>('');
 
   useEffect(() => {
-    // Get the Supabase URL and key from env
-    const url = import.meta.env.VITE_SUPABASE_URL;
-    const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
+    // Get the Supabase URL and key from env or use default from client
+    const url = import.meta.env.VITE_SUPABASE_URL || "https://gvaimfxjrywshlnkxrbi.supabase.co";
+    const key = import.meta.env.VITE_SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd2YWltZnhqcnl3c2hsbmt4cmJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDMxOTYzODksImV4cCI6MjA1ODc3MjM4OX0.FU12ibgIIk0uG3u3oXDFl43Rn4nuzV1xWEozT7CQcNg";
     
-    setSupabaseUrl(url || '');
+    setSupabaseUrl(url);
     setSupabaseKey(key ? '[CONFIGURED]' : '');
     
-    if (!url) {
-      addLog('WARNING: VITE_SUPABASE_URL environment variable is not set. Function calls will fail.');
-    }
-    
-    if (!key) {
-      addLog('WARNING: VITE_SUPABASE_ANON_KEY environment variable is not set. Function calls will fail for public chats.');
-    }
+    addLog(`Supabase URL configured: ${url}`);
+    addLog(`Supabase anonymous key: ${key ? '[CONFIGURED]' : '[MISSING]'}`);
   }, []);
 
   const addLog = (message: string) => {
@@ -72,7 +67,7 @@ const EdgeFunctionDebugger = () => {
         headers: {
           "Content-Type": "application/json",
           Authorization: isPublic 
-            ? `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}` 
+            ? `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd2YWltZnhqcnl3c2hsbmt4cmJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDMxOTYzODksImV4cCI6MjA1ODc3MjM4OX0.FU12ibgIIk0uG3u3oXDFl43Rn4nuzV1xWEozT7CQcNg"}` 
             : `Bearer ${(await supabase.auth.getSession()).data.session?.access_token}`,
         },
         body: JSON.stringify(payload),
@@ -114,24 +109,22 @@ const EdgeFunctionDebugger = () => {
 
   return (
     <div className="space-y-6">
-      {!supabaseUrl && (
+      {(!supabaseUrl || supabaseUrl.trim() === '') && (
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Configuration Error</AlertTitle>
           <AlertDescription>
-            VITE_SUPABASE_URL environment variable is not defined. 
-            Edge function calls will fail without this configuration.
+            VITE_SUPABASE_URL environment variable is not defined. Using default from client.
           </AlertDescription>
         </Alert>
       )}
       
-      {!supabaseKey && (
+      {(!supabaseKey || supabaseKey.trim() === '') && (
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Configuration Error</AlertTitle>
           <AlertDescription>
-            VITE_SUPABASE_ANON_KEY environment variable is not defined. 
-            Public edge function calls will fail without this configuration.
+            VITE_SUPABASE_ANON_KEY environment variable is not defined. Using default from client.
           </AlertDescription>
         </Alert>
       )}
@@ -196,7 +189,7 @@ const EdgeFunctionDebugger = () => {
           </Button>
           <Button 
             onClick={handleTest}
-            disabled={isLoading || !agentId || !message || !supabaseUrl}
+            disabled={isLoading || !agentId || !message}
           >
             {isLoading ? (
               <>
