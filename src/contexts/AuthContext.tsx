@@ -9,6 +9,8 @@ type AuthContextType = {
   user: User | null;
   session: Session | null;
   isLoading: boolean;
+  isUserLoading: boolean;
+  isProfileLoading: boolean;
   signIn: (email: string, password: string, rememberMe?: boolean) => Promise<{
     error: AuthError | Error | null;
   }>;
@@ -30,9 +32,12 @@ type AuthContextType = {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const { user, session, isLoading, setIsLoading } = useAuthState();
-  const { userProfile, organization, refreshProfile } = useUserProfile(user);
+  const { user, session, isLoading: isUserLoading, setIsLoading } = useAuthState();
+  const { userProfile, organization, refreshProfile, isLoading: isProfileLoading } = useUserProfile(user);
   const { signIn, signUp, signOut, resetPassword, updatePassword } = useAuthMethods(setIsLoading);
+
+  // Combined loading state
+  const isLoading = isUserLoading || isProfileLoading;
 
   return (
     <AuthContext.Provider
@@ -40,6 +45,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         session,
         isLoading,
+        isUserLoading,
+        isProfileLoading,
         signIn,
         signUp,
         signOut,

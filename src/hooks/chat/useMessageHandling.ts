@@ -1,6 +1,6 @@
 
 import { useState } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase, SUPABASE_URL } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { ChatMessage } from '@/components/agent/chat/types';
 
@@ -132,7 +132,7 @@ export const useMessageHandling = (
           // Set auth headers properly
           authHeaders = {
             'Authorization': `Bearer ${token}`,
-            'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd2YWltZnhqcnl3c2hsbmt4cmJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDMxOTYzODksImV4cCI6MjA1ODc3MjM4OX0.FU12ibgIIk0uG3u3oXDFl43Rn4nuzV1xWEozT7CQcNg'
+            'apikey': SUPABASE_PUBLISHABLE_KEY
           };
           
           console.log("Auth headers set for edge function call:", 
@@ -144,9 +144,6 @@ export const useMessageHandling = (
         console.error("Error getting session:", sessionErr);
       }
       
-      // Fix: Use the constant from client.ts instead of accessing protected property
-      // Get the Supabase URL from the environment or use the hardcoded value from client.ts
-      const SUPABASE_URL = "https://gvaimfxjrywshlnkxrbi.supabase.co";
       const response = await fetch(`${SUPABASE_URL}/functions/v1/chat-with-agent`, {
         method: 'POST',
         headers: {
