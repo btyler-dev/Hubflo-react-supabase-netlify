@@ -138,17 +138,25 @@ export const useMessageHandling = (
       // Call the chat function
       const apiUrl = `${window.location.origin}/functions/chat-with-agent`;
       
-      // Use the token if it's not a public chat
-      const token = !isPublic ? supabase.auth.getSession ? 
-        (await supabase.auth.getSession()).data.session?.access_token : 
-        supabase.auth.session()?.access_token : '';
+      // Get authentication token (compatible with both new and old Supabase client versions)
+      let token = '';
+      if (!isPublic) {
+        if (typeof supabase.auth.getSession === 'function') {
+          // New Supabase client version
+          const { data } = await supabase.auth.getSession();
+          token = data.session?.access_token || '';
+        } else if (typeof (supabase.auth as any).session === 'function') {
+          // Old Supabase client version
+          token = (supabase.auth as any).session()?.access_token || '';
+        }
+      }
       
       // Call the streaming chat function
       const response = await fetch(apiUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token || ''}`
+          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({
           messages: updatedMessages,
