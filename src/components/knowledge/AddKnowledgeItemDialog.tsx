@@ -18,9 +18,7 @@ const AddKnowledgeItemDialog = ({ open, onOpenChange, itemType, onSuccess }: Add
   const [activeTab, setActiveTab] = useState(
     itemType === "snippets" 
       ? "snippets" 
-      : itemType === "files" 
-        ? "files" 
-        : "links"
+      : "links"
   );
 
   const handleTabChange = (value: string) => {
@@ -46,32 +44,36 @@ const AddKnowledgeItemDialog = ({ open, onOpenChange, itemType, onSuccess }: Add
         </DialogHeader>
 
         <Tabs defaultValue={activeTab} onValueChange={handleTabChange}>
-          <TabsList className="grid grid-cols-3 mb-6">
+          <TabsList className="grid grid-cols-2 mb-6">
             <TabsTrigger value="snippets">
               <FileText className="mr-2 h-4 w-4" />
               Snippet
-            </TabsTrigger>
-            <TabsTrigger value="files">
-              <FileText className="mr-2 h-4 w-4" />
-              File
             </TabsTrigger>
             <TabsTrigger value="links">
               <LinkIcon className="mr-2 h-4 w-4" />
               Link
             </TabsTrigger>
+            {/* Files tab temporarily hidden
+            <TabsTrigger value="files">
+              <FileText className="mr-2 h-4 w-4" />
+              File
+            </TabsTrigger>
+            */}
           </TabsList>
 
           <TabsContent value="snippets">
             <AddSnippetForm onSuccess={handleSuccess} />
           </TabsContent>
 
-          <TabsContent value="files">
-            <AddFileForm onSuccess={handleSuccess} />
-          </TabsContent>
-
           <TabsContent value="links">
             <AddLinkForm onSuccess={handleSuccess} />
           </TabsContent>
+
+          {/* Files content temporarily hidden
+          <TabsContent value="files">
+            <AddFileForm onSuccess={handleSuccess} />
+          </TabsContent>
+          */}
         </Tabs>
       </DialogContent>
     </Dialog>

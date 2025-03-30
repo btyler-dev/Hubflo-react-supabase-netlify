@@ -1,6 +1,7 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
 import MainLayout from "@/components/layout/MainLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,6 +9,15 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Input } from "@/components/ui/input";
 import { Rocket, Palette, Users, Link, ChevronDown } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
+
+// Define the form schema for the website URL input
+const websiteSchema = z.object({
+  website_url: z.string().url("Please enter a valid URL").or(z.string().length(0))
+});
 
 const OnboardingStep = ({ 
   title, 
@@ -58,8 +68,37 @@ const OnboardingStep = ({
 
 const Onboarding = () => {
   const navigate = useNavigate();
-  const { organization } = useAuth();
-  const [website, setWebsite] = useState(organization?.website_url || "");
+  const { organization, updateOrganization } = useAuth();
+  const [isLoading, setIsLoading] = useState(false);
+
+  const form = useForm<z.infer<typeof websiteSchema>>({
+    resolver: zodResolver(websiteSchema),
+    defaultValues: {
+      website_url: organization?.website_url || "",
+    },
+  });
+
+  // Update form values when organization data changes
+  useEffect(() => {
+    if (organization?.website_url) {
+      form.setValue("website_url", organization.website_url);
+    }
+  }, [organization, form]);
+
+  const handleWebsiteSubmit = async (data: z.infer<typeof websiteSchema>) => {
+    setIsLoading(true);
+    try {
+      if (organization?.id) {
+        // Call AI setup function with the website URL (placeholder for now)
+        console.log("Launching AI setup with URL:", data.website_url);
+        // Here we would add the actual AI setup logic
+      }
+    } catch (error) {
+      console.error("Error in AI setup:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <MainLayout>
@@ -78,21 +117,38 @@ const Onboarding = () => {
           estimateMinutes={1}
           defaultOpen={true}
         >
-          <div className="space-y-6">
-            <div>
-              <label htmlFor="website" className="text-sm font-medium block mb-2">Your Website URL</label>
-              <Input 
-                id="website" 
-                placeholder="https://yourwebsite.com" 
-                value={website} 
-                onChange={(e) => setWebsite(e.target.value)} 
-                className="max-w-md" 
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(handleWebsiteSubmit)} className="space-y-6">
+              <FormField
+                control={form.control}
+                name="website_url"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Your Website URL</FormLabel>
+                    <FormControl>
+                      <Input 
+                        placeholder="https://yourwebsite.com" 
+                        {...field}
+                        className="max-w-md" 
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      Enter your website URL to help us analyze your content.
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
               />
-            </div>
-            <Button size="lg" className="mt-4">
-              <Rocket className="mr-2 h-4 w-4" /> Launch AI Setup
-            </Button>
-          </div>
+              <Button 
+                type="submit" 
+                size="lg" 
+                disabled={isLoading}
+              >
+                <Rocket className="mr-2 h-4 w-4" /> 
+                {isLoading ? "Analyzing..." : "Launch AI Setup"}
+              </Button>
+            </form>
+          </Form>
         </OnboardingStep>
 
         <OnboardingStep 

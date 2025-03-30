@@ -1,14 +1,12 @@
 
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Play } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useChatState } from "@/hooks/use-chat-state";
 import { AgentPreviewProps } from "../chat/types";
 import { ChatHeader } from "../chat/ChatHeader";
 import { ChatMessages } from "../chat/ChatMessages";
 import { ChatInput } from "../chat/ChatInput";
-import { ResetButton } from "../chat/ResetButton";
 
 const AgentPreviewTab = ({ 
   agent, 
@@ -96,17 +94,6 @@ const AgentPreviewTab = ({
     <div className="w-full h-full" style={{ background: brandOpacityColor }}>
       <div className="h-full">
         {renderChatInterface()}
-        <div className="p-4 bg-white dark:bg-background">
-          <Button 
-            className="w-full" 
-            onClick={handleResetConversation}
-            disabled={isLoading || chatMessages.length === 0}
-            style={{ backgroundColor: brandColor }}
-          >
-            <Play className="h-4 w-4 mr-2" />
-            Reset Conversation
-          </Button>
-        </div>
       </div>
     </div>
   );
