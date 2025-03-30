@@ -1,6 +1,7 @@
 
 import React from 'react';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import ReactMarkdown from 'react-markdown';
 
 interface ChatMessageBubbleProps {
   content: string;
@@ -51,7 +52,7 @@ const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
     );
   }
 
-  // Agent message
+  // Agent message with markdown support
   return (
     <div className="flex items-start gap-2">
       <Avatar className="h-8 w-8">
@@ -63,8 +64,8 @@ const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
           </AvatarFallback>
         )}
       </Avatar>
-      <div className="bg-muted p-3 rounded-lg max-w-[80%] text-gray-800">
-        {content}
+      <div className="bg-muted p-3 rounded-lg max-w-[80%] text-gray-800 markdown-content">
+        <ReactMarkdown>{content}</ReactMarkdown>
       </div>
     </div>
   );

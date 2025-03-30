@@ -109,8 +109,8 @@ const AgentPreviewTab = ({
       // Mark as initiated immediately to prevent double-sending
       setHasInitiatedGreeting(true);
       
-      // If agent has a welcome_message, use it; otherwise, use "Hello"
-      const welcomeMessage = agent.welcome_message || "Hello";
+      // Always use "Hello" as the welcome message
+      const welcomeMessage = "Hello";
       
       // Use a slight delay to ensure conversation is ready
       setTimeout(() => {
