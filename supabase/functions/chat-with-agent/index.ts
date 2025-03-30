@@ -18,6 +18,7 @@ serve(async (req) => {
   try {
     // Log request headers for debugging
     const headers = Object.fromEntries(req.headers.entries());
+    console.log("=== EDGE FUNCTION CALLED ===");
     console.log("Received headers:", {
       hasAuth: !!headers.authorization,
       hasApiKey: !!headers.apikey,
@@ -28,6 +29,8 @@ serve(async (req) => {
 
     // Parse request body
     const requestData = await req.json();
+    
+    // Log detailed request information without sensitive data
     console.log("Processing chat request:", {
       agent_id: requestData.agent?.id,
       conversation_id: requestData.conversationId,
@@ -39,7 +42,7 @@ serve(async (req) => {
     });
 
     // For public chats, we don't need authentication
-    if (requestData.isPublic) {
+    if (requestData.isPublic === true) {
       console.log("Processing public chat request - no auth required");
     } else {
       // For authenticated chats, check for auth headers
@@ -52,6 +55,8 @@ serve(async (req) => {
             'Content-Type': 'application/json'
           }
         });
+      } else {
+        console.log("Authorization header found for authenticated request");
       }
     }
 
