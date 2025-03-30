@@ -1,3 +1,4 @@
+
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100;200;300;400;500;600;700;800;900&display=swap');
 
 @tailwind base;
@@ -205,9 +206,9 @@
   @apply border-[#ffffff26];
 }
 
-/* Fix form fields in dark mode */
+/* Fix form fields in dark mode - Fixed circular dependency */
 .dark .bg-white {
-  @apply bg-background;
+  background-color: hsl(var(--background)) !important;
 }
 
 .dark .form-description {
