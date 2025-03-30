@@ -123,31 +123,43 @@ export const useMessageHandling = (
       if (organization?.id) {
         console.log(`Attempting to fetch rules and knowledge for organization: ${organization.id}`);
         
-        // Fetch rules
-        const { data: rulesData, error: rulesError } = await supabase
-          .from('rules')
-          .select('*')
-          .eq('organization_id', organization.id);
-          
-        if (!rulesError && rulesData) {
-          rules = rulesData;
-          console.log(`Fetched ${rules.length} rules for organization`);
-        } else if (rulesError) {
-          console.error("Error fetching rules:", rulesError);
+        try {
+          // Fetch rules
+          const { data: rulesData, error: rulesError } = await supabase
+            .from('rules')
+            .select('*')
+            .eq('organization_id', organization.id);
+            
+          if (rulesError) {
+            console.error("Error fetching rules:", rulesError);
+          } else if (rulesData) {
+            rules = rulesData;
+            console.log(`Fetched ${rules.length} rules for organization`);
+          } else {
+            console.log("No rules data returned from the query");
+          }
+        } catch (rulesFetchError) {
+          console.error("Exception during rules fetch:", rulesFetchError);
         }
         
-        // Fetch knowledge items
-        const { data: knowledgeData, error: knowledgeError } = await supabase
-          .from('knowledge_items')
-          .select('*')
-          .eq('organization_id', organization.id)
-          .eq('is_active', true);
-          
-        if (!knowledgeError && knowledgeData) {
-          knowledgeItems = knowledgeData;
-          console.log(`Fetched ${knowledgeItems.length} knowledge items for organization`);
-        } else if (knowledgeError) {
-          console.error("Error fetching knowledge items:", knowledgeError);
+        try {
+          // Fetch knowledge items
+          const { data: knowledgeData, error: knowledgeError } = await supabase
+            .from('knowledge_items')
+            .select('*')
+            .eq('organization_id', organization.id)
+            .eq('is_active', true);
+            
+          if (knowledgeError) {
+            console.error("Error fetching knowledge items:", knowledgeError);
+          } else if (knowledgeData) {
+            knowledgeItems = knowledgeData;
+            console.log(`Fetched ${knowledgeItems.length} knowledge items for organization`);
+          } else {
+            console.log("No knowledge data returned from the query");
+          }
+        } catch (knowledgeFetchError) {
+          console.error("Exception during knowledge fetch:", knowledgeFetchError);
         }
       } else {
         console.warn("No organization ID available, skipping rules and knowledge fetch");

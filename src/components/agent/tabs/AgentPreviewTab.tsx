@@ -1,4 +1,3 @@
-
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -7,6 +6,7 @@ import { AgentPreviewProps } from "../chat/types";
 import { ChatHeader } from "../chat/ChatHeader";
 import { ChatMessages } from "../chat/ChatMessages";
 import { ChatInput } from "../chat/ChatInput";
+import { KnowledgeDebugPanel } from "@/components/KnowledgeDebugPanel";
 
 const AgentPreviewTab = ({ 
   agent, 
@@ -86,6 +86,11 @@ const AgentPreviewTab = ({
     return (
       <div className={`h-full flex flex-col ${isMobile ? 'p-0' : ''}`} style={{ background: brandOpacityColor }}>
         {renderChatInterface()}
+        {process.env.NODE_ENV === 'development' && (
+          <div className="mt-4 border-t pt-4">
+            <KnowledgeDebugPanel organizationId={organization?.id} />
+          </div>
+        )}
       </div>
     );
   }
@@ -94,6 +99,11 @@ const AgentPreviewTab = ({
     <div className="w-full h-full" style={{ background: brandOpacityColor }}>
       <div className="h-full">
         {renderChatInterface()}
+        {process.env.NODE_ENV === 'development' && (
+          <div className="mt-4 border-t pt-4">
+            <KnowledgeDebugPanel organizationId={organization?.id} />
+          </div>
+        )}
       </div>
     </div>
   );
