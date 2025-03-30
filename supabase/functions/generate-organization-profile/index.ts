@@ -17,10 +17,24 @@ serve(async (req) => {
     // Parse request body
     const { organizationName, websiteUrl, websiteContent } = await req.json()
     
+    console.log("Received request with:", { 
+      organizationName, 
+      websiteUrlProvided: !!websiteUrl, 
+      websiteContentProvided: !!websiteContent,
+      websiteContentLength: websiteContent ? websiteContent.length : 0
+    });
+    
     // Use provided websiteContent if available, otherwise extract from website
     let content = websiteContent
     if (!content && websiteUrl) {
       content = await extractWebsiteContent(websiteUrl)
+    }
+    
+    if (!content) {
+      return new Response(
+        JSON.stringify({ error: "No website content provided and failed to extract content from URL" }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
     }
     
     // Call OpenAI to analyze the content
@@ -247,6 +261,26 @@ Be comprehensive in your response as this will directly impact how AI agents rep
         try {
           const parsedArguments = JSON.parse(functionCall.arguments);
           console.log("Successfully parsed function arguments");
+          
+          // Log snippets and rules for debugging
+          if (parsedArguments.knowledge_snippets) {
+            console.log(`Generated ${parsedArguments.knowledge_snippets.length} knowledge snippets`);
+            parsedArguments.knowledge_snippets.forEach((snippet, i) => {
+              console.log(`Snippet ${i+1}: ${snippet.title}`);
+            });
+          } else {
+            console.log("No knowledge snippets were generated");
+          }
+          
+          if (parsedArguments.rules) {
+            console.log(`Generated ${parsedArguments.rules.length} rules`);
+            parsedArguments.rules.forEach((rule, i) => {
+              console.log(`Rule ${i+1}: ${rule.when_condition}`);
+            });
+          } else {
+            console.log("No rules were generated");
+          }
+          
           return parsedArguments;
         } catch (parseError) {
           console.error("Error parsing function arguments:", parseError);

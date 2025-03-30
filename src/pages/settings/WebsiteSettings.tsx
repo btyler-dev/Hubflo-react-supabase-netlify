@@ -102,6 +102,8 @@ const WebsiteSettings = () => {
     if (!snippets || snippets.length === 0) return;
 
     try {
+      console.log("Creating knowledge snippets:", snippets.length);
+      
       // Create knowledge snippets one by one
       for (const snippet of snippets) {
         await createKnowledgeItem({
@@ -130,6 +132,8 @@ const WebsiteSettings = () => {
     if (!rules || rules.length === 0 || !organization?.id) return;
 
     try {
+      console.log("Creating rules:", rules.length);
+      
       // Insert rules into the database
       const { error } = await supabase
         .from("rules")
@@ -259,15 +263,28 @@ const WebsiteSettings = () => {
         return;
       }
       
+      // Refresh the form values with the latest website content
+      const updatedValues = form.getValues();
+      
       // Step 2: Generate organization profile with the extracted content
+      console.log("Calling generate-organization-profile with:", {
+        organizationName: organization?.name || '',
+        websiteContent: updatedValues.website_content || extractedContent
+      });
+      
       const { data, error } = await supabase.functions.invoke('generate-organization-profile', {
         body: {
           organizationName: organization?.name || '',
-          websiteContent: extractedContent
+          websiteContent: updatedValues.website_content || extractedContent
         }
       });
       
-      if (error) throw error;
+      if (error) {
+        console.error("Error from generate-organization-profile:", error);
+        throw error;
+      }
+      
+      console.log("Response from generate-organization-profile:", data);
       
       if (data) {
         // Save to the database
@@ -284,13 +301,18 @@ const WebsiteSettings = () => {
           if (data.brand_color) updateData.brand_color = data.brand_color;
           if (data.contact_info) updateData.contact_info = data.contact_info;
           
+          console.log("Updating organization with:", updateData);
+          
           if (Object.keys(updateData).length > 0) {
             const { error: updateError } = await supabase
               .from("organizations")
               .update(updateData)
               .eq("id", organization.id);
             
-            if (updateError) throw updateError;
+            if (updateError) {
+              console.error("Error updating organization:", updateError);
+              throw updateError;
+            }
             
             // Refresh the profile
             await refreshProfile();
@@ -298,12 +320,18 @@ const WebsiteSettings = () => {
           
           // Create knowledge snippets if they were generated
           if (data.knowledge_snippets && data.knowledge_snippets.length > 0) {
+            console.log("Creating knowledge snippets:", data.knowledge_snippets);
             await createKnowledgeSnippets(data.knowledge_snippets);
+          } else {
+            console.warn("No knowledge snippets were generated");
           }
           
           // Create rules if they were generated
           if (data.rules && data.rules.length > 0) {
+            console.log("Creating rules:", data.rules);
             await createRules(data.rules);
+          } else {
+            console.warn("No rules were generated");
           }
         }
         
@@ -311,6 +339,8 @@ const WebsiteSettings = () => {
           title: "AI Generation Complete",
           description: "Organization settings, knowledge snippets, and rules have been generated and saved.",
         });
+      } else {
+        throw new Error("No data returned from AI generation");
       }
     } catch (error: any) {
       console.error("Error generating settings:", error);
