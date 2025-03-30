@@ -174,8 +174,15 @@
 
 /* Fix for formfield labels and other text elements */
 .dark .text-gray-700,
-.dark .text-gray-800 {
-  @apply text-gray-200;
+.dark .text-gray-800,
+.dark h1,
+.dark h2,
+.dark h3,
+.dark h4,
+.dark h5,
+.dark h6,
+.dark label {
+  @apply text-gray-100;
 }
 
 .dark .border-gray-300 {
@@ -206,4 +213,46 @@
 .dark select,
 .dark textarea {
   @apply bg-gray-800 text-white border-gray-700;
+}
+
+/* Button fixes for dark mode */
+.dark button.bg-white {
+  @apply bg-gray-800 text-white;
+}
+
+.dark button[variant="outline"] {
+  @apply border-gray-600 text-white hover:bg-gray-700;
+}
+
+.dark button[variant="ghost"] {
+  @apply text-gray-200 hover:bg-gray-800;
+}
+
+/* Heading contrast fix for all components */
+.dark .card-title,
+.dark .dialog-title,
+.dark .form-label,
+.dark .tab-title {
+  @apply text-white;
+}
+
+/* Card content fixes */
+.dark .card-content {
+  @apply text-gray-200;
+}
+
+/* Dropdown menu item fixes */
+.dark [role="menuitem"] {
+  @apply text-gray-200 hover:bg-gray-700;
+}
+
+/* Table fixes */
+.dark table th,
+.dark table td {
+  @apply text-gray-200 border-gray-700;
+}
+
+/* Toast fixes */
+.dark .toast {
+  @apply bg-gray-800 border-gray-700 text-white;
 }
