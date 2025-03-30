@@ -53,6 +53,17 @@ export const ChatHeader = ({ agent, organization, brandColor, isPublic }: ChatHe
           </div>
         )}
       </div>
+      
+      {/* Banner image below header */}
+      {organization?.banner_url && (
+        <div className="w-full h-32 overflow-hidden">
+          <img 
+            src={organization.banner_url} 
+            alt={`${organization.name} banner`}
+            className="w-full h-full object-cover"
+          />
+        </div>
+      )}
     </div>
   );
 };

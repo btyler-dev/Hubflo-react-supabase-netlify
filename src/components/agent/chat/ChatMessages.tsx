@@ -1,8 +1,10 @@
 
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ChatMessage } from "./types";
 import ReactMarkdown from 'react-markdown';
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 
 type ChatMessagesProps = {
   chatMessages: ChatMessage[];
@@ -13,6 +15,8 @@ type ChatMessagesProps = {
   textColor: string;
   isPublic?: boolean;
   isMobile?: boolean;
+  isFirstInteraction?: boolean;
+  onUserDataSubmit?: (name: string, email: string) => void;
 };
 
 export const ChatMessages = ({ 
@@ -23,9 +27,13 @@ export const ChatMessages = ({
   brandColor, 
   textColor,
   isPublic,
-  isMobile
+  isMobile,
+  isFirstInteraction = false,
+  onUserDataSubmit
 }: ChatMessagesProps) => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [visitorName, setVisitorName] = useState("");
+  const [visitorEmail, setVisitorEmail] = useState("");
   
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -34,6 +42,12 @@ export const ChatMessages = ({
   // Helper function to get initials from a name
   const getInitials = (name: string) => {
     return name.charAt(0).toUpperCase();
+  };
+
+  const handleSubmitUserInfo = () => {
+    if (onUserDataSubmit) {
+      onUserDataSubmit(visitorName, visitorEmail);
+    }
   };
 
   const legalNotice = organization?.legal_notice || "By using this AI assistant, you agree to our Terms of Service and OpenAI's Terms of Use.\n\nThis assistant might generate inaccurate information and does not have access to your personal or confidential data.";
@@ -52,9 +66,79 @@ export const ChatMessages = ({
       )}
       
       {chatMessages.length === 0 ? (
-        <div className="text-center text-muted-foreground py-20">
-          Start a conversation to see how this agent responds.
-        </div>
+        isFirstInteraction && isPublic ? (
+          <div className="space-y-4">
+            {/* Welcome message as agent */}
+            <div className="flex gap-2 items-start max-w-[85%]">
+              <div className="flex-shrink-0 mt-1">
+                <Avatar className="h-8 w-8">
+                  {agent.avatar_url ? (
+                    <AvatarImage 
+                      src={agent.avatar_url} 
+                      alt={agent.agent_name || agent.title} 
+                    />
+                  ) : organization?.logo_url ? (
+                    <AvatarImage 
+                      src={organization.logo_url} 
+                      alt={organization.name || "Organization"} 
+                    />
+                  ) : (
+                    <AvatarFallback 
+                      style={{ backgroundColor: brandColor }}
+                      className="text-white"
+                    >
+                      {getInitials(organization?.name || agent.agent_name || agent.title)}
+                    </AvatarFallback>
+                  )}
+                </Avatar>
+              </div>
+              <div className="bg-muted p-4 rounded-2xl rounded-tl-none">
+                <p className="mb-4">Welcome! Before we start chatting, could you please provide us with your name and email?</p>
+                
+                <div className="space-y-3">
+                  <div>
+                    <label htmlFor="visitor-name" className="block text-sm font-medium mb-1">
+                      Your Name (optional)
+                    </label>
+                    <Input
+                      id="visitor-name"
+                      value={visitorName}
+                      onChange={(e) => setVisitorName(e.target.value)}
+                      placeholder="Enter your name"
+                      className="w-full"
+                    />
+                  </div>
+                  
+                  <div>
+                    <label htmlFor="visitor-email" className="block text-sm font-medium mb-1">
+                      Your Email (optional)
+                    </label>
+                    <Input
+                      id="visitor-email"
+                      type="email"
+                      value={visitorEmail}
+                      onChange={(e) => setVisitorEmail(e.target.value)}
+                      placeholder="Enter your email"
+                      className="w-full"
+                    />
+                  </div>
+                  
+                  <Button 
+                    onClick={handleSubmitUserInfo}
+                    className="w-full"
+                    style={{ backgroundColor: brandColor }}
+                  >
+                    Start Chatting
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="text-center text-muted-foreground py-20">
+            Start a conversation to see how this agent responds.
+          </div>
+        )
       ) : (
         chatMessages.map((msg, index) => (
           <div 
@@ -79,7 +163,7 @@ export const ChatMessages = ({
                       style={{ backgroundColor: brandColor }}
                       className="text-white"
                     >
-                      {getInitials(agent.agent_name || agent.title)}
+                      {getInitials(organization?.name || agent.agent_name || agent.title)}
                     </AvatarFallback>
                   )}
                 </Avatar>
@@ -146,7 +230,7 @@ export const ChatMessages = ({
                   style={{ backgroundColor: brandColor }}
                   className="text-white"
                 >
-                  {getInitials(agent.agent_name || agent.title)}
+                  {getInitials(organization?.name || agent.agent_name || agent.title)}
                 </AvatarFallback>
               )}
             </Avatar>

@@ -99,6 +99,16 @@ const AgentPreviewTab = ({
     setShowContactDialog(false);
   };
 
+  const handleInlineFormSubmit = (name: string, email: string) => {
+    setVisitorName(name);
+    setVisitorEmail(email);
+    setSubmitted(true);
+    setUserIdentificationData({
+      name: name || undefined,
+      email: email || undefined
+    });
+  };
+
   const skipContactInfo = () => {
     setSubmitted(true);
     setUserIdentificationData(null);
@@ -112,6 +122,7 @@ const AgentPreviewTab = ({
           agent={agent} 
           brandColor={brandColor}
           isPublic={isPublic}
+          organization={organization}
         />
       )}
 
@@ -125,6 +136,8 @@ const AgentPreviewTab = ({
           textColor={textColor}
           isPublic={isPublic}
           isMobile={isMobile}
+          isFirstInteraction={isPublic && !submitted && !agentChatUser}
+          onUserDataSubmit={handleInlineFormSubmit}
         />
       </div>
 
