@@ -254,7 +254,6 @@ const GeneralSetupPage = () => {
         form.setValue('services_overview', data.services_overview || form.getValues('services_overview'));
         form.setValue('general_instructions', data.general_instructions || form.getValues('general_instructions'));
         form.setValue('general_restrictions', data.general_restrictions || form.getValues('general_restrictions'));
-        form.setValue('tone_of_voice', data.tone_of_voice || form.getValues('tone_of_voice'));
         
         if (data.contact_info) {
           if (data.contact_info.email) {

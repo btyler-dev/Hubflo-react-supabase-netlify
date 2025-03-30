@@ -145,7 +145,9 @@ export const useMessageHandling = (
       }
       
       // Call the edge function with proper headers
-      const response = await fetch(`${supabase.supabaseUrl}/functions/v1/chat-with-agent`, {
+      // Fix: Use URL constructor instead of accessing supabaseUrl directly
+      const supabaseUrl = new URL(supabase.supabaseUrl);
+      const response = await fetch(`${supabaseUrl.origin}/functions/v1/chat-with-agent`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
