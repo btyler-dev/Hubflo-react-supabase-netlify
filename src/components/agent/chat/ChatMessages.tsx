@@ -1,4 +1,3 @@
-
 import { useRef, useEffect, useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ChatMessage } from "./types";
@@ -65,80 +64,78 @@ export const ChatMessages = ({
         </div>
       )}
       
-      {chatMessages.length === 0 ? (
-        isFirstInteraction && isPublic ? (
-          <div className="space-y-4">
-            {/* Welcome message as agent */}
-            <div className="flex gap-2 items-start max-w-[85%]">
-              <div className="flex-shrink-0 mt-1">
-                <Avatar className="h-8 w-8">
-                  {agent.avatar_url ? (
-                    <AvatarImage 
-                      src={agent.avatar_url} 
-                      alt={agent.agent_name || agent.title} 
-                    />
-                  ) : organization?.logo_url ? (
-                    <AvatarImage 
-                      src={organization.logo_url} 
-                      alt={organization.name || "Organization"} 
-                    />
-                  ) : (
-                    <AvatarFallback 
-                      style={{ backgroundColor: brandColor }}
-                      className="text-white"
-                    >
-                      {getInitials(organization?.name || agent.agent_name || agent.title)}
-                    </AvatarFallback>
-                  )}
-                </Avatar>
-              </div>
-              <div className="bg-muted p-4 rounded-2xl rounded-tl-none">
-                <p className="mb-4">Welcome! Before we start chatting, could you please provide us with your name and email?</p>
-                
-                <div className="space-y-3">
-                  <div>
-                    <label htmlFor="visitor-name" className="block text-sm font-medium mb-1">
-                      Your Name (optional)
-                    </label>
-                    <Input
-                      id="visitor-name"
-                      value={visitorName}
-                      onChange={(e) => setVisitorName(e.target.value)}
-                      placeholder="Enter your name"
-                      className="w-full"
-                    />
-                  </div>
-                  
-                  <div>
-                    <label htmlFor="visitor-email" className="block text-sm font-medium mb-1">
-                      Your Email (optional)
-                    </label>
-                    <Input
-                      id="visitor-email"
-                      type="email"
-                      value={visitorEmail}
-                      onChange={(e) => setVisitorEmail(e.target.value)}
-                      placeholder="Enter your email"
-                      className="w-full"
-                    />
-                  </div>
-                  
-                  <Button 
-                    onClick={handleSubmitUserInfo}
-                    className="w-full"
+      {chatMessages.length === 0 && isFirstInteraction && isPublic ? (
+        <div className="space-y-4">
+          {/* Welcome message as agent */}
+          <div className="flex gap-2 items-start max-w-[85%]">
+            <div className="flex-shrink-0 mt-1">
+              <Avatar className="h-8 w-8">
+                {agent.avatar_url ? (
+                  <AvatarImage 
+                    src={agent.avatar_url} 
+                    alt={agent.agent_name || agent.title} 
+                  />
+                ) : organization?.logo_url ? (
+                  <AvatarImage 
+                    src={organization.logo_url} 
+                    alt={organization.name || "Organization"} 
+                  />
+                ) : (
+                  <AvatarFallback 
                     style={{ backgroundColor: brandColor }}
+                    className="text-white"
                   >
-                    Start Chatting
-                  </Button>
+                    {getInitials(organization?.name || agent.agent_name || agent.title)}
+                  </AvatarFallback>
+                )}
+              </Avatar>
+            </div>
+            <div className="bg-muted p-4 rounded-2xl rounded-tl-none">
+              <p className="mb-4">Welcome! Before we start chatting, could you please provide us with your name and email?</p>
+              
+              <div className="space-y-3">
+                <div>
+                  <label htmlFor="visitor-name" className="block text-sm font-medium mb-1">
+                    Your Name (optional)
+                  </label>
+                  <Input
+                    id="visitor-name"
+                    value={visitorName}
+                    onChange={(e) => setVisitorName(e.target.value)}
+                    placeholder="Enter your name"
+                    className="w-full"
+                  />
                 </div>
+                
+                <div>
+                  <label htmlFor="visitor-email" className="block text-sm font-medium mb-1">
+                    Your Email (optional)
+                  </label>
+                  <Input
+                    id="visitor-email"
+                    type="email"
+                    value={visitorEmail}
+                    onChange={(e) => setVisitorEmail(e.target.value)}
+                    placeholder="Enter your email"
+                    className="w-full"
+                  />
+                </div>
+                
+                <Button 
+                  onClick={handleSubmitUserInfo}
+                  className="w-full"
+                  style={{ backgroundColor: brandColor }}
+                >
+                  Start Chatting
+                </Button>
               </div>
             </div>
           </div>
-        ) : (
-          <div className="text-center text-muted-foreground py-20">
-            Start a conversation to see how this agent responds.
-          </div>
-        )
+        </div>
+      ) : chatMessages.length === 0 ? (
+        <div className="text-center text-muted-foreground py-20">
+          Start a conversation to see how this agent responds.
+        </div>
       ) : (
         chatMessages.map((msg, index) => (
           <div 

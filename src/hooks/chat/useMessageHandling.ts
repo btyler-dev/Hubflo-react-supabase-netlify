@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -16,6 +17,7 @@ export const useMessageHandling = (
   setPreviousResponseId: (id: string | null) => void,
   agentChatUser: AgentChatUser | null,
   setAgentChatUser: (user: AgentChatUser | null) => void,
+  setIsFirstInteraction?: (value: boolean) => void,
   onError?: (message: string) => void
 ) => {
   const [isLoading, setIsLoading] = useState(false);
@@ -23,6 +25,11 @@ export const useMessageHandling = (
 
   const handleSendMessage = async (messageText: string) => {
     if (!messageText.trim() || isLoading) return;
+    
+    // If this is the first message, set first interaction to false
+    if (setIsFirstInteraction) {
+      setIsFirstInteraction(false);
+    }
     
     let currentConversationId = conversationId;
     let currentAgentChatUser = agentChatUser;

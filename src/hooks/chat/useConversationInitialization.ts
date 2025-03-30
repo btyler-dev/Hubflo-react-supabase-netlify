@@ -16,6 +16,7 @@ export const useConversationInitialization = (
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [previousResponseId, setPreviousResponseId] = useState<string | null>(null);
+  const [isFirstInteraction, setIsFirstInteraction] = useState(true);
   const { user } = useAuth();
 
   // Initialize or find agent chat user - only pass data once user has submitted form
@@ -41,16 +42,25 @@ export const useConversationInitialization = (
       setChatMessages(publicConversation.chatMessages);
       setConversationId(publicConversation.conversationId);
       setPreviousResponseId(publicConversation.previousResponseId);
+      setIsFirstInteraction(false); // No longer first interaction once messages are loaded
     } else if (!isPublic && authenticatedConversation.chatMessages.length > 0) {
       setChatMessages(authenticatedConversation.chatMessages);
       setConversationId(authenticatedConversation.conversationId);
       setPreviousResponseId(authenticatedConversation.previousResponseId);
+      setIsFirstInteraction(false); // No longer first interaction once messages are loaded
     }
   }, [
     isPublic, 
     publicConversation.chatMessages.length, 
     authenticatedConversation.chatMessages.length
   ]);
+
+  // Set isFirstInteraction to false if we already have a conversation or agentChatUser with name/email
+  useEffect(() => {
+    if (conversationId || (agentChatUser && (agentChatUser.name || agentChatUser.email))) {
+      setIsFirstInteraction(false);
+    }
+  }, [conversationId, agentChatUser]);
 
   return {
     chatMessages,
@@ -60,6 +70,8 @@ export const useConversationInitialization = (
     previousResponseId,
     setPreviousResponseId,
     agentChatUser,
-    setAgentChatUser
+    setAgentChatUser,
+    isFirstInteraction,
+    setIsFirstInteraction
   };
 };
