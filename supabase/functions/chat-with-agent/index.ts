@@ -5,6 +5,7 @@ import "https://deno.land/x/xhr@0.1.0/mod.ts";
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
 };
 
 serve(async (req) => {
@@ -162,22 +163,26 @@ ${agent.contact_info?.email ? `\nContact: ${agent.contact_info.email}` : ''}`
     });
 
     // Create request body for OpenAI Responses API
-    const requestBody = {
+    const requestBody: any = {
       model: 'gpt-4o-mini',  // Can be upgraded to gpt-4o for more complex cases
       input: input,
       temperature: 0.7,
       max_output_tokens: 1000,
     };
 
-    // Add previousResponseId if provided
-    if (previousResponseId) {
+    // Add previousResponseId if provided and is valid
+    // Skip mock response IDs (used for testing/local development)
+    if (previousResponseId && !previousResponseId.startsWith('mock-response-id')) {
       requestBody.previous_response_id = previousResponseId;
+      console.log(`Using previous response ID: ${previousResponseId}`);
+    } else if (previousResponseId) {
+      console.log(`Skipping mock previous response ID: ${previousResponseId}`);
     }
 
     console.log("Sending request to OpenAI Responses API with structure:", {
       model: requestBody.model,
       input_count: requestBody.input.length,
-      has_previous_response_id: !!previousResponseId
+      has_previous_response_id: !!requestBody.previous_response_id
     });
 
     // Call OpenAI Responses API
