@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -38,7 +37,7 @@ const OnboardingStep = ({
 
   return (
     <Collapsible open={isOpen} onOpenChange={setIsOpen} className="mb-6">
-      <Card className="border border-border">
+      <Card>
         <CollapsibleTrigger asChild>
           <CardHeader className="flex flex-row items-center justify-between cursor-pointer hover:bg-muted/50 transition-colors">
             <div className="flex items-center gap-4">

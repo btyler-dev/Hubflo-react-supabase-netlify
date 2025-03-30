@@ -61,7 +61,7 @@ export default {
 					foreground: '#ececec',
 					primary: 'hsl(var(--sidebar-primary))',
 					'primary-foreground': 'hsl(var(--sidebar-primary-foreground))',
-					accent: '#1c1d31',
+					accent: '#2f2f2f', // Changed from #1c1d31 to #2f2f2f
 					'accent-foreground': '#ececec',
 					border: '#ffffff26',
 					ring: 'hsl(var(--sidebar-ring))'
