@@ -1,3 +1,4 @@
+
 import { useState, useEffect, useRef } from "react";
 import { SendHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { Conversation } from "@/pages/Inbox";
 import { Spinner } from "@/components/ui/spinner";
+import ReactMarkdown from 'react-markdown';
 
 // Message type
 type Message = {
@@ -206,7 +208,24 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
                       : "bg-muted"
                   }`}
                 >
-                  <p className="break-words">{message.content}</p>
+                  {message.sender === "agent" ? (
+                    <div className="prose prose-sm max-w-none dark:prose-invert">
+                      <ReactMarkdown components={{
+                        p: ({node, ...props}) => <p className="mb-2 last:mb-0" {...props}/>,
+                        ul: ({node, ...props}) => <ul className="list-disc pl-5 mb-2 space-y-1" {...props}/>,
+                        ol: ({node, ...props}) => <ol className="list-decimal pl-5 mb-2 space-y-1" {...props}/>,
+                        li: ({node, ...props}) => <li className="mb-1" {...props}/>,
+                        h1: ({node, ...props}) => <h1 className="text-lg font-bold mb-2" {...props}/>,
+                        h2: ({node, ...props}) => <h2 className="text-md font-bold mb-2" {...props}/>,
+                        h3: ({node, ...props}) => <h3 className="text-sm font-bold mb-2" {...props}/>,
+                        blockquote: ({node, ...props}) => <blockquote className="border-l-4 border-gray-300 pl-2 italic my-2" {...props}/>
+                      }}>
+                        {message.content}
+                      </ReactMarkdown>
+                    </div>
+                  ) : (
+                    <p className="break-words">{message.content}</p>
+                  )}
                   <p className="text-xs opacity-70 mt-1">
                     {new Date(message.timestamp).toLocaleTimeString()}
                   </p>

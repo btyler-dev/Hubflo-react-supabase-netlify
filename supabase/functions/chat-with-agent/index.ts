@@ -67,10 +67,14 @@ serve(async (req) => {
 - Use **bold** for emphasis and important points.
 - Use *italics* for subtle emphasis.
 - Use bullet points or numbered lists where appropriate.
+- Use proper paragraph breaks for readability.
+- For bullet lists, start lines with hyphens (-) or asterisks (*).
+- For numbered lists, use 1. 2. 3. format.
 - Use code blocks with backticks for code, commands, or technical content.
 - Use > blockquotes for important notes or callouts.
 - Format tables with | and - when presenting tabular data.
-- Use links with [text](URL) format when referencing websites.`;
+- Use links with [text](URL) format when referencing websites.
+- Always structure your response with proper paragraphs, don't just use bold text.`;
 
     input.push({
       role: 'developer',

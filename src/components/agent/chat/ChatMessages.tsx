@@ -86,8 +86,17 @@ export const ChatMessages = ({
               } : {}}
             >
               {msg.type === 'agent' ? (
-                <div className="prose prose-sm max-w-none dark:prose-invert">
-                  <ReactMarkdown>
+                <div className="prose prose-sm max-w-none dark:prose-invert markdown-content">
+                  <ReactMarkdown components={{
+                    p: ({node, ...props}) => <p className="mb-2 last:mb-0" {...props}/>,
+                    ul: ({node, ...props}) => <ul className="list-disc pl-5 mb-2 space-y-1" {...props}/>,
+                    ol: ({node, ...props}) => <ol className="list-decimal pl-5 mb-2 space-y-1" {...props}/>,
+                    li: ({node, ...props}) => <li className="mb-1" {...props}/>,
+                    h1: ({node, ...props}) => <h1 className="text-lg font-bold mb-2" {...props}/>,
+                    h2: ({node, ...props}) => <h2 className="text-md font-bold mb-2" {...props}/>,
+                    h3: ({node, ...props}) => <h3 className="text-sm font-bold mb-2" {...props}/>,
+                    blockquote: ({node, ...props}) => <blockquote className="border-l-4 border-gray-300 pl-2 italic my-2" {...props}/>
+                  }}>
                     {msg.content}
                   </ReactMarkdown>
                 </div>
