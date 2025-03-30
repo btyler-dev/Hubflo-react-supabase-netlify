@@ -74,7 +74,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
           onFocus={onFocus}
           disabled={isLoading || isDisabled}
           placeholder={isDisabled ? "Please provide your details to start chatting..." : "Type your message..."}
-          className="w-full p-3 pr-12 focus:outline-none resize-none min-h-[40px] max-h-[120px]"
+          className="w-full p-3 pr-12 focus:outline-none resize-none min-h-[40px] max-h-[120px] text-gray-800"
           rows={1}
         />
         <Button
