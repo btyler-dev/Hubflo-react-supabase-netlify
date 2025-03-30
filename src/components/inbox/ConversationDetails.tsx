@@ -31,6 +31,7 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
   const [newMessage, setNewMessage] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isSending, setIsSending] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // Fetch messages when conversation changes
@@ -41,6 +42,8 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
       try {
         setIsLoading(true);
         
+        console.log("Fetching messages for conversation:", conversation.id);
+        
         const { data, error } = await supabase
           .from('messages')
           .select('*')
@@ -48,6 +51,8 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
           .order('created_at', { ascending: true });
           
         if (error) throw error;
+        
+        console.log("Retrieved messages:", data?.length || 0);
         
         if (data) {
           // Transform the messages to our format
@@ -97,8 +102,11 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
       setMessages((prev) => [...prev, userMessage]);
       const messageContent = newMessage;
       setNewMessage("");
+      setIsSending(true);
       
       try {
+        console.log("Sending message to conversation:", conversation.id);
+        
         // Insert the message into the database
         const { data: insertedMessage, error: insertError } = await supabase
           .from('messages')
@@ -135,7 +143,7 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
           setMessages((prev) => [...prev, agentMessage]);
           
           // Insert the agent's response into the database
-          await supabase
+          const { error: responseError } = await supabase
             .from('messages')
             .insert({
               conversation_id: conversation.id,
@@ -143,11 +151,17 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
               role: 'assistant'
             });
             
+          if (responseError) {
+            console.error("Error saving agent response:", responseError);
+          }
+            
           // Update the conversation's updated_at timestamp again
           await supabase
             .from('conversations')
             .update({ updated_at: new Date().toISOString() })
             .eq('id', conversation.id);
+            
+          setIsSending(false);
         }, 1000);
         
       } catch (error: any) {
@@ -157,6 +171,7 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
           title: "Failed to send message",
           description: error.message || "An unexpected error occurred"
         });
+        setIsSending(false);
       }
     }
   };
@@ -245,6 +260,7 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
             value={newMessage}
             onChange={(e) => setNewMessage(e.target.value)}
             className="min-h-[60px] resize-none"
+            disabled={isSending}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
@@ -252,8 +268,12 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
               }
             }}
           />
-          <Button onClick={handleSendMessage} className="self-end">
-            <SendHorizontal className="h-5 w-5" />
+          <Button 
+            onClick={handleSendMessage} 
+            className="self-end"
+            disabled={isSending || !newMessage.trim()}
+          >
+            {isSending ? <Spinner size="sm" className="mr-2" /> : <SendHorizontal className="h-5 w-5" />}
           </Button>
         </div>
       </div>

@@ -33,6 +33,13 @@ const Inbox = () => {
       try {
         setIsLoading(true);
         
+        if (!user?.id) {
+          console.log("No user ID available, unable to fetch conversations");
+          return;
+        }
+
+        console.log("Fetching conversations for user:", user.id);
+        
         // Fetch conversations along with related agents and the last message
         const { data: conversationsData, error } = await supabase
           .from('conversations')
@@ -53,9 +60,11 @@ const Inbox = () => {
             )
           `)
           .order('updated_at', { ascending: false })
-          .eq('user_id', user?.id);
+          .eq('user_id', user.id);
           
         if (error) throw error;
+        
+        console.log("Retrieved conversations:", conversationsData?.length || 0);
         
         if (conversationsData) {
           // Format the data to match our conversation type
@@ -80,6 +89,7 @@ const Inbox = () => {
             };
           });
           
+          console.log("Formatted conversations:", formattedConversations.length);
           setConversations(formattedConversations);
         }
       } catch (error: any) {
