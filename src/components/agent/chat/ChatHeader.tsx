@@ -12,7 +12,7 @@ export const ChatHeader = ({ agent, organization, brandColor, isPublic }: ChatHe
   const legalNotice = organization?.legal_notice || "By using this AI assistant, you agree to our Terms of Service and OpenAI's Terms of Use.\n\nThis assistant might generate inaccurate information and does not have access to your personal or confidential data.";
   
   return (
-    <div className="flex flex-col">
+    <div className={`flex flex-col ${isPublic ? '' : 'dark:bg-background'}`}>
       <div 
         className={`text-white p-4 flex items-center justify-between ${isPublic ? 'sticky top-0 z-10' : ''}`}
         style={{ backgroundColor: brandColor }}
