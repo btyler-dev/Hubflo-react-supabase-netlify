@@ -90,6 +90,9 @@ export const ChatMessages = ({
                   <ReactMarkdown>
                     {msg.content}
                   </ReactMarkdown>
+                  {msg.isStreaming && (
+                    <span className="inline-block animate-pulse">▌</span>
+                  )}
                 </div>
               ) : (
                 msg.content
@@ -101,7 +104,7 @@ export const ChatMessages = ({
           </div>
         ))
       )}
-      {isLoading && (
+      {isLoading && !chatMessages.some(msg => msg.isStreaming) && (
         <div className="flex gap-2 items-start max-w-[85%]">
           <div className="flex-shrink-0 mt-1">
             <Avatar className="h-8 w-8">

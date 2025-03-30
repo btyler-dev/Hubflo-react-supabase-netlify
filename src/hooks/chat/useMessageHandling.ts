@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -21,7 +22,9 @@ export const useMessageHandling = (
   const handleSendMessage = async (messageText: string) => {
     if (!messageText.trim() || isLoading) return;
     
-    if (!conversationId) {
+    // Create or get conversation ID
+    let currentConversationId = conversationId;
+    if (!currentConversationId) {
       try {
         if (isPublic) {
           console.log("Creating public conversation for agent:", agent.id);
@@ -40,9 +43,10 @@ export const useMessageHandling = (
           }
           
           console.log("Created public conversation:", newConversation);
-          setConversationId(newConversation.id);
+          currentConversationId = newConversation.id;
+          setConversationId(currentConversationId);
           
-          localStorage.setItem(`public_chat_${agent.public_id}`, newConversation.id);
+          localStorage.setItem(`public_chat_${agent.public_id}`, currentConversationId);
         } else {
           const { data: newConversation, error } = await supabase
             .from('conversations')
@@ -55,7 +59,8 @@ export const useMessageHandling = (
           
           if (error) throw error;
           
-          setConversationId(newConversation.id);
+          currentConversationId = newConversation.id;
+          setConversationId(currentConversationId);
         }
       } catch (error: any) {
         console.error("Error creating conversation:", error);
@@ -72,21 +77,25 @@ export const useMessageHandling = (
       }
     }
     
+    // Add user message to chat
     const userMessage = {type: 'user' as const, content: messageText};
-    setChatMessages([...chatMessages, userMessage]);
+    const updatedMessages = [...chatMessages, userMessage];
+    setChatMessages(updatedMessages);
     setIsLoading(true);
     
     try {
+      // Save user message to database
       await supabase.from('messages').insert({
-        conversation_id: conversationId,
+        conversation_id: currentConversationId,
         content: messageText,
         role: 'user'
       });
       
+      // Update conversation timestamp
       await supabase
         .from('conversations')
         .update({ updated_at: new Date().toISOString() })
-        .eq('id', conversationId);
+        .eq('id', currentConversationId);
       
       // Fetch rules and knowledge items for the organization
       let rules = [];
@@ -117,44 +126,110 @@ export const useMessageHandling = (
         }
       }
       
-      const { data, error } = await supabase.functions.invoke('chat-with-agent', {
-        body: {
-          messages: [...chatMessages, userMessage],
+      // Add temporary agent response with empty content
+      const tempAgentResponse = {
+        type: 'agent' as const,
+        content: '',
+        isStreaming: true,
+      };
+      
+      setChatMessages([...updatedMessages, tempAgentResponse]);
+      
+      // Call the streaming chat function
+      const response = await fetch(`${supabase.functions.url}/chat-with-agent`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${supabase.auth.session()?.access_token || ''}`
+        },
+        body: JSON.stringify({
+          messages: updatedMessages,
           agent: agent,
           organization: organization,
-          conversationId: conversationId,
+          conversationId: currentConversationId,
           previousResponseId: previousResponseId,
           isPublic: isPublic,
           rules: rules,
           knowledgeItems: knowledgeItems
-        }
+        })
       });
       
-      if (error) throw error;
-      
-      // Process Markdown response
-      const markdownContent = data.response;
-      
-      const agentResponse = {
-        type: 'agent' as const,
-        content: markdownContent,
-        rawContent: markdownContent, // Store the raw markdown for potential future use
-      };
-      
-      setChatMessages([...chatMessages, userMessage, agentResponse]);
-      
-      const { data: msgData } = await supabase.from('messages').insert({
-        conversation_id: conversationId,
-        content: data.response,
-        role: 'assistant',
-        openai_message_id: data.responseId
-      }).select();
-      
-      if (data.responseId) {
-        setPreviousResponseId(data.responseId);
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Error connecting to chat service');
       }
       
-      console.log("OpenAI API usage:", data.usage);
+      // Set up event source for streaming
+      const reader = response.body?.getReader();
+      if (!reader) {
+        throw new Error('Failed to initialize stream reader');
+      }
+      
+      let streamContent = '';
+      let responseId: string | null = null;
+      
+      // Read from the stream
+      const decoder = new TextDecoder();
+      
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        
+        const chunk = decoder.decode(value);
+        const eventLines = chunk.split('\n\n');
+        
+        for (const eventLine of eventLines) {
+          if (!eventLine.trim()) continue;
+          
+          const dataMatch = eventLine.match(/^data: (.+)$/m);
+          if (!dataMatch) continue;
+          
+          try {
+            const eventData = JSON.parse(dataMatch[1]);
+            
+            if (eventData.type === 'chunk') {
+              // Update the streamed content
+              streamContent += eventData.content;
+              
+              // Update the UI with the current streamed content
+              setChatMessages([
+                ...updatedMessages, 
+                {
+                  type: 'agent',
+                  content: streamContent,
+                  isStreaming: true
+                }
+              ]);
+            } 
+            else if (eventData.type === 'complete') {
+              // Save the final response ID for conversation continuity
+              if (eventData.responseId) {
+                responseId = eventData.responseId;
+                setPreviousResponseId(responseId);
+              }
+              
+              // Update UI with complete response and remove streaming flag
+              setChatMessages([
+                ...updatedMessages, 
+                {
+                  type: 'agent',
+                  content: eventData.response,
+                  rawContent: eventData.response,
+                  isStreaming: false
+                }
+              ]);
+              
+              console.log("OpenAI API usage:", eventData.usage);
+              break;
+            }
+            else if (eventData.type === 'error') {
+              throw new Error(eventData.error || 'Error in streaming response');
+            }
+          } catch (e) {
+            console.error("Error processing event data:", e);
+          }
+        }
+      }
     } catch (error: any) {
       console.error("Error calling OpenAI:", error);
       if (onError) {
@@ -167,7 +242,7 @@ export const useMessageHandling = (
         });
       }
       
-      setChatMessages([...chatMessages, userMessage, {
+      setChatMessages([...updatedMessages, {
         type: 'agent',
         content: "I'm sorry, I encountered an error while processing your request. Please try again later."
       }]);
