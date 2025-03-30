@@ -4,14 +4,27 @@ import { useDebugKnowledge } from '@/hooks/chat/useDebugKnowledge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
-import { Loader2 } from 'lucide-react';
+import { Loader2, AlertCircle } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface KnowledgeDebugPanelProps {
   organizationId: string | undefined;
 }
 
 const KnowledgeDebugPanel = ({ organizationId }: KnowledgeDebugPanelProps) => {
-  const { rules, knowledgeItems, loading, error, rulesCount, knowledgeCount, refetch } = useDebugKnowledge(organizationId);
+  const { user, organization } = useAuth();
+  const { 
+    rules, 
+    knowledgeItems, 
+    loading, 
+    error, 
+    rulesCount, 
+    knowledgeCount, 
+    permissionChecks,
+    refetch 
+  } = useDebugKnowledge(organizationId);
+  
   const [isRefetching, setIsRefetching] = useState(false);
   const [rawQueries, setRawQueries] = useState<{rules: string, knowledge: string}>({
     rules: '',
@@ -29,7 +42,7 @@ const KnowledgeDebugPanel = ({ organizationId }: KnowledgeDebugPanelProps) => {
       // Generate the raw SQL queries for debugging
       setRawQueries({
         rules: `SELECT * FROM rules WHERE organization_id = '${organizationId}'`,
-        knowledge: `SELECT * FROM knowledge_items WHERE organization_id = '${organizationId}' AND is_active = true`
+        knowledge: `SELECT * FROM knowledge_items WHERE organization_id = '${organizationId}'`
       });
     }
   }, [organizationId]);
@@ -60,8 +73,20 @@ const KnowledgeDebugPanel = ({ organizationId }: KnowledgeDebugPanelProps) => {
       <CardContent className="text-sm">
         <div className="mb-2">
           <div className="flex justify-between">
+            <span>Authenticated User:</span>
+            <span className="font-mono text-xs">{user?.email || 'Not authenticated'}</span>
+          </div>
+          <div className="flex justify-between">
+            <span>User ID:</span>
+            <span className="font-mono text-xs">{user?.id || 'N/A'}</span>
+          </div>
+          <div className="flex justify-between">
             <span>Organization ID:</span>
             <span className="font-mono text-xs">{organizationId || 'Not provided'}</span>
+          </div>
+          <div className="flex justify-between">
+            <span>Organization Name:</span>
+            <span className="font-mono text-xs">{organization?.name || 'N/A'}</span>
           </div>
           <div className="flex justify-between">
             <span>Rules Count:</span>
@@ -71,13 +96,21 @@ const KnowledgeDebugPanel = ({ organizationId }: KnowledgeDebugPanelProps) => {
             <span>Knowledge Items Count:</span>
             <span>{knowledgeCount}</span>
           </div>
+          <div className="flex justify-between">
+            <span>Rules Table Access:</span>
+            <span>{permissionChecks.rulesTableVisible ? 'Yes' : 'No'}</span>
+          </div>
+          <div className="flex justify-between">
+            <span>Knowledge Table Access:</span>
+            <span>{permissionChecks.knowledgeTableVisible ? 'Yes' : 'No'}</span>
+          </div>
         </div>
         
         {error && (
-          <div className="my-3 p-2 bg-destructive/10 text-destructive rounded">
-            <p className="font-medium">Error:</p>
-            <p className="text-xs">{error}</p>
-          </div>
+          <Alert variant="destructive" className="my-3">
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription className="text-xs">{error}</AlertDescription>
+          </Alert>
         )}
         
         <Separator className="my-3" />
