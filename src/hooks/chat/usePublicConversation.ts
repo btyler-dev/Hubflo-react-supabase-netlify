@@ -52,12 +52,14 @@ export const usePublicConversation = (
           }
         }
         
-        // Set welcome message if needed
-        if ((!storedConversationId || chatMessages.length === 0) && agent.welcome_message) {
+        // Only set welcome message if we don't have a stored conversation
+        // or if there are no messages in the conversation
+        if ((!storedConversationId || chatMessages.length === 0) && !agentChatUser) {
           const welcomeMessage: ChatMessage = {
             type: 'agent',
-            content: agent.welcome_message,
-            timestamp: new Date().toISOString()
+            content: "Welcome! Before we start chatting, could you please provide us with your name and email?",
+            timestamp: new Date().toISOString(),
+            requiresUserInfo: true
           };
           setChatMessages([welcomeMessage]);
         }
@@ -70,7 +72,7 @@ export const usePublicConversation = (
     };
     
     initializePublicConversation();
-  }, [agent, agentChatUser, isInitialized]);
+  }, [agent, isInitialized]);
 
   return {
     conversationId,

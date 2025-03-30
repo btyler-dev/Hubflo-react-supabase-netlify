@@ -9,6 +9,11 @@ type ChatHeaderProps = {
 };
 
 export const ChatHeader = ({ agent, organization, brandColor, isPublic }: ChatHeaderProps) => {
+  // Determine display name - prioritize organization name over agent name
+  const displayName = organization?.name || agent.agent_name || agent.title;
+  // Determine avatar - prioritize organization logo over agent avatar
+  const avatarUrl = organization?.logo_url || agent.avatar_url;
+
   return (
     <div className={`flex flex-col ${isPublic ? '' : 'dark:bg-background'}`}>
       <div 
@@ -16,15 +21,15 @@ export const ChatHeader = ({ agent, organization, brandColor, isPublic }: ChatHe
         style={{ backgroundColor: brandColor }}
       >
         <div className="flex items-center gap-4">
-          {(organization?.logo_url || agent.avatar_url) && (
+          {avatarUrl && (
             <img 
-              src={organization?.logo_url || agent.avatar_url} 
-              alt={organization?.name || agent.title} 
+              src={avatarUrl} 
+              alt={displayName} 
               className="h-10 w-10 object-contain rounded-full bg-white p-1"
             />
           )}
           <div>
-            <h2 className="font-bold text-lg">{organization?.name || agent.agent_name || agent.title}</h2>
+            <h2 className="font-bold text-lg">{displayName}</h2>
             {isPublic && <p className="text-xs opacity-90">How can we help you today?</p>}
           </div>
         </div>
@@ -54,12 +59,12 @@ export const ChatHeader = ({ agent, organization, brandColor, isPublic }: ChatHe
         )}
       </div>
       
-      {/* Banner image below header */}
+      {/* Banner image below header - always show if available */}
       {organization?.banner_url && (
         <div className="w-full h-32 overflow-hidden">
           <img 
             src={organization.banner_url} 
-            alt={`${organization.name} banner`}
+            alt={`${organization.name || 'Organization'} banner`}
             className="w-full h-full object-cover"
           />
         </div>

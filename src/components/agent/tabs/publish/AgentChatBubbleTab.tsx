@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Copy } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 import ChatBubble from "@/components/agent/ChatBubble";
 import { copyToClipboard } from "@/lib/utils";
 
@@ -17,6 +18,7 @@ type AgentChatBubbleTabProps = {
 const AgentChatBubbleTab = ({ agent, updateAgent }: AgentChatBubbleTabProps) => {
   const [greeting, setGreeting] = useState(agent.greeting || "Hi! How can I assist you?");
   const { toast } = useToast();
+  const { organization } = useAuth();
   
   const handleUpdateGreeting = async () => {
     const success = await updateAgent({ greeting });
@@ -79,6 +81,8 @@ const AgentChatBubbleTab = ({ agent, updateAgent }: AgentChatBubbleTabProps) => 
               greeting={greeting}
               avatarUrl={agent.avatar_url}
               agentName={agent.title}
+              organization={organization}
+              brandColor={organization?.brand_color || "#060520"}
             />
           </div>
         </div>

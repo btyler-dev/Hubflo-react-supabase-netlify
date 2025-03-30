@@ -9,6 +9,7 @@ interface ChatBubbleProps {
   avatarUrl?: string;
   agentName?: string;
   brandColor?: string;
+  organization?: any;
 }
 
 const ChatBubble: React.FC<ChatBubbleProps> = ({
@@ -16,10 +17,15 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
   greeting = "Hi! How can I assist you?",
   avatarUrl,
   agentName = "Assistant",
-  brandColor = "#060520"
+  brandColor = "#060520",
+  organization
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [isGreetingVisible, setIsGreetingVisible] = useState(true);
+  
+  // Prioritize organization info if available
+  const displayName = organization?.name || agentName;
+  const displayAvatar = organization?.logo_url || avatarUrl;
 
   useEffect(() => {
     // Hide greeting after user opens chat once
@@ -47,12 +53,12 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
           >
             <div className="flex items-center">
               <Avatar className="h-8 w-8 mr-2">
-                <AvatarImage src={avatarUrl} alt={agentName} />
+                <AvatarImage src={displayAvatar} alt={displayName} />
                 <AvatarFallback style={{ backgroundColor: brandColor }}>
-                  {agentName.substring(0, 2)}
+                  {displayName.substring(0, 2)}
                 </AvatarFallback>
               </Avatar>
-              <span className="font-medium">{agentName}</span>
+              <span className="font-medium">{displayName}</span>
             </div>
             <button 
               onClick={toggleChat}
@@ -62,12 +68,23 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
             </button>
           </div>
           
+          {/* Banner image below header if from organization */}
+          {organization?.banner_url && (
+            <div className="w-full h-20 overflow-hidden">
+              <img 
+                src={organization.banner_url} 
+                alt={`${organization.name || 'Organization'} banner`}
+                className="w-full h-full object-cover"
+              />
+            </div>
+          )}
+          
           {/* Chat Content - iFrame */}
           <div className="flex-1 overflow-hidden">
             <iframe 
               src={`${window.location.origin}/chat/${agentId}?embed=true`}
               className="w-full h-full border-none"
-              title={`Chat with ${agentName}`}
+              title={`Chat with ${displayName}`}
             />
           </div>
         </div>
@@ -88,9 +105,9 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
           style={{ backgroundColor: brandColor, width: '60px', height: '60px' }}
         >
           <Avatar className="h-full w-full">
-            <AvatarImage src={avatarUrl} alt={agentName} />
+            <AvatarImage src={displayAvatar} alt={displayName} />
             <AvatarFallback style={{ backgroundColor: brandColor, color: brandColor === "#ffffff" ? "#000000" : "#ffffff" }}>
-              {agentName.substring(0, 2)}
+              {displayName.substring(0, 2)}
             </AvatarFallback>
           </Avatar>
           

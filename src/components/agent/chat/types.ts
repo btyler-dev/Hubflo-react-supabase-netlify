@@ -1,17 +1,9 @@
 
 export type ChatMessage = {
-  type: 'user' | 'agent' | 'system';
+  type: 'user' | 'agent';
   content: string;
   timestamp: string;
-  rawContent?: string;
-};
-
-export type ConversationData = {
-  id: string;
-  agent_id: string;
-  messages: ChatMessage[];
-  user_id?: string;
-  agent_chat_user_id?: string;
+  requiresUserInfo?: boolean;
 };
 
 export type AgentChatUser = {
@@ -19,7 +11,6 @@ export type AgentChatUser = {
   name?: string | null;
   email?: string | null;
   is_anonymous: boolean;
-  metadata?: any;
   created_at?: string;
-  updated_at?: string; 
+  updated_at?: string;
 };
