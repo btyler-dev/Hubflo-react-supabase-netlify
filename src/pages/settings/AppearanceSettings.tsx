@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import { Upload, Image } from "lucide-react";
+import BrandColorSelector from "@/components/settings/BrandColorSelector";
 
 // Appearance settings schema
 const appearanceSchema = z.object({
@@ -180,21 +181,13 @@ const AppearanceSettings = () => {
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Brand Color</FormLabel>
-                  <div className="flex items-center gap-4">
-                    <div 
-                      className="h-10 w-10 rounded-md border"
-                      style={{ backgroundColor: field.value || "#3B82F6" }}
+                  <FormControl>
+                    <BrandColorSelector 
+                      value={field.value || '#3B82F6'} 
+                      onChange={field.onChange}
+                      disabled={isLoading}
                     />
-                    <FormControl>
-                      <Input 
-                        type="text" 
-                        placeholder="#3B82F6" 
-                        {...field} 
-                        value={field.value || ''} 
-                        disabled={isLoading} 
-                      />
-                    </FormControl>
-                  </div>
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
