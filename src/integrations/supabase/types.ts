@@ -426,6 +426,36 @@ export type Database = {
           },
         ]
       }
+      seed_rules: {
+        Row: {
+          category: string | null
+          created_at: string | null
+          id: string
+          is_active: boolean | null
+          then_action: string
+          updated_at: string | null
+          when_condition: string
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          then_action: string
+          updated_at?: string | null
+          when_condition: string
+        }
+        Update: {
+          category?: string | null
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          then_action?: string
+          updated_at?: string | null
+          when_condition?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
