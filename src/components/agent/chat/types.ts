@@ -1,9 +1,10 @@
 
 export type ChatMessage = {
-  type: 'user' | 'agent';
+  type: 'user' | 'agent' | 'system';
   content: string;
   timestamp: string;
   requiresUserInfo?: boolean;
+  rawContent?: string;
 };
 
 export type AgentChatUser = {

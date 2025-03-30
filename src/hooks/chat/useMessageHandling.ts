@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -262,11 +261,12 @@ export const useMessageHandling = (
       // Process response
       const markdownContent = data.response;
       
+      // Create the agent response with the correct type definition
       const agentResponse: ChatMessage = {
         type: 'agent',
         content: markdownContent,
         timestamp: new Date().toISOString(),
-        rawContent: markdownContent,
+        rawContent: markdownContent
       };
       
       // Update chat messages state
