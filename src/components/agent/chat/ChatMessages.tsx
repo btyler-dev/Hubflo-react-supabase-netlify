@@ -1,12 +1,9 @@
 
-// We need to modify the ChatMessages component to handle and display follow-up suggestions
-// Since this file is marked as read-only, we'll have to create a new component that wraps it
-// and adds the follow-up suggestion functionality
-
 import React from 'react';
 import { ChatMessage } from './types';
 import { Button } from '@/components/ui/button';
 import { FollowUpSuggestions, parseFollowUpSuggestions, processMessageContent } from './FollowUpSuggestions';
+import ChatBubble from '@/components/agent/ChatBubble';
 
 type FollowUpSuggestionsWrapperProps = {
   chatMessages: ChatMessage[];
@@ -20,8 +17,11 @@ type FollowUpSuggestionsWrapperProps = {
   onSendMessage: (message: string) => void;
 };
 
-// Import the original ChatMessages component - but NOT from this file to avoid circular dependencies
-// We'll recreate the functionality here directly to avoid the circular reference issue
+// Extend the ChatMessage type to include the optional displayContent property
+type ProcessedChatMessage = ChatMessage & {
+  displayContent?: string;
+};
+
 const ChatMessages = ({
   chatMessages,
   isLoading,
@@ -37,7 +37,7 @@ const ChatMessages = ({
   const lastAgentMessage = [...chatMessages].reverse().find(msg => msg.type === 'agent');
   
   // Process messages to remove suggestion tags from the displayed content
-  const processedMessages = chatMessages.map(msg => {
+  const processedMessages: ProcessedChatMessage[] = chatMessages.map(msg => {
     if (msg.type === 'agent') {
       return {
         ...msg,
@@ -46,9 +46,6 @@ const ChatMessages = ({
     }
     return msg;
   });
-  
-  // Import the required components for rendering chat bubbles
-  const ChatBubble = require('@/components/agent/ChatBubble').default;
   
   return (
     <div className="flex flex-col h-full">
@@ -63,7 +60,9 @@ const ChatMessages = ({
           processedMessages.map((message, index) => (
             <ChatBubble
               key={index}
-              message={message.type === 'agent' ? message.displayContent || message.content : message.content}
+              message={message.type === 'agent' && message.displayContent 
+                ? message.displayContent 
+                : message.content}
               type={message.type}
               agent={agent}
               isLoading={isLoading && index === processedMessages.length - 1}
