@@ -83,11 +83,11 @@ const AgentPreviewTab = ({
     setPreviousResponseId
   );
 
-  // Automatically add welcome message without sending "Hello"
+  // Automatically send "Hello" message when a user is authenticated and chat is initiated
   const [hasInitiatedGreeting, setHasInitiatedGreeting] = useState(false);
 
   useEffect(() => {
-    // Only add the welcome message if we have required conditions and haven't initiated it yet
+    // Only send the greeting if we have required conditions and haven't initiated it yet
     if (
       !hasInitiatedGreeting && 
       isPublic && 
@@ -109,37 +109,16 @@ const AgentPreviewTab = ({
       // Mark as initiated immediately to prevent double-sending
       setHasInitiatedGreeting(true);
       
-      // Instead of sending "Hello", directly add the welcome message to the chat
-      if (agent.welcome_message) {
-        // Add welcome message directly as an agent message
-        const welcomeMessage = {
-          type: 'agent' as const,
-          content: agent.welcome_message,
-          timestamp: new Date().toISOString()
-        };
-        
-        // Add the welcome message to the chat
-        setChatMessages([welcomeMessage]);
-        
-        // Sync the welcome message to the database if we have a conversation
-        if (conversationId) {
-          // This ensures the welcome message is added to the database
-          handleResetConversation();
-        }
-      }
+      // If agent has a welcome_message, use it; otherwise, use "Hello"
+      const welcomeMessage = agent.welcome_message || "Hello";
+      
+      // Use a slight delay to ensure conversation is ready
+      setTimeout(() => {
+        console.log("Sending initial greeting:", welcomeMessage);
+        handleSendMessage(welcomeMessage);
+      }, 1000); // Increased timeout for better reliability
     }
-  }, [
-    userInfo, 
-    isPublic, 
-    agent, 
-    chatMessages.length, 
-    isLoading, 
-    hasInitiatedGreeting, 
-    agentChatUser, 
-    conversationId, 
-    setChatMessages, 
-    handleResetConversation
-  ]);
+  }, [userInfo, isPublic, agent, chatMessages.length, isLoading, hasInitiatedGreeting, handleSendMessage, agentChatUser]);
 
   // Debug to help diagnose issues
   useEffect(() => {
