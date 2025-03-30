@@ -1,3 +1,4 @@
+
 import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
@@ -19,6 +20,7 @@ import PublicAgentAPI from "@/pages/PublicAgentAPI";
 import KnowledgeBase from "@/pages/KnowledgeBase";
 import Inbox from "@/pages/Inbox"; 
 import PublicAgentChat from "@/components/PublicAgentChat";
+import PublicAgentAuth from "@/components/PublicAgentAuth";
 import EdgeFunctionDebug from "@/pages/EdgeFunctionDebug";
 import GeneralSetupPage from "@/pages/settings/GeneralSetupPage";
 import AppearanceSettingsPage from "@/pages/settings/AppearanceSettingsPage";
@@ -44,6 +46,7 @@ export default function App() {
           <Route path="/reset-password" element={<ResetPassword />} />
           
           <Route path="/chat/:publicId" element={<PublicAgentChat />} />
+          <Route path="/auth/:publicId" element={<PublicAgentAuth />} />
           <Route path="/api/agents/:publicId/public" element={<PublicAgentAPI />} />
 
           <Route path="/" element={<ProtectedRoute><Outlet /></ProtectedRoute>}>

@@ -15,6 +15,7 @@ const PublicAgentChat = () => {
   const [organization, setOrganization] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [userInfo, setUserInfo] = useState<{ name?: string; email?: string } | null>(null);
   const navigate = useNavigate();
   const { toast } = useToast();
   const isMobile = useIsMobile();
@@ -28,6 +29,22 @@ const PublicAgentChat = () => {
         setError("No agent ID provided");
         setIsLoading(false);
         return;
+      }
+      
+      // Check if user info is available in localStorage
+      const savedUserData = localStorage.getItem(`agent_chat_user_${publicId}`);
+      if (!savedUserData && !isEmbedded) {
+        console.log("No user data found, redirecting to auth page");
+        navigate(`/auth/${publicId}`);
+        return;
+      } else if (savedUserData) {
+        try {
+          const parsedUserData = JSON.parse(savedUserData);
+          console.log("Found saved user data:", parsedUserData);
+          setUserInfo(parsedUserData);
+        } catch (error) {
+          console.error("Error parsing saved user data:", error);
+        }
       }
 
       try {
@@ -82,7 +99,7 @@ const PublicAgentChat = () => {
     };
 
     fetchAgentAndOrganization();
-  }, [publicId]);
+  }, [publicId, navigate, isEmbedded]);
 
   if (isLoading) {
     return (
@@ -150,6 +167,7 @@ const PublicAgentChat = () => {
           brandColor={brandColor}
           hideHeader={true}
           isMobile={isMobile}
+          userInfo={userInfo}
         />
       </div>
     );
@@ -177,6 +195,7 @@ const PublicAgentChat = () => {
           onError={handleError}
           brandColor={brandColor}
           isMobile={isMobile}
+          userInfo={userInfo}
         />
       </div>
     </div>

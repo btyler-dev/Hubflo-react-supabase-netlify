@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { ChatMessage, AgentChatUser } from '@/components/agent/chat/types';
@@ -33,6 +34,21 @@ export const useConversationInitialization = (
     user?.id,
     onError
   );
+
+  // Check for saved user info in localStorage
+  useEffect(() => {
+    if (isPublic && agent?.public_id && !agentChatUserData) {
+      const savedUserData = localStorage.getItem(`agent_chat_user_${agent.public_id}`);
+      if (savedUserData) {
+        try {
+          const parsedUserData = JSON.parse(savedUserData);
+          console.log("Found saved user data:", parsedUserData);
+        } catch (error) {
+          console.error("Error parsing saved user data:", error);
+        }
+      }
+    }
+  }, [isPublic, agent, agentChatUserData]);
 
   // Use an effect to update state based on the loaded conversations
   // This prevents render loops by separating state updates from render
