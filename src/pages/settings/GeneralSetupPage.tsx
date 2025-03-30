@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
@@ -16,10 +15,9 @@ import { useAutoSave } from "@/hooks/useAutoSave";
 import SettingsLayout from "@/components/settings/SettingsLayout";
 import { Building, Upload, BookOpen, Sparkles, Globe } from "lucide-react";
 import WebsiteCrawler from "@/components/settings/WebsiteCrawler";
+import { FirecrawlService } from "@/utils/FirecrawlService";
 
-// Combined form schema for all settings
 const generalSetupSchema = z.object({
-  // Business settings
   name: z.string().min(2, { message: "Organization name must be at least 2 characters" }),
   description: z.string().optional(),
   business_overview: z.string().optional(),
@@ -28,12 +26,10 @@ const generalSetupSchema = z.object({
   contact_phone: z.string().optional(),
   contact_website: z.string().url("Invalid URL").optional().or(z.literal("")),
   
-  // AI Instructions settings
   general_instructions: z.string().optional(),
   general_restrictions: z.string().optional(),
   tone_of_voice: z.string().optional(),
   
-  // Website settings
   hubflo_api_key: z.string().optional(),
   website_content: z.string().optional(),
 });
@@ -43,6 +39,7 @@ type FormValues = z.infer<typeof generalSetupSchema>;
 const GeneralSetupPage = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isCrawling, setIsCrawling] = useState(false);
   const { organization, refreshProfile } = useAuth();
   const { toast } = useToast();
 
@@ -64,7 +61,6 @@ const GeneralSetupPage = () => {
     },
   });
 
-  // Update form values when organization data changes
   useEffect(() => {
     if (organization) {
       form.reset({
@@ -89,14 +85,12 @@ const GeneralSetupPage = () => {
     
     setIsLoading(true);
     try {
-      // Prepare contact info
       const contact_info = {
         email: data.contact_email || null,
         phone: data.contact_phone || null,
         website: data.contact_website || null,
       };
 
-      // Update the organization
       const { error: updateError } = await supabase
         .from("organizations")
         .update({ 
@@ -115,7 +109,6 @@ const GeneralSetupPage = () => {
 
       if (updateError) throw updateError;
 
-      // Refresh the profile to get the updated organization data
       await refreshProfile();
 
       toast({
@@ -138,41 +131,194 @@ const GeneralSetupPage = () => {
     setDirty();
   };
 
+  const handleCrawlWebsite = async (websiteUrl: string): Promise<string | null> => {
+    if (!websiteUrl) {
+      toast({
+        variant: "destructive",
+        title: "Website URL Required",
+        description: "Please enter a valid website URL before crawling.",
+      });
+      return null;
+    }
+    
+    setIsCrawling(true);
+    
+    try {
+      console.log(`Attempting to extract content from: ${websiteUrl}`);
+      
+      const result = await FirecrawlService.crawlWebsite(websiteUrl);
+      
+      if (result.success && result.data) {
+        const allContent = result.data.data
+          .filter(item => item.markdown)
+          .map(item => item.markdown)
+          .join("\n\n---\n\n");
+        
+        if (allContent) {
+          console.log("Content extracted successfully, length:", allContent.length);
+          form.setValue("website_content", allContent);
+          setDirty();
+          
+          await saveChanges(form.getValues());
+          
+          toast({
+            title: "Content Extracted",
+            description: "Website content has been successfully extracted and added to the content field.",
+          });
+          
+          return allContent;
+        } else {
+          console.warn("No content was found in the crawl results");
+          toast({
+            title: "No Content Found",
+            description: "The crawl completed successfully, but no content was found.",
+          });
+          return null;
+        }
+      } else {
+        console.error("Crawl failed:", result.error);
+        toast({
+          variant: "destructive",
+          title: "Crawl Failed",
+          description: result.error || "Failed to crawl website. Please try again.",
+        });
+        return null;
+      }
+    } catch (error: any) {
+      console.error("Unexpected error during crawl:", error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: error instanceof Error ? error.message : "An unexpected error occurred. Please try again.",
+      });
+      return null;
+    } finally {
+      setIsCrawling(false);
+    }
+  };
+
   const handleGenerateWithAI = async () => {
     if (!organization?.id) return;
     
     setIsGenerating(true);
     try {
+      const websiteUrl = form.getValues('contact_website');
+      let websiteContent = form.getValues('website_content');
+      
+      if (websiteUrl && !websiteContent) {
+        console.log("Crawling website first before generating...");
+        const extractedContent = await handleCrawlWebsite(websiteUrl);
+        if (extractedContent) {
+          websiteContent = extractedContent;
+        } else {
+          console.log("Website crawl didn't return content, proceeding with generation anyway...");
+        }
+      }
+      
+      console.log("Generating with AI using:", { 
+        organizationName: organization.name || '',
+        websiteUrl: websiteUrl || null,
+        websiteContentLength: websiteContent ? websiteContent.length : 0
+      });
+      
       const { data, error } = await supabase.functions.invoke('generate-organization-profile', {
         body: { 
           organizationName: organization.name || '',
-          websiteUrl: form.getValues('contact_website') || null,
-          websiteContent: form.getValues('website_content') || null
+          websiteUrl: websiteUrl || null,
+          websiteContent: websiteContent || null
         }
       });
       
       if (error) throw error;
       
       if (data) {
-        // Update form with generated content
+        console.log("AI generation response:", data);
+        
+        form.setValue('description', data.description || form.getValues('description'));
         form.setValue('business_overview', data.business_overview || form.getValues('business_overview'));
         form.setValue('services_overview', data.services_overview || form.getValues('services_overview'));
-        form.setValue('description', data.description || form.getValues('description'));
         form.setValue('general_instructions', data.general_instructions || form.getValues('general_instructions'));
         form.setValue('general_restrictions', data.general_restrictions || form.getValues('general_restrictions'));
         form.setValue('tone_of_voice', data.tone_of_voice || form.getValues('tone_of_voice'));
         
-        // Set form as dirty to trigger auto-save
+        if (data.contact_info) {
+          if (data.contact_info.email) {
+            form.setValue('contact_email', data.contact_info.email);
+          }
+          if (data.contact_info.phone) {
+            form.setValue('contact_phone', data.contact_info.phone);
+          }
+        }
+        
         setDirty();
+        
+        if (data.knowledge_snippets && data.knowledge_snippets.length > 0) {
+          console.log(`Creating ${data.knowledge_snippets.length} knowledge snippets...`);
+          
+          const { error: deleteError } = await supabase
+            .from('knowledge_items')
+            .delete()
+            .eq('organization_id', organization.id);
+            
+          if (deleteError) {
+            console.error("Error deleting existing knowledge items:", deleteError);
+          }
+          
+          for (const snippet of data.knowledge_snippets) {
+            const { error: knowledgeError } = await supabase
+              .from('knowledge_items')
+              .insert({
+                organization_id: organization.id,
+                type: 'snippet',
+                title: snippet.title,
+                content: snippet.content,
+                is_active: true
+              });
+              
+            if (knowledgeError) {
+              console.error(`Error creating knowledge snippet "${snippet.title}":`, knowledgeError);
+            }
+          }
+        }
+        
+        if (data.rules && data.rules.length > 0) {
+          console.log(`Creating ${data.rules.length} rules...`);
+          
+          const { error: deleteRulesError } = await supabase
+            .from('rules')
+            .delete()
+            .eq('organization_id', organization.id);
+            
+          if (deleteRulesError) {
+            console.error("Error deleting existing rules:", deleteRulesError);
+          }
+          
+          for (const rule of data.rules) {
+            const { error: ruleError } = await supabase
+              .from('rules')
+              .insert({
+                organization_id: organization.id,
+                when_condition: rule.when_condition,
+                then_action: rule.then_action
+              });
+              
+            if (ruleError) {
+              console.error(`Error creating rule "${rule.when_condition}":`, ruleError);
+            }
+          }
+        }
+        
+        await refreshProfile();
         
         toast({
           title: "AI Generation Complete",
-          description: "Your organization profile has been generated using AI.",
+          description: "Your organization profile has been generated using AI and saved to your organization.",
         });
       } else {
-        throw new Error("Failed to generate organization profile");
+        throw new Error("Failed to generate organization profile - received empty response");
       }
     } catch (error: any) {
+      console.error("Error in handleGenerateWithAI:", error);
       toast({
         variant: "destructive",
         title: "Generation Failed",
@@ -183,9 +329,43 @@ const GeneralSetupPage = () => {
     }
   };
 
+  const saveChanges = async (data: FormValues): Promise<boolean> => {
+    if (!organization?.id) return false;
+    
+    try {
+      const contact_info = {
+        email: data.contact_email || null,
+        phone: data.contact_phone || null,
+        website: data.contact_website || null,
+      };
+
+      const { error: updateError } = await supabase
+        .from("organizations")
+        .update({ 
+          name: data.name,
+          description: data.description || null,
+          hubflo_api_key: data.hubflo_api_key || null,
+          business_overview: data.business_overview || null,
+          services_overview: data.services_overview || null,
+          contact_info,
+          general_instructions: data.general_instructions || null,
+          general_restrictions: data.general_restrictions || null,
+          tone_of_voice: data.tone_of_voice || null,
+          website_content: data.website_content || null,
+        })
+        .eq("id", organization.id);
+
+      if (updateError) throw updateError;
+      return true;
+    } catch (error) {
+      console.error("Error saving changes:", error);
+      return false;
+    }
+  };
+
   const { isSaving, setDirty } = useAutoSave({
     onSave: async () => {
-      return form.handleSubmit(onSubmit)();
+      return await saveChanges(form.getValues());
     },
     successMessage: "Settings saved automatically",
     errorMessage: "Failed to auto-save settings",
@@ -206,7 +386,6 @@ const GeneralSetupPage = () => {
         <Form {...form}>
           <form className="space-y-6">
             <div className="space-y-6">
-              {/* Organization Name - First */}
               <Card>
                 <CardContent className="p-6">
                   <FormField
@@ -225,7 +404,6 @@ const GeneralSetupPage = () => {
                 </CardContent>
               </Card>
               
-              {/* Website Integration - Second */}
               <Card>
                 <CardContent className="p-6 space-y-4">
                   <h3 className="text-lg font-medium">Website Integration</h3>
@@ -258,13 +436,13 @@ const GeneralSetupPage = () => {
                     <Button
                       type="button"
                       onClick={handleGenerateWithAI}
-                      disabled={isGenerating || !form.watch("contact_website")}
+                      disabled={isGenerating || isCrawling || (!form.watch("contact_website") && !form.watch("website_content"))}
                       className="w-full flex items-center gap-2"
                     >
-                      {isGenerating ? (
+                      {isGenerating || isCrawling ? (
                         <span className="flex items-center gap-2">
                           <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                          Generating...
+                          {isCrawling ? "Crawling Website..." : "Generating..."}
                         </span>
                       ) : (
                         <span className="flex items-center gap-2">
@@ -316,7 +494,6 @@ const GeneralSetupPage = () => {
                 </CardContent>
               </Card>
               
-              {/* General Information */}
               <Card>
                 <CardContent className="p-6 space-y-4">
                   <h3 className="text-lg font-medium">General Information</h3>
@@ -342,7 +519,6 @@ const GeneralSetupPage = () => {
                 </CardContent>
               </Card>
               
-              {/* Business Information */}
               <Card>
                 <CardContent className="p-6 space-y-4">
                   <h3 className="text-lg font-medium">Business Information</h3>
@@ -389,7 +565,6 @@ const GeneralSetupPage = () => {
                 </CardContent>
               </Card>
               
-              {/* Contact Information */}
               <Card>
                 <CardContent className="p-6 space-y-4">
                   <h3 className="text-lg font-medium">Contact Information</h3>
@@ -435,7 +610,6 @@ const GeneralSetupPage = () => {
                 </CardContent>
               </Card>
               
-              {/* AI Instructions */}
               <Card>
                 <CardContent className="p-6 space-y-4">
                   <h3 className="text-lg font-medium">AI Behavior</h3>

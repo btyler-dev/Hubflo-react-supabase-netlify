@@ -27,10 +27,13 @@ serve(async (req) => {
     // Use provided websiteContent if available, otherwise extract from website
     let content = websiteContent
     if (!content && websiteUrl) {
+      console.log("No content provided, attempting to extract from URL:", websiteUrl);
       content = await extractWebsiteContent(websiteUrl)
+      console.log("Content extracted from URL, length:", content ? content.length : 0);
     }
     
     if (!content) {
+      console.error("No website content provided and failed to extract content from URL");
       return new Response(
         JSON.stringify({ error: "No website content provided and failed to extract content from URL" }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -39,6 +42,13 @@ serve(async (req) => {
     
     // Call OpenAI to analyze the content
     const organizationProfile = await generateOrganizationProfile(organizationName, content)
+    
+    console.log("Successfully generated organization profile with:", {
+      profileGenerated: !!organizationProfile,
+      knowledgeSnippetsCount: organizationProfile?.knowledge_snippets?.length || 0,
+      rulesCount: organizationProfile?.rules?.length || 0,
+      contactInfoProvided: !!organizationProfile?.contact_info
+    });
     
     return new Response(
       JSON.stringify(organizationProfile),
