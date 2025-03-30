@@ -14,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import SettingsLayout from "@/components/settings/SettingsLayout";
-import { Building, Upload, BookOpen } from "lucide-react";
+import { Building, Upload, BookOpen, Sparkles, Globe } from "lucide-react";
 import WebsiteCrawler from "@/components/settings/WebsiteCrawler";
 
 // Combined form schema for all settings
@@ -40,9 +40,8 @@ const generalSetupSchema = z.object({
 type FormValues = z.infer<typeof generalSetupSchema>;
 
 const GeneralSetupPage = () => {
-  const [logoFile, setLogoFile] = useState<File | null>(null);
-  const [bannerFile, setBannerFile] = useState<File | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
   const { organization, refreshProfile } = useAuth();
   const { toast } = useToast();
 
@@ -94,48 +93,6 @@ const GeneralSetupPage = () => {
         website: data.contact_website || null,
       };
 
-      // Upload the logo if provided
-      let logoUrl = organization?.logo_url;
-      if (logoFile) {
-        const fileExt = logoFile.name.split('.').pop();
-        const fileName = `${organization.id}-logo.${fileExt}`;
-        const { data: uploadData, error: uploadError } = await supabase.storage
-          .from('organization_logos')
-          .upload(fileName, logoFile, {
-            upsert: true,
-          });
-
-        if (uploadError) throw uploadError;
-
-        // Get the public URL
-        const { data: publicUrlData } = supabase.storage
-          .from('organization_logos')
-          .getPublicUrl(fileName);
-
-        logoUrl = publicUrlData.publicUrl;
-      }
-
-      // Upload the banner if provided
-      let bannerUrl = organization?.banner_url;
-      if (bannerFile) {
-        const fileExt = bannerFile.name.split('.').pop();
-        const fileName = `${organization.id}-banner.${fileExt}`;
-        const { data: uploadData, error: uploadError } = await supabase.storage
-          .from('organization_logos')
-          .upload(fileName, bannerFile, {
-            upsert: true,
-          });
-
-        if (uploadError) throw uploadError;
-
-        // Get the public URL
-        const { data: publicUrlData } = supabase.storage
-          .from('organization_logos')
-          .getPublicUrl(fileName);
-
-        bannerUrl = publicUrlData.publicUrl;
-      }
-
       // Update the organization
       const { error: updateError } = await supabase
         .from("organizations")
@@ -143,8 +100,6 @@ const GeneralSetupPage = () => {
           name: data.name,
           description: data.description || null,
           hubflo_api_key: data.hubflo_api_key || null,
-          logo_url: logoUrl,
-          banner_url: bannerUrl,
           business_overview: data.business_overview || null,
           services_overview: data.services_overview || null,
           contact_info,
@@ -177,6 +132,47 @@ const GeneralSetupPage = () => {
   const handleExtractedContent = (content: string) => {
     form.setValue("business_overview", content);
     setDirty();
+  };
+
+  const handleGenerateWithAI = async () => {
+    if (!organization?.id) return;
+    
+    setIsGenerating(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('generate-organization-profile', {
+        body: { 
+          organization_id: organization.id,
+          website: form.getValues('contact_website') || null 
+        }
+      });
+      
+      if (error) throw error;
+      
+      if (data && data.success) {
+        // Update form with generated content
+        form.setValue('business_overview', data.business_overview || form.getValues('business_overview'));
+        form.setValue('services_overview', data.services_overview || form.getValues('services_overview'));
+        form.setValue('description', data.description || form.getValues('description'));
+        
+        // Set form as dirty to trigger auto-save
+        setDirty();
+        
+        toast({
+          title: "AI Generation Complete",
+          description: "Your organization profile has been generated using AI.",
+        });
+      } else {
+        throw new Error("Failed to generate organization profile");
+      }
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Generation Failed",
+        description: error.message || "Failed to generate organization profile with AI.",
+      });
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   const { isSaving, setDirty } = useAutoSave({
@@ -245,10 +241,30 @@ const GeneralSetupPage = () => {
                     )}
                   />
                   
-                  <WebsiteCrawler 
-                    websiteUrl={form.watch("contact_website") || ""} 
-                    onContentExtracted={handleExtractedContent} 
-                  />
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <WebsiteCrawler 
+                      websiteUrl={form.watch("contact_website") || ""} 
+                      onContentExtracted={handleExtractedContent} 
+                    />
+                    
+                    <Button
+                      onClick={handleGenerateWithAI}
+                      disabled={isGenerating || !form.watch("contact_website")}
+                      className="w-full"
+                    >
+                      {isGenerating ? (
+                        <span className="flex items-center gap-2">
+                          <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                          Generating...
+                        </span>
+                      ) : (
+                        <span className="flex items-center gap-2">
+                          <Sparkles className="h-4 w-4" />
+                          Generate Setup with AI
+                        </span>
+                      )}
+                    </Button>
+                  </div>
                   
                   <FormField
                     control={form.control}
@@ -464,17 +480,6 @@ const GeneralSetupPage = () => {
                 </span>
               </div>
             )}
-            
-            <Button type="submit" className="w-full" disabled={isLoading || isSaving}>
-              {isLoading ? (
-                <span className="flex items-center gap-1">
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                  Saving...
-                </span>
-              ) : (
-                <span>Save All Settings</span>
-              )}
-            </Button>
           </form>
         </Form>
       </SettingsLayout>

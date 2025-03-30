@@ -309,17 +309,6 @@ const AppearanceSettings = () => {
             </span>
           </div>
         )}
-        
-        <Button type="submit" className="w-full" disabled={isLoading || isSaving}>
-          {isLoading ? (
-            <span className="flex items-center gap-1">
-              <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-              Saving...
-            </span>
-          ) : (
-            <span>Save Appearance Settings</span>
-          )}
-        </Button>
       </form>
     </Form>
   );

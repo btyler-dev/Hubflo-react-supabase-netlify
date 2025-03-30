@@ -81,41 +81,23 @@ const WebsiteCrawler = ({ websiteUrl, onContentExtracted }: WebsiteCrawlerProps)
   };
 
   return (
-    <div className="space-y-4">
-      <div>
-        <Button
-          onClick={handleCrawl}
-          disabled={isLoading || !websiteUrl}
-          className="w-full"
-        >
-          {isLoading ? (
-            <span className="flex items-center gap-2">
-              <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-              Crawling Website...
-            </span>
-          ) : (
-            <span className="flex items-center gap-2">
-              <Globe className="h-4 w-4" />
-              Extract Content from Website
-            </span>
-          )}
-        </Button>
-        
-        {progress > 0 && (
-          <div className="mt-2">
-            <Progress value={progress} className="h-2" />
-            <p className="text-xs text-muted-foreground mt-1">
-              {isLoading ? "Crawling website..." : "Completed"}
-            </p>
-          </div>
-        )}
-        
-        <p className="text-xs text-muted-foreground mt-2">
-          This will extract content from your website (up to 10 pages) and add it to the content field above.
-          The crawling process may take a minute or two.
-        </p>
-      </div>
-    </div>
+    <Button
+      onClick={handleCrawl}
+      disabled={isLoading || !websiteUrl}
+      className="w-full"
+    >
+      {isLoading ? (
+        <span className="flex items-center gap-2">
+          <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+          Crawling Website...
+        </span>
+      ) : (
+        <span className="flex items-center gap-2">
+          <Globe className="h-4 w-4" />
+          Extract Content from Website
+        </span>
+      )}
+    </Button>
   );
 };
 
