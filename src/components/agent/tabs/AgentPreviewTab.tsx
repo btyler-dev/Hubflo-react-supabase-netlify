@@ -48,7 +48,9 @@ const AgentPreviewTab = ({
     previousResponseId,
     setPreviousResponseId,
     agentChatUser,
-    setAgentChatUser
+    setAgentChatUser,
+    isFirstInteraction,
+    setIsFirstInteraction
   } = useConversationInitialization(
     agent, 
     organization, 
@@ -69,6 +71,7 @@ const AgentPreviewTab = ({
     setPreviousResponseId,
     agentChatUser,
     setAgentChatUser,
+    setIsFirstInteraction, // This was causing the type error
     onError
   );
 
