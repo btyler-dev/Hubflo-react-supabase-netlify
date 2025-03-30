@@ -16,6 +16,7 @@ import WebsiteCrawler from "@/components/settings/WebsiteCrawler";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import { Spinner } from "@/components/ui/spinner";
 import { useCreateKnowledgeItem } from "@/hooks/knowledge/useKnowledgeItems";
+import { FirecrawlService } from "@/utils/FirecrawlService";
 
 const websiteSchema = z.object({
   website: z.string().url("Invalid URL").optional().or(z.literal("")),
@@ -27,6 +28,7 @@ type FormValues = z.infer<typeof websiteSchema>;
 const WebsiteSettings = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isCrawling, setIsCrawling] = useState(false);
   const { organization, refreshProfile } = useAuth();
   const { toast } = useToast();
   const { createItem: createKnowledgeItem } = useCreateKnowledgeItem();
@@ -155,6 +157,79 @@ const WebsiteSettings = () => {
     }
   };
 
+  // Function to crawl the website and extract content
+  const extractWebsiteContent = async (websiteUrl: string): Promise<string | null> => {
+    if (!websiteUrl) {
+      toast({
+        variant: "destructive",
+        title: "Website URL Required",
+        description: "Please enter a valid website URL before crawling.",
+      });
+      return null;
+    }
+    
+    setIsCrawling(true);
+    
+    try {
+      // Log the extraction attempt
+      console.log(`Attempting to extract content from: ${websiteUrl}`);
+      
+      const result = await FirecrawlService.crawlWebsite(websiteUrl);
+      
+      if (result.success && result.data) {
+        // Extract markdown content from all crawled pages
+        const allContent = result.data.data
+          ?.filter(item => item.markdown)
+          .map(item => item.markdown)
+          .join("\n\n---\n\n");
+        
+        if (allContent) {
+          console.log("Content extracted successfully, length:", allContent.length);
+          
+          // Update form and save content
+          form.setValue("website_content", allContent);
+          await saveChanges({
+            ...form.getValues(),
+            website_content: allContent
+          });
+          
+          toast({
+            title: "Content Extracted",
+            description: "Website content has been successfully extracted and saved.",
+          });
+          
+          return allContent;
+        } else {
+          console.warn("No content was found in the crawl results");
+          toast({
+            title: "No Content Found",
+            description: "The crawl completed successfully, but no content was found.",
+          });
+          return null;
+        }
+      } else {
+        console.error("Crawl failed:", result.error);
+        toast({
+          variant: "destructive",
+          title: "Crawl Failed",
+          description: result.error || "Failed to crawl website. Please try again.",
+        });
+        return null;
+      }
+    } catch (error) {
+      console.error("Unexpected error during crawl:", error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: error instanceof Error ? error.message : "An unexpected error occurred. Please try again.",
+      });
+      return null;
+    } finally {
+      setIsCrawling(false);
+    }
+  };
+
+  // Combined function to extract content and generate AI setup
   const generateSettingsWithAI = async () => {
     const websiteUrl = form.getValues("website");
     
@@ -170,10 +245,25 @@ const WebsiteSettings = () => {
     try {
       setIsGenerating(true);
       
+      // Step 1: Extract website content
+      const extractedContent = await extractWebsiteContent(websiteUrl);
+      
+      // Continue only if content was successfully extracted
+      if (!extractedContent) {
+        setIsGenerating(false);
+        toast({
+          variant: "destructive",
+          title: "Generation Stopped",
+          description: "Could not generate settings because website content extraction failed.",
+        });
+        return;
+      }
+      
+      // Step 2: Generate organization profile with the extracted content
       const { data, error } = await supabase.functions.invoke('generate-organization-profile', {
         body: {
           organizationName: organization?.name || '',
-          websiteUrl
+          websiteContent: extractedContent
         }
       });
       
@@ -254,7 +344,7 @@ const WebsiteSettings = () => {
                           className="pl-10"
                           {...field}
                           value={field.value || ''}
-                          disabled={isLoading || isSaving} 
+                          disabled={isLoading || isSaving || isGenerating || isCrawling} 
                           onChange={(e) => {
                             field.onChange(e);
                             setDirty();
@@ -271,21 +361,27 @@ const WebsiteSettings = () => {
                 <Button
                   type="button"
                   onClick={generateSettingsWithAI}
-                  disabled={isGenerating || !form.getValues("website") || isLoading || isSaving}
+                  disabled={isGenerating || isCrawling || !form.getValues("website") || isLoading || isSaving}
                   className="flex items-center gap-2 bg-indigo-50 text-indigo-600 hover:bg-indigo-100 px-4 py-2 rounded-md font-medium text-sm"
                 >
-                  {isGenerating ? (
+                  {isGenerating || isCrawling ? (
                     <Spinner className="h-4 w-4" />
                   ) : (
                     <Sparkles className="h-4 w-4" />
                   )}
-                  {isGenerating ? "Generating..." : "Generate Settings with AI"}
+                  {isGenerating && isCrawling ? "Crawling & Generating..." : 
+                   isGenerating ? "Generating..." : 
+                   isCrawling ? "Crawling..." : 
+                   "Generate Settings with AI"}
                 </Button>
                 {!form.getValues("website") && (
                   <p className="text-sm text-muted-foreground mt-1">
                     Enter a website URL to enable AI generation
                   </p>
                 )}
+                <p className="text-sm text-muted-foreground mt-1">
+                  This will crawl your website, extract content, and generate AI settings automatically.
+                </p>
               </div>
               
               <FormField
@@ -300,7 +396,7 @@ const WebsiteSettings = () => {
                         className="min-h-32"
                         {...field}
                         value={field.value || ''}
-                        disabled={isLoading || isSaving} 
+                        disabled={isLoading || isSaving || isGenerating || isCrawling} 
                         onChange={(e) => {
                           field.onChange(e);
                           setDirty();
