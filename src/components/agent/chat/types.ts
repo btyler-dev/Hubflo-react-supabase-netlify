@@ -2,6 +2,7 @@
 export type ChatMessage = {
   type: 'user' | 'agent';
   content: string;
+  timestamp: string;
 };
 
 export type AgentPreviewProps = {

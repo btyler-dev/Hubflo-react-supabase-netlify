@@ -1,56 +1,109 @@
 
-import { useState } from 'react';
-import { useConversationInitialization } from './chat/useConversationInitialization';
-import { useMessageHandling } from './chat/useMessageHandling';
-import { useConversationReset } from './chat/useConversationReset';
-import { ChatState } from '@/components/agent/chat/types';
+import { useState, useCallback } from "react";
+import { v4 as uuidv4 } from "uuid";
+import { ChatMessage } from "@/components/agent/chat/types";
+import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
 
 export const useChatState = (
-  agent: any, 
-  organization?: any, 
-  isPublic = false, 
+  agent: any,
+  organization?: any,
+  isPublic = false,
   onError?: (message: string) => void
-): ChatState => {
+) => {
   const [message, setMessage] = useState("");
-  
-  const {
-    chatMessages,
-    setChatMessages,
-    conversationId,
-    setConversationId,
-    previousResponseId,
-    setPreviousResponseId
-  } = useConversationInitialization(agent, organization, isPublic, onError);
-  
-  const {
-    isLoading,
-    handleSendMessage
-  } = useMessageHandling(
-    agent,
-    organization,
-    isPublic,
-    chatMessages,
-    setChatMessages,
-    conversationId,
-    setConversationId,
-    previousResponseId,
-    setPreviousResponseId,
-    onError
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [conversationId, setConversationId] = useState<string | null>(null);
+  const { toast } = useToast();
+
+  const canResetConversation = chatMessages.length > 0;
+
+  const handleSendMessage = useCallback(
+    async (messageText: string) => {
+      if (isLoading || !messageText.trim()) return;
+
+      // Add user message to the chat
+      const userMessage: ChatMessage = {
+        type: "user",
+        content: messageText,
+        timestamp: new Date().toISOString(),
+      };
+
+      setChatMessages((prev) => [...prev, userMessage]);
+      setIsLoading(true);
+
+      try {
+        let conversationIdToUse = conversationId;
+
+        if (!conversationIdToUse) {
+          conversationIdToUse = uuidv4();
+          setConversationId(conversationIdToUse);
+        }
+
+        // Call Supabase Edge Function to send message to agent
+        const functionUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat-with-agent`;
+        
+        const functionResponse = await fetch(functionUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: isPublic 
+              ? `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}` 
+              : `Bearer ${(await supabase.auth.getSession()).data.session?.access_token}`,
+          },
+          body: JSON.stringify({
+            agent_id: agent.id,
+            message: messageText,
+            conversation_id: conversationIdToUse,
+            is_public: isPublic,
+          }),
+        });
+
+        if (!functionResponse.ok) {
+          const errorText = await functionResponse.text();
+          throw new Error(`Error from API: ${errorText}`);
+        }
+
+        const data = await functionResponse.json();
+        
+        if (data.error) {
+          throw new Error(data.error);
+        }
+
+        // Add assistant's response to the chat
+        const assistantMessage: ChatMessage = {
+          type: "agent",
+          content: data.response,
+          timestamp: new Date().toISOString(),
+        };
+
+        setChatMessages((prev) => [...prev, assistantMessage]);
+      } catch (error: any) {
+        console.error("Error in chat:", error);
+        const errorMessage = error.message || "Failed to get a response from the AI";
+        
+        if (onError) {
+          onError(errorMessage);
+        } else {
+          toast({
+            variant: "destructive",
+            title: "Chat Error",
+            description: errorMessage,
+          });
+        }
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [conversationId, isLoading, agent, isPublic, toast, onError]
   );
-  
-  const {
-    canResetConversation,
-    handleResetConversation
-  } = useConversationReset(
-    agent,
-    isPublic,
-    isLoading,
-    chatMessages,
-    setChatMessages,
-    conversationId,
-    setConversationId,
-    setPreviousResponseId
-  );
+
+  const handleResetConversation = useCallback(async () => {
+    // Generate a new conversation ID
+    setConversationId(null);
+    setChatMessages([]);
+  }, []);
 
   return {
     message,
@@ -60,6 +113,6 @@ export const useChatState = (
     conversationId,
     canResetConversation,
     handleSendMessage,
-    handleResetConversation
+    handleResetConversation,
   };
 };

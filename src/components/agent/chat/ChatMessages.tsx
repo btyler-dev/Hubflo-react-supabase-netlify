@@ -90,7 +90,7 @@ export const ChatMessages = ({
                 msg.type === 'user' 
                   ? 'bg-primary text-primary-foreground rounded-tr-none' 
                   : 'bg-muted rounded-tl-none'
-              }`}
+              } relative group`}
               style={msg.type === 'user' ? {
                 backgroundColor: brandColor,
                 color: textColor
@@ -116,9 +116,10 @@ export const ChatMessages = ({
               ) : (
                 <p className="break-words text-primary-foreground">{msg.content}</p>
               )}
-              <p className="text-xs opacity-70 mt-1">
-                {new Date(msg.timestamp).toLocaleTimeString()}
-              </p>
+              {/* Timestamp - only visible on hover */}
+              <div className="text-xs opacity-0 group-hover:opacity-70 absolute bottom-1 right-2 transition-opacity duration-200">
+                {msg.timestamp ? new Date(msg.timestamp).toLocaleTimeString() : ''}
+              </div>
             </div>
             {msg.type === 'user' && (
               <div className="invisible w-8 flex-shrink-0"></div>
