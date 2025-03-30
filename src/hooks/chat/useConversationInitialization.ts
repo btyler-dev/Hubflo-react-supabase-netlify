@@ -54,22 +54,33 @@ export const useConversationInitialization = (
   // This prevents render loops by separating state updates from render
   useEffect(() => {
     // Only update messages and conversation details from loaded conversations
+    // and only if we don't already have a conversation ID (prevents overwriting on refresh)
     if (isPublic && publicConversation.chatMessages.length > 0) {
-      setChatMessages(publicConversation.chatMessages);
-      setConversationId(publicConversation.conversationId);
-      setPreviousResponseId(publicConversation.previousResponseId);
+      if (!conversationId) {
+        setConversationId(publicConversation.conversationId);
+        setPreviousResponseId(publicConversation.previousResponseId);
+        setChatMessages(publicConversation.chatMessages);
+        if (publicConversation.chatMessages.length > 1) {
+          setIsFirstInteraction(false);  // Set to false if we're restoring a conversation with messages
+        }
+      }
     } else if (!isPublic && authenticatedConversation.chatMessages.length > 0) {
-      setChatMessages(authenticatedConversation.chatMessages);
-      setConversationId(authenticatedConversation.conversationId);
-      setPreviousResponseId(authenticatedConversation.previousResponseId);
+      if (!conversationId) {
+        setConversationId(authenticatedConversation.conversationId);
+        setPreviousResponseId(authenticatedConversation.previousResponseId);
+        setChatMessages(authenticatedConversation.chatMessages);
+        if (authenticatedConversation.chatMessages.length > 1) {
+          setIsFirstInteraction(false);  // Set to false if we're restoring a conversation with messages
+        }
+      }
     }
-    
-    // CRITICAL: isFirstInteraction should only change when handleSendMessage is successful
-    // We keep it true until a message is successfully sent
   }, [
     isPublic, 
     publicConversation.chatMessages.length, 
-    authenticatedConversation.chatMessages.length
+    authenticatedConversation.chatMessages.length,
+    publicConversation.conversationId,
+    authenticatedConversation.conversationId,
+    conversationId
   ]);
 
   console.log("useConversationInitialization state:", { 

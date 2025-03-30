@@ -51,9 +51,9 @@ export const usePublicConversation = (
               setPreviousResponseId(lastAssistantMsg.openai_message_id);
             }
           } else {
-            console.log("No messages found for stored conversation, removing from localStorage");
-            localStorage.removeItem(`public_chat_${agent.public_id}`);
-            setConversationId(null);
+            console.log("No messages found for stored conversation, but keeping conversationId");
+            // We don't clear conversationId anymore, as it may still be valid
+            // Just no messages yet or they were deleted
           }
         }
         
