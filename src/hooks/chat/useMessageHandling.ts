@@ -119,6 +119,7 @@ export const useMessageHandling = (
       }
       
       console.log("Calling Edge Function: chat-with-agent");
+      console.log("Request for public chat?", isPublic ? "YES" : "NO");
       
       // Set basic headers for all requests
       let headers: Record<string, string> = {
@@ -133,6 +134,8 @@ export const useMessageHandling = (
           if (sessionData.session) {
             headers['Authorization'] = `Bearer ${sessionData.session.access_token}`;
             console.log("Added auth header for authenticated request");
+          } else {
+            console.warn("No session found but request is not public - this may cause auth errors");
           }
         } catch (sessionErr) {
           console.error("Error getting session:", sessionErr);
