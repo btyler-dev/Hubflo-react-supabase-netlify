@@ -14,9 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import SettingsLayout from "@/components/settings/SettingsLayout";
-import { Building, Upload, BookOpen, Sparkles, Globe } from "lucide-react";
-import WebsiteCrawler from "@/components/settings/WebsiteCrawler";
-import { FirecrawlService } from "@/utils/FirecrawlService";
+import { Sparkles } from "lucide-react";
 import { FullScreenLoader } from "@/components/ui/full-screen-loader";
 
 const generalSetupSchema = z.object({
@@ -213,6 +211,7 @@ const GeneralSetupPage = () => {
     
     setIsGenerating(true);
     setShowLoader(true);
+    setGenerationStep(0);
     
     try {
       const websiteUrl = form.getValues('contact_website');
@@ -221,6 +220,7 @@ const GeneralSetupPage = () => {
       if (websiteUrl && !websiteContent) {
         console.log("Crawling website first before generating...");
         setIsCrawling(true);
+        setGenerationStep(0); // Extracting content step
         const extractedContent = await handleCrawlWebsite(websiteUrl);
         if (extractedContent) {
           websiteContent = extractedContent;
@@ -236,6 +236,9 @@ const GeneralSetupPage = () => {
         websiteContentLength: websiteContent ? websiteContent.length : 0
       });
       
+      setGenerationStep(1); // Understanding business step
+      
+      // First API call
       const { data, error } = await supabase.functions.invoke('generate-organization-profile', {
         body: { 
           organizationName: organization.name || '',
@@ -246,9 +249,14 @@ const GeneralSetupPage = () => {
       
       if (error) throw error;
       
+      setGenerationStep(2); // Extracting contact info step
+      
+      await new Promise(resolve => setTimeout(resolve, 2000)); // Artificial delay for better UX
+      
       if (data) {
         console.log("AI generation response:", data);
         
+        // Update form values with AI generated content
         form.setValue('description', data.description || form.getValues('description'));
         form.setValue('business_overview', data.business_overview || form.getValues('business_overview'));
         form.setValue('services_overview', data.services_overview || form.getValues('services_overview'));
@@ -267,6 +275,9 @@ const GeneralSetupPage = () => {
         
         setDirty();
         
+        setGenerationStep(3); // Crafting instructions step
+        
+        // Process knowledge snippets
         if (data.knowledge_snippets && data.knowledge_snippets.length > 0) {
           console.log(`Creating ${data.knowledge_snippets.length} knowledge snippets...`);
           
@@ -296,6 +307,7 @@ const GeneralSetupPage = () => {
           }
         }
         
+        // Process rules
         if (data.rules && data.rules.length > 0) {
           console.log(`Creating ${data.rules.length} rules...`);
           
@@ -325,6 +337,12 @@ const GeneralSetupPage = () => {
         
         await refreshProfile();
         
+        // Artificial delay to show the final step before completion
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        
+        // Move to completion step (which is messages.length)
+        setGenerationStep(generationMessages.length);
+        
         toast({
           title: "AI Generation Complete",
           description: "Your organization profile has been generated using AI and saved to your organization.",
@@ -340,14 +358,13 @@ const GeneralSetupPage = () => {
         description: error.message || "Failed to generate organization profile with AI.",
       });
       setShowLoader(false);
-    } finally {
       setIsGenerating(false);
     }
   };
 
-  // Add the missing function to handle loader completion
   const handleLoaderComplete = () => {
     setShowLoader(false);
+    setIsGenerating(false);
     // Reload the page to show all the updated data
     window.location.reload();
   };
@@ -709,6 +726,7 @@ const GeneralSetupPage = () => {
           onComplete={handleLoaderComplete}
           messages={generationMessages}
           completionDelay={1500}
+          forcedStep={generationStep}
         />
       </SettingsLayout>
     </MainLayout>

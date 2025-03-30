@@ -9,13 +9,15 @@ interface FullScreenLoaderProps {
   onComplete: () => void;
   messages: string[];
   completionDelay?: number;
+  forcedStep?: number;
 }
 
 export function FullScreenLoader({ 
   isOpen, 
   onComplete, 
   messages, 
-  completionDelay = 1000 
+  completionDelay = 1000,
+  forcedStep = -1
 }: FullScreenLoaderProps) {
   const [currentStep, setCurrentStep] = useState(0);
   const [isComplete, setIsComplete] = useState(false);
@@ -26,6 +28,12 @@ export function FullScreenLoader({
       setCurrentStep(0);
       setIsComplete(false);
       setShowCompletionAnimation(false);
+      return;
+    }
+
+    // If forcedStep is provided and valid, use it to control the step
+    if (forcedStep >= 0 && forcedStep < messages.length) {
+      setCurrentStep(forcedStep);
       return;
     }
 
@@ -45,7 +53,7 @@ export function FullScreenLoader({
       
       return () => clearTimeout(timer);
     }
-  }, [isOpen, currentStep, messages.length, isComplete, completionDelay, onComplete]);
+  }, [isOpen, currentStep, messages.length, isComplete, completionDelay, onComplete, forcedStep]);
 
   return (
     <Dialog open={isOpen} onOpenChange={() => {}}>
