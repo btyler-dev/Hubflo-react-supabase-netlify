@@ -171,12 +171,12 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
       <div className="p-4 border-b flex items-center justify-between sticky top-0 bg-background z-10">
         <div className="flex items-center gap-3">
           <Avatar className="h-8 w-8">
-            <div className="bg-primary text-white rounded-full h-full w-full flex items-center justify-center font-semibold text-sm">
+            <div className="bg-primary text-primary-foreground rounded-full h-full w-full flex items-center justify-center font-semibold text-sm">
               {conversation.agent_name.substring(0, 1).toUpperCase()}
             </div>
           </Avatar>
           <div>
-            <h3 className="font-semibold">{conversation.agent_name}</h3>
+            <h3 className="font-semibold text-foreground">{conversation.agent_name}</h3>
             <p className="text-xs text-muted-foreground">
               Last active: {new Date(conversation.last_message_at).toLocaleString()}
             </p>
@@ -205,26 +205,26 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
                   className={`rounded-lg px-4 py-2 max-w-[80%] ${
                     message.sender === "user" 
                       ? "bg-primary text-primary-foreground ml-auto" 
-                      : "bg-muted"
+                      : "bg-muted text-foreground"
                   }`}
                 >
                   {message.sender === "agent" ? (
                     <div className="prose prose-sm max-w-none dark:prose-invert">
                       <ReactMarkdown components={{
-                        p: ({node, ...props}) => <p className="mb-2 last:mb-0" {...props}/>,
-                        ul: ({node, ...props}) => <ul className="list-disc pl-5 mb-2 space-y-1" {...props}/>,
-                        ol: ({node, ...props}) => <ol className="list-decimal pl-5 mb-2 space-y-1" {...props}/>,
-                        li: ({node, ...props}) => <li className="mb-1" {...props}/>,
-                        h1: ({node, ...props}) => <h1 className="text-lg font-bold mb-2" {...props}/>,
-                        h2: ({node, ...props}) => <h2 className="text-md font-bold mb-2" {...props}/>,
-                        h3: ({node, ...props}) => <h3 className="text-sm font-bold mb-2" {...props}/>,
-                        blockquote: ({node, ...props}) => <blockquote className="border-l-4 border-gray-300 pl-2 italic my-2" {...props}/>
+                        p: ({node, ...props}) => <p className="mb-2 last:mb-0 text-foreground" {...props}/>,
+                        ul: ({node, ...props}) => <ul className="list-disc pl-5 mb-2 space-y-1 text-foreground" {...props}/>,
+                        ol: ({node, ...props}) => <ol className="list-decimal pl-5 mb-2 space-y-1 text-foreground" {...props}/>,
+                        li: ({node, ...props}) => <li className="mb-1 text-foreground" {...props}/>,
+                        h1: ({node, ...props}) => <h1 className="text-lg font-bold mb-2 text-foreground" {...props}/>,
+                        h2: ({node, ...props}) => <h2 className="text-md font-bold mb-2 text-foreground" {...props}/>,
+                        h3: ({node, ...props}) => <h3 className="text-sm font-bold mb-2 text-foreground" {...props}/>,
+                        blockquote: ({node, ...props}) => <blockquote className="border-l-4 border-gray-300 pl-2 italic my-2 text-foreground" {...props}/>
                       }}>
                         {message.content}
                       </ReactMarkdown>
                     </div>
                   ) : (
-                    <p className="break-words">{message.content}</p>
+                    <p className="break-words text-primary-foreground">{message.content}</p>
                   )}
                   <p className="text-xs opacity-70 mt-1">
                     {new Date(message.timestamp).toLocaleTimeString()}
