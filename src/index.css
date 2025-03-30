@@ -196,7 +196,7 @@
   background-color: #2f2f2f !important;
 }
 
-/* Tab hover/active state */
+/* Tab hover/active state - Explicitly set to #2f2f2f */
 .dark [role="tab"]:hover,
 .dark [role="tab"][data-state="active"] {
   background-color: #2f2f2f !important;
@@ -259,7 +259,7 @@
 
 /* Button fixes for dark mode */
 .dark button.bg-white {
-  background-color: white !important;
+  background-color: #ffffff !important;
   color: #151515 !important;
 }
 
