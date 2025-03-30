@@ -135,12 +135,20 @@ export const useMessageHandling = (
       
       setChatMessages([...updatedMessages, tempAgentResponse]);
       
+      // Call the chat function
+      const apiUrl = `${window.location.origin}/functions/chat-with-agent`;
+      
+      // Use the token if it's not a public chat
+      const token = !isPublic ? supabase.auth.getSession ? 
+        (await supabase.auth.getSession()).data.session?.access_token : 
+        supabase.auth.session()?.access_token : '';
+      
       // Call the streaming chat function
-      const response = await fetch(`${supabase.functions.url}/chat-with-agent`, {
+      const response = await fetch(apiUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${supabase.auth.session()?.access_token || ''}`
+          'Authorization': `Bearer ${token || ''}`
         },
         body: JSON.stringify({
           messages: updatedMessages,
