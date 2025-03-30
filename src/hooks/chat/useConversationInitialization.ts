@@ -42,12 +42,18 @@ export const useConversationInitialization = (
       setChatMessages(publicConversation.chatMessages);
       setConversationId(publicConversation.conversationId);
       setPreviousResponseId(publicConversation.previousResponseId);
-      setIsFirstInteraction(false); // No longer first interaction once messages are loaded
+      // Only set first interaction to false when we have messages
+      if (publicConversation.chatMessages.length > 0) {
+        setIsFirstInteraction(false);
+      }
     } else if (!isPublic && authenticatedConversation.chatMessages.length > 0) {
       setChatMessages(authenticatedConversation.chatMessages);
       setConversationId(authenticatedConversation.conversationId);
       setPreviousResponseId(authenticatedConversation.previousResponseId);
-      setIsFirstInteraction(false); // No longer first interaction once messages are loaded
+      // Only set first interaction to false when we have messages
+      if (authenticatedConversation.chatMessages.length > 0) {
+        setIsFirstInteraction(false);
+      }
     }
   }, [
     isPublic, 
@@ -55,12 +61,8 @@ export const useConversationInitialization = (
     authenticatedConversation.chatMessages.length
   ]);
 
-  // Set isFirstInteraction to false if we already have a conversation or agentChatUser with name/email
-  useEffect(() => {
-    if (conversationId || (agentChatUser && (agentChatUser.name || agentChatUser.email))) {
-      setIsFirstInteraction(false);
-    }
-  }, [conversationId, agentChatUser]);
+  // IMPORTANT: Removed the useEffect that was automatically setting isFirstInteraction to false
+  // when agentChatUser or conversationId exists. This was causing the form to disappear prematurely.
 
   return {
     chatMessages,

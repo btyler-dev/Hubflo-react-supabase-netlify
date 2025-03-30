@@ -37,6 +37,7 @@ const AgentPreviewTab = ({
   const [visitorName, setVisitorName] = useState("");
   const [visitorEmail, setVisitorEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  // Store user data but don't pass it until form is submitted
   const [userIdentificationData, setUserIdentificationData] = useState<{ name?: string; email?: string } | null>(null);
 
   // Only pass user data to hooks after user submits the form
@@ -88,11 +89,13 @@ const AgentPreviewTab = ({
 
   const handleInitiateChat = () => {
     if (isPublic && !submitted && !agentChatUser) {
+      console.log("Opening contact dialog");
       setShowContactDialog(true);
     }
   };
 
   const handleSubmitContactInfo = () => {
+    console.log("Contact info submitted:", { name: visitorName, email: visitorEmail });
     setSubmitted(true);
     // Only after submission do we set the user data to be used by hooks
     setUserIdentificationData({
@@ -103,6 +106,7 @@ const AgentPreviewTab = ({
   };
 
   const handleInlineFormSubmit = (name: string, email: string) => {
+    console.log("Inline form submitted:", { name, email });
     setVisitorName(name);
     setVisitorEmail(email);
     setSubmitted(true);
@@ -110,19 +114,16 @@ const AgentPreviewTab = ({
       name: name || undefined,
       email: email || undefined
     });
-    // Explicitly set first interaction to false to ensure the form disappears
-    setIsFirstInteraction(false);
   };
 
   const skipContactInfo = () => {
+    console.log("Contact info skipped");
     setSubmitted(true);
     setUserIdentificationData({
       name: "Anonymous User",
       email: undefined
     });
     setShowContactDialog(false);
-    // Explicitly set first interaction to false to ensure the form disappears
-    setIsFirstInteraction(false);
   };
 
   // Debug to help diagnose issues
@@ -135,8 +136,8 @@ const AgentPreviewTab = ({
     });
   }, [isFirstInteraction, submitted, agentChatUser, userIdentificationData]);
 
-  // Calculate if we should show the form
-  const shouldShowUserInfoForm = isPublic && (isFirstInteraction || (!submitted && !agentChatUser));
+  // Calculate if we should show the form - critically important to get this logic right
+  const shouldShowUserInfoForm = isPublic && isFirstInteraction && !submitted;
 
   return (
     <div className="flex flex-col h-full overflow-hidden">

@@ -17,9 +17,13 @@ export const useAgentChatUser = (
 
   useEffect(() => {
     const initializeAgentChatUser = async () => {
+      // Don't proceed if not public, no data, or already initialized
       if (!isPublic || !agentChatUserData || isInitialized) return;
       
+      console.log("Initializing agent chat user with data:", agentChatUserData);
+      
       try {
+        // If email is provided, look for existing user with that email
         if (agentChatUserData.email) {
           const { data: existingUsers } = await supabase
             .from('agent_chat_users')
@@ -44,6 +48,7 @@ export const useAgentChatUser = (
           }
         }
         
+        // Only create a new user if we have at least some data
         if (agentChatUserData.name || agentChatUserData.email) {
           console.log("Creating new agent chat user with:", agentChatUserData);
           const { data: newUser, error } = await supabase
@@ -61,7 +66,10 @@ export const useAgentChatUser = (
             throw error;
           }
           
+          console.log("Created new agent chat user:", newUser);
           setAgentChatUser(newUser);
+        } else {
+          console.log("No name or email provided, not creating agent chat user");
         }
         
         setIsInitialized(true);
