@@ -1,76 +1,109 @@
 
-import { useState } from "react";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Send, RefreshCw } from "lucide-react";
+import React, { useState, useRef, useEffect } from 'react';
+import { SendIcon, RefreshCcwIcon } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
-type ChatInputProps = {
-  isLoading: boolean;
+export interface ChatInputProps {
   onSendMessage: (message: string) => void;
+  isLoading: boolean;
   onFocus?: () => void;
+  brandColor?: string;
   isPublic?: boolean;
   isMobile?: boolean;
-  brandColor: string;
   onReset?: () => void;
   canReset?: boolean;
-};
+  isDisabled?: boolean;
+}
 
-export const ChatInput = ({ 
-  isLoading, 
-  onSendMessage, 
+export const ChatInput: React.FC<ChatInputProps> = ({
+  onSendMessage,
+  isLoading,
   onFocus,
-  isPublic,
-  isMobile,
-  brandColor,
+  brandColor = '#060520',
+  isPublic = false,
+  isMobile = false,
   onReset,
-  canReset
-}: ChatInputProps) => {
-  const [message, setMessage] = useState("");
+  canReset = false,
+  isDisabled = false
+}) => {
+  const [message, setMessage] = useState('');
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!message.trim() || isLoading) return;
-    
-    onSendMessage(message);
-    setMessage("");
+  useEffect(() => {
+    if (textareaRef.current) {
+      textareaRef.current.style.height = 'auto';
+      textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 120)}px`;
+    }
+  }, [message]);
+
+  const handleSend = () => {
+    if (message.trim() && !isLoading && !isDisabled) {
+      onSendMessage(message);
+      setMessage('');
+      if (textareaRef.current) {
+        textareaRef.current.style.height = 'auto';
+      }
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
   };
 
   return (
-    <form 
-      onSubmit={handleSubmit} 
-      className={`flex gap-2 p-4 ${isPublic ? 'border-t' : ''} bg-white ${isPublic && isMobile ? 'sticky bottom-0 z-10' : ''}`}
-    >
-      <Input
-        value={message}
-        onChange={(e) => setMessage(e.target.value)}
-        placeholder="Type a message..."
-        className="flex-1 rounded-full text-black"
-        style={{ color: "black" }}
-        disabled={isLoading}
-        onFocus={onFocus}
-      />
-      {canReset && onReset && (
-        <Button 
+    <div className="flex w-full items-end gap-2">
+      <div 
+        className={`
+          flex-1 relative rounded-md overflow-hidden focus-within:ring-2 
+          border border-gray-300 bg-white
+          ${isDisabled ? 'opacity-50' : ''}
+        `}
+        style={{ 
+          boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
+          '--ring-color': `${brandColor}40`
+        } as React.CSSProperties}
+      >
+        <textarea
+          ref={textareaRef}
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          onKeyDown={handleKeyDown}
+          onFocus={onFocus}
+          disabled={isLoading || isDisabled}
+          placeholder={isDisabled ? "Please provide your details to start chatting..." : "Type your message..."}
+          className="w-full p-3 pr-12 focus:outline-none resize-none min-h-[40px] max-h-[120px]"
+          rows={1}
+        />
+        <Button
           type="button"
-          onClick={onReset}
-          size="icon" 
-          variant="outline"
-          disabled={isLoading || !canReset}
-          className="rounded-full h-10 w-10 flex-shrink-0 border-gray-300"
-          title="Start new conversation"
+          onClick={handleSend}
+          disabled={isLoading || !message.trim() || isDisabled}
+          className="absolute right-1 bottom-1 p-2 h-auto"
+          style={{
+            backgroundColor: brandColor,
+            transitionProperty: 'opacity',
+          }}
+          aria-label="Send message"
         >
-          <RefreshCw className="h-4 w-4" />
+          <SendIcon size={18} className="text-white" />
+        </Button>
+      </div>
+      
+      {canReset && onReset && (
+        <Button
+          variant="outline"
+          size="icon"
+          onClick={onReset}
+          disabled={isLoading}
+          className="h-10 w-10 flex-shrink-0"
+          title="Start a new conversation"
+        >
+          <RefreshCcwIcon size={18} />
         </Button>
       )}
-      <Button 
-        type="submit" 
-        size="icon" 
-        disabled={isLoading}
-        className="rounded-full h-10 w-10 flex-shrink-0"
-        style={{ backgroundColor: brandColor }}
-      >
-        <Send className="h-4 w-4" />
-      </Button>
-    </form>
+    </div>
   );
 };

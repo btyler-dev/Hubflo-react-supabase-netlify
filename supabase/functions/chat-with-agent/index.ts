@@ -68,11 +68,63 @@ serve(async (req) => {
       throw new Error('No user message found in the conversation');
     }
 
-    // Prepare system message based on organization context if available
+    // Build system message using all available context
     let systemMessage = "You are a helpful assistant.";
     
+    // Add agent instructions if available
     if (agent.instructions) {
       systemMessage = agent.instructions;
+    }
+    
+    // Add agent organization general instructions if available
+    const orgInstructions = agent.organizations?.general_instructions || 
+                           agent.organization?.general_instructions;
+    if (orgInstructions) {
+      systemMessage += "\n\n" + orgInstructions;
+    }
+    
+    // Add agent organization general restrictions if available
+    const orgRestrictions = agent.organizations?.general_restrictions || 
+                           agent.organization?.general_restrictions;
+    if (orgRestrictions) {
+      systemMessage += "\n\n" + orgRestrictions;
+    }
+    
+    // Add agent specific instructions
+    if (agent.general_instructions) {
+      systemMessage += "\n\n" + agent.general_instructions;
+    }
+    
+    // Add agent specific restrictions
+    if (agent.general_restrictions) {
+      systemMessage += "\n\n" + agent.general_restrictions;
+    }
+    
+    // Add agent tone of voice
+    const toneOfVoice = agent.tone_of_voice || 
+                        agent.organizations?.tone_of_voice || 
+                        agent.organization?.tone_of_voice;
+    if (toneOfVoice) {
+      systemMessage += `\n\nPlease use a ${toneOfVoice} tone of voice in your responses.`;
+    }
+    
+    // Add knowledge context if available
+    if (knowledgeItems && knowledgeItems.length > 0) {
+      systemMessage += "\n\nHere is some additional knowledge you should use to answer questions:\n";
+      knowledgeItems.forEach((item, index) => {
+        systemMessage += `\n--- Knowledge Item ${index + 1}: ${item.title || 'Untitled'} ---\n`;
+        systemMessage += item.content + "\n";
+      });
+    }
+    
+    // Add rules if available
+    if (rules && rules.length > 0) {
+      systemMessage += "\n\nHere are some rules you must follow:\n";
+      rules.forEach((rule, index) => {
+        systemMessage += `\n--- Rule ${index + 1} ---\n`;
+        systemMessage += `When: ${rule.when_condition}\n`;
+        systemMessage += `Then: ${rule.then_action}\n`;
+      });
     }
 
     // Format messages for OpenAI

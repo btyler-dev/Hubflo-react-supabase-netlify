@@ -196,6 +196,15 @@ export const useMessageHandling = (
         console.warn("No organization ID available, skipping rules and knowledge fetch");
       }
       
+      // Get the agent with organization data if not already included
+      let agentWithOrg = agent;
+      if (organization && !agent.organization) {
+        agentWithOrg = {
+          ...agent,
+          organization: organization
+        };
+      }
+      
       // Prepare payload for the edge function
       const payload: {
         agent: any;
@@ -207,7 +216,7 @@ export const useMessageHandling = (
         agentChatUser: AgentChatUser | null;
         previousResponseId?: string | null;
       } = {
-        agent: agent,
+        agent: agentWithOrg,
         messages: [...chatMessages, userMessage],
         conversationId: currentConversationId as string,
         isPublic: isPublic,
@@ -219,14 +228,18 @@ export const useMessageHandling = (
       // Only add previousResponseId if it's a valid OpenAI response ID
       if (previousResponseId && previousResponseId.startsWith('resp_')) {
         payload.previousResponseId = previousResponseId;
-      } else {
+      } else if (previousResponseId) {
         console.log('Not using previous response ID as it is not a valid OpenAI response ID:', previousResponseId);
       }
       
       console.log(`Sending chat request with ${rules.length} rules and ${knowledgeItems.length} knowledge items`);
       
       // Call the edge function
-      console.log("Sending request to edge function with payload:", payload);
+      console.log("Sending request to edge function with payload:", {
+        ...payload,
+        messages: `[${payload.messages.length} messages]` // To avoid huge logs
+      });
+      
       const { data, error } = await supabase.functions.invoke('chat-with-agent', {
         body: payload
       });
@@ -241,7 +254,10 @@ export const useMessageHandling = (
         throw new Error("Received invalid response from assistant");
       }
       
-      console.log("Received response from edge function:", data);
+      console.log("Received response from edge function:", {
+        ...data,
+        response: data.response.substring(0, 100) + "..." // Truncate for logs
+      });
       
       // Process response
       const markdownContent = data.response;

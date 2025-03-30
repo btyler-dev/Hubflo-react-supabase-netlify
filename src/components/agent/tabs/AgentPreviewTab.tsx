@@ -93,8 +93,8 @@ const AgentPreviewTab = ({
     setSubmitted(true);
     // Only after submission do we set the user data to be used by hooks
     setUserIdentificationData({
-      name: visitorName || null,
-      email: visitorEmail || null
+      name: visitorName || undefined,
+      email: visitorEmail || undefined
     });
     setShowContactDialog(false);
   };
@@ -138,7 +138,7 @@ const AgentPreviewTab = ({
           isMobile={isMobile}
           onReset={handleResetConversation}
           canReset={canResetConversation}
-          disabled={isPublic && !submitted && !agentChatUser}
+          isDisabled={isPublic && !submitted && !agentChatUser}
         />
       </div>
 
