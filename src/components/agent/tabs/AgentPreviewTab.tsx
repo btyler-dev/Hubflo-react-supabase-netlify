@@ -72,7 +72,7 @@ const AgentPreviewTab = ({
     setPreviousResponseId,
     agentChatUser,
     setAgentChatUser,
-    setIsFirstInteraction,
+    setIsFirstInteraction, // This will be called when a message is sent successfully
     onError
   );
 
@@ -137,6 +137,10 @@ const AgentPreviewTab = ({
   }, [isFirstInteraction, submitted, agentChatUser, userIdentificationData]);
 
   // Calculate if we should show the form - critically important to get this logic right
+  // We need to show the form when:
+  // 1. It's a public chat AND
+  // 2. It's the first interaction (no messages exchanged yet) AND
+  // 3. User hasn't submitted their info
   const shouldShowUserInfoForm = isPublic && isFirstInteraction && !submitted;
 
   return (

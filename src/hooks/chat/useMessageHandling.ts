@@ -1,9 +1,7 @@
-
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { ChatMessage, AgentChatUser } from '@/components/agent/chat/types';
-import { v4 as uuidv4 } from 'uuid';
 
 export const useMessageHandling = (
   agent: any,
@@ -25,11 +23,6 @@ export const useMessageHandling = (
 
   const handleSendMessage = async (messageText: string) => {
     if (!messageText.trim() || isLoading) return;
-    
-    // Only set first interaction to false if we have user data
-    if (setIsFirstInteraction && agentChatUser) {
-      setIsFirstInteraction(false);
-    }
     
     let currentConversationId = conversationId;
     let currentAgentChatUser = agentChatUser;
@@ -250,8 +243,8 @@ export const useMessageHandling = (
         messages: [...chatMessages, userMessage],
         conversationId: currentConversationId as string,
         isPublic: isPublic,
-        rules: rules,
-        knowledgeItems: knowledgeItems,
+        rules: rules || [],
+        knowledgeItems: knowledgeItems || [],
         agentChatUser: currentAgentChatUser
       };
       
@@ -262,14 +255,12 @@ export const useMessageHandling = (
         console.log('Not using previous response ID as it is not a valid OpenAI response ID:', previousResponseId);
       }
       
-      console.log(`Sending chat request with ${rules.length} rules and ${knowledgeItems.length} knowledge items`);
-      
-      // Call the edge function
-      console.log("Sending request to edge function with payload:", {
+      console.log(`Sending chat request with payload:`, {
         ...payload,
         messages: `[${payload.messages.length} messages]` // To avoid huge logs
       });
       
+      // Call the edge function
       const { data, error } = await supabase.functions.invoke('chat-with-agent', {
         body: payload
       });
@@ -320,6 +311,13 @@ export const useMessageHandling = (
       if (data.usage) {
         console.log("OpenAI API usage:", data.usage);
       }
+      
+      // Set first interaction to false only after successfully sending a message
+      if (setIsFirstInteraction && isFirstInteraction) {
+        console.log("Setting isFirstInteraction to false after successful message exchange");
+        setIsFirstInteraction(false);
+      }
+      
     } catch (error: any) {
       console.error("Error calling OpenAI:", error);
       

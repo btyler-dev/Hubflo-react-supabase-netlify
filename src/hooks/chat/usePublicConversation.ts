@@ -18,8 +18,11 @@ export const usePublicConversation = (
     
     const initializePublicConversation = async () => {
       try {
+        console.log("Initializing public conversation for agent:", agent.id);
         const storedConversationId = localStorage.getItem(`public_chat_${agent.public_id}`);
+        
         if (storedConversationId) {
+          console.log("Found stored conversation ID:", storedConversationId);
           setConversationId(storedConversationId);
           
           const { data: existingMessages, error: messagesError } = await supabase
@@ -31,6 +34,7 @@ export const usePublicConversation = (
           if (messagesError) throw messagesError;
           
           if (existingMessages && existingMessages.length > 0) {
+            console.log(`Found ${existingMessages.length} messages for existing conversation`);
             const formattedMessages = existingMessages.map(msg => ({
               type: msg.role === 'user' ? 'user' as const : 'agent' as const,
               content: msg.content,
@@ -47,14 +51,14 @@ export const usePublicConversation = (
               setPreviousResponseId(lastAssistantMsg.openai_message_id);
             }
           } else {
+            console.log("No messages found for stored conversation, removing from localStorage");
             localStorage.removeItem(`public_chat_${agent.public_id}`);
             setConversationId(null);
           }
         }
         
-        // Only set welcome message if we don't have a stored conversation
-        // or if there are no messages in the conversation
-        if ((!storedConversationId || chatMessages.length === 0) && !agentChatUser) {
+        // Only set welcome message if no conversation exists and only if no agent chat user
+        if (!storedConversationId && chatMessages.length === 0) {
           const welcomeMessage: ChatMessage = {
             type: 'agent',
             content: "Welcome! Before we start chatting, could you please provide us with your name and email?",
@@ -73,6 +77,13 @@ export const usePublicConversation = (
     
     initializePublicConversation();
   }, [agent, isInitialized]);
+
+  console.log("usePublicConversation state:", { 
+    conversationId, 
+    messageCount: chatMessages.length, 
+    isInitialized,
+    hasAgentChatUser: !!agentChatUser
+  });
 
   return {
     conversationId,

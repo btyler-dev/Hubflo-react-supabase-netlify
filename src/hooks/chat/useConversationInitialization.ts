@@ -38,31 +38,31 @@ export const useConversationInitialization = (
   // Use an effect to update state based on the loaded conversations
   // This prevents render loops by separating state updates from render
   useEffect(() => {
+    // Only update messages and conversation details from loaded conversations
     if (isPublic && publicConversation.chatMessages.length > 0) {
       setChatMessages(publicConversation.chatMessages);
       setConversationId(publicConversation.conversationId);
       setPreviousResponseId(publicConversation.previousResponseId);
-      // Only set first interaction to false when we have messages
-      if (publicConversation.chatMessages.length > 0) {
-        setIsFirstInteraction(false);
-      }
     } else if (!isPublic && authenticatedConversation.chatMessages.length > 0) {
       setChatMessages(authenticatedConversation.chatMessages);
       setConversationId(authenticatedConversation.conversationId);
       setPreviousResponseId(authenticatedConversation.previousResponseId);
-      // Only set first interaction to false when we have messages
-      if (authenticatedConversation.chatMessages.length > 0) {
-        setIsFirstInteraction(false);
-      }
     }
+    
+    // CRITICAL: Don't automatically set isFirstInteraction to false here
+    // Let the user submission control this value instead
   }, [
     isPublic, 
     publicConversation.chatMessages.length, 
     authenticatedConversation.chatMessages.length
   ]);
 
-  // IMPORTANT: Removed the useEffect that was automatically setting isFirstInteraction to false
-  // when agentChatUser or conversationId exists. This was causing the form to disappear prematurely.
+  console.log("useConversationInitialization state:", { 
+    isFirstInteraction, 
+    chatMessages: chatMessages.length, 
+    conversationId, 
+    agentChatUser: agentChatUser?.id 
+  });
 
   return {
     chatMessages,
