@@ -1,8 +1,9 @@
+
 import React, { useState, useEffect } from 'react';
 import { ChatMessages } from '@/components/agent/chat/ChatMessages';
-import ChatInput from '@/components/agent/chat/ChatInput';
-import ChatHeader from '@/components/agent/chat/ChatHeader';
-import ResetButton from '@/components/agent/chat/ResetButton';
+import { ChatInput } from '@/components/agent/chat/ChatInput';
+import { ChatHeader } from '@/components/agent/chat/ChatHeader';
+import { ResetButton } from '@/components/agent/chat/ResetButton';
 import { useLocalStorageCleanup } from '@/hooks/chat/useLocalStorageCleanup';
 import { useConversationInitialization } from '@/hooks/chat/useConversationInitialization';
 import { useMessageHandling } from '@/hooks/chat/useMessageHandling';
@@ -30,7 +31,7 @@ const AgentPreviewTab = ({
   hideHeader = false,
   isMobile = false,
   userInfo = null
-}) => {
+}: AgentPreviewTabProps) => {
   const [message, setMessage] = useState('');
   
   // Log component mount and props
@@ -81,12 +82,14 @@ const AgentPreviewTab = ({
 
   // Handle conversation reset
   const { handleResetConversation } = useConversationReset(
-    isPublic,
     agent,
+    isPublic,
+    isLoading,
+    chatMessages,
     setChatMessages,
+    conversationId,
     setConversationId,
-    setPreviousResponseId,
-    setIsFirstInteraction
+    setPreviousResponseId
   );
 
   const handleMessageChange = (value: string) => {
@@ -117,7 +120,7 @@ const AgentPreviewTab = ({
           agent={agent}
           organization={organization}
           brandColor={brandColor}
-          textColor={textColor}
+          isPublic={isPublic}
         />
       )}
 
@@ -140,14 +143,18 @@ const AgentPreviewTab = ({
           onSubmit={handleSubmit}
           isLoading={isLoading}
           brandColor={brandColor}
-          isFirstInteraction={isFirstInteraction}
+          isDisabled={false}
+          isPublic={isPublic}
           isMobile={isMobile}
+          onReset={handleResetConversation}
+          canReset={conversationId !== null}
         />
         <ResetButton
           onReset={handleResetConversation}
-          disabled={!conversationId}
+          canReset={conversationId !== null}
           isLoading={isLoading}
           brandColor={brandColor}
+          isPublic={isPublic}
         />
       </div>
     </div>

@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -75,6 +76,14 @@ const AgentDetail = () => {
     }
   };
 
+  const handleError = (message: string) => {
+    toast({
+      variant: "destructive",
+      title: "Error",
+      description: message || "An unexpected error occurred",
+    });
+  };
+
   if (loading) {
     return <AgentDetailSkeleton />;
   }
@@ -119,7 +128,11 @@ const AgentDetail = () => {
           
           <div className="w-2/5 bg-muted rounded-lg h-full">
             <div className="h-full">
-              <AgentPreviewTab agent={agent} organization={organization} />
+              <AgentPreviewTab 
+                agent={agent} 
+                organization={organization} 
+                onError={handleError}
+              />
             </div>
           </div>
         </div>
