@@ -44,6 +44,12 @@ export const useChatState = (
         // Call Supabase Edge Function to send message to agent
         const functionUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat-with-agent`;
         
+        console.log("Calling edge function at:", functionUrl, {
+          agent_id: agent.id,
+          is_public: isPublic,
+          conversation_id: conversationIdToUse
+        });
+        
         const functionResponse = await fetch(functionUrl, {
           method: "POST",
           headers: {
@@ -60,14 +66,28 @@ export const useChatState = (
           }),
         });
 
-        if (!functionResponse.ok) {
-          const errorText = await functionResponse.text();
-          throw new Error(`Error from API: ${errorText}`);
-        }
-
-        const data = await functionResponse.json();
+        // Parse response as text first for debugging
+        const responseText = await functionResponse.text();
+        console.log("Edge function raw response:", responseText);
         
+        // Try to parse the response as JSON
+        let data;
+        try {
+          data = JSON.parse(responseText);
+        } catch (parseError) {
+          console.error("Failed to parse response as JSON:", parseError);
+          throw new Error(`Invalid response format: ${responseText.substring(0, 100)}...`);
+        }
+        
+        // Check for HTTP errors
+        if (!functionResponse.ok) {
+          console.error("Edge function HTTP error:", functionResponse.status, functionResponse.statusText);
+          throw new Error(`Error from API: ${data.error || functionResponse.statusText}`);
+        }
+        
+        // Check for API errors in the response body
         if (data.error) {
+          console.error("Edge function returned error:", data.error, data.details || 'No details');
           throw new Error(data.error);
         }
 

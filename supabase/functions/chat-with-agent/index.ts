@@ -17,12 +17,23 @@ serve(async (req) => {
   try {
     const openAIApiKey = Deno.env.get('OPENAI_API_KEY');
     if (!openAIApiKey) {
+      console.error("Missing OpenAI API key in environment variables");
       throw new Error('OpenAI API key is not configured');
     }
 
-    const { agent_id, message, conversation_id, is_public = false } = await req.json();
+    // Parse request body
+    let requestBody;
+    try {
+      requestBody = await req.json();
+    } catch (e) {
+      console.error("Failed to parse request body:", e);
+      throw new Error('Invalid request format: ' + e.message);
+    }
+
+    const { agent_id, message, conversation_id, is_public = false } = requestBody;
 
     if (!message || !agent_id) {
+      console.error("Missing required parameters:", { agent_id, message_provided: !!message });
       throw new Error('Missing required parameters: agent_id or message');
     }
 
@@ -35,7 +46,7 @@ serve(async (req) => {
     });
 
     // Create request body for OpenAI API
-    const requestBody = {
+    const openAIRequestBody = {
       model: 'gpt-4o-mini',
       messages: [
         { role: 'system', content: 'You are a helpful assistant.' },
@@ -45,6 +56,8 @@ serve(async (req) => {
       max_tokens: 1000,
     };
 
+    console.log("Sending request to OpenAI API");
+    
     // Call OpenAI API
     const response = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
@@ -52,16 +65,36 @@ serve(async (req) => {
         'Authorization': `Bearer ${openAIApiKey}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify(requestBody),
+      body: JSON.stringify(openAIRequestBody),
     });
 
+    // Check for HTTP errors in OpenAI response
     if (!response.ok) {
-      const errorData = await response.json();
-      console.error("OpenAI API error:", errorData);
-      throw new Error(`OpenAI API error: ${errorData.error?.message || 'Unknown error'}`);
+      const errorText = await response.text();
+      console.error("OpenAI API HTTP error:", response.status, response.statusText);
+      console.error("OpenAI API error response:", errorText);
+      
+      let errorData;
+      try {
+        errorData = JSON.parse(errorText);
+        console.error("Parsed OpenAI error:", errorData);
+      } catch (e) {
+        console.error("Could not parse OpenAI error as JSON");
+      }
+
+      throw new Error(`OpenAI API error (${response.status}): ${errorData?.error?.message || response.statusText || 'Unknown error'}`);
     }
 
-    const data = await response.json();
+    // Parse OpenAI response data
+    let data;
+    try {
+      data = await response.json();
+      console.log("OpenAI API response received successfully");
+    } catch (e) {
+      console.error("Failed to parse OpenAI response:", e);
+      throw new Error('Failed to parse OpenAI response: ' + e.message);
+    }
+
     // Extract assistant response
     const assistantResponse = data.choices[0].message.content;
 
@@ -80,8 +113,13 @@ serve(async (req) => {
   } catch (error) {
     console.error("Error in chat-with-agent function:", error);
     
+    // Create detailed error response
     return new Response(
-      JSON.stringify({ error: error.message || 'An unexpected error occurred' }),
+      JSON.stringify({ 
+        error: error.message || 'An unexpected error occurred',
+        timestamp: new Date().toISOString(),
+        details: error.stack || 'No stack trace available'
+      }),
       { 
         status: 500,
         headers: { 
