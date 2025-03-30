@@ -1,7 +1,7 @@
 
 import { useAuth } from "@/contexts/AuthContext";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { BookOpen, Inbox, LucideHammer, LogOut, Users, Cog, Bookmark, Globe, Palette } from "lucide-react";
+import { BookOpen, Inbox, LucideHammer, LogOut, Users, Cog, Palette, Compass } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { 
@@ -16,6 +16,7 @@ import {
 
 // Main navigation items
 const navItems = [
+  { to: "/onboarding", label: "Onboarding", icon: Compass },
   { to: "/agents", label: "Agents", icon: Users },
   { to: "/inbox", label: "Inbox", icon: Inbox },
 ];
@@ -38,12 +39,16 @@ const AppSidebar = () => {
   const navigate = useNavigate();
 
   const isActive = (path: string) => {
+    // For agents section
     if (path === "/agents" && location.pathname.startsWith("/agents/")) {
       return true;
     }
-    if (path === "/settings/general" && location.pathname.startsWith("/settings/")) {
-      return true;
+    
+    // For settings section - exact match only
+    if (path.startsWith("/settings/")) {
+      return location.pathname === path;
     }
+    
     return location.pathname === path;
   };
 
