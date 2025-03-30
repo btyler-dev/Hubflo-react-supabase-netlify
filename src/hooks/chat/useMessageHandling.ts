@@ -161,7 +161,6 @@ export const useMessageHandling = (
           token = sessionData.session.access_token;
           
           // Set auth headers properly using the publicly accessible API key from the environment
-          // Instead of trying to access the protected supabaseKey property
           authHeaders = {
             'Authorization': `Bearer ${token}`,
             'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd2YWltZnhqcnl3c2hsbmt4cmJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDMxOTYzODksImV4cCI6MjA1ODc3MjM4OX0.FU12ibgIIk0uG3u3oXDFl43Rn4nuzV1xWEozT7CQcNg'
