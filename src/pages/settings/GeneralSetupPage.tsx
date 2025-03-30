@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
@@ -28,9 +29,7 @@ const generalSetupSchema = z.object({
   
   general_instructions: z.string().optional(),
   general_restrictions: z.string().optional(),
-  tone_of_voice: z.string().optional(),
   
-  hubflo_api_key: z.string().optional(),
   website_content: z.string().optional(),
 });
 
@@ -64,8 +63,6 @@ const GeneralSetupPage = () => {
       contact_website: organization?.contact_info?.website || "",
       general_instructions: organization?.general_instructions || "",
       general_restrictions: organization?.general_restrictions || "",
-      tone_of_voice: organization?.tone_of_voice || "",
-      hubflo_api_key: organization?.hubflo_api_key || "",
       website_content: organization?.website_content || "",
     },
   });
@@ -82,8 +79,6 @@ const GeneralSetupPage = () => {
         contact_website: organization.contact_info?.website || "",
         general_instructions: organization.general_instructions || "",
         general_restrictions: organization.general_restrictions || "",
-        tone_of_voice: organization.tone_of_voice || "",
-        hubflo_api_key: organization.hubflo_api_key || "",
         website_content: organization.website_content || "",
       });
     }
@@ -105,13 +100,11 @@ const GeneralSetupPage = () => {
         .update({ 
           name: data.name,
           description: data.description || null,
-          hubflo_api_key: data.hubflo_api_key || null,
           business_overview: data.business_overview || null,
           services_overview: data.services_overview || null,
           contact_info,
           general_instructions: data.general_instructions || null,
           general_restrictions: data.general_restrictions || null,
-          tone_of_voice: data.tone_of_voice || null,
           website_content: data.website_content || null,
         })
         .eq("id", organization.id);
@@ -262,7 +255,6 @@ const GeneralSetupPage = () => {
         form.setValue('services_overview', data.services_overview || form.getValues('services_overview'));
         form.setValue('general_instructions', data.general_instructions || form.getValues('general_instructions'));
         form.setValue('general_restrictions', data.general_restrictions || form.getValues('general_restrictions'));
-        form.setValue('tone_of_voice', data.tone_of_voice || form.getValues('tone_of_voice'));
         
         if (data.contact_info) {
           if (data.contact_info.email) {
@@ -384,13 +376,11 @@ const GeneralSetupPage = () => {
         .update({ 
           name: data.name,
           description: data.description || null,
-          hubflo_api_key: data.hubflo_api_key || null,
           business_overview: data.business_overview || null,
           services_overview: data.services_overview || null,
           contact_info,
           general_instructions: data.general_instructions || null,
           general_restrictions: data.general_restrictions || null,
-          tone_of_voice: data.tone_of_voice || null,
           website_content: data.website_content || null,
         })
         .eq("id", organization.id);
@@ -499,25 +489,6 @@ const GeneralSetupPage = () => {
                             placeholder="Content extracted from your website" 
                             className="min-h-32"
                             {...field}
-                            value={field.value || ''}
-                            disabled={isLoading} 
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  
-                  <FormField
-                    control={form.control}
-                    name="hubflo_api_key"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Hubflo API Key</FormLabel>
-                        <FormControl>
-                          <Input 
-                            placeholder="API key" 
-                            {...field} 
                             value={field.value || ''}
                             disabled={isLoading} 
                           />
@@ -679,25 +650,6 @@ const GeneralSetupPage = () => {
                           <Textarea 
                             placeholder="Enter general restrictions for all agents" 
                             className="min-h-32"
-                            {...field}
-                            value={field.value || ''}
-                            disabled={isLoading} 
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="tone_of_voice"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Tone of Voice</FormLabel>
-                        <FormControl>
-                          <Input 
-                            placeholder="e.g., Professional, Friendly, Casual"
                             {...field}
                             value={field.value || ''}
                             disabled={isLoading} 

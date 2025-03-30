@@ -51,9 +51,6 @@ serve(async (req) => {
     if (organization?.general_instructions) {
       developerPrompt += `\n\nGENERAL INSTRUCTIONS:\n${organization.general_instructions}`;
     }
-    if (organization?.tone_of_voice) {
-      developerPrompt += `\n\nTONE OF VOICE:\n${organization.tone_of_voice}`;
-    }
     if (agent.instructions) {
       developerPrompt += `\n\nAGENT-SPECIFIC INSTRUCTIONS:\n${agent.instructions}`;
     }
