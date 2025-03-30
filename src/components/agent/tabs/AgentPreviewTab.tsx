@@ -71,7 +71,7 @@ const AgentPreviewTab = ({
     setPreviousResponseId,
     agentChatUser,
     setAgentChatUser,
-    setIsFirstInteraction, // This was causing the type error
+    setIsFirstInteraction,
     onError
   );
 
@@ -110,13 +110,33 @@ const AgentPreviewTab = ({
       name: name || undefined,
       email: email || undefined
     });
+    // Explicitly set first interaction to false to ensure the form disappears
+    setIsFirstInteraction(false);
   };
 
   const skipContactInfo = () => {
     setSubmitted(true);
-    setUserIdentificationData(null);
+    setUserIdentificationData({
+      name: "Anonymous User",
+      email: undefined
+    });
     setShowContactDialog(false);
+    // Explicitly set first interaction to false to ensure the form disappears
+    setIsFirstInteraction(false);
   };
+
+  // Debug to help diagnose issues
+  useEffect(() => {
+    console.log("AgentPreviewTab state:", {
+      isFirstInteraction,
+      submitted,
+      agentChatUser,
+      userIdentificationData
+    });
+  }, [isFirstInteraction, submitted, agentChatUser, userIdentificationData]);
+
+  // Calculate if we should show the form
+  const shouldShowUserInfoForm = isPublic && (isFirstInteraction || (!submitted && !agentChatUser));
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
@@ -139,7 +159,7 @@ const AgentPreviewTab = ({
           textColor={textColor}
           isPublic={isPublic}
           isMobile={isMobile}
-          isFirstInteraction={isPublic && !submitted && !agentChatUser}
+          isFirstInteraction={shouldShowUserInfoForm}
           onUserDataSubmit={handleInlineFormSubmit}
         />
       </div>
@@ -154,7 +174,7 @@ const AgentPreviewTab = ({
           isMobile={isMobile}
           onReset={handleResetConversation}
           canReset={canResetConversation}
-          isDisabled={isPublic && !submitted && !agentChatUser}
+          isDisabled={shouldShowUserInfoForm}
         />
       </div>
 

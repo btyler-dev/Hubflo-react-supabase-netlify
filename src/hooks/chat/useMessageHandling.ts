@@ -26,8 +26,8 @@ export const useMessageHandling = (
   const handleSendMessage = async (messageText: string) => {
     if (!messageText.trim() || isLoading) return;
     
-    // If this is the first message, set first interaction to false
-    if (setIsFirstInteraction) {
+    // Only set first interaction to false if we have user data
+    if (setIsFirstInteraction && agentChatUser) {
       setIsFirstInteraction(false);
     }
     
@@ -39,9 +39,25 @@ export const useMessageHandling = (
         if (isPublic) {
           console.log("Creating public conversation for agent:", agent.id);
           
-          // Ensure we have an agent chat user
+          // Only proceed if we have an agent chat user
           if (!currentAgentChatUser) {
-            // Create anonymous user if none exists
+            console.log("No agent chat user found, cannot create conversation");
+            
+            // For public chats, we require an agent chat user
+            if (isPublic) {
+              if (onError) {
+                onError("Please provide your contact information before starting the chat.");
+              } else {
+                toast({
+                  variant: "destructive",
+                  title: "Information Required",
+                  description: "Please provide your contact information before starting the chat."
+                });
+              }
+              return;
+            }
+            
+            // For non-public chats, create anonymous user if none exists
             const { data: newChatUser, error: chatUserError } = await supabase
               .from('agent_chat_users')
               .insert({
@@ -129,6 +145,14 @@ export const useMessageHandling = (
         }
         return;
       }
+    }
+    
+    // If we still don't have a chat user for public chat, we can't proceed
+    if (isPublic && !currentAgentChatUser) {
+      if (onError) {
+        onError("Please provide your contact information before starting the chat.");
+      }
+      return;
     }
     
     const userMessage: ChatMessage = {
