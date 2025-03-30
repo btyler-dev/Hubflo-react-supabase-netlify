@@ -10,11 +10,13 @@ export const usePublicConversation = (
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [previousResponseId, setPreviousResponseId] = useState<string | null>(null);
+  const [isInitialized, setIsInitialized] = useState(false);
 
   useEffect(() => {
+    // Skip if already initialized or if we don't have an agent
+    if (isInitialized || !agent) return;
+    
     const initializePublicConversation = async () => {
-      if (!agent) return;
-      
       try {
         const storedConversationId = localStorage.getItem(`public_chat_${agent.public_id}`);
         if (storedConversationId) {
@@ -44,17 +46,6 @@ export const usePublicConversation = (
             if (lastAssistantMsg?.openai_message_id) {
               setPreviousResponseId(lastAssistantMsg.openai_message_id);
             }
-            
-            const { data: conversation } = await supabase
-              .from('conversations')
-              .select('agent_chat_user_id')
-              .eq('id', storedConversationId)
-              .single();
-              
-            if (conversation?.agent_chat_user_id) {
-              // We don't update the agentChatUser state here
-              // The parent component handles that via useAgentChatUser
-            }
           } else {
             localStorage.removeItem(`public_chat_${agent.public_id}`);
             setConversationId(null);
@@ -70,13 +61,16 @@ export const usePublicConversation = (
           };
           setChatMessages([welcomeMessage]);
         }
+        
+        setIsInitialized(true);
       } catch (error) {
         console.error("Error initializing public conversation:", error);
+        setIsInitialized(true);
       }
     };
     
     initializePublicConversation();
-  }, [agent, agentChatUser]);
+  }, [agent, agentChatUser, isInitialized]);
 
   return {
     conversationId,

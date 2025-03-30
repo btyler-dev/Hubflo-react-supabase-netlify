@@ -1,5 +1,5 @@
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { ChatMessage, AgentChatUser } from '@/components/agent/chat/types';
 import { useAgentChatUser } from './useAgentChatUser';
@@ -18,7 +18,7 @@ export const useConversationInitialization = (
   const [previousResponseId, setPreviousResponseId] = useState<string | null>(null);
   const { user } = useAuth();
 
-  // Initialize or find agent chat user
+  // Initialize or find agent chat user - only pass data once user has submitted form
   const { agentChatUser, setAgentChatUser } = useAgentChatUser(
     isPublic,
     agentChatUserData
@@ -34,32 +34,24 @@ export const useConversationInitialization = (
     onError
   );
 
-  // Combine the results based on whether this is a public conversation
-  if (isPublic && publicConversation.chatMessages.length > 0) {
-    return {
-      chatMessages: publicConversation.chatMessages,
-      setChatMessages: publicConversation.setChatMessages,
-      conversationId: publicConversation.conversationId,
-      setConversationId: publicConversation.setConversationId,
-      previousResponseId: publicConversation.previousResponseId,
-      setPreviousResponseId: publicConversation.setPreviousResponseId,
-      agentChatUser,
-      setAgentChatUser
-    };
-  } else if (!isPublic && authenticatedConversation.chatMessages.length > 0) {
-    return {
-      chatMessages: authenticatedConversation.chatMessages,
-      setChatMessages: authenticatedConversation.setChatMessages,
-      conversationId: authenticatedConversation.conversationId,
-      setConversationId: authenticatedConversation.setConversationId,
-      previousResponseId: authenticatedConversation.previousResponseId,
-      setPreviousResponseId: authenticatedConversation.setPreviousResponseId,
-      agentChatUser: null,
-      setAgentChatUser: () => {}
-    };
-  }
+  // Use an effect to update state based on the loaded conversations
+  // This prevents render loops by separating state updates from render
+  useEffect(() => {
+    if (isPublic && publicConversation.chatMessages.length > 0) {
+      setChatMessages(publicConversation.chatMessages);
+      setConversationId(publicConversation.conversationId);
+      setPreviousResponseId(publicConversation.previousResponseId);
+    } else if (!isPublic && authenticatedConversation.chatMessages.length > 0) {
+      setChatMessages(authenticatedConversation.chatMessages);
+      setConversationId(authenticatedConversation.conversationId);
+      setPreviousResponseId(authenticatedConversation.previousResponseId);
+    }
+  }, [
+    isPublic, 
+    publicConversation.chatMessages.length, 
+    authenticatedConversation.chatMessages.length
+  ]);
 
-  // Default return if no messages have been initialized yet
   return {
     chatMessages,
     setChatMessages,

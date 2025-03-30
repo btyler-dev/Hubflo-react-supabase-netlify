@@ -13,10 +13,11 @@ export const useAgentChatUser = (
   agentChatUserData: AgentChatUserData | null
 ) => {
   const [agentChatUser, setAgentChatUser] = useState<AgentChatUser | null>(null);
+  const [isInitialized, setIsInitialized] = useState(false);
 
   useEffect(() => {
     const initializeAgentChatUser = async () => {
-      if (!isPublic || !agentChatUserData) return;
+      if (!isPublic || !agentChatUserData || isInitialized) return;
       
       try {
         if (agentChatUserData.email) {
@@ -30,6 +31,7 @@ export const useAgentChatUser = (
             console.log("Found existing agent chat user:", existingUsers[0]);
             setAgentChatUser(existingUsers[0]);
             
+            // Only update the name if it's provided and different
             if (agentChatUserData.name && existingUsers[0].name !== agentChatUserData.name) {
               await supabase
                 .from('agent_chat_users')
@@ -37,6 +39,7 @@ export const useAgentChatUser = (
                 .eq('id', existingUsers[0].id);
             }
             
+            setIsInitialized(true);
             return;
           }
         }
@@ -60,13 +63,16 @@ export const useAgentChatUser = (
           
           setAgentChatUser(newUser);
         }
+        
+        setIsInitialized(true);
       } catch (error) {
         console.error("Error initializing agent chat user:", error);
+        setIsInitialized(true);
       }
     };
     
     initializeAgentChatUser();
-  }, [isPublic, agentChatUserData]);
+  }, [isPublic, agentChatUserData, isInitialized]);
 
   return { agentChatUser, setAgentChatUser };
 };

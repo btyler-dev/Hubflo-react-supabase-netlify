@@ -38,8 +38,8 @@ serve(async (req) => {
       isPublic = false,
       rules = [],
       knowledgeItems = [],
-      previousResponseId,
-      agentChatUser
+      previousResponseId = null,
+      agentChatUser = null
     } = requestBody;
 
     // Validate required parameters
@@ -91,19 +91,16 @@ serve(async (req) => {
     console.log(`Sending request to OpenAI API with ${formattedMessages.length} messages`);
     
     // Call OpenAI API
-    const openAIRequestBody = {
+    const openAIRequestBody: any = {
       model: 'gpt-4o-mini',
       messages: formattedMessages,
       temperature: 0.7,
       max_tokens: 1000,
     };
 
-    // Add previous response ID if available for thread continuity
-    if (previousResponseId && previousResponseId.startsWith('resp_')) {
-      console.log(`Using previous response ID: ${previousResponseId}`);
-      openAIRequestBody.thread_id = previousResponseId;
-    }
-
+    // Do not add thread_id if using gpt-4o-mini as this parameter is not supported
+    // The previousResponseId is only used for maintaining conversation continuity in select models
+    
     // Call OpenAI API
     const response = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',

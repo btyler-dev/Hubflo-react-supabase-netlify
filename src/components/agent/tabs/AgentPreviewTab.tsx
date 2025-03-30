@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useConversationInitialization } from "@/hooks/chat/useConversationInitialization";
 import { useMessageHandling } from "@/hooks/chat/useMessageHandling";
 import { useConversationReset } from "@/hooks/chat/useConversationReset";
@@ -37,7 +37,9 @@ const AgentPreviewTab = ({
   const [visitorName, setVisitorName] = useState("");
   const [visitorEmail, setVisitorEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [userIdentificationData, setUserIdentificationData] = useState<{ name?: string; email?: string } | null>(null);
 
+  // Only pass user data to hooks after user submits the form
   const {
     chatMessages,
     setChatMessages,
@@ -51,7 +53,7 @@ const AgentPreviewTab = ({
     agent, 
     organization, 
     isPublic,
-    submitted ? { name: visitorName, email: visitorEmail } : null,
+    userIdentificationData,
     onError
   );
 
@@ -89,11 +91,17 @@ const AgentPreviewTab = ({
 
   const handleSubmitContactInfo = () => {
     setSubmitted(true);
+    // Only after submission do we set the user data to be used by hooks
+    setUserIdentificationData({
+      name: visitorName || null,
+      email: visitorEmail || null
+    });
     setShowContactDialog(false);
   };
 
   const skipContactInfo = () => {
     setSubmitted(true);
+    setUserIdentificationData(null);
     setShowContactDialog(false);
   };
 
@@ -130,6 +138,7 @@ const AgentPreviewTab = ({
           isMobile={isMobile}
           onReset={handleResetConversation}
           canReset={canResetConversation}
+          disabled={isPublic && !submitted && !agentChatUser}
         />
       </div>
 
