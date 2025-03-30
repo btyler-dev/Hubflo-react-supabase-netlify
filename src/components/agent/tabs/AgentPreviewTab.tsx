@@ -90,7 +90,12 @@ const AgentPreviewTab = ({
   }, [isFirstInteraction, userInfo, agentChatUser]);
 
   return (
-    <div className="flex flex-col h-full overflow-hidden">
+    <div className="flex flex-col h-full overflow-hidden" style={{ 
+      "--primary": brandColor,
+      "--primary-foreground": (brandColor === "#ffffff" || brandColor === "#fff") 
+        ? "#000000" 
+        : "#ffffff"
+    } as React.CSSProperties}>
       {!hideHeader && (
         <ChatHeader 
           agent={agent} 

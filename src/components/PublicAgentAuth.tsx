@@ -107,17 +107,6 @@ const PublicAgentAuth = () => {
     }
   };
 
-  const handleSkip = () => {
-    // Save anonymous user to localStorage
-    localStorage.setItem(`agent_chat_user_${publicId}`, JSON.stringify({
-      name: "Anonymous User",
-      email: undefined
-    }));
-    
-    // Redirect to chat page
-    navigate(`/chat/${publicId}`);
-  };
-
   if (isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -197,45 +186,42 @@ const PublicAgentAuth = () => {
         
         {/* Form */}
         <div className="p-6">
-          <h3 className="text-xl font-medium mb-4">Before we start chatting...</h3>
-          <p className="text-muted-foreground mb-6">Please provide your information to continue to the chat.</p>
+          <h3 
+            className="text-xl font-bold mb-2"
+            style={{ color: brandColor }}
+          >
+            Welcome!
+          </h3>
+          <p className="text-gray-700 mb-6">Please provide your information to start chatting with {agent.title}.</p>
           
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="name">Your name</Label>
+              <Label htmlFor="name" className="text-gray-700 font-medium">Your name</Label>
               <Input
                 id="name"
                 placeholder="Enter your name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
+                className="text-black"
               />
             </div>
             
             <div className="space-y-2">
-              <Label htmlFor="email">Your email</Label>
+              <Label htmlFor="email" className="text-gray-700 font-medium">Your email</Label>
               <Input
                 id="email"
                 type="email"
                 placeholder="Enter your email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                className="text-black"
               />
             </div>
             
-            <div className="flex flex-col sm:flex-row gap-3 pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={handleSkip}
-                className="flex-1"
-                disabled={isSubmitting}
-              >
-                Skip
-              </Button>
-              
+            <div className="pt-4">
               <Button 
                 type="submit" 
-                className="flex-1"
+                className="w-full"
                 disabled={isSubmitting}
                 style={{
                   backgroundColor: brandColor,

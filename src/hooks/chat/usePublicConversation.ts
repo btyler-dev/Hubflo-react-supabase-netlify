@@ -57,17 +57,7 @@ export const usePublicConversation = (
           }
         }
         
-        // Always set welcome message if no conversation exists AND no messages are loaded yet
-        if (!storedConversationId && chatMessages.length === 0) {
-          console.log("Setting welcome message for first interaction");
-          const welcomeMessage: ChatMessage = {
-            type: 'agent',
-            content: "Welcome! Before we start chatting, could you please provide us with your name and email?",
-            timestamp: new Date().toISOString(),
-            requiresUserInfo: true
-          };
-          setChatMessages([welcomeMessage]);
-        }
+        // No more welcome message here - we're using the auth form instead
         
         setIsInitialized(true);
       } catch (error) {
