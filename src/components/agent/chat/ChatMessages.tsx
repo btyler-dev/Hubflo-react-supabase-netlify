@@ -36,10 +36,21 @@ export const ChatMessages = ({
     return name.charAt(0).toUpperCase();
   };
 
+  const legalNotice = organization?.legal_notice || "By using this AI assistant, you agree to our Terms of Service and OpenAI's Terms of Use.\n\nThis assistant might generate inaccurate information and does not have access to your personal or confidential data.";
+
   return (
-    <div className={`flex-1 overflow-y-auto p-4 space-y-4 bg-white ${
+    <div className={`flex-1 overflow-y-auto p-4 space-y-4 bg-white dark:bg-background ${
       isPublic && isMobile ? 'pt-20 pb-20' : ''
     }`}>
+      {/* Legal notice at the top of the chat, but scrollable */}
+      {legalNotice && (
+        <div className="text-xs text-gray-500 dark:text-gray-400 border-b dark:border-gray-700 pb-2 mb-4">
+          {legalNotice.split('\n\n').map((paragraph, index) => (
+            <p key={index} className="mb-1 last:mb-0">{paragraph}</p>
+          ))}
+        </div>
+      )}
+      
       {chatMessages.length === 0 ? (
         <div className="text-center text-muted-foreground py-20">
           Start a conversation to see how this agent responds.
@@ -86,7 +97,7 @@ export const ChatMessages = ({
               } : {}}
             >
               {msg.type === 'agent' ? (
-                <div className="prose prose-sm max-w-none dark:prose-invert markdown-content">
+                <div className={`prose prose-sm max-w-none ${isPublic ? 'dark:prose-invert' : 'text-white dark:prose-invert'} markdown-content`}>
                   <ReactMarkdown components={{
                     p: ({node, ...props}) => <p className="mb-2 last:mb-0" {...props}/>,
                     ul: ({node, ...props}) => <ul className="list-disc pl-5 mb-2 space-y-1" {...props}/>,

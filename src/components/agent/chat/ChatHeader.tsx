@@ -9,8 +9,6 @@ type ChatHeaderProps = {
 };
 
 export const ChatHeader = ({ agent, organization, brandColor, isPublic }: ChatHeaderProps) => {
-  const legalNotice = organization?.legal_notice || "By using this AI assistant, you agree to our Terms of Service and OpenAI's Terms of Use.\n\nThis assistant might generate inaccurate information and does not have access to your personal or confidential data.";
-  
   return (
     <div className={`flex flex-col ${isPublic ? '' : 'dark:bg-background'}`}>
       <div 
@@ -55,15 +53,6 @@ export const ChatHeader = ({ agent, organization, brandColor, isPublic }: ChatHe
           </div>
         )}
       </div>
-      
-      {/* Legal notice */}
-      {legalNotice && (
-        <div className="p-2 text-xs text-gray-500 border-b dark:border-gray-700">
-          {legalNotice.split('\n\n').map((paragraph, index) => (
-            <p key={index} className="mb-1 last:mb-0">{paragraph}</p>
-          ))}
-        </div>
-      )}
     </div>
   );
 };
