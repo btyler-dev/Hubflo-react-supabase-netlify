@@ -58,7 +58,7 @@ export const ChatHeader = ({ agent, organization, brandColor, isPublic }: ChatHe
       
       {/* Legal notice */}
       {legalNotice && (
-        <div className="p-2 text-xs text-gray-500 border-b">
+        <div className="p-2 text-xs text-gray-500 border-b dark:border-gray-700">
           {legalNotice.split('\n\n').map((paragraph, index) => (
             <p key={index} className="mb-1 last:mb-0">{paragraph}</p>
           ))}

@@ -48,7 +48,7 @@ const AgentPreviewTab = ({
         
         {/* Banner section - displayed only if organization has a banner URL */}
         {organization?.banner_url && (
-          <div className="w-full px-4 pt-4 bg-white">
+          <div className="w-full px-4 pt-4 bg-white dark:bg-background">
             <div className="banner-container rounded-lg overflow-hidden">
               <img 
                 src={organization.banner_url} 
@@ -96,7 +96,7 @@ const AgentPreviewTab = ({
     <div className="w-full h-full" style={{ background: brandOpacityColor }}>
       <div className="h-full">
         {renderChatInterface()}
-        <div className="p-4 bg-white">
+        <div className="p-4 bg-white dark:bg-background">
           <Button 
             className="w-full" 
             onClick={handleResetConversation}

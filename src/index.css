@@ -161,3 +161,49 @@
 .max-w-4xl {
   max-width: 56rem;
 }
+
+/* Dark mode specific overrides */
+.dark input::placeholder,
+.dark textarea::placeholder {
+  @apply text-gray-400;
+}
+
+.dark .border {
+  @apply border-gray-700;
+}
+
+/* Fix for formfield labels and other text elements */
+.dark .text-gray-700,
+.dark .text-gray-800 {
+  @apply text-gray-200;
+}
+
+.dark .border-gray-300 {
+  @apply border-gray-700;
+}
+
+/* Fix form fields in dark mode */
+.dark .bg-white {
+  @apply bg-background;
+}
+
+.dark .form-description {
+  @apply text-gray-400;
+}
+
+/* Fix for card components in dark mode */
+.dark .bg-card {
+  @apply text-foreground;
+}
+
+/* Fix for dropdown menus in dark mode */
+.dark [data-radix-popper-content-wrapper] {
+  @apply bg-background border-gray-700;
+}
+
+/* Ensure all form inputs have proper contrast in dark mode */
+.dark input,
+.dark select,
+.dark textarea {
+  @apply bg-gray-800 text-white border-gray-700;
+}
