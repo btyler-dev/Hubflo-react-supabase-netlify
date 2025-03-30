@@ -57,13 +57,13 @@ export default {
 					foreground: 'hsl(var(--card-foreground))'
 				},
 				sidebar: {
-					DEFAULT: '#101827',
-					foreground: 'white',
+					DEFAULT: '#151515',
+					foreground: '#ececec',
 					primary: 'hsl(var(--sidebar-primary))',
 					'primary-foreground': 'hsl(var(--sidebar-primary-foreground))',
 					accent: '#1c1d31',
-					'accent-foreground': 'white',
-					border: 'hsl(var(--sidebar-border))',
+					'accent-foreground': '#ececec',
+					border: '#ffffff26',
 					ring: 'hsl(var(--sidebar-ring))'
 				}
 			},

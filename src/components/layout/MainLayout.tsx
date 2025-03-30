@@ -9,7 +9,7 @@ const MainLayout = ({ children }: { children: React.ReactNode }) => {
       <div className="flex min-h-screen w-full bg-background dark">
         <AppSidebar />
         <SidebarRail />
-        <SidebarInset className="p-0 w-full">
+        <SidebarInset className="p-0 w-full bg-[#1C1C1C]">
           <div className="w-full">
             {children}
           </div>

@@ -1,4 +1,3 @@
-
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100;200;300;400;500;600;700;800;900&display=swap');
 
 @tailwind base;
@@ -7,7 +6,7 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
+    --background: 0 0% 11%; /* #1C1C1C for dark background */
     --foreground: 240 71% 7%;
     --card: 0 0% 100%;
     --card-foreground: 240 71% 7%;
@@ -23,18 +22,18 @@
     --accent-foreground: 222.2 47.4% 11.2%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
+    --border: 0 0% 100% / 0.15; /* #ffffff26 for border color */
     --input: 214.3 31.8% 91.4%;
     --ring: 221.2 83.2% 53.3%;
     --radius: 0.5rem;
     
     /* Sidebar colors */
-    --sidebar-background: #101827;
-    --sidebar-foreground: 0 0% 100%;
-    --sidebar-border: 214.3 31.8% 91.4%;
+    --sidebar-background: #151515;
+    --sidebar-foreground: 0 0% 93%; /* #ececec for sidebar text */
+    --sidebar-border: 0 0% 100% / 0.15; /* #ffffff26 for border */
     --sidebar-ring: 222.2 84% 4.9%;
     --sidebar-accent: #1c1d31;
-    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-accent-foreground: 0 0% 93%; /* #ececec for sidebar accent text */
     
     /* Sidebar widths */
     --sidebar-width: 280px;
@@ -42,7 +41,7 @@
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
+    --background: 0 0% 11%; /* #1C1C1C for dark background */
     --foreground: 210 40% 98%;
     --card: 222.2 84% 4.9%;
     --card-foreground: 210 40% 98%;
@@ -58,17 +57,17 @@
     --accent-foreground: 210 40% 98%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
-    --border: 217.2 32.6% 17.5%;
+    --border: 0 0% 100% / 0.15; /* #ffffff26 for border color */
     --input: 217.2 32.6% 17.5%;
     --ring: 224.3 76.3% 48%;
     
     /* Sidebar colors - dark theme */
-    --sidebar-background: #101827;
-    --sidebar-foreground: 0 0% 100%;
-    --sidebar-border: 217.2 32.6% 17.5%;
+    --sidebar-background: #151515;
+    --sidebar-foreground: 0 0% 93%; /* #ececec for sidebar text */
+    --sidebar-border: 0 0% 100% / 0.15; /* #ffffff26 for border */
     --sidebar-ring: 224.3 76.3% 48%;
     --sidebar-accent: #1c1d31;
-    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-accent-foreground: 0 0% 93%; /* #ececec for sidebar accent text */
   }
 }
 
