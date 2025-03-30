@@ -93,9 +93,9 @@ export const ChatMessages = ({
               } relative group`}
               style={msg.type === 'user' ? {
                 backgroundColor: brandColor,
-                color: textColor
+                color: "#FFFFFF" // Set user message text to white
               } : {
-                color: '#000000' // Set agent message text to black
+                color: '#000000' // Keep agent message text black
               }}
             >
               {msg.type === 'agent' ? (
@@ -114,7 +114,7 @@ export const ChatMessages = ({
                   </ReactMarkdown>
                 </div>
               ) : (
-                <p className="break-words text-primary-foreground">{msg.content}</p>
+                <p className="break-words text-white">{msg.content}</p>
               )}
               {/* Timestamp - only visible on hover */}
               <div className="text-xs opacity-0 group-hover:opacity-70 absolute bottom-1 right-2 transition-opacity duration-200">

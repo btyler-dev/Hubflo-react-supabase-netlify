@@ -187,13 +187,13 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
         <div className="flex items-center gap-3">
           <Avatar className="h-8 w-8">
             <div className="bg-primary text-primary-foreground rounded-full h-full w-full flex items-center justify-center font-semibold text-sm">
-              {conversation.agent_name.substring(0, 1).toUpperCase()}
+              {conversation?.agent_name.substring(0, 1).toUpperCase()}
             </div>
           </Avatar>
           <div>
-            <h3 className="font-semibold text-foreground">{conversation.agent_name}</h3>
+            <h3 className="font-semibold text-foreground">{conversation?.agent_name}</h3>
             <p className="text-xs text-muted-foreground">
-              Last active: {new Date(conversation.last_message_at).toLocaleString()}
+              Last active: {conversation ? new Date(conversation.last_message_at).toLocaleString() : ''}
             </p>
           </div>
         </div>
@@ -219,7 +219,7 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
                 <div 
                   className={`rounded-lg px-4 py-2 max-w-[80%] ${
                     message.sender === "user" 
-                      ? "bg-primary text-primary-foreground ml-auto" 
+                      ? "bg-primary text-white ml-auto" 
                       : "bg-muted text-foreground"
                   }`}
                 >
@@ -239,7 +239,7 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
                       </ReactMarkdown>
                     </div>
                   ) : (
-                    <p className="break-words text-primary-foreground">{message.content}</p>
+                    <p className="break-words text-white">{message.content}</p>
                   )}
                   <p className="text-xs opacity-70 mt-1">
                     {new Date(message.timestamp).toLocaleTimeString()}
