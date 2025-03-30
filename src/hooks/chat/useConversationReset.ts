@@ -26,11 +26,14 @@ export const useConversationReset = (
       // For public chats, clear the localStorage value
       if (agent?.public_id) {
         console.log(`[useConversationReset] Clearing localStorage for public_chat_${agent.public_id}`);
+        
+        // Make sure we clear all related storage keys
         localStorage.removeItem(`public_chat_${agent.public_id}`);
         localStorage.removeItem(`public_chat_${agent.public_id}_message_count`);
+        
+        // Important: Set conversationId to null AFTER clearing localStorage
+        setConversationId(null);
       }
-      
-      setConversationId(null);
       
       // Add welcome message if available
       if (agent.welcome_message) {
@@ -83,7 +86,7 @@ export const useConversationReset = (
     }
   };
 
-  const canResetConversation = chatMessages.length > (agent.welcome_message ? 1 : 0);
+  const canResetConversation = chatMessages.length > (agent?.welcome_message ? 1 : 0);
 
   return {
     canResetConversation,

@@ -25,7 +25,7 @@ const AgentPreviewTab = ({
   agent,
   organization,
   isPublic = false,
-  onError,
+  onError = (message: string) => console.error(message),
   brandColor = '#060520',
   textColor = '#ffffff',
   hideHeader = false,
@@ -81,7 +81,7 @@ const AgentPreviewTab = ({
   );
 
   // Handle conversation reset
-  const { handleResetConversation } = useConversationReset(
+  const { canResetConversation, handleResetConversation } = useConversationReset(
     agent,
     isPublic,
     isLoading,
@@ -147,11 +147,11 @@ const AgentPreviewTab = ({
           isPublic={isPublic}
           isMobile={isMobile}
           onReset={handleResetConversation}
-          canReset={conversationId !== null}
+          canReset={canResetConversation}
         />
         <ResetButton
           onReset={handleResetConversation}
-          canReset={conversationId !== null}
+          canReset={canResetConversation}
           isLoading={isLoading}
           brandColor={brandColor}
           isPublic={isPublic}
