@@ -1,8 +1,7 @@
+
 export type ChatMessage = {
   type: 'user' | 'agent';
   content: string;
-  rawContent?: string;
-  isStreaming?: boolean;
 };
 
 export type AgentPreviewProps = {

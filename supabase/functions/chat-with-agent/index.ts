@@ -2,8 +2,10 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 
-// Import shared CORS headers
-import { corsHeaders } from "../_shared/cors.ts";
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
 
 serve(async (req) => {
   // Handle CORS preflight requests
@@ -11,25 +13,13 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
-  // Debugging: Log headers to help identify issues
-  const reqHeaders = Object.fromEntries(req.headers.entries());
-  console.log("Received headers:", {
-    hasAuth: !!reqHeaders.authorization,
-    hasApiKey: !!reqHeaders.apikey,
-    method: req.method,
-    contentType: reqHeaders["content-type"],
-    cookie: !!reqHeaders.cookie
-  });
-
   try {
     const openAIApiKey = Deno.env.get('OPENAI_API_KEY');
     if (!openAIApiKey) {
       throw new Error('OpenAI API key is not configured');
     }
 
-    // Parse the request body
-    const requestData = await req.json();
-    const { messages, agent, organization, conversationId, previousResponseId, isPublic = false, rules = [], knowledgeItems = [] } = requestData;
+    const { messages, agent, organization, conversationId, previousResponseId, isPublic = false, rules = [], knowledgeItems = [] } = await req.json();
 
     if (!messages || !Array.isArray(messages)) {
       throw new Error('Invalid messages format');
@@ -177,7 +167,6 @@ ${agent.contact_info?.email ? `\nContact: ${agent.contact_info.email}` : ''}`
       input: input,
       temperature: 0.7,
       max_output_tokens: 1000,
-      stream: true, // Enable streaming for responses
     };
 
     // Add previousResponseId if provided
@@ -188,16 +177,10 @@ ${agent.contact_info?.email ? `\nContact: ${agent.contact_info.email}` : ''}`
     console.log("Sending request to OpenAI Responses API with structure:", {
       model: requestBody.model,
       input_count: requestBody.input.length,
-      has_previous_response_id: !!previousResponseId,
-      streaming: true
+      has_previous_response_id: !!previousResponseId
     });
 
-    // Set up streaming
-    const { readable, writable } = new TransformStream();
-    const writer = writable.getWriter();
-    const encoder = new TextEncoder();
-
-    // Initiate the OpenAI API call with streaming
+    // Call OpenAI Responses API
     const response = await fetch('https://api.openai.com/v1/responses', {
       method: 'POST',
       headers: {
@@ -213,140 +196,25 @@ ${agent.contact_info?.email ? `\nContact: ${agent.contact_info.email}` : ''}`
       throw new Error(`OpenAI API error: ${errorData.error?.message || 'Unknown error'}`);
     }
 
-    // Ensure the response body exists
-    if (!response.body) {
-      throw new Error("Response body is null");
-    }
+    const data = await response.json();
+    // Extract assistant response from the new response format
+    const assistantResponse = data.output[0].content[0].text;
+    // Get the response ID for conversation persistence
+    const responseId = data.id;
 
-    // Variables to collect the complete response
-    let fullResponse = "";
-    let responseId = null;
-    let usageData = null;
-
-    // Process the stream
-    (async () => {
-      try {
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder();
-
-        // Send initial event to establish the connection
-        await writer.write(encoder.encode("event: start\ndata: {}\n\n"));
-
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-
-          const chunk = decoder.decode(value);
-          const lines = chunk.split("\n");
-
-          for (const line of lines) {
-            if (line.startsWith("data: ")) {
-              const data = line.slice(5).trim();
-              
-              // Check if the stream is done
-              if (data === "[DONE]") {
-                console.log("Stream completed");
-                continue;
-              }
-
-              try {
-                const parsedData = JSON.parse(data);
-                
-                // Store the response ID when available
-                if (parsedData.id && !responseId) {
-                  responseId = parsedData.id;
-                  console.log(`Got response ID: ${responseId}`);
-                }
-
-                // Store usage data when available
-                if (parsedData.usage && !usageData) {
-                  usageData = parsedData.usage;
-                }
-
-                // Extract the text content
-                if (parsedData.output && 
-                    parsedData.output[0] && 
-                    parsedData.output[0].content && 
-                    parsedData.output[0].content[0] &&
-                    parsedData.output[0].content[0].text) {
-                  
-                  const textContent = parsedData.output[0].content[0].text;
-                  fullResponse += textContent;
-                  
-                  // Send the chunk to the client
-                  const chunkEvent = {
-                    type: "chunk",
-                    content: textContent
-                  };
-                  
-                  await writer.write(encoder.encode(`data: ${JSON.stringify(chunkEvent)}\n\n`));
-                }
-              } catch (e) {
-                console.error("Error parsing stream data:", e);
-                console.log("Problematic data:", data);
-              }
-            }
-          }
-        }
-
-        // Send the final complete response with metadata
-        const finalEvent = {
-          type: "complete",
-          response: fullResponse,
-          responseId: responseId,
-          usage: usageData
-        };
-        
-        await writer.write(encoder.encode(`data: ${JSON.stringify(finalEvent)}\n\n`));
-        
-        // Save the message to the database
-        if (conversationId) {
-          try {
-            const supabaseAdminKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-            const supabaseUrl = Deno.env.get('SUPABASE_URL');
-            
-            if (supabaseAdminKey && supabaseUrl) {
-              const supabaseAdmin = createClient(supabaseUrl, supabaseAdminKey);
-              
-              await supabaseAdmin
-                .from('messages')
-                .insert({
-                  conversation_id: conversationId,
-                  content: fullResponse,
-                  role: 'assistant',
-                  openai_message_id: responseId
-                });
-              
-              console.log("Message saved to database");
-            }
-          } catch (error) {
-            console.error("Error saving message to database:", error);
-          }
-        }
-      } catch (error) {
-        console.error("Stream processing error:", error);
-        
-        // Send error event to client
-        const errorEvent = {
-          type: "error",
-          error: error.message || "Unknown streaming error occurred"
-        };
-        
-        await writer.write(encoder.encode(`data: ${JSON.stringify(errorEvent)}\n\n`));
-      } finally {
-        await writer.close();
+    return new Response(
+      JSON.stringify({ 
+        response: assistantResponse,
+        responseId: responseId,
+        usage: data.usage
+      }),
+      { 
+        headers: { 
+          ...corsHeaders,
+          'Content-Type': 'application/json' 
+        } 
       }
-    })();
-
-    // Return the stream response
-    return new Response(readable, {
-      headers: {
-        ...corsHeaders,
-        'Content-Type': 'text/event-stream',
-        'Cache-Control': 'no-cache',
-        'Connection': 'keep-alive'
-      }
-    });
+    );
   } catch (error) {
     console.error("Error in chat-with-agent function:", error);
     
@@ -362,34 +230,3 @@ ${agent.contact_info?.email ? `\nContact: ${agent.contact_info.email}` : ''}`
     );
   }
 });
-
-// Helper function to create a Supabase client
-const createClient = (supabaseUrl, supabaseKey) => {
-  return {
-    from: (table) => ({
-      insert: (data) => {
-        return fetch(`${supabaseUrl}/rest/v1/${table}`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'apikey': supabaseKey,
-            'Authorization': `Bearer ${supabaseKey}`,
-          },
-          body: JSON.stringify(data),
-        });
-      },
-      update: (data) => {
-        return fetch(`${supabaseUrl}/rest/v1/${table}`, {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-            'apikey': supabaseKey,
-            'Authorization': `Bearer ${supabaseKey}`,
-          },
-          body: JSON.stringify(data),
-        });
-      },
-      select: () => ({ eq: () => ({ single: () => {} }) }),
-    }),
-  };
-};
