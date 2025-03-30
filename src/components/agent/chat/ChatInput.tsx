@@ -7,6 +7,7 @@ import { Send, RefreshCw } from "lucide-react";
 type ChatInputProps = {
   isLoading: boolean;
   onSendMessage: (message: string) => void;
+  onFocus?: () => void;
   isPublic?: boolean;
   isMobile?: boolean;
   brandColor: string;
@@ -17,6 +18,7 @@ type ChatInputProps = {
 export const ChatInput = ({ 
   isLoading, 
   onSendMessage, 
+  onFocus,
   isPublic,
   isMobile,
   brandColor,
@@ -42,9 +44,10 @@ export const ChatInput = ({
         value={message}
         onChange={(e) => setMessage(e.target.value)}
         placeholder="Type a message..."
-        className="flex-1 rounded-full text-black" // Ensure text is black
-        style={{ color: "black" }} // Additional styling to ensure text is black
+        className="flex-1 rounded-full text-black"
+        style={{ color: "black" }}
         disabled={isLoading}
+        onFocus={onFocus}
       />
       {canReset && onReset && (
         <Button 

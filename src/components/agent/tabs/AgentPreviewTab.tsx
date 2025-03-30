@@ -55,13 +55,6 @@ const AgentPreviewTab = ({
     onError
   );
 
-  const { handleResetConversation } = useConversationReset(
-    agent,
-    setConversationId,
-    setChatMessages,
-    setPreviousResponseId
-  );
-
   const { isLoading, handleSendMessage } = useMessageHandling(
     agent,
     organization,
@@ -75,6 +68,17 @@ const AgentPreviewTab = ({
     agentChatUser,
     setAgentChatUser,
     onError
+  );
+
+  const { canResetConversation, handleResetConversation } = useConversationReset(
+    agent,
+    isPublic,
+    isLoading,
+    chatMessages,
+    setChatMessages,
+    conversationId,
+    setConversationId,
+    setPreviousResponseId
   );
 
   const handleInitiateChat = () => {
@@ -118,21 +122,25 @@ const AgentPreviewTab = ({
 
       <div className="p-4 border-t flex items-center gap-2">
         <ChatInput
-          message=""
-          setMessage={() => {}}
-          handleSendMessage={handleSendMessage}
+          onSendMessage={handleSendMessage}
           isLoading={isLoading}
           onFocus={handleInitiateChat}
           brandColor={brandColor}
+          isPublic={isPublic}
+          isMobile={isMobile}
+          onReset={handleResetConversation}
+          canReset={canResetConversation}
         />
-        
-        {chatMessages.length > 1 && (
-          <ResetButton
-            onReset={handleResetConversation}
-            brandColor={brandColor}
-          />
-        )}
       </div>
+
+      {chatMessages.length > 1 && !isPublic && (
+        <ResetButton
+          onReset={handleResetConversation}
+          isLoading={isLoading}
+          canReset={canResetConversation}
+          brandColor={brandColor}
+        />
+      )}
 
       <Dialog open={showContactDialog} onOpenChange={setShowContactDialog}>
         <DialogContent>

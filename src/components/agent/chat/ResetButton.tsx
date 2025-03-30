@@ -4,22 +4,24 @@ import { Play, RefreshCw } from "lucide-react";
 
 type ResetButtonProps = {
   onReset: () => void;
-  isLoading: boolean;
-  canReset: boolean;
+  isLoading?: boolean;
+  canReset?: boolean;
   isMobile?: boolean;
   isPublic?: boolean;
   isInline?: boolean;
   hideHeader?: boolean;
+  brandColor?: string;
 };
 
 export const ResetButton = ({ 
   onReset, 
-  isLoading, 
-  canReset,
+  isLoading = false, 
+  canReset = true,
   isMobile,
   isPublic,
   isInline,
-  hideHeader
+  hideHeader,
+  brandColor
 }: ResetButtonProps) => {
   if (!canReset || hideHeader) return null;
   
@@ -33,6 +35,7 @@ export const ResetButton = ({
           className="w-full" 
           onClick={onReset}
           disabled={isLoading}
+          style={brandColor ? { backgroundColor: brandColor } : undefined}
         >
           <Play className="h-4 w-4 mr-2" />
           Reset Conversation
