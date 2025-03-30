@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
@@ -342,6 +343,13 @@ const GeneralSetupPage = () => {
     } finally {
       setIsGenerating(false);
     }
+  };
+
+  // Add the missing function to handle loader completion
+  const handleLoaderComplete = () => {
+    setShowLoader(false);
+    // Reload the page to show all the updated data
+    window.location.reload();
   };
 
   const saveChanges = async (data: FormValues): Promise<boolean> => {
