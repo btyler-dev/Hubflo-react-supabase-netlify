@@ -4,9 +4,7 @@ import { SendIcon, RefreshCcwIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 export interface ChatInputProps {
-  onSubmit: (message: string) => void;
-  onChange?: (message: string) => void;
-  value?: string;
+  onSendMessage: (message: string) => void;
   isLoading: boolean;
   onFocus?: () => void;
   brandColor?: string;
@@ -18,9 +16,7 @@ export interface ChatInputProps {
 }
 
 export const ChatInput: React.FC<ChatInputProps> = ({
-  onSubmit,
-  onChange,
-  value = '',
+  onSendMessage,
   isLoading,
   onFocus,
   brandColor = '#060520',
@@ -30,13 +26,8 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   canReset = false,
   isDisabled = false
 }) => {
-  const [message, setMessage] = useState(value);
+  const [message, setMessage] = useState('');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-
-  // Sync the internal state with the value prop
-  useEffect(() => {
-    setMessage(value);
-  }, [value]);
 
   useEffect(() => {
     if (textareaRef.current) {
@@ -47,19 +38,11 @@ export const ChatInput: React.FC<ChatInputProps> = ({
 
   const handleSend = () => {
     if (message.trim() && !isLoading && !isDisabled) {
-      onSubmit(message);
+      onSendMessage(message);
       setMessage('');
       if (textareaRef.current) {
         textareaRef.current.style.height = 'auto';
       }
-    }
-  };
-
-  const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    const newValue = e.target.value;
-    setMessage(newValue);
-    if (onChange) {
-      onChange(newValue);
     }
   };
 
@@ -86,7 +69,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
         <textarea
           ref={textareaRef}
           value={message}
-          onChange={handleChange}
+          onChange={(e) => setMessage(e.target.value)}
           onKeyDown={handleKeyDown}
           onFocus={onFocus}
           disabled={isLoading || isDisabled}
@@ -124,5 +107,3 @@ export const ChatInput: React.FC<ChatInputProps> = ({
     </div>
   );
 };
-
-export default ChatInput;

@@ -127,9 +127,6 @@ serve(async (req) => {
       });
     }
 
-    // Add instructions for proper markdown formatting
-    systemMessage += "\n\nFormat your responses using proper markdown: Use **bold** for emphasis, bullet points (- or *) for lists, line breaks for readability, and organize content into paragraphs. Make your content well-structured and easy to read.";
-
     // Add instructions for providing follow-up suggestions
     systemMessage += "\n\nAfter providing your main answer, suggest up to 3 follow-up questions or topics that the user might want to explore next. Wrap each follow-up suggestion in <f> tags. For example: '<f>What are your hours?</f>', '<f>Do you offer delivery?</f>'. Keep your follow-up suggestions concise and relevant to the preceding conversation.";
 

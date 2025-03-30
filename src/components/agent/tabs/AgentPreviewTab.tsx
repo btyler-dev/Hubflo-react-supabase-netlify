@@ -1,13 +1,12 @@
 
-import React, { useState, useEffect } from 'react';
-import { ChatMessages } from '@/components/agent/chat/ChatMessages';
-import { ChatInput } from '@/components/agent/chat/ChatInput';
-import { ChatHeader } from '@/components/agent/chat/ChatHeader';
-import { ResetButton } from '@/components/agent/chat/ResetButton';
-import { useLocalStorageCleanup } from '@/hooks/chat/useLocalStorageCleanup';
-import { useConversationInitialization } from '@/hooks/chat/useConversationInitialization';
-import { useMessageHandling } from '@/hooks/chat/useMessageHandling';
-import { useConversationReset } from '@/hooks/chat/useConversationReset';
+import { useState, useEffect } from "react";
+import { useConversationInitialization } from "@/hooks/chat/useConversationInitialization";
+import { useMessageHandling } from "@/hooks/chat/useMessageHandling";
+import { useConversationReset } from "@/hooks/chat/useConversationReset";
+import { ChatHeader } from "@/components/agent/chat/ChatHeader";
+import { ChatMessages } from "@/components/agent/chat/ChatMessages";
+import { ChatInput } from "@/components/agent/chat/ChatInput";
+import { ResetButton } from "@/components/agent/chat/ResetButton";
 
 type AgentPreviewTabProps = {
   agent: any;
@@ -21,35 +20,23 @@ type AgentPreviewTabProps = {
   userInfo?: { name?: string; email?: string } | null;
 };
 
-const AgentPreviewTab = ({
-  agent,
-  organization,
-  isPublic = false,
-  onError = (message: string) => console.error(message),
-  brandColor = '#060520',
-  textColor = '#ffffff',
+const AgentPreviewTab = ({ 
+  agent, 
+  organization, 
+  isPublic = false, 
+  onError,
+  brandColor,
+  textColor = "#FFFFFF",
   hideHeader = false,
   isMobile = false,
   userInfo = null
 }: AgentPreviewTabProps) => {
-  const [message, setMessage] = useState('');
+  console.log("AgentPreviewTab rendering with userInfo:", userInfo);
   
-  // Log component mount and props
-  useEffect(() => {
-    console.log("[AgentPreviewTab] Component mounted with props:", {
-      agentId: agent?.id,
-      agentPublicId: agent?.public_id,
-      isPublic,
-      hasUserInfo: !!userInfo
-    });
-  }, [agent, isPublic, userInfo]);
+  // Get the actual brand color from organization if available
+  const actualBrandColor = (organization?.brand_color || brandColor || "#060520");
   
-  // Run localStorage cleanup to fix potential issues
-  useLocalStorageCleanup(agent?.public_id, () => {
-    console.log("[AgentPreviewTab] Local storage cleanup completed");
-  });
-
-  // Initialize the conversation
+  // Pass through the user data that came from the authentication page
   const {
     chatMessages,
     setChatMessages,
@@ -61,9 +48,14 @@ const AgentPreviewTab = ({
     setAgentChatUser,
     isFirstInteraction,
     setIsFirstInteraction
-  } = useConversationInitialization(agent, organization, isPublic, userInfo, onError);
+  } = useConversationInitialization(
+    agent, 
+    organization, 
+    isPublic,
+    userInfo, // This is the user data from the auth page
+    onError
+  );
 
-  // Handle message sending
   const { isLoading, handleSendMessage } = useMessageHandling(
     agent,
     organization,
@@ -80,7 +72,6 @@ const AgentPreviewTab = ({
     onError
   );
 
-  // Handle conversation reset
   const { canResetConversation, handleResetConversation } = useConversationReset(
     agent,
     isPublic,
@@ -92,71 +83,108 @@ const AgentPreviewTab = ({
     setPreviousResponseId
   );
 
-  const handleMessageChange = (value: string) => {
-    setMessage(value);
-  };
+  // Automatically send "Hello" message when a user is authenticated and chat is initiated
+  const [hasInitiatedGreeting, setHasInitiatedGreeting] = useState(false);
 
-  const handleSubmit = (messageText: string) => {
-    console.log("[AgentPreviewTab] Message submitted:", messageText);
-    setMessage('');
-    handleSendMessage(messageText);
-  };
-  
-  // Log important states in each render
-  console.log("[AgentPreviewTab] Render state:", {
-    isPublic,
-    conversationId,
-    messageCount: chatMessages.length,
-    isFirstInteraction,
-    isLoading,
-    agentId: agent?.id,
-    publicId: agent?.public_id
-  });
+  useEffect(() => {
+    // Only send the greeting if we have required conditions and haven't initiated it yet
+    if (
+      !hasInitiatedGreeting && 
+      isPublic && 
+      userInfo && 
+      agent && 
+      chatMessages.length === 0 && 
+      !isLoading &&
+      agentChatUser // Make sure we have an agent chat user
+    ) {
+      console.log("Starting initial greeting sequence with conditions:", {
+        hasUserInfo: !!userInfo,
+        hasAgentChatUser: !!agentChatUser,
+        isPublic,
+        hasAgent: !!agent,
+        messagesCount: chatMessages.length,
+        isLoading
+      });
+      
+      // Mark as initiated immediately to prevent double-sending
+      setHasInitiatedGreeting(true);
+      
+      // If agent has a welcome_message, use it; otherwise, use "Hello"
+      const welcomeMessage = agent.welcome_message || "Hello";
+      
+      // Use a slight delay to ensure conversation is ready
+      setTimeout(() => {
+        console.log("Sending initial greeting:", welcomeMessage);
+        handleSendMessage(welcomeMessage);
+      }, 1000); // Increased timeout for better reliability
+    }
+  }, [userInfo, isPublic, agent, chatMessages.length, isLoading, hasInitiatedGreeting, handleSendMessage, agentChatUser]);
+
+  // Debug to help diagnose issues
+  useEffect(() => {
+    console.log("AgentPreviewTab state:", {
+      isFirstInteraction,
+      userInfo,
+      agentChatUser,
+      conversationId,
+      brandColor: actualBrandColor,
+      messageCount: chatMessages.length,
+      hasInitiatedGreeting,
+      agentWelcomeMessage: agent?.welcome_message
+    });
+  }, [isFirstInteraction, userInfo, agentChatUser, conversationId, actualBrandColor, chatMessages.length, hasInitiatedGreeting, agent]);
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full overflow-hidden" style={{ 
+      "--primary": actualBrandColor,
+      "--primary-foreground": (actualBrandColor === "#ffffff" || actualBrandColor === "#fff") 
+        ? "#000000" 
+        : "#ffffff"
+    } as React.CSSProperties}>
       {!hideHeader && (
-        <ChatHeader
-          agent={agent}
-          organization={organization}
-          brandColor={brandColor}
+        <ChatHeader 
+          agent={agent} 
+          brandColor={actualBrandColor}
           isPublic={isPublic}
+          organization={organization}
         />
       )}
 
-      <ChatMessages
-        chatMessages={chatMessages}
-        isLoading={isLoading}
-        agent={agent}
-        organization={organization}
-        brandColor={brandColor}
-        textColor={textColor}
-        isPublic={isPublic}
-        isMobile={isMobile}
-        onSendMessage={handleSubmit}
-      />
+      <div className="flex-1 overflow-y-auto">
+        <ChatMessages 
+          chatMessages={chatMessages} 
+          isLoading={isLoading} 
+          agent={agent}
+          organization={organization}
+          brandColor={actualBrandColor}
+          textColor={textColor}
+          isPublic={isPublic}
+          isMobile={isMobile}
+          onSendMessage={handleSendMessage}
+        />
+      </div>
 
-      <div className="m-2 md:m-4 flex items-center">
+      <div className="p-4 border-t flex items-center gap-2">
         <ChatInput
-          value={message}
-          onChange={handleMessageChange}
-          onSubmit={handleSubmit}
+          onSendMessage={handleSendMessage}
           isLoading={isLoading}
-          brandColor={brandColor}
-          isDisabled={false}
+          brandColor={actualBrandColor}
           isPublic={isPublic}
           isMobile={isMobile}
           onReset={handleResetConversation}
           canReset={canResetConversation}
-        />
-        <ResetButton
-          onReset={handleResetConversation}
-          canReset={canResetConversation}
-          isLoading={isLoading}
-          brandColor={brandColor}
-          isPublic={isPublic}
+          isDisabled={false}
         />
       </div>
+
+      {chatMessages.length > 1 && !isPublic && (
+        <ResetButton
+          onReset={handleResetConversation}
+          isLoading={isLoading}
+          canReset={canResetConversation}
+          brandColor={actualBrandColor}
+        />
+      )}
     </div>
   );
 };

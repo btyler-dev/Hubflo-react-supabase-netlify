@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -20,28 +21,11 @@ const PublicAgentChat = () => {
   const isMobile = useIsMobile();
 
   useEffect(() => {
-    console.log("[PublicAgentChat] Component mounted with publicId:", publicId);
-    
-    if (publicId) {
-      // Check local storage for conversation data
-      const storedConversationId = localStorage.getItem(`public_chat_${publicId}`);
-      const storedMessageCount = localStorage.getItem(`public_chat_${publicId}_message_count`);
-      
-      console.log("[PublicAgentChat] Initial localStorage state:", {
-        publicId,
-        storedConversationId,
-        storedMessageCount,
-        storageKey: `public_chat_${publicId}`
-      });
-    }
-  }, [publicId]);
-
-  useEffect(() => {
     const fetchAgentAndOrganization = async () => {
-      console.log("[PublicAgentChat] Fetching agent and organization with publicId:", publicId);
+      console.log("PublicAgentChat: Received publicId parameter:", publicId);
       
       if (!publicId) {
-        console.error("[PublicAgentChat] Missing publicId parameter in URL");
+        console.error("PublicAgentChat: Missing publicId parameter in URL");
         setError("No agent ID provided");
         setIsLoading(false);
         return;
@@ -50,21 +34,21 @@ const PublicAgentChat = () => {
       // Check if user info is available in localStorage
       const savedUserData = localStorage.getItem(`agent_chat_user_${publicId}`);
       if (!savedUserData && !isEmbedded) {
-        console.log("[PublicAgentChat] No user data found, redirecting to auth page");
+        console.log("No user data found, redirecting to auth page");
         navigate(`/auth/${publicId}`);
         return;
       } else if (savedUserData) {
         try {
           const parsedUserData = JSON.parse(savedUserData);
-          console.log("[PublicAgentChat] Found saved user data:", parsedUserData);
+          console.log("Found saved user data:", parsedUserData);
           setUserInfo(parsedUserData);
         } catch (error) {
-          console.error("[PublicAgentChat] Error parsing saved user data:", error);
+          console.error("Error parsing saved user data:", error);
         }
       }
 
       try {
-        console.log("[PublicAgentChat] Fetching agent with public_id:", publicId);
+        console.log("Fetching agent with public_id:", publicId);
         const { data: agentData, error: agentError } = await supabase
           .from("agents")
           .select("*, organization_id")
@@ -73,41 +57,41 @@ const PublicAgentChat = () => {
           .maybeSingle();
 
         if (agentError) {
-          console.error("[PublicAgentChat] Error fetching agent:", agentError);
+          console.error("Error fetching agent:", agentError);
           throw new Error("Agent not found");
         }
 
         if (!agentData) {
-          console.error("[PublicAgentChat] No agent found with public_id:", publicId);
+          console.error("No agent found with public_id:", publicId);
           throw new Error("Agent not found or inactive");
         }
 
-        console.log("[PublicAgentChat] Found agent:", agentData);
+        console.log("Found agent:", agentData);
         setAgent(agentData);
 
         if (agentData.organization_id) {
           try {
-            console.log("[PublicAgentChat] Fetching organization with ID:", agentData.organization_id);
+            console.log("Fetching organization with ID:", agentData.organization_id);
             // For public access, we need to use RPC (stored procedure) since regular select 
             // might be restricted by RLS policies
             const { data: orgData, error: orgError } = await supabase
               .rpc('get_organization_by_id', { org_id: agentData.organization_id });
 
             if (orgError) {
-              console.error("[PublicAgentChat] Error fetching organization:", orgError);
+              console.error("Error fetching organization:", orgError);
               // Continue without organization data
             } else if (orgData && orgData.length > 0) {
-              console.log("[PublicAgentChat] Found organization:", orgData[0]);
+              console.log("Found organization:", orgData[0]);
               setOrganization(orgData[0]);
             } else {
-              console.warn("[PublicAgentChat] Organization not found for id:", agentData.organization_id);
+              console.warn("Organization not found for id:", agentData.organization_id);
             }
           } catch (orgErr) {
-            console.error("[PublicAgentChat] Exception fetching organization:", orgErr);
+            console.error("Exception fetching organization:", orgErr);
           }
         }
       } catch (err: any) {
-        console.error("[PublicAgentChat] Error in fetchAgentAndOrganization:", err);
+        console.error("Error in fetchAgentAndOrganization:", err);
         setError(err.message || "Failed to load the requested agent");
       } finally {
         setIsLoading(false);
