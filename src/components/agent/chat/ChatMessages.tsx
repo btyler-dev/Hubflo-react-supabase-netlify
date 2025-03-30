@@ -3,9 +3,9 @@ import React from 'react';
 import { ChatMessage } from './types';
 import { Button } from '@/components/ui/button';
 import { FollowUpSuggestions, parseFollowUpSuggestions, processMessageContent } from './FollowUpSuggestions';
-import ChatBubble from '@/components/agent/ChatBubble';
+import ChatMessageBubble from './ChatMessageBubble';
 
-type FollowUpSuggestionsWrapperProps = {
+type ChatMessagesProps = {
   chatMessages: ChatMessage[];
   isLoading: boolean;
   agent: any;
@@ -32,7 +32,7 @@ const ChatMessages = ({
   isPublic = false,
   isMobile = false,
   onSendMessage
-}: FollowUpSuggestionsWrapperProps) => {
+}: ChatMessagesProps) => {
   // Find the last agent message to extract suggestions from
   const lastAgentMessage = [...chatMessages].reverse().find(msg => msg.type === 'agent');
   
@@ -58,9 +58,9 @@ const ChatMessages = ({
           </div>
         ) : (
           processedMessages.map((message, index) => (
-            <ChatBubble
+            <ChatMessageBubble
               key={index}
-              message={message.type === 'agent' && message.displayContent 
+              content={message.type === 'agent' && message.displayContent 
                 ? message.displayContent 
                 : message.content}
               type={message.type}
@@ -71,8 +71,8 @@ const ChatMessages = ({
         )}
         
         {isLoading && processedMessages.length === 0 && (
-          <ChatBubble
-            message=""
+          <ChatMessageBubble
+            content=""
             type="agent"
             agent={agent}
             isLoading={true}
