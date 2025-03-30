@@ -1,12 +1,13 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import { Loader2, CheckCircle2, XCircle } from 'lucide-react';
+import { Loader2, CheckCircle2, XCircle, AlertCircle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const EdgeFunctionDebugger = () => {
   const [agentId, setAgentId] = useState('');
@@ -18,6 +19,17 @@ const EdgeFunctionDebugger = () => {
   const [response, setResponse] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
   const [logs, setLogs] = useState<string[]>([]);
+  const [supabaseUrl, setSupabaseUrl] = useState<string>('');
+
+  useEffect(() => {
+    // Get the Supabase URL from env
+    const url = import.meta.env.VITE_SUPABASE_URL;
+    setSupabaseUrl(url || '');
+    
+    if (!url) {
+      addLog('WARNING: VITE_SUPABASE_URL environment variable is not set. Function calls will fail.');
+    }
+  }, []);
 
   const addLog = (message: string) => {
     setLogs(prev => [...prev, `[${new Date().toISOString()}] ${message}`]);
@@ -29,9 +41,13 @@ const EdgeFunctionDebugger = () => {
     setResponse(null);
     
     try {
+      if (!supabaseUrl) {
+        throw new Error('Supabase URL is not defined. Please check your environment variables.');
+      }
+      
       addLog(`Testing edge function with agent_id=${agentId}, is_public=${isPublic}`);
       
-      const functionUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat-with-agent`;
+      const functionUrl = `${supabaseUrl}/functions/v1/chat-with-agent`;
       addLog(`Calling edge function at: ${functionUrl}`);
       
       const payload = {
@@ -62,7 +78,8 @@ const EdgeFunctionDebugger = () => {
       
       // Try to parse the response as JSON
       try {
-        const data = JSON.parse(responseText);
+        // Only try to parse if there's actually content
+        const data = responseText.trim() ? JSON.parse(responseText) : {};
         setResponse(data);
         
         if (!functionResponse.ok || data.error) {
@@ -71,9 +88,9 @@ const EdgeFunctionDebugger = () => {
         } else {
           addLog(`Success! Response contains ${data.response ? data.response.length : 0} characters`);
         }
-      } catch (parseError) {
-        setError(`Failed to parse response as JSON: ${parseError}`);
-        addLog(`JSON parse error: ${parseError}`);
+      } catch (parseError: any) {
+        setError(`Failed to parse response as JSON: ${parseError.message}`);
+        addLog(`JSON parse error: ${parseError.message}`);
       }
     } catch (error: any) {
       setError(error.message || "An unknown error occurred");
@@ -89,6 +106,17 @@ const EdgeFunctionDebugger = () => {
 
   return (
     <div className="space-y-6">
+      {!supabaseUrl && (
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Configuration Error</AlertTitle>
+          <AlertDescription>
+            VITE_SUPABASE_URL environment variable is not defined. 
+            Edge function calls will fail without this configuration.
+          </AlertDescription>
+        </Alert>
+      )}
+      
       <Card>
         <CardHeader>
           <CardTitle>Edge Function Debugger</CardTitle>
@@ -149,7 +177,7 @@ const EdgeFunctionDebugger = () => {
           </Button>
           <Button 
             onClick={handleTest}
-            disabled={isLoading || !agentId || !message}
+            disabled={isLoading || !agentId || !message || !supabaseUrl}
           >
             {isLoading ? (
               <>
