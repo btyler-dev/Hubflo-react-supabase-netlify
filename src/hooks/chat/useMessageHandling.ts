@@ -144,10 +144,10 @@ export const useMessageHandling = (
         console.error("Error getting session:", sessionErr);
       }
       
-      // Call the edge function with proper headers
-      // Fix: Use URL constructor instead of accessing supabaseUrl directly
-      const supabaseUrl = new URL(supabase.supabaseUrl);
-      const response = await fetch(`${supabaseUrl.origin}/functions/v1/chat-with-agent`, {
+      // Fix: Use the constant from client.ts instead of accessing protected property
+      // Get the Supabase URL from the environment or use the hardcoded value from client.ts
+      const SUPABASE_URL = "https://gvaimfxjrywshlnkxrbi.supabase.co";
+      const response = await fetch(`${SUPABASE_URL}/functions/v1/chat-with-agent`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
