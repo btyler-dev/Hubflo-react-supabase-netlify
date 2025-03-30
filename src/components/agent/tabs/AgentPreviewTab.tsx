@@ -94,10 +94,12 @@ const AgentPreviewTab = ({
       userInfo && 
       agent && 
       chatMessages.length === 0 && 
-      !isLoading
+      !isLoading &&
+      agentChatUser // Make sure we have an agent chat user
     ) {
       console.log("Starting initial greeting sequence with conditions:", {
         hasUserInfo: !!userInfo,
+        hasAgentChatUser: !!agentChatUser,
         isPublic,
         hasAgent: !!agent,
         messagesCount: chatMessages.length,
@@ -114,9 +116,9 @@ const AgentPreviewTab = ({
       setTimeout(() => {
         console.log("Sending initial greeting:", welcomeMessage);
         handleSendMessage(welcomeMessage);
-      }, 500);
+      }, 1000); // Increased timeout for better reliability
     }
-  }, [userInfo, isPublic, agent, chatMessages.length, isLoading, hasInitiatedGreeting, handleSendMessage]);
+  }, [userInfo, isPublic, agent, chatMessages.length, isLoading, hasInitiatedGreeting, handleSendMessage, agentChatUser]);
 
   // Debug to help diagnose issues
   useEffect(() => {

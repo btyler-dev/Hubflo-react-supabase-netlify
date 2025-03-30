@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -35,10 +34,30 @@ export const useMessageHandling = (
           
           // Only proceed if we have an agent chat user
           if (!currentAgentChatUser) {
-            console.log("No agent chat user found, cannot create conversation");
+            console.log("No agent chat user found, creating one...");
             
-            // For public chats, we require an agent chat user
-            if (isPublic) {
+            // For public chats, create a user based on the auth form data
+            try {
+              // This should eventually be refactored to avoid duplicating user creation logic
+              const { data: newChatUser, error: chatUserError } = await supabase
+                .from('agent_chat_users')
+                .insert({
+                  name: "Anonymous User", // Fallback name
+                  is_anonymous: true
+                })
+                .select()
+                .single();
+                
+              if (chatUserError) {
+                console.error("Error creating anonymous user:", chatUserError);
+                throw new Error(chatUserError.message || "Failed to create user");
+              }
+              
+              currentAgentChatUser = newChatUser;
+              setAgentChatUser(newChatUser);
+              console.log("Created fallback agent chat user:", newChatUser);
+            } catch (userErr) {
+              console.error("Failed to create fallback user:", userErr);
               if (onError) {
                 onError("Please provide your contact information before starting the chat.");
               } else {
@@ -50,23 +69,6 @@ export const useMessageHandling = (
               }
               return;
             }
-            
-            // For non-public chats, create anonymous user if none exists
-            const { data: newChatUser, error: chatUserError } = await supabase
-              .from('agent_chat_users')
-              .insert({
-                is_anonymous: true
-              })
-              .select()
-              .single();
-              
-            if (chatUserError) {
-              console.error("Error creating anonymous user:", chatUserError);
-              throw new Error(chatUserError.message || "Failed to create user");
-            }
-            
-            currentAgentChatUser = newChatUser;
-            setAgentChatUser(newChatUser);
           }
           
           // Create conversation with agent_chat_user_id
