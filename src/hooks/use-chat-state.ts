@@ -44,6 +44,7 @@ export const useChatState = (
         // Get Supabase URL from environment
         const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
         if (!supabaseUrl) {
+          console.error("VITE_SUPABASE_URL environment variable is missing");
           throw new Error("Supabase URL is not configured. Check your environment variables.");
         }
         
@@ -86,7 +87,7 @@ export const useChatState = (
         let data;
         try {
           // Only try to parse if there's actually content
-          if (responseText.trim()) {
+          if (responseText && responseText.trim()) {
             data = JSON.parse(responseText);
           } else {
             throw new Error("Empty response received from the server");
@@ -97,9 +98,13 @@ export const useChatState = (
         }
         
         // Check for API errors in the response body
-        if (data.error) {
+        if (data && data.error) {
           console.error("Edge function returned error:", data.error, data.details || 'No details');
           throw new Error(data.error);
+        }
+
+        if (!data || !data.response) {
+          throw new Error("No valid response data received from the server");
         }
 
         // Add assistant's response to the chat

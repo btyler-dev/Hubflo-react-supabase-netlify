@@ -20,14 +20,22 @@ const EdgeFunctionDebugger = () => {
   const [error, setError] = useState<string | null>(null);
   const [logs, setLogs] = useState<string[]>([]);
   const [supabaseUrl, setSupabaseUrl] = useState<string>('');
+  const [supabaseKey, setSupabaseKey] = useState<string>('');
 
   useEffect(() => {
-    // Get the Supabase URL from env
+    // Get the Supabase URL and key from env
     const url = import.meta.env.VITE_SUPABASE_URL;
+    const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
+    
     setSupabaseUrl(url || '');
+    setSupabaseKey(key ? '[CONFIGURED]' : '');
     
     if (!url) {
       addLog('WARNING: VITE_SUPABASE_URL environment variable is not set. Function calls will fail.');
+    }
+    
+    if (!key) {
+      addLog('WARNING: VITE_SUPABASE_ANON_KEY environment variable is not set. Function calls will fail for public chats.');
     }
   }, []);
 
@@ -113,6 +121,17 @@ const EdgeFunctionDebugger = () => {
           <AlertDescription>
             VITE_SUPABASE_URL environment variable is not defined. 
             Edge function calls will fail without this configuration.
+          </AlertDescription>
+        </Alert>
+      )}
+      
+      {!supabaseKey && (
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Configuration Error</AlertTitle>
+          <AlertDescription>
+            VITE_SUPABASE_ANON_KEY environment variable is not defined. 
+            Public edge function calls will fail without this configuration.
           </AlertDescription>
         </Alert>
       )}
