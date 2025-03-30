@@ -52,7 +52,7 @@ export const useMessageHandling = (
             .from('conversations')
             .insert({
               agent_id: agent.id,
-              user_id: (window as any).supabase.auth.user()?.id
+              user_id: (await supabase.auth.getUser()).data.user?.id
             })
             .select()
             .single();
@@ -136,21 +136,22 @@ export const useMessageHandling = (
       setChatMessages([...updatedMessages, tempAgentResponse]);
       
       // Call the chat function
-      // Fix: Use the correct URL format for Supabase Edge Functions
       // Using the project ID from supabase/config.toml to construct the URL
       const apiUrl = 'https://gvaimfxjrywshlnkxrbi.supabase.co/functions/v1/chat-with-agent';
       
-      // Get authentication token (compatible with both new and old Supabase client versions)
+      // Get authentication token
       let token = '';
       if (!isPublic) {
-        if (typeof supabase.auth.getSession === 'function') {
-          // New Supabase client version
-          const { data } = await supabase.auth.getSession();
-          token = data.session?.access_token || '';
-        } else if (typeof (supabase.auth as any).session === 'function') {
-          // Old Supabase client version
-          token = (supabase.auth as any).session()?.access_token || '';
-        }
+        // Get the current session to retrieve the access token
+        const { data: sessionData } = await supabase.auth.getSession();
+        token = sessionData.session?.access_token || '';
+        
+        // Log authentication status to help debug
+        console.log("Authentication status:", {
+          hasSession: !!sessionData.session,
+          hasToken: !!token,
+          tokenLength: token ? token.length : 0
+        });
       }
       
       console.log("Chat streaming triggered");
@@ -160,7 +161,7 @@ export const useMessageHandling = (
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          'Authorization': token ? `Bearer ${token}` : ''
         },
         body: JSON.stringify({
           messages: updatedMessages,
@@ -175,6 +176,8 @@ export const useMessageHandling = (
       });
       
       if (!response.ok) {
+        const errorText = await response.text();
+        console.error(`Error connecting to chat service: ${response.status}`, errorText);
         throw new Error(`Error connecting to chat service: ${response.status}`);
       }
       
