@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { useEffect } from "react";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import { agentFormSchema, AgentFormValues } from "../../form/AgentFormSchema";
@@ -19,6 +20,7 @@ const GeneralInstructionsForm = ({ agent, updateAgent }: GeneralInstructionsForm
     defaultValues: {
       general_instructions: agent.general_instructions || "",
       general_restrictions: agent.general_restrictions || "",
+      tone_of_voice: agent.tone_of_voice || "",
     },
   });
 
@@ -28,6 +30,7 @@ const GeneralInstructionsForm = ({ agent, updateAgent }: GeneralInstructionsForm
       const updateData = {
         general_instructions: data.general_instructions,
         general_restrictions: data.general_restrictions,
+        tone_of_voice: data.tone_of_voice
       };
       return await updateAgent(updateData);
     },
@@ -78,6 +81,24 @@ const GeneralInstructionsForm = ({ agent, updateAgent }: GeneralInstructionsForm
                     <Textarea
                       placeholder="Enter general restrictions for your agent"
                       className="min-h-32"
+                      {...field}
+                      value={field.value || ""}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="tone_of_voice"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-base font-medium text-gray-700">Tone of Voice</FormLabel>
+                  <FormControl>
+                    <Input 
+                      placeholder="e.g., Professional, Friendly, Casual"
                       {...field}
                       value={field.value || ""}
                     />

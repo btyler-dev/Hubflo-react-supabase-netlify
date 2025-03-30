@@ -1,4 +1,5 @@
 
+import { useAuth } from "@/contexts/AuthContext";
 import { SidebarProvider, SidebarInset, SidebarRail, SidebarTrigger } from "@/components/ui/sidebar";
 import AppSidebar from "@/components/layout/AppSidebar";
 

@@ -1,7 +1,6 @@
 
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
-import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { UseFormReturn } from "react-hook-form";
 
@@ -13,21 +12,22 @@ const InstructionsTab = ({ form }: InstructionsTabProps) => {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Instructions</CardTitle>
+        <CardTitle>Instructions & Restrictions</CardTitle>
         <CardDescription>
-          Define how your agent should respond.
+          Define how your agent should respond and what it should avoid.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
         <FormField
           control={form.control}
-          name="greeting"
+          name="instructions"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Greeting Message</FormLabel>
+              <FormLabel>Instructions</FormLabel>
               <FormControl>
-                <Input
-                  placeholder="Hi! How can I assist you today?"
+                <Textarea 
+                  placeholder="Specific instructions for how the agent should respond"
+                  className="min-h-32"
                   {...field}
                   value={field.value || ''}
                 />
@@ -39,13 +39,13 @@ const InstructionsTab = ({ form }: InstructionsTabProps) => {
         
         <FormField
           control={form.control}
-          name="instructions"
+          name="restrictions"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Instructions</FormLabel>
+              <FormLabel>Restrictions</FormLabel>
               <FormControl>
                 <Textarea 
-                  placeholder="Specific instructions for how the agent should respond"
+                  placeholder="Topics or information the agent should avoid discussing"
                   className="min-h-32"
                   {...field}
                   value={field.value || ''}

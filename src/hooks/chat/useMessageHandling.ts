@@ -1,6 +1,5 @@
-
 import { useState } from 'react';
-import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '@/integrations/supabase/client';
+import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { ChatMessage } from '@/components/agent/chat/types';
 
@@ -49,7 +48,7 @@ export const useMessageHandling = (
             .from('conversations')
             .insert({
               agent_id: agent.id,
-              user_id: (await supabase.auth.getUser()).data.user?.id
+              user_id: (window as any).supabase.auth.user()?.id
             })
             .select()
             .single();
@@ -118,39 +117,8 @@ export const useMessageHandling = (
         }
       }
       
-      console.log("Calling Edge Function: chat-with-agent");
-      console.log("Request for public chat?", isPublic ? "YES" : "NO");
-      
-      // Set basic headers for all requests
-      let headers: Record<string, string> = {
-        'Content-Type': 'application/json',
-        'apikey': SUPABASE_PUBLISHABLE_KEY
-      };
-      
-      // Only add auth header for authenticated users (not for public chats)
-      if (!isPublic) {
-        try {
-          const { data: sessionData } = await supabase.auth.getSession();
-          if (sessionData.session) {
-            headers['Authorization'] = `Bearer ${sessionData.session.access_token}`;
-            console.log("Added auth header for authenticated request");
-          } else {
-            console.warn("No session found but request is not public - this may cause auth errors");
-          }
-        } catch (sessionErr) {
-          console.error("Error getting session:", sessionErr);
-        }
-      } else {
-        console.log("Skipping auth header for public chat");
-      }
-      
-      console.log("Request headers set:", 
-        { hasAuthHeader: !!headers['Authorization'], hasApiKey: !!headers['apikey'] });
-      
-      const response = await fetch(`${SUPABASE_URL}/functions/v1/chat-with-agent`, {
-        method: 'POST',
-        headers: headers,
-        body: JSON.stringify({
+      const { data, error } = await supabase.functions.invoke('chat-with-agent', {
+        body: {
           messages: [...chatMessages, userMessage],
           agent: agent,
           organization: organization,
@@ -159,16 +127,10 @@ export const useMessageHandling = (
           isPublic: isPublic,
           rules: rules,
           knowledgeItems: knowledgeItems
-        })
+        }
       });
       
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error("Error connecting to chat service:", response.status, errorText);
-        throw new Error(`Error connecting to chat service: ${response.status}${errorText ? ' ' + errorText : ''}`);
-      }
-      
-      const data = await response.json();
+      if (error) throw error;
       
       // Process Markdown response
       const markdownContent = data.response;

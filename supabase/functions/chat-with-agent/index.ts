@@ -1,105 +1,232 @@
 
-// Follow Deno runtime's v8 import behavior for modules
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 
-// Import shared CORS headers
-import { corsHeaders } from "../_shared/cors.ts";
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
 
 serve(async (req) => {
   // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
-    return new Response(null, {
-      status: 204,
-      headers: corsHeaders
-    });
+    return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    // Log request headers for debugging
-    const headers = Object.fromEntries(req.headers.entries());
-    console.log("=== EDGE FUNCTION CALLED ===");
-    console.log("Received headers:", {
-      hasAuth: !!headers.authorization,
-      hasApiKey: !!headers.apikey,
-      method: req.method,
-      contentType: headers["content-type"],
-      cookie: !!headers.cookie
-    });
-
-    // Parse request body
-    const requestData = await req.json();
-    
-    // Log detailed request information without sensitive data
-    console.log("Processing chat request:", {
-      agent_id: requestData.agent?.id,
-      conversation_id: requestData.conversationId,
-      is_public: requestData.isPublic,
-      message_count: requestData.messages?.length,
-      organization: requestData.organization ? "provided" : "missing",
-      rules_count: requestData.rules?.length || 0,
-      knowledge_items_count: requestData.knowledgeItems?.length || 0
-    });
-
-    // For public chats, we don't need authentication
-    if (requestData.isPublic === true) {
-      console.log("Processing public chat request - no auth required");
-    } else {
-      // For authenticated chats, check for auth headers
-      if (!headers.authorization) {
-        console.error("Missing authorization header for authenticated chat request");
-        return new Response(JSON.stringify({ error: "Unauthorized - missing authorization header" }), {
-          status: 401,
-          headers: {
-            ...corsHeaders,
-            'Content-Type': 'application/json'
-          }
-        });
-      } else {
-        console.log("Authorization header found for authenticated request");
-      }
+    const openAIApiKey = Deno.env.get('OPENAI_API_KEY');
+    if (!openAIApiKey) {
+      throw new Error('OpenAI API key is not configured');
     }
 
-    // Call OpenAI (simplified for example)
-    console.log("Sending request to OpenAI Responses API with structure:", {
-      model: "gpt-4o-mini",
-      input_count: requestData.messages?.length,
-      has_previous_response_id: !!requestData.previousResponseId,
-      streaming: true
+    const { messages, agent, organization, conversationId, previousResponseId, isPublic = false, rules = [], knowledgeItems = [] } = await req.json();
+
+    if (!messages || !Array.isArray(messages)) {
+      throw new Error('Invalid messages format');
+    }
+
+    // Log request details to help with debugging
+    console.log("Processing chat request:", {
+      agent_id: agent.id,
+      conversation_id: conversationId,
+      is_public: isPublic,
+      message_count: messages.length,
+      organization: organization ? "provided" : "not provided",
+      rules_count: rules.length,
+      knowledge_items_count: knowledgeItems.length
     });
 
-    // Simulate successful response from OpenAI
-    const mockResponse = {
-      response: "This is a simulated response from the AI assistant.",
-      responseId: "mock-response-id-" + Date.now(),
-      usage: {
-        prompt_tokens: 100,
-        completion_tokens: 50,
-        total_tokens: 150
+    // Determine if this is the first message in the conversation
+    const isFirstMessage = messages.length === 1 && messages[0].type === 'user';
+    
+    // Format input messages for the Responses API
+    const input = [];
+    
+    // STEP 2: Build the developer block (core AI personality)
+    let developerPrompt = `You are ${agent.agent_name || agent.title}, an AI assistant.`;
+    if (organization?.name) {
+      developerPrompt += ` You were created by ${organization.name}.`;
+    }
+    if (organization?.general_instructions) {
+      developerPrompt += `\n\nGENERAL INSTRUCTIONS:\n${organization.general_instructions}`;
+    }
+    if (organization?.tone_of_voice) {
+      developerPrompt += `\n\nTONE OF VOICE:\n${organization.tone_of_voice}`;
+    }
+    if (agent.instructions) {
+      developerPrompt += `\n\nAGENT-SPECIFIC INSTRUCTIONS:\n${agent.instructions}`;
+    }
+    if (organization?.general_restrictions || agent.restrictions) {
+      developerPrompt += `\n\nRESTRICTIONS — NEVER DO THESE THINGS:\n`;
+      if (organization?.general_restrictions) developerPrompt += `- ${organization.general_restrictions}\n`;
+      if (agent.restrictions) developerPrompt += `- ${agent.restrictions}\n`;
+    }
+    
+    // Add instruction to format responses in Markdown
+    developerPrompt += `\n\nFORMATTING INSTRUCTIONS:
+- Always format your responses using Markdown syntax.
+- Use headings (# ## ###) for organizing information.
+- Use **bold** for emphasis and important points.
+- Use *italics* for subtle emphasis.
+- Use bullet points or numbered lists where appropriate.
+- Use code blocks with backticks for code, commands, or technical content.
+- Use > blockquotes for important notes or callouts.
+- Format tables with | and - when presenting tabular data.
+- Use links with [text](URL) format when referencing websites.`;
+
+    input.push({
+      role: 'developer',
+      content: developerPrompt
+    });
+    
+    // STEP 3.1: Build Organization Profile system block
+    if (organization) {
+      input.push({
+        role: 'system',
+        content: `ABOUT THE ORGANIZATION:
+Name: ${organization.name || 'Not specified'}
+Description: ${organization.description || 'N/A'}
+Services: ${organization.services_overview || 'N/A'}
+Business Info: ${organization.business_overview || 'N/A'}
+${organization.contact_info?.email ? `Email: ${organization.contact_info.email}` : ''}
+${organization.contact_info?.phone ? `Phone: ${organization.contact_info.phone}` : ''}
+${organization.website ? `Website: ${organization.website}` : ''}`
+      });
+    }
+    
+    // STEP 3.2: Agent Additional Info
+    if (agent.business_overview || agent.services_overview || agent.important_instructions || agent.contact_info) {
+      input.push({
+        role: 'system',
+        content: `ABOUT THIS AGENT:
+${agent.business_overview ? `Business Overview: ${agent.business_overview}` : ''}
+${agent.services_overview ? `\nServices: ${agent.services_overview}` : ''}
+${agent.important_instructions ? `\nImportant Notes: ${agent.important_instructions}` : ''}
+${agent.contact_info?.email ? `\nContact: ${agent.contact_info.email}` : ''}`
+      });
+    }
+    
+    // STEP 3.3: Rules
+    if (rules && rules.length > 0) {
+      rules.forEach(rule => {
+        input.push({
+          role: 'system',
+          content: `RULE: ${rule.when_condition} → ${rule.then_action}`
+        });
+      });
+    }
+    
+    // STEP 3.4: Knowledge Items (text-based only for now)
+    if (knowledgeItems && knowledgeItems.length > 0) {
+      const snippets = knowledgeItems
+        .filter(item => item.is_active && item.type === 'snippet' && item.content);
+        
+      if (snippets.length > 0) {
+        snippets.forEach(item => {
+          input.push({
+            role: 'system',
+            content: `KNOWLEDGE: ${item.title}\n${item.content}`
+          });
+        });
       }
+      
+      // Add links as additional knowledge
+      const links = knowledgeItems
+        .filter(item => item.is_active && item.type === 'link' && item.url);
+        
+      if (links.length > 0) {
+        const linksContent = links.map(link => 
+          `${link.title}: ${link.url}${link.description ? ` - ${link.description}` : ''}`
+        ).join('\n');
+        
+        input.push({
+          role: 'system',
+          content: `RELEVANT LINKS:\n${linksContent}`
+        });
+      }
+    }
+    
+    // STEP 4: Add welcome message as first assistant message if this is the first message in the conversation
+    if (isFirstMessage && agent.welcome_message) {
+      // Skip adding welcome message if it's already in the UI (it's handled by the frontend)
+      // This prevents duplication of the welcome message in the conversation
+      console.log("First message in conversation, welcome message will be shown in UI");
+    }
+    
+    // STEP 5: Add live conversation history
+    messages.forEach(msg => {
+      input.push({
+        role: msg.type === 'user' ? 'user' : 'assistant',
+        content: msg.content
+      });
+    });
+
+    // Create request body for OpenAI Responses API
+    const requestBody = {
+      model: 'gpt-4o-mini',  // Can be upgraded to gpt-4o for more complex cases
+      input: input,
+      temperature: 0.7,
+      max_output_tokens: 1000,
     };
 
-    // Log success
-    console.log("Message saved to database");
+    // Add previousResponseId if provided
+    if (previousResponseId) {
+      requestBody.previous_response_id = previousResponseId;
+    }
 
-    // Return the response with CORS headers
-    return new Response(JSON.stringify(mockResponse), {
-      status: 200,
-      headers: {
-        ...corsHeaders,
-        'Content-Type': 'application/json'
-      }
+    console.log("Sending request to OpenAI Responses API with structure:", {
+      model: requestBody.model,
+      input_count: requestBody.input.length,
+      has_previous_response_id: !!previousResponseId
     });
 
+    // Call OpenAI Responses API
+    const response = await fetch('https://api.openai.com/v1/responses', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${openAIApiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(requestBody),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      console.error("OpenAI API error:", errorData);
+      throw new Error(`OpenAI API error: ${errorData.error?.message || 'Unknown error'}`);
+    }
+
+    const data = await response.json();
+    // Extract assistant response from the new response format
+    const assistantResponse = data.output[0].content[0].text;
+    // Get the response ID for conversation persistence
+    const responseId = data.id;
+
+    return new Response(
+      JSON.stringify({ 
+        response: assistantResponse,
+        responseId: responseId,
+        usage: data.usage
+      }),
+      { 
+        headers: { 
+          ...corsHeaders,
+          'Content-Type': 'application/json' 
+        } 
+      }
+    );
   } catch (error) {
-    // Log and return any errors
-    console.error("Error:", error.message);
-    return new Response(JSON.stringify({ error: error.message }), {
-      status: 500,
-      headers: {
-        ...corsHeaders,
-        'Content-Type': 'application/json'
+    console.error("Error in chat-with-agent function:", error);
+    
+    return new Response(
+      JSON.stringify({ error: error.message || 'An unexpected error occurred' }),
+      { 
+        status: 500,
+        headers: { 
+          ...corsHeaders,
+          'Content-Type': 'application/json' 
+        } 
       }
-    });
+    );
   }
 });

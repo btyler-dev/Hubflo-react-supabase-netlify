@@ -105,7 +105,6 @@ export type Database = {
           created_at: string
           created_by: string
           description: string | null
-          greeting: string | null
           id: string
           important_instructions: string | null
           instructions: string | null
@@ -113,6 +112,7 @@ export type Database = {
           notification_email: string | null
           organization_id: string
           public_id: string | null
+          restrictions: string | null
           services_overview: string | null
           title: string
           updated_at: string
@@ -126,7 +126,6 @@ export type Database = {
           created_at?: string
           created_by: string
           description?: string | null
-          greeting?: string | null
           id?: string
           important_instructions?: string | null
           instructions?: string | null
@@ -134,6 +133,7 @@ export type Database = {
           notification_email?: string | null
           organization_id: string
           public_id?: string | null
+          restrictions?: string | null
           services_overview?: string | null
           title: string
           updated_at?: string
@@ -147,7 +147,6 @@ export type Database = {
           created_at?: string
           created_by?: string
           description?: string | null
-          greeting?: string | null
           id?: string
           important_instructions?: string | null
           instructions?: string | null
@@ -155,6 +154,7 @@ export type Database = {
           notification_email?: string | null
           organization_id?: string
           public_id?: string | null
+          restrictions?: string | null
           services_overview?: string | null
           title?: string
           updated_at?: string
@@ -309,10 +309,12 @@ export type Database = {
           description: string | null
           general_instructions: string | null
           general_restrictions: string | null
+          hubflo_api_key: string | null
           id: string
           logo_url: string | null
           name: string
           services_overview: string | null
+          tone_of_voice: string | null
           updated_at: string | null
           website: string | null
           website_content: string | null
@@ -326,10 +328,12 @@ export type Database = {
           description?: string | null
           general_instructions?: string | null
           general_restrictions?: string | null
+          hubflo_api_key?: string | null
           id?: string
           logo_url?: string | null
           name: string
           services_overview?: string | null
+          tone_of_voice?: string | null
           updated_at?: string | null
           website?: string | null
           website_content?: string | null
@@ -343,10 +347,12 @@ export type Database = {
           description?: string | null
           general_instructions?: string | null
           general_restrictions?: string | null
+          hubflo_api_key?: string | null
           id?: string
           logo_url?: string | null
           name?: string
           services_overview?: string | null
+          tone_of_voice?: string | null
           updated_at?: string | null
           website?: string | null
           website_content?: string | null
@@ -451,10 +457,12 @@ export type Database = {
           description: string | null
           general_instructions: string | null
           general_restrictions: string | null
+          hubflo_api_key: string | null
           id: string
           logo_url: string | null
           name: string
           services_overview: string | null
+          tone_of_voice: string | null
           updated_at: string | null
           website: string | null
           website_content: string | null

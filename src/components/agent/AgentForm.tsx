@@ -37,21 +37,23 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
           title: agent.title || "",
           description: agent.description || "",
           instructions: agent.instructions || "",
+          restrictions: agent.restrictions || "",
           general_instructions: agent.general_instructions || "",
           general_restrictions: agent.general_restrictions || "",
+          tone_of_voice: agent.tone_of_voice || "",
           notification_email: agent.notification_email || "",
           is_active: agent.is_active !== undefined ? agent.is_active : true,
-          greeting: agent.greeting || "",
         }
       : {
           title: "",
           description: "",
           instructions: "",
+          restrictions: "",
           general_instructions: "",
           general_restrictions: "",
+          tone_of_voice: "",
           notification_email: "",
           is_active: true,
-          greeting: "",
         },
   });
 
@@ -76,11 +78,12 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
             title: values.title,
             description: values.description || null,
             instructions: values.instructions || null,
+            restrictions: values.restrictions || null,
             general_instructions: values.general_instructions || null,
             general_restrictions: values.general_restrictions || null,
+            tone_of_voice: values.tone_of_voice || null,
             notification_email: values.notification_email || null,
             is_active: values.is_active,
-            greeting: values.greeting || null,
             updated_at: new Date().toISOString(),
           })
           .eq("id", agent.id);
@@ -101,11 +104,12 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
             title: values.title,
             description: values.description || null,
             instructions: values.instructions || null,
+            restrictions: values.restrictions || null,
             general_instructions: values.general_instructions || null,
             general_restrictions: values.general_restrictions || null,
+            tone_of_voice: values.tone_of_voice || null,
             notification_email: values.notification_email || null,
             is_active: values.is_active,
-            greeting: values.greeting || null,
             organization_id: organization.id,
             created_by: user.id,
           })
