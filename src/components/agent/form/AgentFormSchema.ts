@@ -10,6 +10,7 @@ export const agentFormSchema = z.object({
   is_active: z.boolean().default(true),
   general_instructions: z.string().optional(),
   general_restrictions: z.string().optional(),
+  greeting: z.string().optional(),
 });
 
 export type AgentFormValues = z.infer<typeof agentFormSchema>;

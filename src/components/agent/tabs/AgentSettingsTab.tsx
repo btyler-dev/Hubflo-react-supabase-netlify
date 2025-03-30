@@ -15,6 +15,7 @@ type AgentSettingsTabProps = {
 const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
   const [avatarUrl, setAvatarUrl] = useState<string | null>(agent.avatar_url || null);
   const [instructions, setInstructions] = useState(agent.instructions || "");
+  const [greeting, setGreeting] = useState(agent.greeting || "");
   
   const { isSaving: isSavingInstructions, setDirty: setInstructionsDirty } = useAutoSave({
     onSave: async () => {
@@ -24,9 +25,22 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
     errorMessage: "Failed to auto-save instructions",
   });
   
+  const { isSaving: isSavingGreeting, setDirty: setGreetingDirty } = useAutoSave({
+    onSave: async () => {
+      return await updateAgent({ greeting });
+    },
+    successMessage: "Greeting saved automatically",
+    errorMessage: "Failed to auto-save greeting",
+  });
+  
   const handleInstructionsChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setInstructions(e.target.value);
     setInstructionsDirty();
+  };
+  
+  const handleGreetingChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setGreeting(e.target.value);
+    setGreetingDirty();
   };
   
   return (
@@ -47,6 +61,23 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
               hideTitle={true}
               enableAutoSave={true}
             />
+          </div>
+          
+          <div className="border-t pt-6">
+            <h3 className="text-lg font-medium mb-2">Greeting Message</h3>
+            <Input
+              value={greeting}
+              onChange={handleGreetingChange}
+              placeholder="Hi! How can I assist you today?"
+              className="mb-4"
+            />
+            {isSavingGreeting && (
+              <div className="mt-1 flex justify-end">
+                <span className="text-sm text-muted-foreground">
+                  Auto-saving...
+                </span>
+              </div>
+            )}
           </div>
           
           <div className="border-t pt-6">

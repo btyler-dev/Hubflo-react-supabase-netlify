@@ -1,6 +1,7 @@
 
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { UseFormReturn } from "react-hook-form";
 
@@ -18,6 +19,24 @@ const InstructionsTab = ({ form }: InstructionsTabProps) => {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
+        <FormField
+          control={form.control}
+          name="greeting"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Greeting Message</FormLabel>
+              <FormControl>
+                <Input
+                  placeholder="Hi! How can I assist you today?"
+                  {...field}
+                  value={field.value || ''}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        
         <FormField
           control={form.control}
           name="instructions"

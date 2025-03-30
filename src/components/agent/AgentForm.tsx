@@ -41,6 +41,7 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
           general_restrictions: agent.general_restrictions || "",
           notification_email: agent.notification_email || "",
           is_active: agent.is_active !== undefined ? agent.is_active : true,
+          greeting: agent.greeting || "",
         }
       : {
           title: "",
@@ -50,6 +51,7 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
           general_restrictions: "",
           notification_email: "",
           is_active: true,
+          greeting: "",
         },
   });
 
@@ -78,6 +80,7 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
             general_restrictions: values.general_restrictions || null,
             notification_email: values.notification_email || null,
             is_active: values.is_active,
+            greeting: values.greeting || null,
             updated_at: new Date().toISOString(),
           })
           .eq("id", agent.id);
@@ -102,6 +105,7 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
             general_restrictions: values.general_restrictions || null,
             notification_email: values.notification_email || null,
             is_active: values.is_active,
+            greeting: values.greeting || null,
             organization_id: organization.id,
             created_by: user.id,
           })
