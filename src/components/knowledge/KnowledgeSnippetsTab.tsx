@@ -9,21 +9,36 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { format } from "date-fns";
 import { Card, CardContent } from "@/components/ui/card";
 import KnowledgeItemDetailDialog from "./KnowledgeItemDetailDialog";
+import { useToast } from "@/hooks/use-toast";
 
 const KnowledgeSnippetsTab = () => {
-  const { items, isLoading } = useKnowledgeItems("snippet");
+  const { items, isLoading, refetch } = useKnowledgeItems("snippet");
   const { deleteItem } = useDeleteKnowledgeItem();
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<any | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const { toast } = useToast();
 
   const handleDelete = async (id: string) => {
-    return await deleteItem(id, "snippet");
+    const success = await deleteItem(id, "snippet");
+    if (success) {
+      refetch();
+    }
+    return success;
   };
 
   const handleItemClick = (item: any) => {
     setSelectedItem(item);
     setIsDetailOpen(true);
+  };
+  
+  const handleItemCreated = async () => {
+    setIsAddDialogOpen(false);
+    await refetch();
+    toast({
+      title: "Snippet added",
+      description: "Your knowledge snippet has been added successfully",
+    });
   };
 
   if (isLoading) {
@@ -54,6 +69,7 @@ const KnowledgeSnippetsTab = () => {
           open={isAddDialogOpen}
           onOpenChange={setIsAddDialogOpen}
           itemType="snippets"
+          onSuccess={handleItemCreated}
         />
       </>
     );
@@ -98,6 +114,7 @@ const KnowledgeSnippetsTab = () => {
         open={isAddDialogOpen}
         onOpenChange={setIsAddDialogOpen}
         itemType="snippets"
+        onSuccess={handleItemCreated}
       />
       
       {selectedItem && (

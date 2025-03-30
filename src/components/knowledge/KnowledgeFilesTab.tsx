@@ -17,7 +17,11 @@ const KnowledgeFilesTab = () => {
   const { toast } = useToast();
 
   const handleDelete = async (id: string, filePath?: string) => {
-    return await deleteItem(id, "file", filePath);
+    const success = await deleteItem(id, "file", filePath);
+    if (success) {
+      refetch();
+    }
+    return success;
   };
 
   const handleRefresh = async () => {

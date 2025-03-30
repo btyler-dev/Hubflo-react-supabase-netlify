@@ -9,21 +9,36 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { format } from "date-fns";
 import { Card, CardContent } from "@/components/ui/card";
 import KnowledgeItemDetailDialog from "./KnowledgeItemDetailDialog";
+import { useToast } from "@/hooks/use-toast";
 
 const KnowledgeLinksTab = () => {
-  const { items, isLoading } = useKnowledgeItems("link");
+  const { items, isLoading, refetch } = useKnowledgeItems("link");
   const { deleteItem } = useDeleteKnowledgeItem();
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<any | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const { toast } = useToast();
 
   const handleDelete = async (id: string) => {
-    return await deleteItem(id, "link");
+    const success = await deleteItem(id, "link");
+    if (success) {
+      refetch();
+    }
+    return success;
   };
 
   const handleItemClick = (item: any) => {
     setSelectedItem(item);
     setIsDetailOpen(true);
+  };
+  
+  const handleItemCreated = async () => {
+    setIsAddDialogOpen(false);
+    await refetch();
+    toast({
+      title: "Link added",
+      description: "Your knowledge link has been added successfully",
+    });
   };
 
   if (isLoading) {
@@ -54,6 +69,7 @@ const KnowledgeLinksTab = () => {
           open={isAddDialogOpen}
           onOpenChange={setIsAddDialogOpen}
           itemType="links"
+          onSuccess={handleItemCreated}
         />
       </>
     );
@@ -110,6 +126,7 @@ const KnowledgeLinksTab = () => {
         open={isAddDialogOpen}
         onOpenChange={setIsAddDialogOpen}
         itemType="links"
+        onSuccess={handleItemCreated}
       />
       
       {selectedItem && (
