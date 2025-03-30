@@ -53,34 +53,39 @@ export const useConversationInitialization = (
   // Use an effect to update state based on the loaded conversations
   // This prevents render loops by separating state updates from render
   useEffect(() => {
-    // Only update messages and conversation details from loaded conversations
-    // and only if we don't already have a conversation ID (prevents overwriting on refresh)
-    if (isPublic && publicConversation.chatMessages.length > 0) {
-      if (!conversationId) {
+    const updateFromLoadedConversation = () => {
+      if (isPublic && publicConversation.chatMessages.length > 0) {
+        console.log("Updating state from public conversation with", publicConversation.chatMessages.length, "messages");
         setConversationId(publicConversation.conversationId);
         setPreviousResponseId(publicConversation.previousResponseId);
         setChatMessages(publicConversation.chatMessages);
+        
+        // Only set first interaction to false if we have more than just the welcome message
         if (publicConversation.chatMessages.length > 1) {
-          setIsFirstInteraction(false);  // Set to false if we're restoring a conversation with messages
+          setIsFirstInteraction(false);
         }
-      }
-    } else if (!isPublic && authenticatedConversation.chatMessages.length > 0) {
-      if (!conversationId) {
+      } else if (!isPublic && authenticatedConversation.chatMessages.length > 0) {
+        console.log("Updating state from authenticated conversation with", authenticatedConversation.chatMessages.length, "messages");
         setConversationId(authenticatedConversation.conversationId);
         setPreviousResponseId(authenticatedConversation.previousResponseId);
         setChatMessages(authenticatedConversation.chatMessages);
+        
+        // Only set first interaction to false if we have more than just the welcome message
         if (authenticatedConversation.chatMessages.length > 1) {
-          setIsFirstInteraction(false);  // Set to false if we're restoring a conversation with messages
+          setIsFirstInteraction(false);
         }
       }
-    }
+    };
+    
+    updateFromLoadedConversation();
   }, [
     isPublic, 
-    publicConversation.chatMessages.length, 
-    authenticatedConversation.chatMessages.length,
+    publicConversation.chatMessages,
     publicConversation.conversationId,
+    publicConversation.previousResponseId,
+    authenticatedConversation.chatMessages,
     authenticatedConversation.conversationId,
-    conversationId
+    authenticatedConversation.previousResponseId
   ]);
 
   console.log("useConversationInitialization state:", { 

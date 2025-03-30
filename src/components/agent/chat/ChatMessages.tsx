@@ -22,6 +22,13 @@ type ProcessedChatMessage = ChatMessage & {
   displayContent?: string;
 };
 
+// Type for the pending message to ensure it has correct 'type' value
+type PendingMessage = {
+  type: 'user';
+  content: string;
+  timestamp: string;
+};
+
 const ChatMessages = ({
   chatMessages,
   isLoading,
@@ -56,7 +63,7 @@ const ChatMessages = ({
         type: 'user' as const,
         content: pendingSuggestion,
         timestamp: new Date().toISOString()
-      }]
+      } as PendingMessage]
     : processedMessages;
   
   const handleSuggestionClick = (suggestion: string) => {

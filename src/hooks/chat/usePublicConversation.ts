@@ -25,6 +25,7 @@ export const usePublicConversation = (
           console.log("Found stored conversation ID:", storedConversationId);
           setConversationId(storedConversationId);
           
+          // Fetch messages for this conversation
           const { data: existingMessages, error: messagesError } = await supabase
             .from('messages')
             .select('*')
@@ -43,6 +44,7 @@ export const usePublicConversation = (
             
             setChatMessages(formattedMessages);
             
+            // Find the last assistant message and store its OpenAI ID
             const lastAssistantMsg = [...existingMessages]
               .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
               .find(msg => msg.role === 'assistant');
@@ -52,12 +54,8 @@ export const usePublicConversation = (
             }
           } else {
             console.log("No messages found for stored conversation, but keeping conversationId");
-            // We don't clear conversationId anymore, as it may still be valid
-            // Just no messages yet or they were deleted
           }
         }
-        
-        // No more welcome message here - we're using the auth form instead
         
         setIsInitialized(true);
       } catch (error) {
@@ -67,7 +65,7 @@ export const usePublicConversation = (
     };
     
     initializePublicConversation();
-  }, [agent, isInitialized, chatMessages.length]);
+  }, [agent, isInitialized, agentChatUser]);
 
   console.log("usePublicConversation state:", { 
     conversationId, 
