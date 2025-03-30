@@ -90,28 +90,33 @@ const AgentPreviewTab = ({
     // Only send the greeting if we have required conditions and haven't initiated it yet
     if (
       !hasInitiatedGreeting && 
-      agentChatUser && 
-      conversationId && 
-      isFirstInteraction && 
-      chatMessages.length === 0
+      isPublic && 
+      userInfo && 
+      agent && 
+      chatMessages.length === 0 && 
+      !isLoading
     ) {
       console.log("Starting initial greeting sequence with conditions:", {
-        hasAgentChatUser: !!agentChatUser,
-        hasConversationId: !!conversationId,
-        isFirstInteraction,
-        messagesCount: chatMessages.length
+        hasUserInfo: !!userInfo,
+        isPublic,
+        hasAgent: !!agent,
+        messagesCount: chatMessages.length,
+        isLoading
       });
       
       // Mark as initiated immediately to prevent double-sending
       setHasInitiatedGreeting(true);
       
+      // If agent has a welcome_message, use it; otherwise, use "Hello"
+      const welcomeMessage = agent.welcome_message || "Hello";
+      
       // Use a slight delay to ensure conversation is ready
       setTimeout(() => {
-        console.log("Sending initial Hello greeting...");
-        handleSendMessage("Hello");
-      }, 300);
+        console.log("Sending initial greeting:", welcomeMessage);
+        handleSendMessage(welcomeMessage);
+      }, 500);
     }
-  }, [agentChatUser, conversationId, isFirstInteraction, chatMessages.length, hasInitiatedGreeting, handleSendMessage]);
+  }, [userInfo, isPublic, agent, chatMessages.length, isLoading, hasInitiatedGreeting, handleSendMessage]);
 
   // Debug to help diagnose issues
   useEffect(() => {
@@ -122,9 +127,10 @@ const AgentPreviewTab = ({
       conversationId,
       brandColor: actualBrandColor,
       messageCount: chatMessages.length,
-      hasInitiatedGreeting
+      hasInitiatedGreeting,
+      agentWelcomeMessage: agent?.welcome_message
     });
-  }, [isFirstInteraction, userInfo, agentChatUser, conversationId, actualBrandColor, chatMessages.length, hasInitiatedGreeting]);
+  }, [isFirstInteraction, userInfo, agentChatUser, conversationId, actualBrandColor, chatMessages.length, hasInitiatedGreeting, agent]);
 
   return (
     <div className="flex flex-col h-full overflow-hidden" style={{ 
