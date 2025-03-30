@@ -98,8 +98,8 @@ const ChatMessages = ({
             <ChatMessageBubble
               key={index}
               content={
-                message.type === 'agent' && 'displayContent' in message && message.displayContent
-                  ? message.displayContent
+                message.type === 'agent' && 'displayContent' in message 
+                  ? message.displayContent || message.content
                   : message.content
               }
               type={message.type}

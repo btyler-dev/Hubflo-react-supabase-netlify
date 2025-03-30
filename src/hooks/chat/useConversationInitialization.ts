@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { ChatMessage, AgentChatUser } from '@/components/agent/chat/types';
@@ -17,6 +16,7 @@ export const useConversationInitialization = (
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [previousResponseId, setPreviousResponseId] = useState<string | null>(null);
   const [isFirstInteraction, setIsFirstInteraction] = useState(true);
+  const [hasInitializedData, setHasInitializedData] = useState(false);
   const { user } = useAuth();
 
   // Initialize or find agent chat user - only pass data once user has submitted form
@@ -53,6 +53,9 @@ export const useConversationInitialization = (
   // Use an effect to update state based on the loaded conversations
   // This prevents render loops by separating state updates from render
   useEffect(() => {
+    // Skip if we've already initialized the data
+    if (hasInitializedData) return;
+    
     const updateFromLoadedConversation = () => {
       if (isPublic && publicConversation.chatMessages.length > 0) {
         console.log("Updating state from public conversation with", publicConversation.chatMessages.length, "messages");
@@ -64,6 +67,8 @@ export const useConversationInitialization = (
         if (publicConversation.chatMessages.length > 1) {
           setIsFirstInteraction(false);
         }
+        
+        setHasInitializedData(true);
       } else if (!isPublic && authenticatedConversation.chatMessages.length > 0) {
         console.log("Updating state from authenticated conversation with", authenticatedConversation.chatMessages.length, "messages");
         setConversationId(authenticatedConversation.conversationId);
@@ -74,10 +79,16 @@ export const useConversationInitialization = (
         if (authenticatedConversation.chatMessages.length > 1) {
           setIsFirstInteraction(false);
         }
+        
+        setHasInitializedData(true);
       }
     };
     
-    updateFromLoadedConversation();
+    // Only try to update if we have data to update from
+    if ((isPublic && publicConversation.chatMessages.length > 0) || 
+        (!isPublic && authenticatedConversation.chatMessages.length > 0)) {
+      updateFromLoadedConversation();
+    }
   }, [
     isPublic, 
     publicConversation.chatMessages,
@@ -85,14 +96,32 @@ export const useConversationInitialization = (
     publicConversation.previousResponseId,
     authenticatedConversation.chatMessages,
     authenticatedConversation.conversationId,
-    authenticatedConversation.previousResponseId
+    authenticatedConversation.previousResponseId,
+    hasInitializedData
+  ]);
+
+  // Keep the conversation ID in sync with the actual source when it changes
+  useEffect(() => {
+    if (isPublic && publicConversation.conversationId && publicConversation.conversationId !== conversationId) {
+      console.log("Syncing conversation ID from public conversation:", publicConversation.conversationId);
+      setConversationId(publicConversation.conversationId);
+    } else if (!isPublic && authenticatedConversation.conversationId && authenticatedConversation.conversationId !== conversationId) {
+      console.log("Syncing conversation ID from authenticated conversation:", authenticatedConversation.conversationId);
+      setConversationId(authenticatedConversation.conversationId);
+    }
+  }, [
+    isPublic, 
+    publicConversation.conversationId, 
+    authenticatedConversation.conversationId, 
+    conversationId
   ]);
 
   console.log("useConversationInitialization state:", { 
     isFirstInteraction, 
     chatMessages: chatMessages.length, 
     conversationId, 
-    agentChatUser: agentChatUser?.id 
+    agentChatUser: agentChatUser?.id,
+    hasInitializedData
   });
 
   return {

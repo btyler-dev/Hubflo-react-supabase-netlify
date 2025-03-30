@@ -11,6 +11,16 @@ export const usePublicConversation = (
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [previousResponseId, setPreviousResponseId] = useState<string | null>(null);
   const [isInitialized, setIsInitialized] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // This effect handles the persistence of conversation state
+  useEffect(() => {
+    // If we have a conversation ID and agent public ID, persist it to localStorage
+    if (conversationId && agent?.public_id) {
+      localStorage.setItem(`public_chat_${agent.public_id}`, conversationId);
+      console.log("Persisted conversation ID to localStorage:", conversationId);
+    }
+  }, [conversationId, agent?.public_id]);
 
   useEffect(() => {
     // Skip if already initialized or if we don't have an agent
@@ -58,9 +68,11 @@ export const usePublicConversation = (
         }
         
         setIsInitialized(true);
+        setIsLoading(false);
       } catch (error) {
         console.error("Error initializing public conversation:", error);
         setIsInitialized(true);
+        setIsLoading(false);
       }
     };
     
@@ -71,7 +83,8 @@ export const usePublicConversation = (
     conversationId, 
     messageCount: chatMessages.length, 
     isInitialized,
-    hasAgentChatUser: !!agentChatUser
+    hasAgentChatUser: !!agentChatUser,
+    isLoading
   });
 
   return {
@@ -80,6 +93,7 @@ export const usePublicConversation = (
     chatMessages,
     setChatMessages,
     previousResponseId,
-    setPreviousResponseId
+    setPreviousResponseId,
+    isLoading
   };
 };
