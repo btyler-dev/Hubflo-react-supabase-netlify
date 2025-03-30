@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
@@ -16,6 +15,7 @@ import { useAutoSave } from "@/hooks/useAutoSave";
 import SettingsLayout from "@/components/settings/SettingsLayout";
 import { Sparkles } from "lucide-react";
 import { FullScreenLoader } from "@/components/ui/full-screen-loader";
+import { FirecrawlService } from "@/utils/FirecrawlService";
 
 const generalSetupSchema = z.object({
   name: z.string().min(2, { message: "Organization name must be at least 2 characters" }),
