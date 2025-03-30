@@ -1,3 +1,4 @@
+
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100;200;300;400;500;600;700;800;900&display=swap');
 
 @tailwind base;
@@ -8,9 +9,9 @@
   :root {
     --background: 0 0% 11%; /* #1C1C1C for dark background */
     --foreground: 240 71% 7%;
-    --card: 0 0% 100%;
+    --card: 0 0% 19%; /* #303030 for card background */
     --card-foreground: 240 71% 7%;
-    --popover: 0 0% 100%;
+    --popover: 0 0% 19%; /* #303030 for popover background */
     --popover-foreground: 240 71% 7%;
     --primary: 221.2 83.2% 53.3%;
     --primary-foreground: 210 40% 98%;
@@ -43,9 +44,9 @@
   .dark {
     --background: 0 0% 11%; /* #1C1C1C for dark background */
     --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
+    --card: 0 0% 19%; /* #303030 for card background */
     --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
+    --popover: 0 0% 19%; /* #303030 for popover background */
     --popover-foreground: 210 40% 98%;
     --primary: 217.2 91.2% 59.8%;
     --primary-foreground: 0 0% 100%;
