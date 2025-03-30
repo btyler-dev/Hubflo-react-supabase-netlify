@@ -1,4 +1,3 @@
-
 export type ChatMessage = {
   type: 'user' | 'agent';
   content: string;

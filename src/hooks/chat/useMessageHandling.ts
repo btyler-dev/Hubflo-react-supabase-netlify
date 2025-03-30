@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -48,7 +49,7 @@ export const useMessageHandling = (
             .from('conversations')
             .insert({
               agent_id: agent.id,
-              user_id: (window as any).supabase.auth.user()?.id
+              user_id: (await supabase.auth.getUser()).data.user?.id
             })
             .select()
             .single();
@@ -117,8 +118,40 @@ export const useMessageHandling = (
         }
       }
       
-      const { data, error } = await supabase.functions.invoke('chat-with-agent', {
-        body: {
+      console.log("Calling Edge Function: chat-with-agent");
+      
+      // Get session token for authenticated requests
+      let token = '';
+      let authHeaders = {};
+      
+      try {
+        const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+        if (!sessionError && sessionData.session) {
+          token = sessionData.session.access_token;
+          
+          // Set auth headers properly
+          authHeaders = {
+            'Authorization': `Bearer ${token}`,
+            'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd2YWltZnhqcnl3c2hsbmt4cmJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDMxOTYzODksImV4cCI6MjA1ODc3MjM4OX0.FU12ibgIIk0uG3u3oXDFl43Rn4nuzV1xWEozT7CQcNg'
+          };
+          
+          console.log("Auth headers set for edge function call:", 
+            { hasAuthHeader: !!authHeaders['Authorization'], hasApiKey: !!authHeaders['apikey'] });
+        } else {
+          console.log("No active session found for authenticated request");
+        }
+      } catch (sessionErr) {
+        console.error("Error getting session:", sessionErr);
+      }
+      
+      // Call the edge function with proper headers
+      const response = await fetch(`${supabase.supabaseUrl}/functions/v1/chat-with-agent`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...authHeaders
+        },
+        body: JSON.stringify({
           messages: [...chatMessages, userMessage],
           agent: agent,
           organization: organization,
@@ -127,10 +160,16 @@ export const useMessageHandling = (
           isPublic: isPublic,
           rules: rules,
           knowledgeItems: knowledgeItems
-        }
+        })
       });
       
-      if (error) throw error;
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error("Error connecting to chat service:", response.status, errorText);
+        throw new Error(`Error connecting to chat service: ${response.status}${errorText ? ' ' + errorText : ''}`);
+      }
+      
+      const data = await response.json();
       
       // Process Markdown response
       const markdownContent = data.response;

@@ -51,35 +51,37 @@ export function useUserProfile(user: User | null) {
       if (profile) {
         setUserProfile(profile);
         
+        // Check if organization data is available in the joined query result
         if (profile.organizations) {
-          console.log("Setting organization from profile:", profile.organizations);
+          console.log("Setting organization from profile.organizations:", profile.organizations);
           setOrganization(profile.organizations);
         } else if (profile.organization_id) {
           // If we have an organization_id but no joined organization data,
           // fetch the organization separately
           try {
+            console.log("Fetching organization with ID:", profile.organization_id);
             const { data: orgData, error: orgError } = await supabase
               .from('organizations')
               .select('*')
               .eq('id', profile.organization_id)
-              .single();
+              .maybeSingle();
               
             if (orgError) {
               console.error('Error fetching organization:', orgError);
-              setOrganization(null);
             } else if (orgData) {
               console.log("Setting organization from separate query:", orgData);
               setOrganization(orgData);
+            } else {
+              console.log("No organization found with ID:", profile.organization_id);
             }
           } catch (err) {
             console.error("Error fetching organization details:", err);
-            setOrganization(null);
           }
         } else {
-          console.log("No organization found for user");
-          setOrganization(null);
+          console.log("No organization_id found in profile");
         }
       } else {
+        console.log("No profile data returned for user:", user.id);
         setUserProfile(null);
         setOrganization(null);
       }
