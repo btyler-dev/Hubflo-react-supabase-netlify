@@ -53,6 +53,16 @@ export const useChatState = (
           conversation_id: conversationIdToUse
         });
         
+        // Prepare the payload for the Edge Function
+        const requestBody = {
+          agent: agent,
+          messages: [...chatMessages, userMessage],
+          conversationId: conversationIdToUse,
+          isPublic: isPublic,
+        };
+        
+        console.log("Sending request with payload:", requestBody);
+        
         const functionResponse = await fetch(functionUrl, {
           method: "POST",
           headers: {
@@ -61,12 +71,7 @@ export const useChatState = (
               ? `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd2YWltZnhqcnl3c2hsbmt4cmJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDMxOTYzODksImV4cCI6MjA1ODc3MjM4OX0.FU12ibgIIk0uG3u3oXDFl43Rn4nuzV1xWEozT7CQcNg"}` 
               : `Bearer ${(await supabase.auth.getSession()).data.session?.access_token}`,
           },
-          body: JSON.stringify({
-            agent_id: agent.id,
-            message: messageText,
-            conversation_id: conversationIdToUse,
-            is_public: isPublic,
-          }),
+          body: JSON.stringify(requestBody),
         });
 
         // Check for HTTP errors first
@@ -136,7 +141,7 @@ export const useChatState = (
         setIsLoading(false);
       }
     },
-    [conversationId, isLoading, agent, isPublic, toast, onError]
+    [conversationId, isLoading, agent, isPublic, toast, onError, chatMessages]
   );
 
   const handleResetConversation = useCallback(async () => {

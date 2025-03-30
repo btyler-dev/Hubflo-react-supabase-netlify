@@ -197,20 +197,9 @@ export const useMessageHandling = (
       }
       
       // Prepare payload for the edge function
-      const payload: {
-        messages: ChatMessage[],
-        agent: any,
-        organization: any,
-        conversationId: string,
-        isPublic: boolean,
-        rules: any[],
-        knowledgeItems: any[],
-        previousResponseId?: string,
-        agentChatUser?: AgentChatUser | null
-      } = {
-        messages: [...chatMessages, userMessage],
+      const payload = {
         agent: agent,
-        organization: organization,
+        messages: [...chatMessages, userMessage],
         conversationId: currentConversationId,
         isPublic: isPublic,
         rules: rules,
@@ -228,13 +217,24 @@ export const useMessageHandling = (
       console.log(`Sending chat request with ${rules.length} rules and ${knowledgeItems.length} knowledge items`);
       
       // Call the edge function
+      console.log("Sending request to edge function with payload:", payload);
       const { data, error } = await supabase.functions.invoke('chat-with-agent', {
         body: payload
       });
       
-      if (error) throw error;
+      if (error) {
+        console.error("Edge function error:", error);
+        throw error;
+      }
       
-      // Process Markdown response
+      if (!data || !data.response) {
+        console.error("Invalid response from edge function:", data);
+        throw new Error("Received invalid response from assistant");
+      }
+      
+      console.log("Received response from edge function:", data);
+      
+      // Process response
       const markdownContent = data.response;
       
       const agentResponse: ChatMessage = {
@@ -258,9 +258,12 @@ export const useMessageHandling = (
       // Store the response ID for future interactions
       if (data.responseId) {
         setPreviousResponseId(data.responseId);
+        console.log("Stored response ID for future interactions:", data.responseId);
       }
       
-      console.log("OpenAI API usage:", data.usage);
+      if (data.usage) {
+        console.log("OpenAI API usage:", data.usage);
+      }
     } catch (error: any) {
       console.error("Error calling OpenAI:", error);
       

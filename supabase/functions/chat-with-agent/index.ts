@@ -30,34 +30,80 @@ serve(async (req) => {
       throw new Error('Invalid request format: ' + e.message);
     }
 
-    const { agent_id, message, conversation_id, is_public = false } = requestBody;
+    // Extract the required parameters from the payload
+    const { 
+      agent, 
+      messages, 
+      conversationId,
+      isPublic = false,
+      rules = [],
+      knowledgeItems = [],
+      previousResponseId,
+      agentChatUser
+    } = requestBody;
 
-    if (!message || !agent_id) {
-      console.error("Missing required parameters:", { agent_id, message_provided: !!message });
-      throw new Error('Missing required parameters: agent_id or message');
+    // Validate required parameters
+    if (!agent || !agent.id || !messages || !messages.length) {
+      console.error("Missing required parameters:", { 
+        agent_id: agent?.id, 
+        messages_provided: !!messages && messages.length > 0 
+      });
+      throw new Error('Missing required parameters: agent or messages');
     }
 
     // Log request details to help with debugging
     console.log("Processing chat request:", {
-      agent_id,
-      conversation_id,
-      is_public,
-      message_length: message.length
+      agent_id: agent.id,
+      conversation_id: conversationId,
+      is_public: isPublic,
+      message_count: messages.length,
+      organization: agent.organization_id ? "provided" : "not provided",
+      rules_count: rules.length,
+      knowledge_items_count: knowledgeItems.length
     });
 
-    // Create request body for OpenAI API
+    // Extract the latest user message
+    const lastUserMessage = messages.filter(m => m.type === 'user').pop();
+    if (!lastUserMessage) {
+      throw new Error('No user message found in the conversation');
+    }
+
+    // Prepare system message based on organization context if available
+    let systemMessage = "You are a helpful assistant.";
+    
+    if (agent.instructions) {
+      systemMessage = agent.instructions;
+    }
+
+    // Format messages for OpenAI
+    const formattedMessages = [
+      { role: 'system', content: systemMessage },
+    ];
+
+    // Add previous messages for context
+    messages.forEach(message => {
+      formattedMessages.push({
+        role: message.type === 'user' ? 'user' : 'assistant',
+        content: message.content
+      });
+    });
+
+    console.log(`Sending request to OpenAI API with ${formattedMessages.length} messages`);
+    
+    // Call OpenAI API
     const openAIRequestBody = {
       model: 'gpt-4o-mini',
-      messages: [
-        { role: 'system', content: 'You are a helpful assistant.' },
-        { role: 'user', content: message }
-      ],
+      messages: formattedMessages,
       temperature: 0.7,
       max_tokens: 1000,
     };
 
-    console.log("Sending request to OpenAI API");
-    
+    // Add previous response ID if available for thread continuity
+    if (previousResponseId && previousResponseId.startsWith('resp_')) {
+      console.log(`Using previous response ID: ${previousResponseId}`);
+      openAIRequestBody.thread_id = previousResponseId;
+    }
+
     // Call OpenAI API
     const response = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
@@ -97,11 +143,24 @@ serve(async (req) => {
 
     // Extract assistant response
     const assistantResponse = data.choices[0].message.content;
+    const responseId = data.id || null;
+
+    // Add usage data if available
+    let usage = null;
+    if (data.usage) {
+      usage = {
+        prompt_tokens: data.usage.prompt_tokens,
+        completion_tokens: data.usage.completion_tokens,
+        total_tokens: data.usage.total_tokens
+      };
+    }
 
     return new Response(
       JSON.stringify({ 
         response: assistantResponse,
-        conversation_id: conversation_id
+        conversation_id: conversationId,
+        responseId: responseId,
+        usage: usage
       }),
       { 
         headers: { 
