@@ -17,7 +17,7 @@
     --secondary: 210 40% 96.1%;
     --secondary-foreground: 222.2 47.4% 11.2%;
     --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --muted-foreground: 0 0% 61%; /* Updated to #9b9b9b */
     --accent: 210 40% 96.1%;
     --accent-foreground: 222.2 47.4% 11.2%;
     --destructive: 0 84.2% 60.2%;
@@ -52,7 +52,7 @@
     --secondary: 217.2 32.6% 17.5%;
     --secondary-foreground: 0 0% 93%; /* #ececec for text */
     --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
+    --muted-foreground: 0 0% 61%; /* Updated to #9b9b9b */
     --accent: 217.2 32.6% 17.5%;
     --accent-foreground: 0 0% 93%; /* #ececec for text */
     --destructive: 0 62.8% 30.6%;
@@ -185,7 +185,7 @@
 /* Dark mode specific overrides */
 .dark input::placeholder,
 .dark textarea::placeholder {
-  color: #9ca3af; /* text-gray-400 */
+  color: #9b9b9b; /* Updated to match muted-foreground */
 }
 
 /* Add hover/active state for menu items */
@@ -234,7 +234,7 @@
 }
 
 .dark .form-description {
-  color: #9ca3af; /* text-gray-400 */
+  color: #9b9b9b; /* Updated to match muted-foreground */
 }
 
 /* Fix for card components in dark mode */
