@@ -4,7 +4,7 @@ import { useDebugKnowledge } from '@/hooks/chat/useDebugKnowledge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
-import { Loader2, AlertCircle, CheckCircle2, XCircle } from 'lucide-react';
+import { Loader2, AlertCircle, CheckCircle2, XCircle, Info } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -97,20 +97,36 @@ const KnowledgeDebugPanel = ({ organizationId }: KnowledgeDebugPanelProps) => {
             <span>{knowledgeCount}</span>
           </div>
           
-          {/* RLS Permissions Status */}
-          <div className="mt-3 mb-1 font-medium">RLS Permissions:</div>
-          <div className="flex justify-between items-center">
-            <span>User Belongs To Organization:</span>
-            <span className="flex items-center">
-              {permissionChecks.userBelongsToOrg === null ? (
-                <span className="text-yellow-500">Unknown</span>
-              ) : permissionChecks.userBelongsToOrg ? (
-                <><CheckCircle2 className="h-4 w-4 text-green-500 mr-1" /> Yes</>
+          {/* Access Mode Indicator */}
+          <div className="mt-3 mb-1 flex items-center gap-2">
+            <span className="font-medium">Access Mode:</span>
+            <span className={`flex items-center ${permissionChecks.isPublicAccess ? 'text-yellow-500' : 'text-green-500'}`}>
+              {permissionChecks.isPublicAccess ? (
+                <><Info className="h-4 w-4 mr-1" /> Public Access</>
               ) : (
-                <><XCircle className="h-4 w-4 text-red-500 mr-1" /> No</>
+                <><CheckCircle2 className="h-4 w-4 mr-1" /> Authenticated Access</>
               )}
             </span>
           </div>
+          
+          {/* RLS Permissions Status */}
+          <div className="mt-1 mb-1 font-medium">RLS Permissions:</div>
+          
+          {!permissionChecks.isPublicAccess && (
+            <div className="flex justify-between items-center">
+              <span>User Belongs To Organization:</span>
+              <span className="flex items-center">
+                {permissionChecks.userBelongsToOrg === null ? (
+                  <span className="text-yellow-500">Unknown</span>
+                ) : permissionChecks.userBelongsToOrg ? (
+                  <><CheckCircle2 className="h-4 w-4 text-green-500 mr-1" /> Yes</>
+                ) : (
+                  <><XCircle className="h-4 w-4 text-red-500 mr-1" /> No</>
+                )}
+              </span>
+            </div>
+          )}
+          
           <div className="flex justify-between">
             <span>Rules Table Access:</span>
             <span className="flex items-center">
@@ -137,6 +153,15 @@ const KnowledgeDebugPanel = ({ organizationId }: KnowledgeDebugPanelProps) => {
           <Alert variant="destructive" className="my-3">
             <AlertCircle className="h-4 w-4" />
             <AlertDescription className="text-xs">{error}</AlertDescription>
+          </Alert>
+        )}
+        
+        {permissionChecks.isPublicAccess && !permissionChecks.rulesTableVisible && !permissionChecks.knowledgeTableVisible && (
+          <Alert className="my-3 border-yellow-500">
+            <Info className="h-4 w-4 text-yellow-500" />
+            <AlertDescription className="text-xs">
+              Public access requires RPC functions for rules and knowledge. Need to create <code>get_public_rules</code> and <code>get_public_knowledge</code> functions.
+            </AlertDescription>
           </Alert>
         )}
         
