@@ -151,6 +151,8 @@ export const useMessageHandling = (
         }
       }
       
+      console.log("Chat streaming triggered");
+      
       // Call the streaming chat function
       const response = await fetch(apiUrl, {
         method: 'POST',
@@ -171,8 +173,7 @@ export const useMessageHandling = (
       });
       
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Error connecting to chat service');
+        throw new Error(`Error connecting to chat service: ${response.status}`);
       }
       
       // Set up event source for streaming
