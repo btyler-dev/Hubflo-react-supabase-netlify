@@ -35,6 +35,7 @@ const generalSetupSchema = z.object({
   
   // Website settings
   hubflo_api_key: z.string().optional(),
+  website_content: z.string().optional(),
 });
 
 type FormValues = z.infer<typeof generalSetupSchema>;
@@ -59,6 +60,7 @@ const GeneralSetupPage = () => {
       general_restrictions: organization?.general_restrictions || "",
       tone_of_voice: organization?.tone_of_voice || "",
       hubflo_api_key: organization?.hubflo_api_key || "",
+      website_content: organization?.website_content || "",
     },
   });
 
@@ -77,6 +79,7 @@ const GeneralSetupPage = () => {
         general_restrictions: organization.general_restrictions || "",
         tone_of_voice: organization.tone_of_voice || "",
         hubflo_api_key: organization.hubflo_api_key || "",
+        website_content: organization.website_content || "",
       });
     }
   }, [organization, form]);
@@ -106,6 +109,7 @@ const GeneralSetupPage = () => {
           general_instructions: data.general_instructions || null,
           general_restrictions: data.general_restrictions || null,
           tone_of_voice: data.tone_of_voice || null,
+          website_content: data.website_content || null,
         })
         .eq("id", organization.id);
 
@@ -130,7 +134,7 @@ const GeneralSetupPage = () => {
   };
 
   const handleExtractedContent = (content: string) => {
-    form.setValue("business_overview", content);
+    form.setValue("website_content", content);
     setDirty();
   };
 
@@ -141,18 +145,22 @@ const GeneralSetupPage = () => {
     try {
       const { data, error } = await supabase.functions.invoke('generate-organization-profile', {
         body: { 
-          organization_id: organization.id,
-          website: form.getValues('contact_website') || null 
+          organizationName: organization.name || '',
+          websiteUrl: form.getValues('contact_website') || null,
+          websiteContent: form.getValues('website_content') || null
         }
       });
       
       if (error) throw error;
       
-      if (data && data.success) {
+      if (data) {
         // Update form with generated content
         form.setValue('business_overview', data.business_overview || form.getValues('business_overview'));
         form.setValue('services_overview', data.services_overview || form.getValues('services_overview'));
         form.setValue('description', data.description || form.getValues('description'));
+        form.setValue('general_instructions', data.general_instructions || form.getValues('general_instructions'));
+        form.setValue('general_restrictions', data.general_restrictions || form.getValues('general_restrictions'));
+        form.setValue('tone_of_voice', data.tone_of_voice || form.getValues('tone_of_voice'));
         
         // Set form as dirty to trigger auto-save
         setDirty();
@@ -248,9 +256,10 @@ const GeneralSetupPage = () => {
                     />
                     
                     <Button
+                      type="button"
                       onClick={handleGenerateWithAI}
                       disabled={isGenerating || !form.watch("contact_website")}
-                      className="w-full"
+                      className="w-full flex items-center gap-2"
                     >
                       {isGenerating ? (
                         <span className="flex items-center gap-2">
@@ -265,6 +274,26 @@ const GeneralSetupPage = () => {
                       )}
                     </Button>
                   </div>
+                  
+                  <FormField
+                    control={form.control}
+                    name="website_content"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Website Content</FormLabel>
+                        <FormControl>
+                          <Textarea 
+                            placeholder="Content extracted from your website" 
+                            className="min-h-32"
+                            {...field}
+                            value={field.value || ''}
+                            disabled={isLoading} 
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                   
                   <FormField
                     control={form.control}

@@ -15,13 +15,16 @@ serve(async (req) => {
 
   try {
     // Parse request body
-    const { organizationName, websiteUrl } = await req.json()
+    const { organizationName, websiteUrl, websiteContent } = await req.json()
     
-    // Extract content from website
-    const websiteContent = await extractWebsiteContent(websiteUrl)
+    // Use provided websiteContent if available, otherwise extract from website
+    let content = websiteContent
+    if (!content && websiteUrl) {
+      content = await extractWebsiteContent(websiteUrl)
+    }
     
     // Call OpenAI to analyze the content
-    const organizationProfile = await generateOrganizationProfile(organizationName, websiteContent)
+    const organizationProfile = await generateOrganizationProfile(organizationName, content)
     
     return new Response(
       JSON.stringify(organizationProfile),
