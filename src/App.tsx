@@ -8,7 +8,6 @@ import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 import ForgotPassword from "@/pages/ForgotPassword";
 import ResetPassword from "@/pages/ResetPassword";
-import OrganizationSetup from "@/pages/OrganizationSetup";
 import AgentList from "@/pages/AgentList";
 import AgentCreate from "@/pages/AgentCreate";
 import AgentEdit from "@/pages/AgentEdit";
@@ -55,7 +54,6 @@ export default function App() {
           {/* Protected Routes */}
           <Route path="/" element={<ProtectedRoute><Outlet /></ProtectedRoute>}>
             <Route index element={<Navigate to="/agents" replace />} />
-            <Route path="/organization-setup" element={<OrganizationSetup />} />
             
             {/* Settings routes */}
             <Route path="/settings/general" element={<GeneralSetupPage />} />
@@ -68,6 +66,9 @@ export default function App() {
             <Route path="/settings/contact" element={<Navigate to="/settings/general" replace />} />
             <Route path="/instructions" element={<Navigate to="/settings/general" replace />} />
             <Route path="/settings" element={<Navigate to="/settings/general" replace />} />
+            
+            {/* Redirect organization-setup to settings */}
+            <Route path="/organization-setup" element={<Navigate to="/settings/general" replace />} />
             
             <Route path="/agents" element={<AgentList />} />
             <Route path="/agents/create" element={<AgentCreate />} />

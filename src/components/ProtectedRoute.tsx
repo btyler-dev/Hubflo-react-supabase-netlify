@@ -10,7 +10,7 @@ type ProtectedRouteProps = {
 };
 
 const ProtectedRoute = ({ children, requireOrganization = true }: ProtectedRouteProps) => {
-  const { user, organization, isLoading, isUserLoading, isProfileLoading } = useAuth();
+  const { user, isUserLoading } = useAuth();
   const location = useLocation();
 
   if (isUserLoading) {
@@ -27,19 +27,8 @@ const ProtectedRoute = ({ children, requireOrganization = true }: ProtectedRoute
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  if (requireOrganization && isProfileLoading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center flex-col">
-        <Spinner size="lg" />
-        <span className="mt-4 text-muted-foreground">Loading organization data...</span>
-      </div>
-    );
-  }
-
-  if (requireOrganization && !organization && !isLoading) {
-    // User is authenticated but doesn't have an organization
-    return <Navigate to="/organization-setup" state={{ from: location }} replace />;
-  }
+  // We no longer check for organization or redirect to organization-setup
+  // The organization is created during signup
 
   return <>{children}</>;
 };

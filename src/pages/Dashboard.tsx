@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import { useNavigate, Link } from "react-router-dom";
+
+import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,17 +7,9 @@ import { Building, LogOut, Settings, Users } from "lucide-react";
 
 const Dashboard = () => {
   const { user, userProfile, organization, signOut } = useAuth();
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    if (user && userProfile && !organization) {
-      navigate("/organization-setup");
-    }
-  }, [user, userProfile, organization, navigate]);
 
   const handleSignOut = async () => {
     await signOut();
-    navigate("/login");
   };
 
   return (
@@ -25,7 +17,7 @@ const Dashboard = () => {
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-3xl font-bold">Dashboard</h1>
         <div className="flex space-x-2">
-          <Button variant="outline" size="sm" onClick={() => navigate("/organization-settings")}>
+          <Button variant="outline" size="sm" onClick={() => window.location.href = "/settings/general"}>
             <Settings className="h-4 w-4 mr-2" />
             Organization Settings
           </Button>
@@ -43,11 +35,11 @@ const Dashboard = () => {
             <CardDescription>Manage your organization settings</CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold">{organization?.name || "No Organization"}</p>
+            <p className="text-2xl font-bold">{organization?.name || "Loading..."}</p>
           </CardContent>
           <CardFooter>
             <Button variant="outline" asChild>
-              <Link to="/organization-settings">
+              <Link to="/settings/general">
                 <Building className="mr-2 h-4 w-4" />
                 Settings
               </Link>
