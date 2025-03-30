@@ -2,7 +2,8 @@
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { ChatMessage } from '@/components/agent/chat/types';
+import { ChatMessage, AgentChatUser } from '@/components/agent/chat/types';
+import { v4 as uuidv4 } from 'uuid';
 
 export const useMessageHandling = (
   agent: any,
@@ -14,6 +15,8 @@ export const useMessageHandling = (
   setConversationId: (id: string | null) => void,
   previousResponseId: string | null,
   setPreviousResponseId: (id: string | null) => void,
+  agentChatUser: AgentChatUser | null,
+  setAgentChatUser: (user: AgentChatUser | null) => void,
   onError?: (message: string) => void
 ) => {
   const [isLoading, setIsLoading] = useState(false);
@@ -23,16 +26,40 @@ export const useMessageHandling = (
     if (!messageText.trim() || isLoading) return;
     
     let currentConversationId = conversationId;
+    let currentAgentChatUser = agentChatUser;
     
     if (!conversationId) {
       try {
         if (isPublic) {
           console.log("Creating public conversation for agent:", agent.id);
+          
+          // Ensure we have an agent chat user
+          if (!currentAgentChatUser) {
+            // Create anonymous user if none exists
+            const { data: newChatUser, error: chatUserError } = await supabase
+              .from('agent_chat_users')
+              .insert({
+                is_anonymous: true
+              })
+              .select()
+              .single();
+              
+            if (chatUserError) {
+              console.error("Error creating anonymous user:", chatUserError);
+              throw new Error(chatUserError.message || "Failed to create user");
+            }
+            
+            currentAgentChatUser = newChatUser;
+            setAgentChatUser(newChatUser);
+          }
+          
+          // Create conversation with agent_chat_user_id
           const { data: newConversation, error } = await supabase
             .from('conversations')
             .insert({
               agent_id: agent.id,
-              user_id: null
+              user_id: null,
+              agent_chat_user_id: currentAgentChatUser.id
             })
             .select()
             .single();
@@ -178,7 +205,8 @@ export const useMessageHandling = (
         isPublic: boolean,
         rules: any[],
         knowledgeItems: any[],
-        previousResponseId?: string
+        previousResponseId?: string,
+        agentChatUser?: AgentChatUser | null
       } = {
         messages: [...chatMessages, userMessage],
         agent: agent,
@@ -186,7 +214,8 @@ export const useMessageHandling = (
         conversationId: currentConversationId,
         isPublic: isPublic,
         rules: rules,
-        knowledgeItems: knowledgeItems
+        knowledgeItems: knowledgeItems,
+        agentChatUser: currentAgentChatUser
       };
       
       // Only add previousResponseId if it's a valid OpenAI response ID
@@ -212,7 +241,7 @@ export const useMessageHandling = (
         type: 'agent',
         content: markdownContent,
         timestamp: new Date().toISOString(),
-        rawContent: markdownContent, // Store the raw markdown for potential future use
+        rawContent: markdownContent,
       };
       
       // Update chat messages state

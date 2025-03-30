@@ -149,6 +149,7 @@ const PublicAgentChat = () => {
           onError={handleError}
           brandColor={brandColor}
           hideHeader={true}
+          isMobile={isMobile}
         />
       </div>
     );
@@ -175,6 +176,7 @@ const PublicAgentChat = () => {
           isPublic={true}
           onError={handleError}
           brandColor={brandColor}
+          isMobile={isMobile}
         />
       </div>
     </div>

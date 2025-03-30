@@ -1,21 +1,76 @@
-
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { ChatMessage, ConversationData } from '@/components/agent/chat/types';
+import { ChatMessage, ConversationData, AgentChatUser } from '@/components/agent/chat/types';
 
 export const useConversationInitialization = (
   agent: any,
   organization?: any,
   isPublic = false,
+  agentChatUserData?: { name?: string; email?: string } | null,
   onError?: (message: string) => void
 ) => {
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [previousResponseId, setPreviousResponseId] = useState<string | null>(null);
+  const [agentChatUser, setAgentChatUser] = useState<AgentChatUser | null>(null);
   const { user } = useAuth();
   const { toast } = useToast();
+
+  useEffect(() => {
+    const initializeAgentChatUser = async () => {
+      if (!isPublic || !agentChatUserData) return;
+      
+      try {
+        if (agentChatUserData.email) {
+          const { data: existingUsers } = await supabase
+            .from('agent_chat_users')
+            .select('*')
+            .eq('email', agentChatUserData.email)
+            .limit(1);
+            
+          if (existingUsers && existingUsers.length > 0) {
+            console.log("Found existing agent chat user:", existingUsers[0]);
+            setAgentChatUser(existingUsers[0]);
+            
+            if (agentChatUserData.name && existingUsers[0].name !== agentChatUserData.name) {
+              await supabase
+                .from('agent_chat_users')
+                .update({ name: agentChatUserData.name, updated_at: new Date() })
+                .eq('id', existingUsers[0].id);
+            }
+            
+            return;
+          }
+        }
+        
+        if (agentChatUserData.name || agentChatUserData.email) {
+          console.log("Creating new agent chat user with:", agentChatUserData);
+          const { data: newUser, error } = await supabase
+            .from('agent_chat_users')
+            .insert({
+              name: agentChatUserData.name || null,
+              email: agentChatUserData.email || null,
+              is_anonymous: false
+            })
+            .select()
+            .single();
+            
+          if (error) {
+            console.error("Error creating agent chat user:", error);
+            throw error;
+          }
+          
+          setAgentChatUser(newUser);
+        }
+      } catch (error) {
+        console.error("Error initializing agent chat user:", error);
+      }
+    };
+    
+    initializeAgentChatUser();
+  }, [isPublic, agentChatUserData]);
 
   useEffect(() => {
     const initializeConversation = async () => {
@@ -50,6 +105,24 @@ export const useConversationInitialization = (
                 
               if (lastAssistantMsg?.openai_message_id) {
                 setPreviousResponseId(lastAssistantMsg.openai_message_id);
+              }
+              
+              const { data: conversation } = await supabase
+                .from('conversations')
+                .select('agent_chat_user_id')
+                .eq('id', storedConversationId)
+                .single();
+                
+              if (conversation?.agent_chat_user_id) {
+                const { data: chatUser } = await supabase
+                  .from('agent_chat_users')
+                  .select('*')
+                  .eq('id', conversation.agent_chat_user_id)
+                  .single();
+                  
+                if (chatUser) {
+                  setAgentChatUser(chatUser);
+                }
               }
             } else {
               localStorage.removeItem(`public_chat_${agent.public_id}`);
@@ -179,6 +252,8 @@ export const useConversationInitialization = (
     conversationId,
     setConversationId,
     previousResponseId,
-    setPreviousResponseId
+    setPreviousResponseId,
+    agentChatUser,
+    setAgentChatUser
   };
 };

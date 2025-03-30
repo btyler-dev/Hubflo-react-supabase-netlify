@@ -54,6 +54,36 @@ export type Database = {
           },
         ]
       }
+      agent_chat_users: {
+        Row: {
+          created_at: string | null
+          email: string | null
+          id: string
+          is_anonymous: boolean | null
+          metadata: Json | null
+          name: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          email?: string | null
+          id?: string
+          is_anonymous?: boolean | null
+          metadata?: Json | null
+          name?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          email?: string | null
+          id?: string
+          is_anonymous?: boolean | null
+          metadata?: Json | null
+          name?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       agent_usage_stats: {
         Row: {
           agent_id: string
@@ -172,6 +202,7 @@ export type Database = {
       }
       conversations: {
         Row: {
+          agent_chat_user_id: string | null
           agent_id: string
           created_at: string
           id: string
@@ -179,6 +210,7 @@ export type Database = {
           user_id: string | null
         }
         Insert: {
+          agent_chat_user_id?: string | null
           agent_id: string
           created_at?: string
           id?: string
@@ -186,6 +218,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          agent_chat_user_id?: string | null
           agent_id?: string
           created_at?: string
           id?: string
@@ -193,6 +226,13 @@ export type Database = {
           user_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "conversations_agent_chat_user_id_fkey"
+            columns: ["agent_chat_user_id"]
+            isOneToOne: false
+            referencedRelation: "agent_chat_users"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "conversations_agent_id_fkey"
             columns: ["agent_id"]

@@ -18,6 +18,7 @@ export type Conversation = {
   last_message_at: string;
   user_name: string;
   user_email: string;
+  agent_chat_user_id?: string | null;
 };
 
 const Inbox = () => {
@@ -40,17 +41,24 @@ const Inbox = () => {
 
         console.log("Fetching conversations for user:", user.id);
         
-        // Fetch conversations along with related agents and the last message
+        // Fetch conversations along with related agents, agent chat users, and the last message
         const { data: conversationsData, error } = await supabase
           .from('conversations')
           .select(`
             id,
             agent_id,
             updated_at,
+            agent_chat_user_id,
             agents (
               id,
               agent_name,
               title
+            ),
+            agent_chat_users (
+              id,
+              name,
+              email,
+              is_anonymous
             ),
             messages (
               id,
@@ -78,14 +86,25 @@ const Inbox = () => {
             // Get the latest message content
             const lastMessage = sortedMessages.length > 0 ? sortedMessages[0].content : "No messages yet";
             
+            // Get user name from agent_chat_user or fallback to user profile
+            let userName = user?.email?.split('@')[0] || "User";
+            let userEmail = user?.email || "";
+            
+            // If this conversation is linked to an agent_chat_user, use that information
+            if (conv.agent_chat_user_id && conv.agent_chat_users) {
+              userName = conv.agent_chat_users.name || (conv.agent_chat_users.is_anonymous ? "Anonymous User" : "Guest");
+              userEmail = conv.agent_chat_users.email || "No email provided";
+            }
+            
             return {
               id: conv.id,
               agent_id: conv.agent_id,
               agent_name: conv.agents?.agent_name || "Unknown Agent",
               last_message: lastMessage,
               last_message_at: conv.updated_at,
-              user_name: user?.email?.split('@')[0] || "User", // Simple name extraction from email
-              user_email: user?.email || ""
+              user_name: userName,
+              user_email: userEmail,
+              agent_chat_user_id: conv.agent_chat_user_id
             };
           });
           
