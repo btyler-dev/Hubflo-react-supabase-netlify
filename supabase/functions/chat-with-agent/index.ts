@@ -127,6 +127,9 @@ serve(async (req) => {
       });
     }
 
+    // Add instructions for providing follow-up suggestions
+    systemMessage += "\n\nAfter providing your main answer, suggest up to 3 follow-up questions or topics that the user might want to explore next. Wrap each follow-up suggestion in <f> tags. For example: '<f>What are your hours?</f>', '<f>Do you offer delivery?</f>'. Keep your follow-up suggestions concise and relevant to the preceding conversation.";
+
     // Format messages for OpenAI
     const formattedMessages = [
       { role: 'system', content: systemMessage },

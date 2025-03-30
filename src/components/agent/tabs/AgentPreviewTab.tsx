@@ -83,6 +83,23 @@ const AgentPreviewTab = ({
     setPreviousResponseId
   );
 
+  // Automatically send "Hello" message when a user is authenticated and chat is initiated
+  useEffect(() => {
+    const sendInitialGreeting = async () => {
+      // Only send the greeting if:
+      // 1. We have user info from authentication
+      // 2. We have a valid agentChatUser
+      // 3. This is the first interaction
+      // 4. There are no existing messages
+      if (userInfo && agentChatUser && isFirstInteraction && chatMessages.length === 0 && conversationId) {
+        console.log("Sending initial Hello greeting...");
+        await handleSendMessage("Hello");
+      }
+    };
+
+    sendInitialGreeting();
+  }, [userInfo, agentChatUser, isFirstInteraction, chatMessages.length, conversationId]);
+
   // Debug to help diagnose issues
   useEffect(() => {
     console.log("AgentPreviewTab state:", {
@@ -119,6 +136,7 @@ const AgentPreviewTab = ({
           textColor={textColor}
           isPublic={isPublic}
           isMobile={isMobile}
+          onSendMessage={handleSendMessage}
         />
       </div>
 
