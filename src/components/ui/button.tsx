@@ -10,15 +10,15 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-[#060520] text-white hover:bg-[#060520]/90 dark:bg-white dark:text-[#060520] dark:hover:bg-white/90",
+        default: "bg-white text-[#151515] hover:bg-white/90 dark:bg-white dark:text-[#151515] dark:hover:bg-white/90",
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90",
         outline:
-          "border border-input bg-background hover:bg-accent hover:text-accent-foreground dark:text-white dark:border-gray-600 dark:hover:bg-gray-700",
+          "border border-input bg-transparent hover:bg-accent hover:text-accent-foreground dark:text-[#ececec] dark:border-[#ffffff26] dark:hover:bg-[#2f2f2f]",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-secondary/80 dark:bg-gray-700 dark:text-white dark:hover:bg-gray-600",
-        ghost: "hover:bg-accent hover:text-accent-foreground dark:text-gray-200 dark:hover:bg-gray-800",
-        link: "text-primary underline-offset-4 hover:underline dark:text-blue-400",
+          "bg-secondary text-secondary-foreground hover:bg-secondary/80 dark:bg-[#2f2f2f] dark:text-[#ececec] dark:hover:bg-[#3f3f3f]",
+        ghost: "hover:bg-accent hover:text-accent-foreground dark:text-[#ececec] dark:hover:bg-[#2f2f2f]",
+        link: "text-white underline-offset-4 hover:underline dark:text-[#ececec]",
       },
       size: {
         default: "h-10 px-4 py-2",
