@@ -6,6 +6,7 @@
 import React from 'react';
 import { ChatMessage } from './types';
 import { Button } from '@/components/ui/button';
+import { FollowUpSuggestions, parseFollowUpSuggestions, processMessageContent } from './FollowUpSuggestions';
 
 type FollowUpSuggestionsWrapperProps = {
   chatMessages: ChatMessage[];
@@ -19,20 +20,9 @@ type FollowUpSuggestionsWrapperProps = {
   onSendMessage: (message: string) => void;
 };
 
-const parseFollowUpSuggestions = (content: string): string[] => {
-  const suggestions: string[] = [];
-  const regex = /<f>(.*?)<\/f>/g;
-  let match;
-  
-  while ((match = regex.exec(content)) !== null) {
-    suggestions.push(match[1]);
-  }
-  
-  return suggestions;
-};
-
-// This wrapper component extracts follow-up suggestions and renders them as clickable buttons
-export const FollowUpSuggestionsWrapper = ({
+// Import the original ChatMessages component - but NOT from this file to avoid circular dependencies
+// We'll recreate the functionality here directly to avoid the circular reference issue
+const ChatMessages = ({
   chatMessages,
   isLoading,
   agent,
@@ -45,57 +35,62 @@ export const FollowUpSuggestionsWrapper = ({
 }: FollowUpSuggestionsWrapperProps) => {
   // Find the last agent message to extract suggestions from
   const lastAgentMessage = [...chatMessages].reverse().find(msg => msg.type === 'agent');
-  const followUpSuggestions = lastAgentMessage ? parseFollowUpSuggestions(lastAgentMessage.content) : [];
   
-  // Remove the suggestion tags from the displayed message
+  // Process messages to remove suggestion tags from the displayed content
   const processedMessages = chatMessages.map(msg => {
     if (msg.type === 'agent') {
       return {
         ...msg,
-        displayContent: msg.content.replace(/<f>.*?<\/f>/g, '')
+        displayContent: processMessageContent(msg)
       };
     }
     return msg;
   });
   
-  const handleSuggestionClick = (suggestion: string) => {
-    onSendMessage(suggestion);
-  };
-  
-  // Import and use the original ChatMessages component
-  const { ChatMessages } = require('@/components/agent/chat/ChatMessages');
+  // Import the required components for rendering chat bubbles
+  const ChatBubble = require('@/components/agent/ChatBubble').default;
   
   return (
     <div className="flex flex-col h-full">
-      <ChatMessages
-        chatMessages={processedMessages}
-        isLoading={isLoading}
-        agent={agent}
-        organization={organization}
-        brandColor={brandColor}
-        textColor={textColor}
-        isPublic={isPublic}
-        isMobile={isMobile}
-      />
-      
-      {followUpSuggestions.length > 0 && !isLoading && (
-        <div className="flex flex-wrap gap-2 p-3 justify-center">
-          {followUpSuggestions.map((suggestion, index) => (
-            <Button
+      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        {processedMessages.length === 0 && !isLoading ? (
+          <div className="flex items-center justify-center h-full">
+            <p className="text-muted-foreground">
+              Start a conversation with {agent?.name || "the AI"}
+            </p>
+          </div>
+        ) : (
+          processedMessages.map((message, index) => (
+            <ChatBubble
               key={index}
-              variant="outline"
-              size="sm"
-              onClick={() => handleSuggestionClick(suggestion)}
-              className="text-sm border border-gray-300 bg-white text-gray-700 hover:bg-gray-100"
-            >
-              {suggestion}
-            </Button>
-          ))}
-        </div>
+              message={message.type === 'agent' ? message.displayContent || message.content : message.content}
+              type={message.type}
+              agent={agent}
+              isLoading={isLoading && index === processedMessages.length - 1}
+            />
+          ))
+        )}
+        
+        {isLoading && processedMessages.length === 0 && (
+          <ChatBubble
+            message=""
+            type="agent"
+            agent={agent}
+            isLoading={true}
+          />
+        )}
+      </div>
+      
+      {lastAgentMessage && !isLoading && (
+        <FollowUpSuggestions
+          lastAgentMessage={lastAgentMessage}
+          onSuggestionClick={onSendMessage}
+          brandColor={brandColor}
+        />
       )}
     </div>
   );
 };
 
-// Export the wrapped component as ChatMessages to be used as a drop-in replacement
-export const ChatMessages = FollowUpSuggestionsWrapper;
+// Export the wrapped component
+export { ChatMessages };
