@@ -16,6 +16,7 @@ import SettingsLayout from "@/components/settings/SettingsLayout";
 import { Building, Upload, BookOpen, Sparkles, Globe } from "lucide-react";
 import WebsiteCrawler from "@/components/settings/WebsiteCrawler";
 import { FirecrawlService } from "@/utils/FirecrawlService";
+import { FullScreenLoader } from "@/components/ui/full-screen-loader";
 
 const generalSetupSchema = z.object({
   name: z.string().min(2, { message: "Organization name must be at least 2 characters" }),
@@ -40,8 +41,17 @@ const GeneralSetupPage = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isCrawling, setIsCrawling] = useState(false);
+  const [showLoader, setShowLoader] = useState(false);
+  const [generationStep, setGenerationStep] = useState(0);
   const { organization, refreshProfile } = useAuth();
   const { toast } = useToast();
+
+  const generationMessages = [
+    "Extracting content from your website",
+    "Understanding your business",
+    "Extracting contact information",
+    "Crafting instructions for your agents"
+  ];
 
   const form = useForm<FormValues>({
     resolver: zodResolver(generalSetupSchema),
@@ -201,18 +211,22 @@ const GeneralSetupPage = () => {
     if (!organization?.id) return;
     
     setIsGenerating(true);
+    setShowLoader(true);
+    
     try {
       const websiteUrl = form.getValues('contact_website');
       let websiteContent = form.getValues('website_content');
       
       if (websiteUrl && !websiteContent) {
         console.log("Crawling website first before generating...");
+        setIsCrawling(true);
         const extractedContent = await handleCrawlWebsite(websiteUrl);
         if (extractedContent) {
           websiteContent = extractedContent;
         } else {
           console.log("Website crawl didn't return content, proceeding with generation anyway...");
         }
+        setIsCrawling(false);
       }
       
       console.log("Generating with AI using:", { 
@@ -324,6 +338,7 @@ const GeneralSetupPage = () => {
         title: "Generation Failed",
         description: error.message || "Failed to generate organization profile with AI.",
       });
+      setShowLoader(false);
     } finally {
       setIsGenerating(false);
     }
@@ -427,16 +442,11 @@ const GeneralSetupPage = () => {
                     )}
                   />
                   
-                  <div className="flex flex-col sm:flex-row gap-3">
-                    <WebsiteCrawler 
-                      websiteUrl={form.watch("contact_website") || ""} 
-                      onContentExtracted={handleExtractedContent} 
-                    />
-                    
+                  <div className="flex justify-center">
                     <Button
                       type="button"
                       onClick={handleGenerateWithAI}
-                      disabled={isGenerating || isCrawling || (!form.watch("contact_website") && !form.watch("website_content"))}
+                      disabled={isGenerating || isCrawling}
                       className="w-full flex items-center gap-2"
                     >
                       {isGenerating || isCrawling ? (
@@ -685,6 +695,13 @@ const GeneralSetupPage = () => {
             )}
           </form>
         </Form>
+        
+        <FullScreenLoader
+          isOpen={showLoader}
+          onComplete={handleLoaderComplete}
+          messages={generationMessages}
+          completionDelay={1500}
+        />
       </SettingsLayout>
     </MainLayout>
   );
