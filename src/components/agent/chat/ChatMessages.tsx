@@ -46,6 +46,11 @@ const ChatMessages = ({
     }
     return msg;
   });
+
+  const handleSuggestionClick = (suggestion: string) => {
+    // Call the onSendMessage prop with the suggestion text
+    onSendMessage(suggestion);
+  };
   
   return (
     <div className="flex flex-col h-full">
@@ -84,7 +89,7 @@ const ChatMessages = ({
       {lastAgentMessage && !isLoading && (
         <FollowUpSuggestions
           lastAgentMessage={lastAgentMessage}
-          onSuggestionClick={onSendMessage}
+          onSuggestionClick={handleSuggestionClick}
           brandColor={brandColor}
         />
       )}

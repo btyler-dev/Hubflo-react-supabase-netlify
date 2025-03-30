@@ -2,6 +2,7 @@
 import React from 'react';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import ReactMarkdown from 'react-markdown';
+import { Spinner } from '@/components/ui/spinner';
 
 interface ChatMessageBubbleProps {
   content: string;
@@ -20,13 +21,15 @@ const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
 }) => {
   if (isLoading) {
     return (
-      <div className="flex items-start gap-2 animate-pulse">
+      <div className="flex items-start gap-2">
         <Avatar className="h-8 w-8">
           <AvatarFallback>
             {agent?.name?.substring(0, 2) || 'AI'}
           </AvatarFallback>
         </Avatar>
-        <div className="bg-muted h-6 w-24 rounded-md"></div>
+        <div className="bg-muted p-3 rounded-lg h-10 flex items-center">
+          <Spinner size="sm" variant="muted" />
+        </div>
       </div>
     );
   }
