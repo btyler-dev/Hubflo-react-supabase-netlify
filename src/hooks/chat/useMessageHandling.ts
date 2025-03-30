@@ -136,7 +136,8 @@ export const useMessageHandling = (
       setChatMessages([...updatedMessages, tempAgentResponse]);
       
       // Call the chat function
-      const apiUrl = `${window.location.origin}/functions/chat-with-agent`;
+      // Fix: Use the correct URL format for Supabase Edge Functions
+      const apiUrl = `${supabase.functions.url}/chat-with-agent`;
       
       // Get authentication token (compatible with both new and old Supabase client versions)
       let token = '';
