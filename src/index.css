@@ -168,8 +168,19 @@
   @apply text-gray-400;
 }
 
-.dark .border {
-  @apply border-gray-700;
+/* Add hover/active state for menu items */
+.dark [role="menuitem"]:hover,
+.dark [role="menuitem"][data-state="open"],
+.dark .sidebar-item:hover,
+.dark .sidebar-item.active {
+  background-color: #2f2f2f !important;
+}
+
+/* Make inputs transparent */
+.dark input,
+.dark textarea,
+.dark select {
+  @apply bg-transparent border-[#ffffff26] text-white;
 }
 
 /* Fix for formfield labels and other text elements */
@@ -212,7 +223,7 @@
 .dark input,
 .dark select,
 .dark textarea {
-  @apply bg-gray-800 text-white border-gray-700;
+  @apply bg-transparent text-white border-[#ffffff26];
 }
 
 /* Button fixes for dark mode */
@@ -243,7 +254,7 @@
 
 /* Dropdown menu item fixes */
 .dark [role="menuitem"] {
-  @apply text-gray-200 hover:bg-gray-700;
+  @apply text-gray-200 hover:bg-[#2f2f2f];
 }
 
 /* Table fixes */
