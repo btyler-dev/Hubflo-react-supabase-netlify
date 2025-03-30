@@ -1,3 +1,4 @@
+
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -6,7 +7,7 @@ import { AgentPreviewProps } from "../chat/types";
 import { ChatHeader } from "../chat/ChatHeader";
 import { ChatMessages } from "../chat/ChatMessages";
 import { ChatInput } from "../chat/ChatInput";
-import { KnowledgeDebugPanel } from "@/components/KnowledgeDebugPanel";
+import KnowledgeDebugPanel from "@/components/agent/debug/KnowledgeDebugPanel";
 
 const AgentPreviewTab = ({ 
   agent, 
