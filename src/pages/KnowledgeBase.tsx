@@ -62,12 +62,6 @@ const KnowledgeBase = () => {
               <Link className="mr-2 h-4 w-4" />
               Links
             </TabsTrigger>
-            {/* Files tab temporarily hidden
-            <TabsTrigger value="files">
-              <File className="mr-2 h-4 w-4" />
-              Files
-            </TabsTrigger>
-            */}
           </TabsList>
 
           <TabsContent value="snippets" className="overflow-hidden w-full">
@@ -77,12 +71,6 @@ const KnowledgeBase = () => {
           <TabsContent value="links" className="overflow-hidden w-full">
             <KnowledgeLinksTab />
           </TabsContent>
-          
-          {/* Files content temporarily hidden
-          <TabsContent value="files" className="overflow-hidden w-full">
-            <KnowledgeFilesTab />
-          </TabsContent>
-          */}
         </Tabs>
       </div>
 

@@ -25,6 +25,7 @@ type AuthContextType = {
   userProfile: any | null;
   organization: any | null;
   refreshProfile: () => Promise<void>;
+  updateOrganization?: (data: any) => Promise<void>; // Added this method
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);

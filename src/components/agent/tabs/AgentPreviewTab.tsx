@@ -75,7 +75,7 @@ const AgentPreviewTab = ({
           isPublic={isPublic}
           isMobile={isMobile}
           brandColor={brandColor}
-          onReset={handleResetConversation}
+          onReset={isPublic ? handleResetConversation : undefined} // Only show reset button in public mode
           canReset={canResetConversation}
         />
       </div>

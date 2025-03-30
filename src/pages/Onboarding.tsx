@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -68,7 +67,7 @@ const OnboardingStep = ({
 
 const Onboarding = () => {
   const navigate = useNavigate();
-  const { organization, updateOrganization } = useAuth();
+  const { organization } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   const form = useForm<z.infer<typeof websiteSchema>>({
@@ -78,7 +77,6 @@ const Onboarding = () => {
     },
   });
 
-  // Update form values when organization data changes
   useEffect(() => {
     if (organization?.website_url) {
       form.setValue("website_url", organization.website_url);
@@ -89,9 +87,7 @@ const Onboarding = () => {
     setIsLoading(true);
     try {
       if (organization?.id) {
-        // Call AI setup function with the website URL (placeholder for now)
         console.log("Launching AI setup with URL:", data.website_url);
-        // Here we would add the actual AI setup logic
       }
     } catch (error) {
       console.error("Error in AI setup:", error);

@@ -53,12 +53,6 @@ const AddKnowledgeItemDialog = ({ open, onOpenChange, itemType, onSuccess }: Add
               <LinkIcon className="mr-2 h-4 w-4" />
               Link
             </TabsTrigger>
-            {/* Files tab temporarily hidden
-            <TabsTrigger value="files">
-              <FileText className="mr-2 h-4 w-4" />
-              File
-            </TabsTrigger>
-            */}
           </TabsList>
 
           <TabsContent value="snippets">
@@ -68,12 +62,6 @@ const AddKnowledgeItemDialog = ({ open, onOpenChange, itemType, onSuccess }: Add
           <TabsContent value="links">
             <AddLinkForm onSuccess={handleSuccess} />
           </TabsContent>
-
-          {/* Files content temporarily hidden
-          <TabsContent value="files">
-            <AddFileForm onSuccess={handleSuccess} />
-          </TabsContent>
-          */}
         </Tabs>
       </DialogContent>
     </Dialog>
