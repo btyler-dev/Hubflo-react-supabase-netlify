@@ -137,7 +137,8 @@ export const useMessageHandling = (
       
       // Call the chat function
       // Fix: Use the correct URL format for Supabase Edge Functions
-      const apiUrl = `${supabase.auth.url || 'https://gvaimfxjrywshlnkxrbi.supabase.co'}/functions/v1/chat-with-agent`;
+      // Using the project ID from supabase/config.toml to construct the URL
+      const apiUrl = 'https://gvaimfxjrywshlnkxrbi.supabase.co/functions/v1/chat-with-agent';
       
       // Get authentication token (compatible with both new and old Supabase client versions)
       let token = '';
