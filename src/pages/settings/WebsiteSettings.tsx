@@ -12,11 +12,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Globe, Sparkles } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
-import WebsiteCrawler from "@/components/settings/WebsiteCrawler";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import { Spinner } from "@/components/ui/spinner";
 import { useCreateKnowledgeItem } from "@/hooks/knowledge/useKnowledgeItems";
 import { FirecrawlService } from "@/utils/FirecrawlService";
+import { FullScreenLoader } from "@/components/ui/full-screen-loader";
 
 const websiteSchema = z.object({
   website: z.string().url("Invalid URL").optional().or(z.literal("")),
@@ -28,7 +28,7 @@ type FormValues = z.infer<typeof websiteSchema>;
 const WebsiteSettings = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [isCrawling, setIsCrawling] = useState(false);
+  const [showLoader, setShowLoader] = useState(false);
   const { organization, refreshProfile } = useAuth();
   const { toast } = useToast();
   const { createItem: createKnowledgeItem } = useCreateKnowledgeItem();
@@ -93,11 +93,6 @@ const WebsiteSettings = () => {
     errorMessage: "Failed to auto-save website settings",
   });
 
-  const handleContentExtracted = (content: string) => {
-    form.setValue("website_content", content);
-    setDirty();
-  };
-
   const createKnowledgeSnippets = async (snippets: any[]) => {
     if (!snippets || snippets.length === 0) return;
 
@@ -114,17 +109,10 @@ const WebsiteSettings = () => {
         });
       }
       
-      toast({
-        title: "Knowledge Snippets Created",
-        description: `${snippets.length} knowledge snippets have been created.`,
-      });
+      console.log(`Successfully created ${snippets.length} knowledge snippets`);
     } catch (error: any) {
       console.error("Error creating knowledge snippets:", error);
-      toast({
-        variant: "destructive",
-        title: "Failed to create knowledge snippets",
-        description: error.message || "An unexpected error occurred.",
-      });
+      throw new Error(`Failed to create knowledge snippets: ${error.message}`);
     }
   };
 
@@ -147,17 +135,10 @@ const WebsiteSettings = () => {
 
       if (error) throw error;
       
-      toast({
-        title: "Rules Created",
-        description: `${rules.length} rules have been created.`,
-      });
+      console.log(`Successfully created ${rules.length} rules`);
     } catch (error: any) {
       console.error("Error creating rules:", error);
-      toast({
-        variant: "destructive",
-        title: "Failed to create rules",
-        description: error.message || "An unexpected error occurred.",
-      });
+      throw new Error(`Failed to create rules: ${error.message}`);
     }
   };
 
@@ -171,8 +152,6 @@ const WebsiteSettings = () => {
       });
       return null;
     }
-    
-    setIsCrawling(true);
     
     try {
       // Log the extraction attempt
@@ -197,39 +176,18 @@ const WebsiteSettings = () => {
             website_content: allContent
           });
           
-          toast({
-            title: "Content Extracted",
-            description: "Website content has been successfully extracted and saved.",
-          });
-          
           return allContent;
         } else {
           console.warn("No content was found in the crawl results");
-          toast({
-            title: "No Content Found",
-            description: "The crawl completed successfully, but no content was found.",
-          });
-          return null;
+          throw new Error("No content was found in the crawl results");
         }
       } else {
         console.error("Crawl failed:", result.error);
-        toast({
-          variant: "destructive",
-          title: "Crawl Failed",
-          description: result.error || "Failed to crawl website. Please try again.",
-        });
-        return null;
+        throw new Error(result.error || "Failed to crawl website");
       }
     } catch (error) {
       console.error("Unexpected error during crawl:", error);
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: error instanceof Error ? error.message : "An unexpected error occurred. Please try again.",
-      });
-      return null;
-    } finally {
-      setIsCrawling(false);
+      throw error;
     }
   };
 
@@ -248,19 +206,14 @@ const WebsiteSettings = () => {
 
     try {
       setIsGenerating(true);
+      setShowLoader(true);
       
       // Step 1: Extract website content
       const extractedContent = await extractWebsiteContent(websiteUrl);
       
       // Continue only if content was successfully extracted
       if (!extractedContent) {
-        setIsGenerating(false);
-        toast({
-          variant: "destructive",
-          title: "Generation Stopped",
-          description: "Could not generate settings because website content extraction failed.",
-        });
-        return;
+        throw new Error("Website content extraction failed");
       }
       
       // Refresh the form values with the latest website content
@@ -313,9 +266,6 @@ const WebsiteSettings = () => {
               console.error("Error updating organization:", updateError);
               throw updateError;
             }
-            
-            // Refresh the profile
-            await refreshProfile();
           }
           
           // Create knowledge snippets if they were generated
@@ -333,12 +283,10 @@ const WebsiteSettings = () => {
           } else {
             console.warn("No rules were generated");
           }
+          
+          // Refresh the profile at the end to get all the updated data
+          await refreshProfile();
         }
-        
-        toast({
-          title: "AI Generation Complete",
-          description: "Organization settings, knowledge snippets, and rules have been generated and saved.",
-        });
       } else {
         throw new Error("No data returned from AI generation");
       }
@@ -351,8 +299,24 @@ const WebsiteSettings = () => {
       });
     } finally {
       setIsGenerating(false);
+      // We don't close the loader here, it will be closed automatically
+      // after the completion animation is shown
     }
   };
+
+  const handleGenerationComplete = () => {
+    setShowLoader(false);
+    
+    // Reload the page to show all the updated data
+    window.location.reload();
+  };
+
+  const generationMessages = [
+    "Extracting content from your website",
+    "Understanding your business",
+    "Extracting contact information",
+    "Crafting instructions for your agents"
+  ];
 
   return (
     <div>
@@ -374,7 +338,7 @@ const WebsiteSettings = () => {
                           className="pl-10"
                           {...field}
                           value={field.value || ''}
-                          disabled={isLoading || isSaving || isGenerating || isCrawling} 
+                          disabled={isLoading || isSaving || isGenerating} 
                           onChange={(e) => {
                             field.onChange(e);
                             setDirty();
@@ -391,18 +355,15 @@ const WebsiteSettings = () => {
                 <Button
                   type="button"
                   onClick={generateSettingsWithAI}
-                  disabled={isGenerating || isCrawling || !form.getValues("website") || isLoading || isSaving}
+                  disabled={isGenerating || !form.getValues("website") || isLoading || isSaving}
                   className="flex items-center gap-2 bg-indigo-50 text-indigo-600 hover:bg-indigo-100 px-4 py-2 rounded-md font-medium text-sm"
                 >
-                  {isGenerating || isCrawling ? (
+                  {isGenerating ? (
                     <Spinner className="h-4 w-4" />
                   ) : (
                     <Sparkles className="h-4 w-4" />
                   )}
-                  {isGenerating && isCrawling ? "Crawling & Generating..." : 
-                   isGenerating ? "Generating..." : 
-                   isCrawling ? "Crawling..." : 
-                   "Generate Settings with AI"}
+                  {isGenerating ? "Generating..." : "Generate Settings with AI"}
                 </Button>
                 {!form.getValues("website") && (
                   <p className="text-sm text-muted-foreground mt-1">
@@ -426,7 +387,7 @@ const WebsiteSettings = () => {
                         className="min-h-32"
                         {...field}
                         value={field.value || ''}
-                        disabled={isLoading || isSaving || isGenerating || isCrawling} 
+                        disabled={isLoading || isSaving || isGenerating} 
                         onChange={(e) => {
                           field.onChange(e);
                           setDirty();
@@ -440,14 +401,6 @@ const WebsiteSettings = () => {
                   </FormItem>
                 )}
               />
-              
-              <div className="border-t pt-4 mt-2">
-                <h3 className="text-lg md:text-xl font-medium text-gray-800 mb-2 mt-4">Extract Content from Website</h3>
-                <WebsiteCrawler 
-                  websiteUrl={form.watch("website")} 
-                  onContentExtracted={handleContentExtracted} 
-                />
-              </div>
             </CardContent>
           </Card>
           
@@ -460,6 +413,13 @@ const WebsiteSettings = () => {
           )}
         </form>
       </Form>
+
+      <FullScreenLoader 
+        isOpen={showLoader}
+        onComplete={handleGenerationComplete}
+        messages={generationMessages}
+        completionDelay={2000}
+      />
     </div>
   );
 };

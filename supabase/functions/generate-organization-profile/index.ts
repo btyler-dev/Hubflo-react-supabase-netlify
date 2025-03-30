@@ -39,6 +39,14 @@ serve(async (req) => {
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
+
+    if (content.length < 100) {
+      console.error("Website content is too short to generate a meaningful profile");
+      return new Response(
+        JSON.stringify({ error: "Website content is too short to generate a meaningful profile. Please provide more content." }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
     
     // Call OpenAI to analyze the content
     const organizationProfile = await generateOrganizationProfile(organizationName, content)
@@ -47,7 +55,9 @@ serve(async (req) => {
       profileGenerated: !!organizationProfile,
       knowledgeSnippetsCount: organizationProfile?.knowledge_snippets?.length || 0,
       rulesCount: organizationProfile?.rules?.length || 0,
-      contactInfoProvided: !!organizationProfile?.contact_info
+      contactInfoProvided: !!organizationProfile?.contact_info,
+      contactEmail: organizationProfile?.contact_info?.email || "none",
+      contactPhone: organizationProfile?.contact_info?.phone || "none"
     });
     
     return new Response(
@@ -205,7 +215,7 @@ ${websiteContent}
 Generate a comprehensive organization profile based on this information. This profile will be used to configure an AI agent that will be client-facing and respond directly to customers/clients.
 
 IMPORTANT:
-1. Extract contact details if present
+1. Extract contact details if present - be THOROUGH when looking for email addresses and phone numbers
 2. Create thoughtful default instructions and restrictions for client-facing AI agents
 3. The general_restrictions MUST include appropriate disclaimers like "never guarantee results" and other relevant industry-specific limitations
 4. Identify or suggest an appropriate tone of voice based on the website content
@@ -232,8 +242,8 @@ Be comprehensive in your response as this will directly impact how AI agents rep
       function_call: { name: "fillOrganizationProfile" }
     };
     
-    // Debug log the request payload
-    console.log("Request payload:", JSON.stringify(requestPayload).substring(0, 500) + "...");
+    // Log request length for debugging
+    console.log(`Request payload length: ${JSON.stringify(requestPayload).length} characters`);
     
     const response = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
@@ -244,24 +254,26 @@ Be comprehensive in your response as this will directly impact how AI agents rep
       body: JSON.stringify(requestPayload)
     });
     
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`OpenAI API responded with ${response.status}: ${errorText}`);
+      throw new Error(`OpenAI API error: ${response.status} ${errorText}`);
+    }
+    
     // Debug log the raw response
     const rawResponse = await response.text();
-    console.log("Raw API response:", rawResponse.substring(0, 500) + "...");
+    console.log("Raw API response length:", rawResponse.length);
     
     // Parse the response as JSON
     const data = JSON.parse(rawResponse);
     
-    // Debug log the parsed response
-    console.log("Parsed API response object keys:", Object.keys(data));
-    if (data.choices && data.choices.length > 0) {
-      console.log("First choice object keys:", Object.keys(data.choices[0]));
-      if (data.choices[0].message) {
-        console.log("Message object keys:", Object.keys(data.choices[0].message));
-        if (data.choices[0].message.function_call) {
-          console.log("Function call:", JSON.stringify(data.choices[0].message.function_call).substring(0, 100) + "...");
-        }
-      }
-    }
+    // Debug log the parsed response structure
+    console.log("Response structure:", {
+      id: data.id,
+      model: data.model,
+      choices_count: data.choices?.length || 0,
+      usage: data.usage
+    });
     
     // Extract the function call arguments from the response
     if (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.function_call) {
@@ -272,23 +284,58 @@ Be comprehensive in your response as this will directly impact how AI agents rep
           const parsedArguments = JSON.parse(functionCall.arguments);
           console.log("Successfully parsed function arguments");
           
+          // Validate critical fields
+          if (!parsedArguments.description) {
+            console.warn("Warning: No description was generated");
+          }
+          
+          if (!parsedArguments.business_overview) {
+            console.warn("Warning: No business overview was generated");
+          }
+          
+          // Validate contact info
+          if (!parsedArguments.contact_info || 
+              (!parsedArguments.contact_info.email && !parsedArguments.contact_info.phone)) {
+            console.warn("Warning: No or incomplete contact info was generated");
+          } else {
+            console.log("Contact info generated:", {
+              email: parsedArguments.contact_info.email || "none",
+              phone: parsedArguments.contact_info.phone || "none",
+              scheduling_link: parsedArguments.contact_info.scheduling_link || "none"
+            });
+          }
+          
           // Log snippets and rules for debugging
-          if (parsedArguments.knowledge_snippets) {
+          if (parsedArguments.knowledge_snippets && parsedArguments.knowledge_snippets.length > 0) {
             console.log(`Generated ${parsedArguments.knowledge_snippets.length} knowledge snippets`);
             parsedArguments.knowledge_snippets.forEach((snippet, i) => {
               console.log(`Snippet ${i+1}: ${snippet.title}`);
             });
           } else {
-            console.log("No knowledge snippets were generated");
+            console.warn("Warning: No knowledge snippets were generated");
           }
           
-          if (parsedArguments.rules) {
+          if (parsedArguments.rules && parsedArguments.rules.length > 0) {
             console.log(`Generated ${parsedArguments.rules.length} rules`);
             parsedArguments.rules.forEach((rule, i) => {
               console.log(`Rule ${i+1}: ${rule.when_condition}`);
             });
           } else {
-            console.log("No rules were generated");
+            console.warn("Warning: No rules were generated");
+          }
+          
+          // Ensure contact_info is an object
+          if (!parsedArguments.contact_info) {
+            parsedArguments.contact_info = {};
+          }
+          
+          // Ensure knowledge_snippets and rules are arrays
+          if (!Array.isArray(parsedArguments.knowledge_snippets)) {
+            parsedArguments.knowledge_snippets = [];
+          }
+          
+          if (!Array.isArray(parsedArguments.rules)) {
+            parsedArguments.rules = [];
           }
           
           return parsedArguments;
@@ -298,7 +345,6 @@ Be comprehensive in your response as this will directly impact how AI agents rep
         }
       } else {
         console.error("Function call found but arguments missing or invalid");
-        console.log("Function call details:", JSON.stringify(functionCall).substring(0, 500) + "...");
         throw new Error("Function call arguments not found in response");
       }
     } else {
