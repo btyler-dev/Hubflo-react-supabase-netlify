@@ -25,13 +25,16 @@ const AgentPreviewTab = ({
   organization, 
   isPublic = false, 
   onError,
-  brandColor = "#060520",
+  brandColor,
   textColor = "#FFFFFF",
   hideHeader = false,
   isMobile = false,
   userInfo = null
 }: AgentPreviewTabProps) => {
   console.log("AgentPreviewTab rendering with userInfo:", userInfo);
+  
+  // Get the actual brand color from organization if available
+  const actualBrandColor = (organization?.brand_color || brandColor || "#060520");
   
   // Pass through the user data that came from the authentication page
   const {
@@ -85,21 +88,22 @@ const AgentPreviewTab = ({
     console.log("AgentPreviewTab state:", {
       isFirstInteraction,
       userInfo,
-      agentChatUser
+      agentChatUser,
+      brandColor: actualBrandColor
     });
-  }, [isFirstInteraction, userInfo, agentChatUser]);
+  }, [isFirstInteraction, userInfo, agentChatUser, actualBrandColor]);
 
   return (
     <div className="flex flex-col h-full overflow-hidden" style={{ 
-      "--primary": brandColor,
-      "--primary-foreground": (brandColor === "#ffffff" || brandColor === "#fff") 
+      "--primary": actualBrandColor,
+      "--primary-foreground": (actualBrandColor === "#ffffff" || actualBrandColor === "#fff") 
         ? "#000000" 
         : "#ffffff"
     } as React.CSSProperties}>
       {!hideHeader && (
         <ChatHeader 
           agent={agent} 
-          brandColor={brandColor}
+          brandColor={actualBrandColor}
           isPublic={isPublic}
           organization={organization}
         />
@@ -111,7 +115,7 @@ const AgentPreviewTab = ({
           isLoading={isLoading} 
           agent={agent}
           organization={organization}
-          brandColor={brandColor}
+          brandColor={actualBrandColor}
           textColor={textColor}
           isPublic={isPublic}
           isMobile={isMobile}
@@ -122,7 +126,7 @@ const AgentPreviewTab = ({
         <ChatInput
           onSendMessage={handleSendMessage}
           isLoading={isLoading}
-          brandColor={brandColor}
+          brandColor={actualBrandColor}
           isPublic={isPublic}
           isMobile={isMobile}
           onReset={handleResetConversation}
@@ -136,7 +140,7 @@ const AgentPreviewTab = ({
           onReset={handleResetConversation}
           isLoading={isLoading}
           canReset={canResetConversation}
-          brandColor={brandColor}
+          brandColor={actualBrandColor}
         />
       )}
     </div>
