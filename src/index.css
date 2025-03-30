@@ -1,3 +1,4 @@
+
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100;200;300;400;500;600;700;800;900&display=swap');
 
 @tailwind base;
@@ -32,7 +33,7 @@
     --sidebar-foreground: 0 0% 93%; /* #ececec for sidebar text */
     --sidebar-border: 0 0% 100% / 0.15; /* #ffffff26 for border */
     --sidebar-ring: 222.2 84% 4.9%;
-    --sidebar-accent: #1c1d31;
+    --sidebar-accent: #2f2f2f; /* Updated from #1c1d31 to #2f2f2f */
     --sidebar-accent-foreground: 0 0% 93%; /* #ececec for sidebar accent text */
     
     /* Sidebar widths */
@@ -66,7 +67,7 @@
     --sidebar-foreground: 0 0% 93%; /* #ececec for sidebar text */
     --sidebar-border: 0 0% 100% / 0.15; /* #ffffff26 for border */
     --sidebar-ring: 0 0% 100%; /* Changed to white from blue */
-    --sidebar-accent: #1c1d31;
+    --sidebar-accent: #2f2f2f; /* Updated from #1c1d31 to #2f2f2f */
     --sidebar-accent-foreground: 0 0% 93%; /* #ececec for sidebar accent text */
   }
 }
