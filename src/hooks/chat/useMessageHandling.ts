@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -119,36 +120,33 @@ export const useMessageHandling = (
       
       console.log("Calling Edge Function: chat-with-agent");
       
-      // Get session token for authenticated requests
-      let token = '';
-      let authHeaders = {};
+      // Set basic headers for all requests
+      let headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        'apikey': SUPABASE_PUBLISHABLE_KEY
+      };
       
-      try {
-        const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-        if (!sessionError && sessionData.session) {
-          token = sessionData.session.access_token;
-          
-          // Set auth headers properly
-          authHeaders = {
-            'Authorization': `Bearer ${token}`,
-            'apikey': SUPABASE_PUBLISHABLE_KEY
-          };
-          
-          console.log("Auth headers set for edge function call:", 
-            { hasAuthHeader: !!authHeaders['Authorization'], hasApiKey: !!authHeaders['apikey'] });
-        } else {
-          console.log("No active session found for authenticated request");
+      // Only add auth header for authenticated users (not for public chats)
+      if (!isPublic) {
+        try {
+          const { data: sessionData } = await supabase.auth.getSession();
+          if (sessionData.session) {
+            headers['Authorization'] = `Bearer ${sessionData.session.access_token}`;
+            console.log("Added auth header for authenticated request");
+          }
+        } catch (sessionErr) {
+          console.error("Error getting session:", sessionErr);
         }
-      } catch (sessionErr) {
-        console.error("Error getting session:", sessionErr);
+      } else {
+        console.log("Skipping auth header for public chat");
       }
+      
+      console.log("Request headers set:", 
+        { hasAuthHeader: !!headers['Authorization'], hasApiKey: !!headers['apikey'] });
       
       const response = await fetch(`${SUPABASE_URL}/functions/v1/chat-with-agent`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...authHeaders
-        },
+        headers: headers,
         body: JSON.stringify({
           messages: [...chatMessages, userMessage],
           agent: agent,

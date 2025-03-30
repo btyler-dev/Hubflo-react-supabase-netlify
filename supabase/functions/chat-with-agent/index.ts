@@ -38,6 +38,23 @@ serve(async (req) => {
       knowledge_items_count: requestData.knowledgeItems?.length || 0
     });
 
+    // For public chats, we don't need authentication
+    if (requestData.isPublic) {
+      console.log("Processing public chat request - no auth required");
+    } else {
+      // For authenticated chats, check for auth headers
+      if (!headers.authorization) {
+        console.error("Missing authorization header for authenticated chat request");
+        return new Response(JSON.stringify({ error: "Unauthorized - missing authorization header" }), {
+          status: 401,
+          headers: {
+            ...corsHeaders,
+            'Content-Type': 'application/json'
+          }
+        });
+      }
+    }
+
     // Call OpenAI (simplified for example)
     console.log("Sending request to OpenAI Responses API with structure:", {
       model: "gpt-4o-mini",
