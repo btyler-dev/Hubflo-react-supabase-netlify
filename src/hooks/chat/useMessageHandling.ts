@@ -98,7 +98,11 @@ export const useMessageHandling = (
       }
     }
     
-    const userMessage = {type: 'user' as const, content: messageText};
+    const userMessage: ChatMessage = {
+      type: 'user', 
+      content: messageText,
+      timestamp: new Date().toISOString()
+    };
     setChatMessages([...chatMessages, userMessage]);
     setIsLoading(true);
     
@@ -204,9 +208,10 @@ export const useMessageHandling = (
       // Process Markdown response
       const markdownContent = data.response;
       
-      const agentResponse = {
-        type: 'agent' as const,
+      const agentResponse: ChatMessage = {
+        type: 'agent',
         content: markdownContent,
+        timestamp: new Date().toISOString(),
         rawContent: markdownContent, // Store the raw markdown for potential future use
       };
       
@@ -245,7 +250,8 @@ export const useMessageHandling = (
       // Still provide feedback to the user in the chat
       setChatMessages([...chatMessages, userMessage, {
         type: 'agent',
-        content: "I'm sorry, I encountered an error while processing your request. Please try again later."
+        content: "I'm sorry, I encountered an error while processing your request. Please try again later.",
+        timestamp: new Date().toISOString()
       }]);
     } finally {
       setIsLoading(false);

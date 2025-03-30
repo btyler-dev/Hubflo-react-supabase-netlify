@@ -26,7 +26,11 @@ export const useConversationReset = (
       setConversationId(null);
       
       if (agent.welcome_message) {
-        const welcomeMessage = {type: 'agent' as const, content: agent.welcome_message};
+        const welcomeMessage: ChatMessage = {
+          type: 'agent',
+          content: agent.welcome_message,
+          timestamp: new Date().toISOString()
+        };
         setChatMessages([welcomeMessage]);
       }
     } else if (conversationId) {
@@ -37,7 +41,11 @@ export const useConversationReset = (
           .eq('conversation_id', conversationId);
         
         if (agent.welcome_message) {
-          const welcomeMessage = {type: 'agent' as const, content: agent.welcome_message};
+          const welcomeMessage: ChatMessage = {
+            type: 'agent',
+            content: agent.welcome_message,
+            timestamp: new Date().toISOString()
+          };
           setChatMessages([welcomeMessage]);
           
           const { data } = await supabase.from('messages').insert({

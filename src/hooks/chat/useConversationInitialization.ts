@@ -38,7 +38,8 @@ export const useConversationInitialization = (
             if (existingMessages && existingMessages.length > 0) {
               const formattedMessages = existingMessages.map(msg => ({
                 type: msg.role === 'user' ? 'user' as const : 'agent' as const,
-                content: msg.content
+                content: msg.content,
+                timestamp: msg.created_at || new Date().toISOString()
               }));
               
               setChatMessages(formattedMessages);
@@ -57,7 +58,11 @@ export const useConversationInitialization = (
           }
           
           if (!storedConversationId && agent.welcome_message) {
-            const welcomeMessage = {type: 'agent' as const, content: agent.welcome_message};
+            const welcomeMessage: ChatMessage = {
+              type: 'agent',
+              content: agent.welcome_message,
+              timestamp: new Date().toISOString()
+            };
             setChatMessages([welcomeMessage]);
           }
           
@@ -83,7 +88,8 @@ export const useConversationInitialization = (
               .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
               .map(msg => ({
                 type: msg.role === 'user' ? 'user' as const : 'agent' as const,
-                content: msg.content
+                content: msg.content,
+                timestamp: msg.created_at || new Date().toISOString()
               }));
             
             setChatMessages(formattedMessages);
@@ -96,7 +102,11 @@ export const useConversationInitialization = (
               setPreviousResponseId(lastAssistantMsg.openai_message_id);
             }
           } else if (agent.welcome_message) {
-            const welcomeMessage = {type: 'agent' as const, content: agent.welcome_message};
+            const welcomeMessage: ChatMessage = {
+              type: 'agent',
+              content: agent.welcome_message,
+              timestamp: new Date().toISOString()
+            };
             setChatMessages([welcomeMessage]);
             
             const { data: msgData, error: msgError } = await supabase.from('messages').insert({
@@ -126,7 +136,11 @@ export const useConversationInitialization = (
           setConversationId(newConversation.id);
           
           if (agent.welcome_message) {
-            const welcomeMessage = {type: 'agent' as const, content: agent.welcome_message};
+            const welcomeMessage: ChatMessage = {
+              type: 'agent',
+              content: agent.welcome_message,
+              timestamp: new Date().toISOString()
+            };
             setChatMessages([welcomeMessage]);
             
             const { data: msgData, error: msgError } = await supabase.from('messages').insert({
