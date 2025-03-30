@@ -141,7 +141,7 @@ export const useMessageHandling = (
       
       // Get authentication token for private chats
       let token = '';
-      let authHeaders = {};
+      let authHeaders: Record<string, string> = {};
       
       if (!isPublic) {
         try {
@@ -167,22 +167,29 @@ export const useMessageHandling = (
             'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd2YWltZnhqcnl3c2hsbmt4cmJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDMxOTYzODksImV4cCI6MjA1ODc3MjM4OX0.FU12ibgIIk0uG3u3oXDFl43Rn4nuzV1xWEozT7CQcNg'
           };
           
-          // Log authentication status to help debug
-          console.log("Authentication status:", {
+          // Log full authentication details to help debug
+          console.log("Authentication details:", {
             hasSession: !!sessionData.session,
             hasToken: !!token,
             tokenLength: token ? token.length : 0,
-            authHeaders: authHeaders
+            headers: {
+              authorization: authHeaders.Authorization ? `Bearer ${token.substring(0, 10)}...` : 'none',
+              apikey: authHeaders.apikey ? `${authHeaders.apikey.substring(0, 10)}...` : 'none'
+            }
           });
         } catch (authError: any) {
           console.error("Error getting auth session:", authError);
           throw new Error("Authentication failed: " + authError.message);
         }
+      } else {
+        // For public chats, only include the anon API key
+        authHeaders = {
+          'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd2YWltZnhqcnl3c2hsbmt4cmJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDMxOTYzODksImV4cCI6MjA1ODc3MjM4OX0.FU12ibgIIk0uG3u3oXDFl43Rn4nuzV1xWEozT7CQcNg'
+        };
       }
       
       console.log("Chat streaming triggered");
       console.log("API URL:", apiUrl);
-      console.log("Auth headers:", authHeaders);
       
       // Prepare request headers
       const headers: Record<string, string> = {
@@ -190,7 +197,11 @@ export const useMessageHandling = (
         ...authHeaders
       };
       
-      console.log("Final request headers:", headers);
+      console.log("Final request headers:", {
+        contentType: headers['Content-Type'],
+        authorization: headers.Authorization ? 'Bearer token present' : 'No Bearer token',
+        apikey: headers.apikey ? 'API key present' : 'No API key'
+      });
       
       // Call the streaming chat function
       const response = await fetch(apiUrl, {
@@ -205,7 +216,8 @@ export const useMessageHandling = (
           isPublic: isPublic,
           rules: rules,
           knowledgeItems: knowledgeItems
-        })
+        }),
+        credentials: 'include' // Include credentials in the request
       });
       
       if (!response.ok) {

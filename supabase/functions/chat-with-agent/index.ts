@@ -5,6 +5,8 @@ import "https://deno.land/x/xhr@0.1.0/mod.ts";
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Credentials': 'true'
 };
 
 serve(async (req) => {
@@ -13,13 +15,25 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  // Debugging: Log headers to help identify issues
+  const reqHeaders = Object.fromEntries(req.headers.entries());
+  console.log("Received headers:", {
+    hasAuth: !!reqHeaders.authorization,
+    hasApiKey: !!reqHeaders.apikey,
+    method: req.method,
+    contentType: reqHeaders["content-type"],
+    cookie: !!reqHeaders.cookie
+  });
+
   try {
     const openAIApiKey = Deno.env.get('OPENAI_API_KEY');
     if (!openAIApiKey) {
       throw new Error('OpenAI API key is not configured');
     }
 
-    const { messages, agent, organization, conversationId, previousResponseId, isPublic = false, rules = [], knowledgeItems = [] } = await req.json();
+    // Parse the request body
+    const requestData = await req.json();
+    const { messages, agent, organization, conversationId, previousResponseId, isPublic = false, rules = [], knowledgeItems = [] } = requestData;
 
     if (!messages || !Array.isArray(messages)) {
       throw new Error('Invalid messages format');
