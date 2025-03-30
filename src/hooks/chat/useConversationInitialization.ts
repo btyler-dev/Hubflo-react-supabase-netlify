@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { ChatMessage, AgentChatUser } from '@/components/agent/chat/types';
@@ -18,6 +19,27 @@ export const useConversationInitialization = (
   const [isFirstInteraction, setIsFirstInteraction] = useState(true);
   const [hasInitializedData, setHasInitializedData] = useState(false);
   const { user } = useAuth();
+
+  // When component mounts, log initial state and localStorage
+  useEffect(() => {
+    console.log("[useConversationInitialization] Component mounted", {
+      isPublic,
+      agentId: agent?.id,
+      agentPublicId: agent?.public_id
+    });
+    
+    if (isPublic && agent?.public_id) {
+      const storageKey = `public_chat_${agent.public_id}`;
+      const storedConversationId = localStorage.getItem(storageKey);
+      const storedMessageCount = localStorage.getItem(`${storageKey}_message_count`);
+      
+      console.log("[useConversationInitialization] Checking localStorage:", {
+        storageKey,
+        storedConversationId,
+        storedMessageCount
+      });
+    }
+  }, [agent, isPublic]);
 
   // Initialize or find agent chat user - only pass data once user has submitted form
   const { agentChatUser, setAgentChatUser } = useAgentChatUser(
@@ -42,9 +64,9 @@ export const useConversationInitialization = (
       if (savedUserData) {
         try {
           const parsedUserData = JSON.parse(savedUserData);
-          console.log("Found saved user data:", parsedUserData);
+          console.log("[useConversationInitialization] Found saved user data:", parsedUserData);
         } catch (error) {
-          console.error("Error parsing saved user data:", error);
+          console.error("[useConversationInitialization] Error parsing saved user data:", error);
         }
       }
     }
@@ -54,23 +76,31 @@ export const useConversationInitialization = (
   // This prevents render loops by separating state updates from render
   useEffect(() => {
     // Skip if we've already initialized the data
-    if (hasInitializedData) return;
+    if (hasInitializedData) {
+      console.log("[useConversationInitialization] Skipping data initialization as it's already done");
+      return;
+    }
     
     const updateFromLoadedConversation = () => {
       if (isPublic && publicConversation.chatMessages.length > 0) {
-        console.log("Updating state from public conversation with", publicConversation.chatMessages.length, "messages");
+        console.log("[useConversationInitialization] Updating state from public conversation with", 
+          publicConversation.chatMessages.length, "messages");
+        
         setConversationId(publicConversation.conversationId);
         setPreviousResponseId(publicConversation.previousResponseId);
         setChatMessages(publicConversation.chatMessages);
         
         // Only set first interaction to false if we have more than just the welcome message
         if (publicConversation.chatMessages.length > 1) {
+          console.log("[useConversationInitialization] Setting isFirstInteraction to false");
           setIsFirstInteraction(false);
         }
         
         setHasInitializedData(true);
       } else if (!isPublic && authenticatedConversation.chatMessages.length > 0) {
-        console.log("Updating state from authenticated conversation with", authenticatedConversation.chatMessages.length, "messages");
+        console.log("[useConversationInitialization] Updating state from authenticated conversation with", 
+          authenticatedConversation.chatMessages.length, "messages");
+        
         setConversationId(authenticatedConversation.conversationId);
         setPreviousResponseId(authenticatedConversation.previousResponseId);
         setChatMessages(authenticatedConversation.chatMessages);
@@ -81,6 +111,8 @@ export const useConversationInitialization = (
         }
         
         setHasInitializedData(true);
+      } else {
+        console.log("[useConversationInitialization] No messages to initialize from");
       }
     };
     
@@ -88,6 +120,12 @@ export const useConversationInitialization = (
     if ((isPublic && publicConversation.chatMessages.length > 0) || 
         (!isPublic && authenticatedConversation.chatMessages.length > 0)) {
       updateFromLoadedConversation();
+    } else if (publicConversation.conversationId && isPublic) {
+      // Special case: we have a conversation ID but no messages yet
+      console.log("[useConversationInitialization] We have conversationId but no messages:", 
+        publicConversation.conversationId);
+      setConversationId(publicConversation.conversationId);
+      setHasInitializedData(true);
     }
   }, [
     isPublic, 
@@ -103,10 +141,12 @@ export const useConversationInitialization = (
   // Keep the conversation ID in sync with the actual source when it changes
   useEffect(() => {
     if (isPublic && publicConversation.conversationId && publicConversation.conversationId !== conversationId) {
-      console.log("Syncing conversation ID from public conversation:", publicConversation.conversationId);
+      console.log("[useConversationInitialization] Syncing conversation ID from public conversation:", 
+        publicConversation.conversationId, "current:", conversationId);
       setConversationId(publicConversation.conversationId);
     } else if (!isPublic && authenticatedConversation.conversationId && authenticatedConversation.conversationId !== conversationId) {
-      console.log("Syncing conversation ID from authenticated conversation:", authenticatedConversation.conversationId);
+      console.log("[useConversationInitialization] Syncing conversation ID from authenticated conversation:", 
+        authenticatedConversation.conversationId, "current:", conversationId);
       setConversationId(authenticatedConversation.conversationId);
     }
   }, [
@@ -116,12 +156,14 @@ export const useConversationInitialization = (
     conversationId
   ]);
 
-  console.log("useConversationInitialization state:", { 
+  // Log every state change
+  console.log("[useConversationInitialization] state:", { 
     isFirstInteraction, 
     chatMessages: chatMessages.length, 
     conversationId, 
     agentChatUser: agentChatUser?.id,
-    hasInitializedData
+    hasInitializedData,
+    isPublic
   });
 
   return {

@@ -17,22 +17,40 @@ export const usePublicConversation = (
   useEffect(() => {
     // If we have a conversation ID and agent public ID, persist it to localStorage
     if (conversationId && agent?.public_id) {
+      console.log("[usePublicConversation] Persisting conversation ID to localStorage:", conversationId);
       localStorage.setItem(`public_chat_${agent.public_id}`, conversationId);
-      console.log("Persisted conversation ID to localStorage:", conversationId);
+      
+      // Also persist message count for debugging
+      if (chatMessages.length > 0) {
+        console.log("[usePublicConversation] Persisting message count:", chatMessages.length);
+        localStorage.setItem(`public_chat_${agent.public_id}_message_count`, String(chatMessages.length));
+      }
     }
-  }, [conversationId, agent?.public_id]);
+  }, [conversationId, agent?.public_id, chatMessages.length]);
 
   useEffect(() => {
     // Skip if already initialized or if we don't have an agent
-    if (isInitialized || !agent) return;
+    if (isInitialized || !agent) {
+      console.log("[usePublicConversation] Skipping initialization:", { isInitialized, hasAgent: !!agent });
+      return;
+    }
     
     const initializePublicConversation = async () => {
       try {
-        console.log("Initializing public conversation for agent:", agent.id);
+        console.log("[usePublicConversation] Initializing public conversation for agent:", agent.id);
+        console.log("[usePublicConversation] Agent public_id:", agent.public_id);
+        
         const storedConversationId = localStorage.getItem(`public_chat_${agent.public_id}`);
+        const storedMessageCount = localStorage.getItem(`public_chat_${agent.public_id}_message_count`);
+        
+        console.log("[usePublicConversation] localStorage data:", { 
+          storedConversationId, 
+          storedMessageCount,
+          storageKey: `public_chat_${agent.public_id}`
+        });
         
         if (storedConversationId) {
-          console.log("Found stored conversation ID:", storedConversationId);
+          console.log("[usePublicConversation] Found stored conversation ID:", storedConversationId);
           setConversationId(storedConversationId);
           
           // Fetch messages for this conversation
@@ -42,16 +60,20 @@ export const usePublicConversation = (
             .eq('conversation_id', storedConversationId)
             .order('created_at', { ascending: true });
             
-          if (messagesError) throw messagesError;
+          if (messagesError) {
+            console.error("[usePublicConversation] Error fetching messages:", messagesError);
+            throw messagesError;
+          }
           
           if (existingMessages && existingMessages.length > 0) {
-            console.log(`Found ${existingMessages.length} messages for existing conversation`);
+            console.log(`[usePublicConversation] Found ${existingMessages.length} messages for existing conversation`);
             const formattedMessages = existingMessages.map(msg => ({
               type: msg.role === 'user' ? 'user' as const : 'agent' as const,
               content: msg.content,
               timestamp: msg.created_at || new Date().toISOString()
             }));
             
+            console.log("[usePublicConversation] Setting formatted messages:", formattedMessages.length);
             setChatMessages(formattedMessages);
             
             // Find the last assistant message and store its OpenAI ID
@@ -60,17 +82,20 @@ export const usePublicConversation = (
               .find(msg => msg.role === 'assistant');
               
             if (lastAssistantMsg?.openai_message_id) {
+              console.log("[usePublicConversation] Setting previous response ID:", lastAssistantMsg.openai_message_id);
               setPreviousResponseId(lastAssistantMsg.openai_message_id);
             }
           } else {
-            console.log("No messages found for stored conversation, but keeping conversationId");
+            console.log("[usePublicConversation] No messages found for stored conversation, but keeping conversationId");
           }
+        } else {
+          console.log("[usePublicConversation] No stored conversation found");
         }
         
         setIsInitialized(true);
         setIsLoading(false);
       } catch (error) {
-        console.error("Error initializing public conversation:", error);
+        console.error("[usePublicConversation] Error initializing public conversation:", error);
         setIsInitialized(true);
         setIsLoading(false);
       }
@@ -79,12 +104,15 @@ export const usePublicConversation = (
     initializePublicConversation();
   }, [agent, isInitialized, agentChatUser]);
 
-  console.log("usePublicConversation state:", { 
+  // Debug log on every render
+  console.log("[usePublicConversation] state:", { 
     conversationId, 
     messageCount: chatMessages.length, 
     isInitialized,
     hasAgentChatUser: !!agentChatUser,
-    isLoading
+    isLoading,
+    agentId: agent?.id,
+    agentPublicId: agent?.public_id
   });
 
   return {

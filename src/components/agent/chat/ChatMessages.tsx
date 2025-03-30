@@ -57,6 +57,16 @@ const ChatMessages = ({
     return msg;
   });
 
+  // Log message counts for debugging
+  useEffect(() => {
+    console.log("[ChatMessages] Current messages:", { 
+      rawCount: chatMessages.length, 
+      processedCount: processedMessages.length,
+      pendingSuggestion: !!pendingSuggestion,
+      agentName: agent?.name
+    });
+  }, [chatMessages, processedMessages, pendingSuggestion, agent]);
+
   // Add the pending suggestion as a user message if there is one
   const displayMessages = pendingSuggestion 
     ? [...processedMessages, {
@@ -67,6 +77,8 @@ const ChatMessages = ({
     : processedMessages;
   
   const handleSuggestionClick = (suggestion: string) => {
+    console.log("[ChatMessages] Suggestion clicked:", suggestion);
+    
     // Set the pending suggestion to show it immediately in the UI
     setPendingSuggestion(suggestion);
     
@@ -80,6 +92,7 @@ const ChatMessages = ({
   // Reset pendingSuggestion when loading state changes
   useEffect(() => {
     if (!isLoading && pendingSuggestion) {
+      console.log("[ChatMessages] Resetting pending suggestion due to loading change");
       setPendingSuggestion(null);
     }
   }, [isLoading, pendingSuggestion]);
