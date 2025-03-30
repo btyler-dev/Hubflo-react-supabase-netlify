@@ -42,7 +42,8 @@ export const ChatInput = ({
         value={message}
         onChange={(e) => setMessage(e.target.value)}
         placeholder="Type a message..."
-        className="flex-1 rounded-full"
+        className="flex-1 rounded-full text-black" // Ensure text is black
+        style={{ color: "black" }} // Additional styling to ensure text is black
         disabled={isLoading}
       />
       {canReset && onReset && (

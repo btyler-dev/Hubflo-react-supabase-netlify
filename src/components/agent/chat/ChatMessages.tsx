@@ -94,26 +94,31 @@ export const ChatMessages = ({
               style={msg.type === 'user' ? {
                 backgroundColor: brandColor,
                 color: textColor
-              } : {}}
+              } : {
+                color: '#000000' // Set agent message text to black
+              }}
             >
               {msg.type === 'agent' ? (
-                <div className={`prose prose-sm max-w-none ${isPublic ? 'dark:prose-invert' : 'text-white dark:prose-invert'} markdown-content`}>
+                <div className="prose prose-sm max-w-none text-black markdown-content">
                   <ReactMarkdown components={{
-                    p: ({node, ...props}) => <p className="mb-2 last:mb-0" {...props}/>,
-                    ul: ({node, ...props}) => <ul className="list-disc pl-5 mb-2 space-y-1" {...props}/>,
-                    ol: ({node, ...props}) => <ol className="list-decimal pl-5 mb-2 space-y-1" {...props}/>,
-                    li: ({node, ...props}) => <li className="mb-1" {...props}/>,
-                    h1: ({node, ...props}) => <h1 className="text-lg font-bold mb-2" {...props}/>,
-                    h2: ({node, ...props}) => <h2 className="text-md font-bold mb-2" {...props}/>,
-                    h3: ({node, ...props}) => <h3 className="text-sm font-bold mb-2" {...props}/>,
-                    blockquote: ({node, ...props}) => <blockquote className="border-l-4 border-gray-300 pl-2 italic my-2" {...props}/>
+                    p: ({node, ...props}) => <p className="mb-2 last:mb-0 text-black" {...props}/>,
+                    ul: ({node, ...props}) => <ul className="list-disc pl-5 mb-2 space-y-1 text-black" {...props}/>,
+                    ol: ({node, ...props}) => <ol className="list-decimal pl-5 mb-2 space-y-1 text-black" {...props}/>,
+                    li: ({node, ...props}) => <li className="mb-1 text-black" {...props}/>,
+                    h1: ({node, ...props}) => <h1 className="text-lg font-bold mb-2 text-black" {...props}/>,
+                    h2: ({node, ...props}) => <h2 className="text-md font-bold mb-2 text-black" {...props}/>,
+                    h3: ({node, ...props}) => <h3 className="text-sm font-bold mb-2 text-black" {...props}/>,
+                    blockquote: ({node, ...props}) => <blockquote className="border-l-4 border-gray-300 pl-2 italic my-2 text-black" {...props}/>
                   }}>
                     {msg.content}
                   </ReactMarkdown>
                 </div>
               ) : (
-                msg.content
+                <p className="break-words text-primary-foreground">{msg.content}</p>
               )}
+              <p className="text-xs opacity-70 mt-1">
+                {new Date(msg.timestamp).toLocaleTimeString()}
+              </p>
             </div>
             {msg.type === 'user' && (
               <div className="invisible w-8 flex-shrink-0"></div>

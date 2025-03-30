@@ -65,7 +65,7 @@ const AgentPreviewTab = ({
           agent={agent}
           organization={organization}
           brandColor={brandColor}
-          textColor={textColor}
+          textColor="#000000" // Set to black for agent messages
           isPublic={isPublic}
           isMobile={isMobile}
         />
@@ -87,7 +87,8 @@ const AgentPreviewTab = ({
     return (
       <div className={`h-full flex flex-col ${isMobile ? 'p-0' : ''}`} style={{ background: brandOpacityColor }}>
         {renderChatInterface()}
-        {process.env.NODE_ENV === 'development' && (
+        {/* Only show debug panel in development and NOT in public mode */}
+        {process.env.NODE_ENV === 'development' && !isPublic && (
           <div className="mt-4 border-t pt-4">
             <KnowledgeDebugPanel organizationId={organization?.id} />
           </div>
