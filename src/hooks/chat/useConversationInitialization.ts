@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { ChatMessage, AgentChatUser } from '@/components/agent/chat/types';
@@ -49,8 +48,8 @@ export const useConversationInitialization = (
       setPreviousResponseId(authenticatedConversation.previousResponseId);
     }
     
-    // CRITICAL: Don't automatically set isFirstInteraction to false here
-    // Let the user submission control this value instead
+    // CRITICAL: isFirstInteraction should only change when handleSendMessage is successful
+    // We keep it true until a message is successfully sent
   }, [
     isPublic, 
     publicConversation.chatMessages.length, 

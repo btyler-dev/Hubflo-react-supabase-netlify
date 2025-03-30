@@ -313,7 +313,7 @@ export const useMessageHandling = (
       }
       
       // Set first interaction to false only after successfully sending a message
-      if (setIsFirstInteraction && isFirstInteraction) {
+      if (setIsFirstInteraction) {
         console.log("Setting isFirstInteraction to false after successful message exchange");
         setIsFirstInteraction(false);
       }

@@ -56,7 +56,7 @@ export const useAgentChatUser = (
             .insert({
               name: agentChatUserData.name || null,
               email: agentChatUserData.email || null,
-              is_anonymous: false
+              is_anonymous: !agentChatUserData.email // Mark as anonymous if no email provided
             })
             .select()
             .single();
@@ -82,7 +82,7 @@ export const useAgentChatUser = (
     initializeAgentChatUser();
   }, [isPublic, agentChatUserData, isInitialized]);
   
-  console.log("useAgentChatUser state:", { agentChatUser, isInitialized });
+  console.log("useAgentChatUser state:", { agentChatUser, isInitialized, agentChatUserData });
 
   return { agentChatUser, setAgentChatUser };
 };

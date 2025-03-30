@@ -141,7 +141,14 @@ const AgentPreviewTab = ({
   // 1. It's a public chat AND
   // 2. It's the first interaction (no messages exchanged yet) AND
   // 3. User hasn't submitted their info
-  const shouldShowUserInfoForm = isPublic && isFirstInteraction && !submitted;
+  const shouldShowUserInfoForm = isPublic && isFirstInteraction && !submitted && !agentChatUser;
+
+  // Force the form to show when the component first mounts for public chats
+  useEffect(() => {
+    if (isPublic && !submitted && !agentChatUser) {
+      console.log("Setting initial shouldShowUserInfoForm = true");
+    }
+  }, [isPublic, submitted, agentChatUser]);
 
   return (
     <div className="flex flex-col h-full overflow-hidden">

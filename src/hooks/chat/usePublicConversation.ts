@@ -57,8 +57,9 @@ export const usePublicConversation = (
           }
         }
         
-        // Only set welcome message if no conversation exists and only if no agent chat user
+        // Always set welcome message if no conversation exists AND no messages are loaded yet
         if (!storedConversationId && chatMessages.length === 0) {
+          console.log("Setting welcome message for first interaction");
           const welcomeMessage: ChatMessage = {
             type: 'agent',
             content: "Welcome! Before we start chatting, could you please provide us with your name and email?",
@@ -76,7 +77,7 @@ export const usePublicConversation = (
     };
     
     initializePublicConversation();
-  }, [agent, isInitialized]);
+  }, [agent, isInitialized, chatMessages.length]);
 
   console.log("usePublicConversation state:", { 
     conversationId, 
