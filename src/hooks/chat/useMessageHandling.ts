@@ -121,6 +121,8 @@ export const useMessageHandling = (
       let knowledgeItems = [];
       
       if (organization?.id) {
+        console.log(`Attempting to fetch rules and knowledge for organization: ${organization.id}`);
+        
         // Fetch rules
         const { data: rulesData, error: rulesError } = await supabase
           .from('rules')
@@ -147,6 +149,8 @@ export const useMessageHandling = (
         } else if (knowledgeError) {
           console.error("Error fetching knowledge items:", knowledgeError);
         }
+      } else {
+        console.warn("No organization ID available, skipping rules and knowledge fetch");
       }
       
       // Prepare payload for the edge function
@@ -175,6 +179,8 @@ export const useMessageHandling = (
       } else {
         console.log('Not using previous response ID as it is not a valid OpenAI response ID:', previousResponseId);
       }
+      
+      console.log(`Sending chat request with ${rules.length} rules and ${knowledgeItems.length} knowledge items`);
       
       // Call the edge function
       const { data, error } = await supabase.functions.invoke('chat-with-agent', {
