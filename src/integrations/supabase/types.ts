@@ -490,6 +490,41 @@ export type Database = {
           website_content: string | null
         }[]
       }
+      get_public_knowledge: {
+        Args: {
+          org_id: string
+        }
+        Returns: {
+          content: string | null
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          file_name: string | null
+          file_path: string | null
+          file_size: number | null
+          file_type: string | null
+          id: string
+          is_active: boolean | null
+          organization_id: string
+          title: string
+          type: string
+          updated_at: string | null
+          url: string | null
+        }[]
+      }
+      get_public_rules: {
+        Args: {
+          org_id: string
+        }
+        Returns: {
+          created_at: string | null
+          id: string
+          organization_id: string
+          then_action: string
+          updated_at: string | null
+          when_condition: string
+        }[]
+      }
       user_belongs_to_organization: {
         Args: {
           org_id: string
