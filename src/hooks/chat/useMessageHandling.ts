@@ -197,10 +197,19 @@ export const useMessageHandling = (
       }
       
       // Prepare payload for the edge function
-      const payload = {
+      const payload: {
+        agent: any;
+        messages: ChatMessage[];
+        conversationId: string;
+        isPublic: boolean;
+        rules: any[];
+        knowledgeItems: any[];
+        agentChatUser: AgentChatUser | null;
+        previousResponseId?: string | null;
+      } = {
         agent: agent,
         messages: [...chatMessages, userMessage],
-        conversationId: currentConversationId,
+        conversationId: currentConversationId as string,
         isPublic: isPublic,
         rules: rules,
         knowledgeItems: knowledgeItems,
