@@ -139,36 +139,62 @@ export const useMessageHandling = (
       // Using the project ID from supabase/config.toml to construct the URL
       const apiUrl = 'https://gvaimfxjrywshlnkxrbi.supabase.co/functions/v1/chat-with-agent';
       
-      // Get authentication token
+      // Get authentication token for private chats
       let token = '';
+      let authHeaders = {};
+      
       if (!isPublic) {
         try {
           // Get the current session to retrieve the access token
-          const { data: sessionData } = await supabase.auth.getSession();
-          token = sessionData.session?.access_token || '';
+          const { data: sessionData, error } = await supabase.auth.getSession();
+          
+          if (error) {
+            console.error("Error getting auth session:", error);
+            throw new Error("Authentication failed: " + error.message);
+          }
+          
+          if (!sessionData?.session?.access_token) {
+            console.error("No access token found in session");
+            throw new Error("Authentication failed: No access token");
+          }
+          
+          token = sessionData.session.access_token;
+          
+          // Set auth headers properly
+          authHeaders = {
+            'Authorization': `Bearer ${token}`,
+            'apikey': supabase.supabaseKey
+          };
           
           // Log authentication status to help debug
           console.log("Authentication status:", {
             hasSession: !!sessionData.session,
             hasToken: !!token,
-            tokenLength: token ? token.length : 0
+            tokenLength: token ? token.length : 0,
+            authHeaders: authHeaders
           });
-        } catch (authError) {
+        } catch (authError: any) {
           console.error("Error getting auth session:", authError);
+          throw new Error("Authentication failed: " + authError.message);
         }
       }
       
       console.log("Chat streaming triggered");
       console.log("API URL:", apiUrl);
-      console.log("Has auth token:", !!token);
+      console.log("Auth headers:", authHeaders);
+      
+      // Prepare request headers
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        ...authHeaders
+      };
+      
+      console.log("Final request headers:", headers);
       
       // Call the streaming chat function
       const response = await fetch(apiUrl, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': token ? `Bearer ${token}` : ''
-        },
+        headers: headers,
         body: JSON.stringify({
           messages: updatedMessages,
           agent: agent,
