@@ -66,6 +66,7 @@ const ChatMessages = ({
               type={message.type}
               agent={agent}
               isLoading={isLoading && index === processedMessages.length - 1}
+              brandColor={brandColor}
             />
           ))
         )}

@@ -7,13 +7,15 @@ interface ChatMessageBubbleProps {
   type: 'user' | 'agent' | 'system';
   agent?: any;
   isLoading?: boolean;
+  brandColor?: string;
 }
 
 const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
   content,
   type,
   agent,
-  isLoading = false
+  isLoading = false,
+  brandColor = "#060520"
 }) => {
   if (isLoading) {
     return (
@@ -39,7 +41,10 @@ const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
   if (type === 'user') {
     return (
       <div className="flex justify-end">
-        <div className="bg-primary text-primary-foreground p-3 rounded-lg max-w-[80%]">
+        <div 
+          className="text-primary-foreground p-3 rounded-lg max-w-[80%]"
+          style={{ backgroundColor: brandColor }}
+        >
           {content}
         </div>
       </div>
@@ -58,7 +63,7 @@ const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
           </AvatarFallback>
         )}
       </Avatar>
-      <div className="bg-muted p-3 rounded-lg max-w-[80%]">
+      <div className="bg-muted p-3 rounded-lg max-w-[80%] text-gray-800">
         {content}
       </div>
     </div>
