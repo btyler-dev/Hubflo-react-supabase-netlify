@@ -24,9 +24,23 @@ export const useMessageHandling = (
   const handleSendMessage = async (messageText: string) => {
     if (!messageText.trim() || isLoading) return;
     
+    // Create user message object
+    const userMessage: ChatMessage = {
+      type: 'user', 
+      content: messageText,
+      timestamp: new Date().toISOString()
+    };
+    
+    // Immediately update UI with user message
+    setChatMessages([...chatMessages, userMessage]);
+    
+    // Set loading state after adding the user message
+    setIsLoading(true);
+    
     let currentConversationId = conversationId;
     let currentAgentChatUser = agentChatUser;
     
+    // Continue with conversation creation if needed
     if (!conversationId) {
       try {
         if (isPublic) {
@@ -67,6 +81,8 @@ export const useMessageHandling = (
                   description: "Please provide your contact information before starting the chat."
                 });
               }
+              // Reset loading state if there's an error
+              setIsLoading(false);
               return;
             }
           }
@@ -125,6 +141,8 @@ export const useMessageHandling = (
                 description: "Failed to create conversation. Please try again."
               });
             }
+            // Reset loading state if there's an error
+            setIsLoading(false);
             return;
           }
         }
@@ -139,6 +157,8 @@ export const useMessageHandling = (
             description: "Failed to create conversation. Please try again."
           });
         }
+        // Reset loading state if there's an error
+        setIsLoading(false);
         return;
       }
     }
@@ -148,16 +168,9 @@ export const useMessageHandling = (
       if (onError) {
         onError("Please provide your contact information before starting the chat.");
       }
+      setIsLoading(false);
       return;
     }
-    
-    const userMessage: ChatMessage = {
-      type: 'user', 
-      content: messageText,
-      timestamp: new Date().toISOString()
-    };
-    setChatMessages([...chatMessages, userMessage]);
-    setIsLoading(true);
     
     try {
       // Insert user message into the database
@@ -294,7 +307,8 @@ export const useMessageHandling = (
         rawContent: markdownContent
       };
       
-      // Update chat messages state
+      // Update chat messages state - now we only add the agent response
+      // since the user message was already added
       setChatMessages([...chatMessages, userMessage, agentResponse]);
       
       // Insert the assistant's response into the database
