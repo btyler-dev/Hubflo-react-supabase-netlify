@@ -20,6 +20,8 @@ import KnowledgeBase from "@/pages/KnowledgeBase";
 import Inbox from "@/pages/Inbox"; 
 import PublicAgentChat from "@/components/PublicAgentChat";
 import EdgeFunctionDebug from "@/pages/EdgeFunctionDebug";
+import GeneralSetupPage from "@/pages/settings/GeneralSetupPage";
+import AppearanceSettingsPage from "@/pages/settings/AppearanceSettingsPage";
 
 export default function App() {
   const [isHydrated, setIsHydrated] = useState(false);
