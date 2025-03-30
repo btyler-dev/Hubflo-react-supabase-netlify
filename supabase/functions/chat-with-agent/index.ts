@@ -34,8 +34,8 @@ serve(async (req) => {
       message_length: message.length
     });
 
-    // Create request body for OpenAI Responses API
-    const requestBody: any = {
+    // Create request body for OpenAI API
+    const requestBody = {
       model: 'gpt-4o-mini',
       messages: [
         { role: 'system', content: 'You are a helpful assistant.' },
