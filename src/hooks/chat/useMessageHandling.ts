@@ -37,20 +37,6 @@ export const useMessageHandling = (
     // Set loading state after adding the user message
     setIsLoading(true);
     
-    // Create a temporary typing indicator message
-    const typingIndicator: ChatMessage = {
-      type: 'typing',
-      content: '',
-      timestamp: new Date().toISOString()
-    };
-    
-    // Add typing indicator after a short delay
-    const typingTimeout = setTimeout(() => {
-      if (isLoading) {
-        setChatMessages([...chatMessages, userMessage, typingIndicator]);
-      }
-    }, 500);
-    
     let currentConversationId = conversationId;
     let currentAgentChatUser = agentChatUser;
     
@@ -182,7 +168,6 @@ export const useMessageHandling = (
       if (onError) {
         onError("Please provide your contact information before starting the chat.");
       }
-      clearTimeout(typingTimeout);
       setIsLoading(false);
       return;
     }
@@ -314,9 +299,6 @@ export const useMessageHandling = (
       // Process response
       const markdownContent = data.response;
       
-      // Clear typing indicator timeout
-      clearTimeout(typingTimeout);
-      
       // Create the agent response with the correct type definition
       const agentResponse: ChatMessage = {
         type: 'agent',
@@ -325,10 +307,9 @@ export const useMessageHandling = (
         rawContent: markdownContent
       };
       
-      // Update chat messages state - remove typing indicator if it exists
-      // and add the agent response
-      const updatedMessages = chatMessages.filter(msg => msg.type !== 'typing');
-      setChatMessages([...updatedMessages, agentResponse]);
+      // Update chat messages state - now we only add the agent response
+      // since the user message was already added
+      setChatMessages([...chatMessages, userMessage, agentResponse]);
       
       // Insert the assistant's response into the database
       const { data: msgData } = await supabase.from('messages').insert({
@@ -370,13 +351,11 @@ export const useMessageHandling = (
       }
       
       // Still provide feedback to the user in the chat
-      const filteredMessages = chatMessages.filter(msg => msg.type !== 'typing');
-      const errorResponse: ChatMessage = {
+      setChatMessages([...chatMessages, userMessage, {
         type: 'agent',
         content: "I'm sorry, I encountered an error while processing your request. Please try again later.",
         timestamp: new Date().toISOString()
-      };
-      setChatMessages([...filteredMessages, errorResponse]);
+      }]);
     } finally {
       setIsLoading(false);
     }

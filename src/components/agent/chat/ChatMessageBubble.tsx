@@ -1,57 +1,73 @@
 
 import React from 'react';
-import { Avatar } from '@/components/ui/avatar';
-import TypingIndicator from './TypingIndicator';
-import { ChatMessageType } from './types';
-import { MessageContent } from './MessageContent';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import ReactMarkdown from 'react-markdown';
 
 interface ChatMessageBubbleProps {
   content: string;
-  type: ChatMessageType;
+  type: 'user' | 'agent' | 'system';
   agent?: any;
   isLoading?: boolean;
   brandColor?: string;
 }
 
-const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({ 
-  content, 
-  type, 
-  agent, 
+const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
+  content,
+  type,
+  agent,
   isLoading = false,
   brandColor = "#060520"
 }) => {
-  const isAgentMessage = type === 'agent';
-  const isUserMessage = type === 'user';
-  const isTypingIndicator = type === 'typing';
-  
-  return (
-    <div className={`flex ${isAgentMessage ? 'items-start' : 'justify-end'}`}>
-      {isAgentMessage && (
-        <div className="mr-2">
-          <Avatar className="h-8 w-8">
-            {agent?.avatar_url ? (
-              <img src={agent.avatar_url} alt={agent.title} />
-            ) : (
-              <div className="bg-primary h-full w-full flex items-center justify-center text-white">
-                {agent?.title?.[0] || 'A'}
-              </div>
-            )}
-          </Avatar>
+  if (isLoading) {
+    return (
+      <div className="flex items-start gap-2 animate-pulse">
+        <Avatar className="h-8 w-8">
+          <AvatarFallback>
+            {agent?.name?.substring(0, 2) || 'AI'}
+          </AvatarFallback>
+        </Avatar>
+        <div className="bg-muted h-6 w-24 rounded-md"></div>
+      </div>
+    );
+  }
+
+  if (type === 'system') {
+    return (
+      <div className="text-center text-sm text-muted-foreground py-2">
+        {content}
+      </div>
+    );
+  }
+
+  if (type === 'user') {
+    return (
+      <div className="flex justify-end">
+        <div 
+          className="text-primary-foreground p-3 rounded-lg max-w-[80%]"
+          style={{ backgroundColor: brandColor }}
+        >
+          {content}
         </div>
-      )}
-      
-      <div className={`max-w-[80%] ${isAgentMessage ? 'bg-muted' : 'bg-primary text-white'} rounded-lg p-3`}>
-        {isTypingIndicator ? (
-          <TypingIndicator brandColor={brandColor} />
-        ) : isLoading ? (
-          <div className="flex items-center space-x-2 animate-pulse">
-            <div className="h-2 w-2 bg-gray-400 rounded-full"></div>
-            <div className="h-2 w-2 bg-gray-400 rounded-full"></div>
-            <div className="h-2 w-2 bg-gray-400 rounded-full"></div>
-          </div>
+      </div>
+    );
+  }
+
+  // Agent message with markdown support
+  return (
+    <div className="flex items-start gap-2">
+      <Avatar className="h-8 w-8">
+        {agent?.avatar_url ? (
+          <AvatarImage src={agent.avatar_url} alt={agent?.name || 'AI'} />
         ) : (
-          <MessageContent content={content} />
+          <AvatarFallback>
+            {agent?.name?.substring(0, 2) || 'AI'}
+          </AvatarFallback>
         )}
+      </Avatar>
+      <div className="bg-muted p-3 rounded-lg max-w-[80%] text-gray-800 prose prose-sm">
+        <ReactMarkdown>
+          {content}
+        </ReactMarkdown>
       </div>
     </div>
   );

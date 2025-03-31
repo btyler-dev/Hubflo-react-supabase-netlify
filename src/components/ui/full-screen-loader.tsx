@@ -61,12 +61,7 @@ export function FullScreenLoader({
         <div className="flex flex-col items-center justify-center space-y-8 p-4 max-w-md text-center">
           {!showCompletionAnimation ? (
             <>
-              <div className="relative">
-                <div className="rounded-full border-4 border-primary border-t-transparent w-24 h-24 animate-spin" />
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="rounded-full bg-primary/20 w-16 h-16 animate-pulse" />
-                </div>
-              </div>
+              <div className="rounded-full border-4 border-primary border-t-transparent w-24 h-24 animate-spin" />
               
               <div className="space-y-4">
                 {messages.map((message, index) => (
