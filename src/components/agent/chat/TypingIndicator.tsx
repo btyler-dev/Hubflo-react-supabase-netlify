@@ -7,7 +7,7 @@ interface TypingIndicatorProps {
 
 const TypingIndicator: React.FC<TypingIndicatorProps> = ({ brandColor = "#060520" }) => {
   return (
-    <div className="flex items-center space-x-1 my-2 mx-4 animate-fade-in">
+    <div className="flex items-center space-x-1 my-2 animate-fade-in">
       <div className="text-sm text-muted-foreground">Typing</div>
       <div className="flex space-x-1">
         {[0, 1, 2].map((dot) => (
