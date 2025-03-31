@@ -1,17 +1,19 @@
 
-export type ChatMessage = {
-  type: 'user' | 'agent' | 'system';
+export type ChatMessageType = 'user' | 'agent' | 'system' | 'typing';
+
+export interface ChatMessage {
+  id?: string;
+  type: ChatMessageType;
   content: string;
   timestamp: string;
-  requiresUserInfo?: boolean;
   rawContent?: string;
-};
+}
 
-export type AgentChatUser = {
+export interface AgentChatUser {
   id: string;
-  name?: string | null;
-  email?: string | null;
-  is_anonymous: boolean;
+  name?: string;
+  email?: string;
+  phone?: string;
+  is_anonymous?: boolean;
   created_at?: string;
-  updated_at?: string;
-};
+}

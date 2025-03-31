@@ -61,9 +61,9 @@ export function useRegisterForm() {
             description: "Your account and organization have been created. Please check your email to verify your account.",
           });
 
-          // Redirect to login
-          navigate("/login", {
-            state: { message: "Account created successfully! Please check your email to verify your account." }
+          // Redirect to onboarding instead of login
+          navigate("/onboarding", {
+            state: { message: "Account created successfully! Complete your onboarding to get started." }
           });
         } catch (error: any) {
           console.error("Organization setup error:", error);
