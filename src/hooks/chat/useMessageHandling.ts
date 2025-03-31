@@ -327,7 +327,7 @@ export const useMessageHandling = (
       
       // Update chat messages state - remove typing indicator if it exists
       // and add the agent response
-      setChatMessages(messages => {
+      setChatMessages((messages: ChatMessage[]) => {
         const filteredMessages = messages.filter(msg => msg.type !== 'typing');
         return [...filteredMessages, agentResponse];
       });
@@ -372,7 +372,7 @@ export const useMessageHandling = (
       }
       
       // Still provide feedback to the user in the chat
-      setChatMessages(messages => {
+      setChatMessages((messages: ChatMessage[]) => {
         const filteredMessages = messages.filter(msg => msg.type !== 'typing');
         return [...filteredMessages, {
           type: 'agent',

@@ -22,12 +22,12 @@ const TypingIndicator: React.FC<TypingIndicatorProps> = ({ brandColor = "#060520
           />
         ))}
       </div>
-      <style jsx>{`
+      <style dangerouslySetInnerHTML={{ __html: `
         @keyframes typingAnimation {
           0%, 20%, 100% { transform: scale(0.8); opacity: 0.6; }
           50% { transform: scale(1.2); opacity: 1; }
         }
-      `}</style>
+      `}} />
     </div>
   );
 };
