@@ -327,10 +327,8 @@ export const useMessageHandling = (
       
       // Update chat messages state - remove typing indicator if it exists
       // and add the agent response
-      setChatMessages((messages: ChatMessage[]) => {
-        const filteredMessages = messages.filter(msg => msg.type !== 'typing');
-        return [...filteredMessages, agentResponse];
-      });
+      const updatedMessages = chatMessages.filter(msg => msg.type !== 'typing');
+      setChatMessages([...updatedMessages, agentResponse]);
       
       // Insert the assistant's response into the database
       const { data: msgData } = await supabase.from('messages').insert({
@@ -372,14 +370,13 @@ export const useMessageHandling = (
       }
       
       // Still provide feedback to the user in the chat
-      setChatMessages((messages: ChatMessage[]) => {
-        const filteredMessages = messages.filter(msg => msg.type !== 'typing');
-        return [...filteredMessages, {
-          type: 'agent',
-          content: "I'm sorry, I encountered an error while processing your request. Please try again later.",
-          timestamp: new Date().toISOString()
-        }];
-      });
+      const filteredMessages = chatMessages.filter(msg => msg.type !== 'typing');
+      const errorResponse: ChatMessage = {
+        type: 'agent',
+        content: "I'm sorry, I encountered an error while processing your request. Please try again later.",
+        timestamp: new Date().toISOString()
+      };
+      setChatMessages([...filteredMessages, errorResponse]);
     } finally {
       setIsLoading(false);
     }
