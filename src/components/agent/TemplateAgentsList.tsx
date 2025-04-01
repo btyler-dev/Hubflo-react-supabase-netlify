@@ -13,9 +13,10 @@ type TemplateAgent = {
   category: string;
 };
 
-const templateAgents: { category: string; agents: TemplateAgent[] }[] = [
+const templateAgents: { category: string; agents: TemplateAgent[]; gradient: string }[] = [
   {
     category: "Law Firms",
+    gradient: "from-purple-500 to-blue-600",
     agents: [
       {
         emoji: "🏛️",
@@ -56,6 +57,7 @@ const templateAgents: { category: string; agents: TemplateAgent[] }[] = [
   },
   {
     category: "CPA / Accounting Firms",
+    gradient: "from-emerald-500 to-teal-600",
     agents: [
       {
         emoji: "🧾",
@@ -89,6 +91,7 @@ const templateAgents: { category: string; agents: TemplateAgent[] }[] = [
   },
   {
     category: "Financial Advisory & Wealth Management",
+    gradient: "from-amber-500 to-orange-600",
     agents: [
       {
         emoji: "👤",
@@ -133,7 +136,7 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect }) => 
               >
                 <CardHeader className="pb-2">
                   <div className="flex items-start">
-                    <div className="h-12 w-12 flex items-center justify-center text-4xl bg-gradient-to-br from-purple-500 to-blue-600 rounded-xl mr-4">
+                    <div className={`h-12 w-12 flex items-center justify-center text-4xl bg-gradient-to-br ${category.gradient} rounded-xl mr-4`}>
                       {agent.emoji}
                     </div>
                     <div>
@@ -159,7 +162,7 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect }) => 
                     onClick={() => onSelect(agent)}
                   >
                     <Plus className="h-4 w-4 mr-2" />
-                    Use This Template
+                    Use Agent
                   </Button>
                 </CardFooter>
               </Card>

@@ -247,7 +247,7 @@ const AgentList = () => {
             <div className="flex justify-between items-center mb-6">
               <TabsList className="bg-muted/20">
                 <TabsTrigger value="my-agents">My Agents</TabsTrigger>
-                <TabsTrigger value="templates">Agent Templates</TabsTrigger>
+                <TabsTrigger value="templates">Pre-set Agents</TabsTrigger>
               </TabsList>
               
               <Button onClick={() => setIsCreateDialogOpen(true)} disabled={!organization}>
