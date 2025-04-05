@@ -130,6 +130,107 @@ serve(async (req) => {
     // Add instructions for providing follow-up suggestions
     systemMessage += "\n\nAfter providing your main answer, suggest up to 3 follow-up questions or topics that the user might want to explore next. Wrap each follow-up suggestion in <f> tags. For example: '<f>What are your hours?</f>', '<f>Do you offer delivery?</f>'. Keep your follow-up suggestions concise and relevant to the preceding conversation.";
 
+    // Fetch form fields for the current agent if a conversation ID is provided
+    const formFields = [];
+    let formFieldFunctionTools = [];
+
+    if (conversationId && agent.id) {
+      try {
+        console.log(`Fetching form fields for agent: ${agent.id}`);
+        
+        // Create Supabase client using environment variables
+        const supabaseUrl = Deno.env.get('SUPABASE_URL');
+        const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+        
+        if (!supabaseUrl || !supabaseKey) {
+          console.warn("Supabase credentials not available, skipping form fields fetch");
+        } else {
+          const response = await fetch(`${supabaseUrl}/rest/v1/form_fields?agent_id=eq.${agent.id}&select=*&order=position`, {
+            headers: {
+              'apikey': supabaseKey,
+              'Authorization': `Bearer ${supabaseKey}`
+            }
+          });
+          
+          if (response.ok) {
+            const fields = await response.json();
+            if (Array.isArray(fields) && fields.length > 0) {
+              console.log(`Found ${fields.length} form fields for agent ${agent.id}`);
+              
+              // Store form fields and create function tools
+              formFields.push(...fields);
+              
+              // Create function definitions for each form field
+              formFieldFunctionTools = fields.map(field => ({
+                type: "function",
+                function: {
+                  name: `set_${field.field_key}`,
+                  description: `Set the value for the ${field.title} field`,
+                  parameters: {
+                    type: "object",
+                    properties: {
+                      value: {
+                        type: "string",
+                        description: `The value for this field`
+                      }
+                    },
+                    required: ["value"]
+                  }
+                }
+              }));
+              
+              // Check if any required fields are already collected
+              if (conversationId) {
+                const collectedFieldsResponse = await fetch(
+                  `${supabaseUrl}/rest/v1/conversation_field_values?conversation_id=eq.${conversationId}&select=*,field_id`,
+                  {
+                    headers: {
+                      'apikey': supabaseKey,
+                      'Authorization': `Bearer ${supabaseKey}`
+                    }
+                  }
+                );
+                
+                if (collectedFieldsResponse.ok) {
+                  const collectedFields = await collectedFieldsResponse.json();
+                  console.log(`Found ${collectedFields.length} already collected field values`);
+                  
+                  // Create a map of collected field IDs
+                  const collectedFieldIds = new Set(collectedFields.map(cf => cf.field_id));
+                  
+                  // Update formFields with collection status
+                  formFields.forEach(field => {
+                    field.is_collected = collectedFieldIds.has(field.id);
+                  });
+                }
+              }
+              
+              // Add form field collection instructions to the system message
+              if (formFields.length > 0) {
+                systemMessage += "\n\n--- FORM DATA COLLECTION ---\n";
+                systemMessage += "During this conversation, try to naturally collect the following information when it's appropriate. Do not ask for all fields at once, but work them into the natural flow of conversation:\n";
+                
+                formFields.forEach(field => {
+                  const requiredText = field.is_required ? " (required)" : "";
+                  const collectedText = field.is_collected ? " (already collected)" : "";
+                  systemMessage += `- ${field.title}${requiredText}${collectedText}\n`;
+                });
+                
+                systemMessage += "\nWhen you have collected information for a field, use the appropriate function to store it. Don't be too aggressive in asking for this information, but make sure to collect required fields before the conversation ends.";
+              }
+            } else {
+              console.log(`No form fields found for agent ${agent.id}`);
+            }
+          } else {
+            console.error("Error fetching form fields:", await response.text());
+          }
+        }
+      } catch (error) {
+        console.error("Error processing form fields:", error);
+        // Continue without form fields rather than failing the request
+      }
+    }
+
     // Format messages for OpenAI
     const formattedMessages = [
       { role: 'system', content: systemMessage },
@@ -144,6 +245,7 @@ serve(async (req) => {
     });
 
     console.log(`Sending request to OpenAI API with ${formattedMessages.length} messages`);
+    console.log(`Function tools available: ${formFieldFunctionTools.length}`);
     
     // Call OpenAI API
     const openAIRequestBody: any = {
@@ -153,8 +255,11 @@ serve(async (req) => {
       max_tokens: 1000,
     };
 
-    // Do not add thread_id if using gpt-4o-mini as this parameter is not supported
-    // The previousResponseId is only used for maintaining conversation continuity in select models
+    // Add tools if we have form field functions
+    if (formFieldFunctionTools.length > 0) {
+      openAIRequestBody.tools = formFieldFunctionTools;
+      openAIRequestBody.tool_choice = "auto";
+    }
     
     // Call OpenAI API
     const response = await fetch('https://api.openai.com/v1/chat/completions', {
@@ -196,6 +301,102 @@ serve(async (req) => {
     // Extract assistant response
     const assistantResponse = data.choices[0].message.content;
     const responseId = data.id || null;
+    const toolCalls = data.choices[0].message.tool_calls || [];
+
+    // Process tool calls if any (form field submissions)
+    if (toolCalls.length > 0 && conversationId && formFields.length > 0) {
+      try {
+        const supabaseUrl = Deno.env.get('SUPABASE_URL');
+        const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+        
+        if (supabaseUrl && supabaseKey) {
+          console.log(`Processing ${toolCalls.length} tool calls`);
+          
+          for (const toolCall of toolCalls) {
+            if (toolCall.type === 'function' && toolCall.function) {
+              const funcName = toolCall.function.name;
+              
+              // Check if this is a form field function
+              if (funcName.startsWith('set_')) {
+                const fieldKey = funcName.replace('set_', '');
+                const matchingField = formFields.find(f => f.field_key === fieldKey);
+                
+                if (matchingField) {
+                  try {
+                    const argumentsJson = JSON.parse(toolCall.function.arguments);
+                    const fieldValue = argumentsJson.value;
+                    
+                    if (fieldValue) {
+                      console.log(`Storing form field value for ${fieldKey}: ${fieldValue}`);
+                      
+                      // First check if a value already exists for this field
+                      const checkResponse = await fetch(
+                        `${supabaseUrl}/rest/v1/conversation_field_values?conversation_id=eq.${conversationId}&field_id=eq.${matchingField.id}`,
+                        {
+                          headers: {
+                            'apikey': supabaseKey,
+                            'Authorization': `Bearer ${supabaseKey}`
+                          }
+                        }
+                      );
+                      
+                      if (checkResponse.ok) {
+                        const existingValues = await checkResponse.json();
+                        
+                        if (existingValues.length > 0) {
+                          // Update existing value
+                          await fetch(
+                            `${supabaseUrl}/rest/v1/conversation_field_values?id=eq.${existingValues[0].id}`,
+                            {
+                              method: 'PATCH',
+                              headers: {
+                                'apikey': supabaseKey,
+                                'Authorization': `Bearer ${supabaseKey}`,
+                                'Content-Type': 'application/json'
+                              },
+                              body: JSON.stringify({
+                                value: fieldValue,
+                                updated_at: new Date().toISOString()
+                              })
+                            }
+                          );
+                          console.log(`Updated existing field value for ${fieldKey}`);
+                        } else {
+                          // Insert new value
+                          await fetch(
+                            `${supabaseUrl}/rest/v1/conversation_field_values`,
+                            {
+                              method: 'POST',
+                              headers: {
+                                'apikey': supabaseKey,
+                                'Authorization': `Bearer ${supabaseKey}`,
+                                'Content-Type': 'application/json',
+                                'Prefer': 'return=minimal'
+                              },
+                              body: JSON.stringify({
+                                conversation_id: conversationId,
+                                field_id: matchingField.id,
+                                value: fieldValue
+                              })
+                            }
+                          );
+                          console.log(`Inserted new field value for ${fieldKey}`);
+                        }
+                      }
+                    }
+                  } catch (err) {
+                    console.error(`Error processing field value for ${fieldKey}:`, err);
+                  }
+                }
+              }
+            }
+          }
+        }
+      } catch (error) {
+        console.error("Error saving form field values:", error);
+        // Continue without failing the request
+      }
+    }
 
     // Add usage data if available
     let usage = null;
