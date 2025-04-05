@@ -308,7 +308,7 @@ export const useMessageHandling = (
       };
       
       // Update chat messages state - now we only add the agent response
-      // since the user message was already added
+      // since the user message was already added at the beginning
       setChatMessages([...chatMessages, userMessage, agentResponse]);
       
       // Insert the assistant's response into the database

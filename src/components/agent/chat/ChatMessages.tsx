@@ -4,6 +4,7 @@ import { ChatMessage } from './types';
 import { Button } from '@/components/ui/button';
 import { FollowUpSuggestions, parseFollowUpSuggestions, processMessageContent } from './FollowUpSuggestions';
 import ChatMessageBubble from './ChatMessageBubble';
+import { Spinner } from '@/components/ui/spinner';
 
 type ChatMessagesProps = {
   chatMessages: ChatMessage[];
@@ -65,19 +66,20 @@ const ChatMessages = ({
                 : message.content}
               type={message.type}
               agent={agent}
-              isLoading={isLoading && index === processedMessages.length - 1}
+              isLoading={isLoading && index === processedMessages.length - 1 && message.type === 'agent'}
               brandColor={brandColor}
             />
           ))
         )}
         
-        {isLoading && processedMessages.length === 0 && (
-          <ChatMessageBubble
-            content=""
-            type="agent"
-            agent={agent}
-            isLoading={true}
-          />
+        {/* Show typing indicator when loading a response */}
+        {isLoading && (
+          <div className="flex items-start">
+            <div className="flex items-center space-x-2 bg-secondary/30 p-3 rounded-lg max-w-[80%]">
+              <Spinner size="sm" />
+              <span className="text-sm text-muted-foreground">Thinking...</span>
+            </div>
+          </div>
         )}
       </div>
       
