@@ -14,7 +14,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog } from "@/components/ui/dialog";
 import FormFieldDialog from "../form/FormFieldDialog";
 import DeleteConfirmationDialog from "../form/DeleteConfirmationDialog";
 
@@ -56,7 +55,8 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
 
       if (error) throw error;
       
-      setFormFields(data || []);
+      // Cast the response data to FormField[] since TypeScript doesn't know about our new table
+      setFormFields(data as unknown as FormField[]);
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -84,17 +84,21 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
           is_required: field.is_required,
           position: highestPosition + 1
         })
-        .select()
-        .single();
+        .select();
 
       if (error) throw error;
       
-      setFormFields([...formFields, data]);
+      // Cast the response to FormField
+      const newField = data?.[0] as unknown as FormField;
       
-      toast({
-        title: "Field created",
-        description: "Form field has been created successfully.",
-      });
+      if (newField) {
+        setFormFields([...formFields, newField]);
+        
+        toast({
+          title: "Field created",
+          description: "Form field has been created successfully.",
+        });
+      }
       
       setIsAddFieldOpen(false);
     } catch (error: any) {
@@ -221,7 +225,8 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
       <CardContent className="py-6">
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-xl font-semibold">Form Fields</h2>
-          <Button onClick={() => setIsAddFieldOpen(true)} leftIcon={<Plus />}>
+          <Button onClick={() => setIsAddFieldOpen(true)}>
+            <Plus className="h-4 w-4 mr-2" />
             Add Field
           </Button>
         </div>
@@ -233,7 +238,8 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
             <p className="text-muted-foreground mb-4">
               No form fields have been created for this agent yet.
             </p>
-            <Button onClick={() => setIsAddFieldOpen(true)} leftIcon={<Plus />}>
+            <Button onClick={() => setIsAddFieldOpen(true)}>
+              <Plus className="h-4 w-4 mr-2" />
               Add Your First Field
             </Button>
           </div>
