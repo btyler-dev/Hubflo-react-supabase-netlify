@@ -4,19 +4,25 @@ import { ReactNode } from "react";
 interface InboxLayoutProps {
   conversationList: ReactNode;
   conversationDetails: ReactNode;
+  formFields?: ReactNode; // Add optional form fields column
 }
 
-const InboxLayout = ({ conversationList, conversationDetails }: InboxLayoutProps) => {
+const InboxLayout = ({ conversationList, conversationDetails, formFields }: InboxLayoutProps) => {
   return (
     <div className="flex flex-col h-full">
       <h1 className="text-2xl font-bold p-4 text-foreground">Inbox</h1>
       <div className="flex flex-1 overflow-hidden">
-        <div className="w-1/2 border-r overflow-hidden flex">
+        <div className="w-1/4 border-r overflow-hidden flex">
           {conversationList}
         </div>
-        <div className="flex-1 overflow-hidden">
+        <div className="flex-1 overflow-hidden border-r">
           {conversationDetails}
         </div>
+        {formFields && (
+          <div className="w-1/5 overflow-hidden">
+            {formFields}
+          </div>
+        )}
       </div>
     </div>
   );

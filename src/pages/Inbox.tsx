@@ -4,6 +4,7 @@ import MainLayout from "@/components/layout/MainLayout";
 import InboxLayout from "@/components/inbox/InboxLayout";
 import ConversationList from "@/components/inbox/ConversationList";
 import ConversationDetails from "@/components/inbox/ConversationDetails";
+import ConversationFormFields from "@/components/inbox/ConversationFormFields";
 import { useToast } from "@/hooks/use-toast";
 import { Spinner } from "@/components/ui/spinner";
 import { supabase } from "@/integrations/supabase/client";
@@ -238,6 +239,9 @@ const Inbox = () => {
           }
           conversationDetails={
             <ConversationDetails conversation={selectedConversation} />
+          }
+          formFields={
+            <ConversationFormFields conversation={selectedConversation} />
           }
         />
       </div>

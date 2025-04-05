@@ -1,0 +1,121 @@
+
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Conversation } from "@/pages/Inbox";
+import { useState, useEffect } from "react";
+import { Badge } from "@/components/ui/badge";
+import { ClipboardList, User, Mail, Calendar } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { format } from "date-fns";
+
+interface ConversationFormFieldsProps {
+  conversation: Conversation | null;
+}
+
+const ConversationFormFields = ({ conversation }: ConversationFormFieldsProps) => {
+  const [formFields, setFormFields] = useState<{ key: string; title: string; value: string }[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  
+  useEffect(() => {
+    const fetchFormFields = async () => {
+      if (!conversation) return;
+      
+      setIsLoading(true);
+      try {
+        // Fetch form field values for the selected conversation
+        const { data, error } = await supabase
+          .from('conversation_field_values')
+          .select(`
+            value,
+            field_id,
+            form_fields (
+              field_key,
+              title
+            )
+          `)
+          .eq('conversation_id', conversation.id);
+          
+        if (error) throw error;
+        
+        const formattedFields = data?.map(item => ({
+          key: item.form_fields?.field_key || item.field_id,
+          title: item.form_fields?.title || 'Unknown Field',
+          value: item.value || ''
+        })) || [];
+        
+        setFormFields(formattedFields);
+      } catch (error) {
+        console.error("Error fetching form fields:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    
+    fetchFormFields();
+  }, [conversation]);
+
+  if (!conversation) {
+    return (
+      <div className="p-4 text-center text-muted-foreground h-full flex items-center justify-center">
+        <div>Select a conversation to view details</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col h-full">
+      <div className="p-3 border-b bg-muted/20">
+        <h3 className="text-sm font-medium flex items-center gap-1">
+          <ClipboardList className="h-4 w-4" />
+          <span>Contact Details</span>
+        </h3>
+      </div>
+      <ScrollArea className="flex-1">
+        <div className="p-4 space-y-6">
+          {/* User Information */}
+          <div className="space-y-3">
+            <div className="text-sm font-medium text-muted-foreground">User Information</div>
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <User className="h-4 w-4 text-muted-foreground" />
+                <span className="text-sm">{conversation.user_name}</span>
+              </div>
+              {conversation.user_email && (
+                <div className="flex items-center gap-2">
+                  <Mail className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-sm">{conversation.user_email}</span>
+                </div>
+              )}
+              <div className="flex items-center gap-2">
+                <Calendar className="h-4 w-4 text-muted-foreground" />
+                <span className="text-sm">{format(new Date(conversation.last_message_at), 'MMM d, yyyy')}</span>
+              </div>
+            </div>
+          </div>
+          
+          {/* Form Fields */}
+          {formFields.length > 0 ? (
+            <div className="space-y-3">
+              <div className="text-sm font-medium text-muted-foreground">Form Fields</div>
+              <div className="space-y-2">
+                {formFields.map((field, index) => (
+                  <div key={index} className="space-y-1">
+                    <div className="text-xs text-muted-foreground">{field.title}</div>
+                    <div className="text-sm bg-muted/30 p-2 rounded-md break-words">
+                      {field.value || '-'}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : isLoading ? (
+            <div className="text-sm text-muted-foreground">Loading form data...</div>
+          ) : (
+            <div className="text-sm text-muted-foreground">No form fields collected</div>
+          )}
+        </div>
+      </ScrollArea>
+    </div>
+  );
+};
+
+export default ConversationFormFields;
