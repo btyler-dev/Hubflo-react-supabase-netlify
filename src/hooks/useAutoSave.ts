@@ -20,10 +20,20 @@ export function useAutoSave({
   const { toast } = useToast();
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const lastSaveAttemptRef = useRef<number>(0);
+  const savePromiseRef = useRef<Promise<boolean | void> | null>(null);
 
   // Mark the form as dirty
   const setDirty = () => {
     setIsDirty(true);
+  };
+
+  // Cancel any pending auto-save operation
+  const cancelSave = () => {
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current);
+      saveTimeoutRef.current = null;
+    }
+    setIsDirty(false);
   };
 
   // Handle the save action
@@ -37,7 +47,8 @@ export function useAutoSave({
     
     setIsSaving(true);
     try {
-      const result = await onSave();
+      savePromiseRef.current = onSave();
+      const result = await savePromiseRef.current;
       
       // Only show success and reset dirty if this is the latest save attempt
       if (saveAttemptTime === lastSaveAttemptRef.current) {
@@ -48,14 +59,18 @@ export function useAutoSave({
         setIsDirty(false);
       }
     } catch (error) {
-      toast({
-        variant: "destructive",
-        title: errorMessage,
-        description: error instanceof Error ? error.message : "An unexpected error occurred",
-      });
+      // Only show error if this is the latest save attempt
+      if (saveAttemptTime === lastSaveAttemptRef.current) {
+        toast({
+          variant: "destructive",
+          title: errorMessage,
+          description: error instanceof Error ? error.message : "An unexpected error occurred",
+        });
+      }
     } finally {
       // Only reset saving state if this is the latest save attempt
       if (saveAttemptTime === lastSaveAttemptRef.current) {
+        savePromiseRef.current = null;
         setIsSaving(false);
       }
     }
@@ -88,5 +103,6 @@ export function useAutoSave({
     isDirty,
     setDirty,
     handleSave,
+    cancelSave,
   };
 }
