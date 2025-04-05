@@ -19,7 +19,7 @@ export type Conversation = {
   user_name: string;
   user_email: string;
   agent_chat_user_id?: string | null;
-  form_field_values?: Record<string, {value: string, title: string}>; // Add form field values
+  form_field_values?: Record<string, string>; // Updated this type
 };
 
 const Inbox = () => {
@@ -145,7 +145,8 @@ const Inbox = () => {
               last_message_at: conv.updated_at,
               user_name: userName,
               user_email: userEmail,
-              agent_chat_user_id: conv.agent_chat_user_id
+              agent_chat_user_id: conv.agent_chat_user_id,
+              form_field_values: {} // Initialize empty, we'll fill it later
             };
           });
           
@@ -179,10 +180,9 @@ const Inbox = () => {
                   
                   fieldsForConversation.forEach(field => {
                     const key = field.form_fields?.field_key || field.field_id;
-                    conv.form_field_values![key] = {
-                      value: field.value || '',
-                      title: field.form_fields?.title || 'Unknown Field'
-                    };
+                    if (conv.form_field_values) {
+                      conv.form_field_values[key] = field.value || '';
+                    }
                   });
                 }
               });

@@ -1,6 +1,6 @@
 
 import { useState, useEffect } from "react";
-import { Archive, Search, X } from "lucide-react";
+import { Archive, Search, X, ClipboardList } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
@@ -63,7 +63,6 @@ const ConversationList = ({
           
           // Use field_key as the key if available
           const fieldKey = item.form_fields?.field_key || item.field_id;
-          const fieldTitle = item.form_fields?.title || 'Unknown Field';
           
           valuesByConversation[item.conversation_id][fieldKey] = item.value;
         });
@@ -116,7 +115,7 @@ const ConversationList = ({
 
   // Function to truncate text to a specified length
   const truncateText = (text: string, maxLength: number) => {
-    if (text.length <= maxLength) return text;
+    if (!text || text.length <= maxLength) return text || '';
     return text.substring(0, maxLength) + '...';
   };
 
@@ -209,7 +208,8 @@ const ConversationList = ({
                     <div className="text-sm truncate mt-1 text-foreground max-w-[220px]">
                       {truncateText(conversation.last_message, 40)}
                     </div>
-                    <div className="mt-1 text-muted-foreground">
+                    <div className="mt-1 flex items-center gap-1 text-muted-foreground">
+                      <ClipboardList className="h-3 w-3 text-muted-foreground" />
                       {renderFormFieldsSummary(conversation.id)}
                     </div>
                   </div>
