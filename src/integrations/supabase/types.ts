@@ -203,6 +203,48 @@ export type Database = {
           },
         ]
       }
+      conversation_field_values: {
+        Row: {
+          conversation_id: string | null
+          created_at: string | null
+          field_id: string | null
+          id: string
+          updated_at: string | null
+          value: string | null
+        }
+        Insert: {
+          conversation_id?: string | null
+          created_at?: string | null
+          field_id?: string | null
+          id?: string
+          updated_at?: string | null
+          value?: string | null
+        }
+        Update: {
+          conversation_id?: string | null
+          created_at?: string | null
+          field_id?: string | null
+          id?: string
+          updated_at?: string | null
+          value?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversation_field_values_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversation_field_values_field_id_fkey"
+            columns: ["field_id"]
+            isOneToOne: false
+            referencedRelation: "form_fields"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       conversations: {
         Row: {
           agent_chat_user_id: string | null
@@ -238,6 +280,47 @@ export type Database = {
           },
           {
             foreignKeyName: "conversations_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      form_fields: {
+        Row: {
+          agent_id: string | null
+          created_at: string | null
+          field_key: string
+          id: string
+          is_required: boolean | null
+          position: number | null
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          agent_id?: string | null
+          created_at?: string | null
+          field_key: string
+          id?: string
+          is_required?: boolean | null
+          position?: number | null
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          agent_id?: string | null
+          created_at?: string | null
+          field_key?: string
+          id?: string
+          is_required?: boolean | null
+          position?: number | null
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "form_fields_agent_id_fkey"
             columns: ["agent_id"]
             isOneToOne: false
             referencedRelation: "agents"

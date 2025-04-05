@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -8,14 +9,18 @@ import AgentDetailHeader from "@/components/agent/detail/AgentDetailHeader";
 import AgentDetailSkeleton from "@/components/agent/detail/AgentDetailSkeleton";
 import AgentSettingsTab from "@/components/agent/tabs/AgentSettingsTab";
 import AgentPreviewTab from "@/components/agent/tabs/AgentPreviewTab";
+import AgentFormFieldsTab from "@/components/agent/tabs/AgentFormFieldsTab";
 import AgentPublishDropdown from "@/components/agent/detail/AgentPublishDropdown";
 import AgentActivationToggle from "@/components/agent/detail/AgentActivationToggle";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import AgentDetailTabs from "@/components/agent/detail/AgentDetailTabs";
 
 const AgentDetail = () => {
   const { id } = useParams<{ id: string }>();
   const [agent, setAgent] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<string>("settings");
   const { organization } = useAuth();
   const { toast } = useToast();
 
@@ -112,17 +117,33 @@ const AgentDetail = () => {
           </div>
         </div>
 
-        <div className="flex gap-6 h-[calc(100vh-180px)]">
-          <div className="w-3/5 overflow-y-auto pr-2">
-            <AgentSettingsTab agent={agent} updateAgent={updateAgent} />
-          </div>
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
+          <AgentDetailTabs activeTab={activeTab} />
           
-          <div className="w-2/5 bg-muted rounded-lg h-full">
-            <div className="h-full">
-              <AgentPreviewTab agent={agent} organization={organization} />
-            </div>
+          <div className="h-[calc(100vh-180px)]">
+            <TabsContent value="settings">
+              <div className="w-3/5 overflow-y-auto pr-2">
+                <AgentSettingsTab agent={agent} updateAgent={updateAgent} />
+              </div>
+            </TabsContent>
+            
+            <TabsContent value="preview">
+              <div className="w-2/5 bg-muted rounded-lg h-full">
+                <AgentPreviewTab agent={agent} organization={organization} />
+              </div>
+            </TabsContent>
+            
+            <TabsContent value="form">
+              <div className="overflow-y-auto pr-2">
+                <AgentFormFieldsTab agent={agent} />
+              </div>
+            </TabsContent>
+            
+            <TabsContent value="publish">
+              <div>Publish Tab Content</div>
+            </TabsContent>
           </div>
-        </div>
+        </Tabs>
       </div>
     </MainLayout>
   );

@@ -21,6 +21,12 @@ const AgentDetailTabs = ({ activeTab }: AgentDetailTabsProps) => {
         Preview
       </TabsTrigger>
       <TabsTrigger
+        value="form"
+        className="rounded-none data-[state=active]:border-white data-[state=active]:border-b-2 border-b-2 border-transparent px-4 py-2 hover:bg-[#2f2f2f] data-[state=active]:bg-[#2f2f2f]"
+      >
+        Form Fields
+      </TabsTrigger>
+      <TabsTrigger
         value="publish"
         className="rounded-none data-[state=active]:border-white data-[state=active]:border-b-2 border-b-2 border-transparent px-4 py-2 hover:bg-[#2f2f2f] data-[state=active]:bg-[#2f2f2f]"
       >
