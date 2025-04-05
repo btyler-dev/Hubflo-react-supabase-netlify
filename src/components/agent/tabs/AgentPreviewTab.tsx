@@ -147,7 +147,7 @@ const AgentPreviewTab = ({
         />
       )}
 
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto max-h-[600px]">
         <ChatMessages 
           chatMessages={chatMessages} 
           isLoading={isLoading} 

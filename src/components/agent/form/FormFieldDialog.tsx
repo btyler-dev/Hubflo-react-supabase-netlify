@@ -105,7 +105,7 @@ const FormFieldDialog = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
+      <DialogContent className="bg-white">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
@@ -119,7 +119,7 @@ const FormFieldDialog = ({
                 <FormItem>
                   <FormLabel>Title</FormLabel>
                   <FormControl>
-                    <Input placeholder="Enter field title" {...field} />
+                    <Input placeholder="Enter field title" {...field} className="bg-white" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -136,7 +136,7 @@ const FormFieldDialog = ({
                     <Input 
                       placeholder="Enter field key" 
                       {...field} 
-                      className="font-mono"
+                      className="font-mono bg-white"
                     />
                   </FormControl>
                   <FormMessage />
