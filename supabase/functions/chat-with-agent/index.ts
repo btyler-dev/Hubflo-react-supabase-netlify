@@ -300,10 +300,13 @@ serve(async (req) => {
       throw new Error('Failed to parse OpenAI response: ' + e.message);
     }
 
-    // Extract assistant response
-    const assistantResponse = data.choices[0].message.content;
+    // Extract assistant response and tool calls
+    const assistantMessage = data.choices[0].message;
     const responseId = data.id || null;
-    const toolCalls = data.choices[0].message.tool_calls || [];
+    const toolCalls = assistantMessage.tool_calls || [];
+    
+    // Get the content from the message - may be null if only tool calls were returned
+    const responseContent = assistantMessage.content || "";
 
     // Process tool calls if any (form field submissions)
     if (toolCalls.length > 0 && conversationId && formFields.length > 0) {
@@ -450,6 +453,20 @@ serve(async (req) => {
       }
     }
 
+    // Create a proper response to the user
+    // If the model only returned tool calls with no content, generate a default message
+    let finalResponseContent = responseContent;
+    
+    // If we have tool calls but no content, create a default message about the information being saved
+    if (toolCalls.length > 0 && (!finalResponseContent || finalResponseContent.trim() === '')) {
+      finalResponseContent = "I've saved that information. Is there anything else I can help you with?";
+    }
+    
+    // If we somehow still don't have any content (edge case), return a fallback message
+    if (!finalResponseContent || finalResponseContent.trim() === '') {
+      finalResponseContent = "I understand. Is there anything else you'd like to discuss?";
+    }
+
     // Add usage data if available
     let usage = null;
     if (data.usage) {
@@ -462,7 +479,7 @@ serve(async (req) => {
 
     return new Response(
       JSON.stringify({ 
-        response: assistantResponse,
+        response: finalResponseContent,
         conversation_id: conversationId,
         responseId: responseId,
         usage: usage
