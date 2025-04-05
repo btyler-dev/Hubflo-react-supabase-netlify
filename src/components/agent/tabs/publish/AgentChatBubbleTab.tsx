@@ -6,8 +6,6 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Copy } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { useAuth } from "@/contexts/AuthContext";
-import ChatBubble from "@/components/agent/ChatBubble";
 import { copyToClipboard } from "@/lib/utils";
 
 type AgentChatBubbleTabProps = {
@@ -18,7 +16,6 @@ type AgentChatBubbleTabProps = {
 const AgentChatBubbleTab = ({ agent, updateAgent }: AgentChatBubbleTabProps) => {
   const [greeting, setGreeting] = useState(agent.greeting || "Hi! How can I assist you?");
   const { toast } = useToast();
-  const { organization } = useAuth();
   
   const handleUpdateGreeting = async () => {
     const success = await updateAgent({ greeting });
@@ -63,7 +60,7 @@ const AgentChatBubbleTab = ({ agent, updateAgent }: AgentChatBubbleTabProps) => 
             value={greeting} 
             onChange={(e) => setGreeting(e.target.value)}
             placeholder="Hi! How can I assist you?"
-            className="flex-1"
+            className="flex-1 bg-white text-foreground"
           />
           <Button onClick={handleUpdateGreeting}>Save</Button>
         </div>
@@ -72,34 +69,32 @@ const AgentChatBubbleTab = ({ agent, updateAgent }: AgentChatBubbleTabProps) => 
         </p>
       </div>
       
-      <div className="mt-6">
-        <Label className="mb-2 block">Preview</Label>
-        <div className="bg-slate-100 rounded-lg p-6 h-80 relative">
-          <div className="absolute bottom-0 right-0 scale-75 origin-bottom-right">
-            <ChatBubble 
-              agentId={agent.public_id}
-              greeting={greeting}
-              avatarUrl={agent.avatar_url}
-              agentName={agent.title}
-              organization={organization}
-              brandColor={organization?.brand_color || "#060520"}
-            />
-          </div>
-        </div>
-      </div>
-      
-      <div className="space-y-2 mt-6">
+      <div className="space-y-2">
         <Label htmlFor="embed-code">Embed Code</Label>
         <Textarea 
           id="embed-code"
           value={generateEmbedCode()}
           readOnly
-          className="font-mono text-xs h-32"
+          className="font-mono text-xs h-32 bg-white text-foreground"
         />
         <Button variant="outline" size="sm" onClick={handleCopyEmbedCode}>
           <Copy className="h-4 w-4 mr-2" />
           Copy Embed Code
         </Button>
+      </div>
+      
+      <div className="bg-muted/50 p-4 rounded-md border border-border">
+        <h4 className="text-sm font-medium mb-2">How to integrate the chat bubble</h4>
+        <ol className="list-decimal list-inside space-y-2 text-sm text-foreground">
+          <li>Copy the embed code above</li>
+          <li>Paste it before the closing <code>&lt;/body&gt;</code> tag in your website's HTML</li>
+          <li>The chat bubble will appear in the bottom right corner of your website</li>
+          <li>Customize the greeting message above to personalize the initial message</li>
+          <li>The chat bubble will inherit your brand color automatically</li>
+        </ol>
+        <p className="text-sm text-muted-foreground mt-2">
+          This is ideal for websites where you want to provide instant support or information to your visitors.
+        </p>
       </div>
     </div>
   );

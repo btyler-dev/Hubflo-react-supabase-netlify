@@ -132,7 +132,7 @@ const AgentPreviewTab = ({
   const showConversationStarters = chatMessages.length === 1 && agent?.conversation_starters?.length > 0;
 
   return (
-    <div className="flex flex-col h-full w-full overflow-hidden" style={{ 
+    <div className="flex flex-col h-full w-full overflow-hidden bg-white" style={{ 
       "--primary": actualBrandColor,
       "--primary-foreground": (actualBrandColor === "#ffffff" || actualBrandColor === "#fff") 
         ? "#000000" 

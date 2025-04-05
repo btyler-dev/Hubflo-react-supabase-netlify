@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -10,7 +9,7 @@ import AgentDetailSkeleton from "@/components/agent/detail/AgentDetailSkeleton";
 import AgentSettingsTab from "@/components/agent/tabs/AgentSettingsTab";
 import AgentPreviewTab from "@/components/agent/tabs/AgentPreviewTab";
 import AgentFormFieldsTab from "@/components/agent/tabs/AgentFormFieldsTab";
-import AgentPublishDropdown from "@/components/agent/detail/AgentPublishDropdown";
+import AgentPublishTab from "@/components/agent/tabs/AgentPublishTab";
 import AgentActivationToggle from "@/components/agent/detail/AgentActivationToggle";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import AgentDetailTabs from "@/components/agent/detail/AgentDetailTabs";
@@ -110,10 +109,6 @@ const AgentDetail = () => {
               agent={agent}
               updateAgent={updateAgent}
             />
-            <AgentPublishDropdown
-              agent={agent}
-              updateAgent={updateAgent}
-            />
           </div>
         </div>
 
@@ -121,26 +116,28 @@ const AgentDetail = () => {
           <AgentDetailTabs activeTab={activeTab} />
           
           <div className="h-[calc(100vh-180px)]">
-            <TabsContent value="settings">
-              <div className="w-3/5 overflow-y-auto pr-2">
+            <TabsContent value="settings" className="h-full">
+              <div className="w-full overflow-y-auto pr-2">
                 <AgentSettingsTab agent={agent} updateAgent={updateAgent} />
               </div>
             </TabsContent>
             
             <TabsContent value="preview" className="h-full">
-              <div className="bg-muted rounded-lg h-full w-full">
+              <div className="bg-white rounded-lg h-full w-full">
                 <AgentPreviewTab agent={agent} organization={organization} />
               </div>
             </TabsContent>
             
-            <TabsContent value="form">
-              <div className="overflow-y-auto pr-2">
+            <TabsContent value="form" className="h-full">
+              <div className="w-full overflow-y-auto pr-2">
                 <AgentFormFieldsTab agent={agent} />
               </div>
             </TabsContent>
             
-            <TabsContent value="publish">
-              <div>Publish Tab Content</div>
+            <TabsContent value="publish" className="h-full">
+              <div className="w-full overflow-y-auto pr-2">
+                <AgentPublishTab agent={agent} updateAgent={updateAgent} />
+              </div>
             </TabsContent>
           </div>
         </Tabs>
