@@ -132,22 +132,24 @@ const AgentPreviewTab = ({
   const showConversationStarters = chatMessages.length === 1 && agent?.conversation_starters?.length > 0;
 
   return (
-    <div className="flex flex-col h-full overflow-hidden" style={{ 
+    <div className="flex flex-col h-full w-full overflow-hidden" style={{ 
       "--primary": actualBrandColor,
       "--primary-foreground": (actualBrandColor === "#ffffff" || actualBrandColor === "#fff") 
         ? "#000000" 
         : "#ffffff"
     } as React.CSSProperties}>
       {!hideHeader && (
-        <ChatHeader 
-          agent={agent} 
-          brandColor={actualBrandColor}
-          isPublic={isPublic}
-          organization={organization}
-        />
+        <div className="sticky top-0 z-10">
+          <ChatHeader 
+            agent={agent} 
+            brandColor={actualBrandColor}
+            isPublic={isPublic}
+            organization={organization}
+          />
+        </div>
       )}
 
-      <div className="flex-1 overflow-y-auto max-h-[600px]">
+      <div className="flex-1 overflow-y-auto">
         <ChatMessages 
           chatMessages={chatMessages} 
           isLoading={isLoading} 

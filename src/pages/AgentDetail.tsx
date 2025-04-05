@@ -127,8 +127,8 @@ const AgentDetail = () => {
               </div>
             </TabsContent>
             
-            <TabsContent value="preview">
-              <div className="w-2/5 bg-muted rounded-lg h-full">
+            <TabsContent value="preview" className="h-full">
+              <div className="bg-muted rounded-lg h-full w-full">
                 <AgentPreviewTab agent={agent} organization={organization} />
               </div>
             </TabsContent>
