@@ -19,6 +19,7 @@ export type Conversation = {
   user_name: string;
   user_email: string;
   agent_chat_user_id?: string | null;
+  form_field_values?: Record<string, {value: string, title: string}>; // Add form field values
 };
 
 const Inbox = () => {
@@ -149,6 +150,45 @@ const Inbox = () => {
           });
           
           console.log("Formatted conversations:", formattedConversations.length);
+
+          // Fetch form field values for all conversations
+          const conversationIds = formattedConversations.map(conv => conv.id);
+          if (conversationIds.length > 0) {
+            const { data: formFieldValues, error: formFieldsError } = await supabase
+              .from('conversation_field_values')
+              .select(`
+                conversation_id,
+                field_id,
+                value,
+                form_fields (
+                  field_key,
+                  title
+                )
+              `)
+              .in('conversation_id', conversationIds);
+              
+            if (formFieldsError) {
+              console.error("Error fetching form field values:", formFieldsError);
+            } else if (formFieldValues) {
+              // Map form field values to conversations
+              formattedConversations.forEach(conv => {
+                const fieldsForConversation = formFieldValues.filter(f => f.conversation_id === conv.id);
+                
+                if (fieldsForConversation.length > 0) {
+                  conv.form_field_values = {};
+                  
+                  fieldsForConversation.forEach(field => {
+                    const key = field.form_fields?.field_key || field.field_id;
+                    conv.form_field_values![key] = {
+                      value: field.value || '',
+                      title: field.form_fields?.title || 'Unknown Field'
+                    };
+                  });
+                }
+              });
+            }
+          }
+          
           setConversations(formattedConversations);
         }
       } catch (error: any) {

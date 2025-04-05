@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Archive, Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -8,6 +8,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Conversation } from "@/pages/Inbox";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { Badge } from "@/components/ui/badge";
 
 interface ConversationListProps {
   conversations: Conversation[];
@@ -24,7 +25,57 @@ const ConversationList = ({
 }: ConversationListProps) => {
   const [searchTerm, setSearchTerm] = useState("");
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [formFieldValues, setFormFieldValues] = useState<Record<string, Record<string, string>>>({});
   const { toast } = useToast();
+
+  // Fetch form field values for all conversations
+  useEffect(() => {
+    const fetchFormFieldValues = async () => {
+      if (conversations.length === 0) return;
+      
+      try {
+        // Get conversation IDs
+        const conversationIds = conversations.map(conv => conv.id);
+        
+        // Fetch form field values for all conversations
+        const { data, error } = await supabase
+          .from('conversation_field_values')
+          .select(`
+            conversation_id,
+            field_id,
+            value,
+            form_fields (
+              field_key,
+              title
+            )
+          `)
+          .in('conversation_id', conversationIds);
+          
+        if (error) throw error;
+        
+        // Organize data by conversation_id
+        const valuesByConversation: Record<string, Record<string, string>> = {};
+        
+        data?.forEach(item => {
+          if (!valuesByConversation[item.conversation_id]) {
+            valuesByConversation[item.conversation_id] = {};
+          }
+          
+          // Use field_key as the key if available
+          const fieldKey = item.form_fields?.field_key || item.field_id;
+          const fieldTitle = item.form_fields?.title || 'Unknown Field';
+          
+          valuesByConversation[item.conversation_id][fieldKey] = item.value;
+        });
+        
+        setFormFieldValues(valuesByConversation);
+      } catch (error: any) {
+        console.error("Error fetching form field values:", error);
+      }
+    };
+    
+    fetchFormFieldValues();
+  }, [conversations]);
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
@@ -67,6 +118,31 @@ const ConversationList = ({
   const truncateText = (text: string, maxLength: number) => {
     if (text.length <= maxLength) return text;
     return text.substring(0, maxLength) + '...';
+  };
+
+  // Render a summary of collected form fields
+  const renderFormFieldsSummary = (conversationId: string) => {
+    const fieldsData = formFieldValues[conversationId];
+    
+    if (!fieldsData || Object.keys(fieldsData).length === 0) {
+      return <span className="text-muted-foreground text-xs">-</span>;
+    }
+    
+    // Get the first field value to display
+    const firstFieldKey = Object.keys(fieldsData)[0];
+    const firstValue = fieldsData[firstFieldKey];
+    const otherFieldsCount = Object.keys(fieldsData).length - 1;
+    
+    return (
+      <div className="flex items-center gap-1">
+        <span className="truncate text-xs">{truncateText(firstValue, 15)}</span>
+        {otherFieldsCount > 0 && (
+          <Badge variant="outline" className="text-[10px] py-0 h-4">
+            +{otherFieldsCount}
+          </Badge>
+        )}
+      </div>
+    );
   };
 
   return (
@@ -132,6 +208,9 @@ const ConversationList = ({
                     </div>
                     <div className="text-sm truncate mt-1 text-foreground max-w-[220px]">
                       {truncateText(conversation.last_message, 40)}
+                    </div>
+                    <div className="mt-1 text-muted-foreground">
+                      {renderFormFieldsSummary(conversation.id)}
                     </div>
                   </div>
                   
