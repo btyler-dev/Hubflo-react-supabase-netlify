@@ -151,8 +151,6 @@ const ChatMessages = ({
           <ChevronDown size={20} />
         </Button>
       )}
-      
-      {/* Follow-up suggestions are now hidden as requested */}
     </div>
   );
 };

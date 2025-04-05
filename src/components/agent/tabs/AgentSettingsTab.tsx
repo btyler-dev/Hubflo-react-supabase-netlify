@@ -5,7 +5,6 @@ import AgentAvatarUpload from "./settings/AgentAvatarUpload";
 import AgentBasicSettingsForm from "./settings/AgentBasicSettingsForm";
 import { Card, CardContent } from "@/components/ui/card";
 import { useAutoSave } from "@/hooks/useAutoSave";
-import { ScrollArea } from "@/components/ui/scroll-area";
 
 type AgentSettingsTabProps = {
   agent: any;
@@ -44,7 +43,7 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
   };
   
   return (
-    <ScrollArea className="h-full w-full pr-4">
+    <div className="h-full w-full overflow-auto pr-4">
       <Card className="w-full">
         <CardContent className="pt-6">
           <div className="space-y-6 w-full">
@@ -103,7 +102,7 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
           </div>
         </CardContent>
       </Card>
-    </ScrollArea>
+    </div>
   );
 };
 
