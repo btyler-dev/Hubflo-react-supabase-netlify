@@ -4,7 +4,6 @@ import { ChatMessage } from './types';
 import { Button } from '@/components/ui/button';
 import { FollowUpSuggestions, parseFollowUpSuggestions, processMessageContent } from './FollowUpSuggestions';
 import ChatMessageBubble from './ChatMessageBubble';
-import { Spinner } from '@/components/ui/spinner';
 
 type ChatMessagesProps = {
   chatMessages: ChatMessage[];
@@ -75,9 +74,20 @@ const ChatMessages = ({
         {/* Show typing indicator when loading a response */}
         {isLoading && (
           <div className="flex items-start">
-            <div className="flex items-center space-x-2 bg-secondary/30 p-3 rounded-lg max-w-[80%]">
-              <Spinner size="sm" />
-              <span className="text-sm text-muted-foreground">Thinking...</span>
+            <div 
+              className="flex items-center p-3 rounded-lg max-w-[80%] bg-secondary/30"
+              style={{
+                borderRadius: "18px"
+              }}
+            >
+              <div className="typing-animation flex space-x-1">
+                <div className="dot w-2 h-2 bg-muted-foreground rounded-full animate-bounce" 
+                     style={{ animationDelay: "0ms" }}></div>
+                <div className="dot w-2 h-2 bg-muted-foreground rounded-full animate-bounce" 
+                     style={{ animationDelay: "150ms" }}></div>
+                <div className="dot w-2 h-2 bg-muted-foreground rounded-full animate-bounce" 
+                     style={{ animationDelay: "300ms" }}></div>
+              </div>
             </div>
           </div>
         )}
