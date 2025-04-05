@@ -208,6 +208,8 @@ const ConversationList = ({
                     <div className="text-sm truncate mt-1 text-foreground max-w-[220px]">
                       {truncateText(conversation.last_message, 40)}
                     </div>
+                    
+                    {/* Form field information - displayed in a separate row */}
                     <div className="mt-1 flex items-center gap-1 text-muted-foreground">
                       <ClipboardList className="h-3 w-3 text-muted-foreground" />
                       {renderFormFieldsSummary(conversation.id)}
