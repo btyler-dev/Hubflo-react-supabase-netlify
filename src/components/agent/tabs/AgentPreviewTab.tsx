@@ -83,42 +83,35 @@ const AgentPreviewTab = ({
     setPreviousResponseId
   );
 
-  // Automatically send "Hello" message when a user is authenticated and chat is initiated
-  const [hasInitiatedGreeting, setHasInitiatedGreeting] = useState(false);
-
+  // Display welcome message when chat is initialized
+  const [hasDisplayedWelcome, setHasDisplayedWelcome] = useState(false);
+  
   useEffect(() => {
-    // Only send the greeting if we have required conditions and haven't initiated it yet
+    // Only show welcome message if:
+    // 1. We haven't displayed it yet
+    // 2. We have user info (for public chats) or it's not a public chat
+    // 3. Chat is empty
+    // 4. Agent has a welcome message
     if (
-      !hasInitiatedGreeting && 
-      isPublic && 
-      userInfo && 
-      agent && 
+      !hasDisplayedWelcome && 
+      ((isPublic && userInfo && agentChatUser) || !isPublic) && 
       chatMessages.length === 0 && 
-      !isLoading &&
-      agentChatUser // Make sure we have an agent chat user
+      agent?.welcome_message && 
+      !isLoading
     ) {
-      console.log("Starting initial greeting sequence with conditions:", {
-        hasUserInfo: !!userInfo,
-        hasAgentChatUser: !!agentChatUser,
-        isPublic,
-        hasAgent: !!agent,
-        messagesCount: chatMessages.length,
-        isLoading
-      });
+      console.log("Displaying welcome message:", agent.welcome_message);
       
-      // Mark as initiated immediately to prevent double-sending
-      setHasInitiatedGreeting(true);
+      // Mark as displayed immediately to prevent double-display
+      setHasDisplayedWelcome(true);
       
-      // If agent has a welcome_message, use it; otherwise, use "Hello"
-      const welcomeMessage = agent.welcome_message || "Hello";
-      
-      // Use a slight delay to ensure conversation is ready
-      setTimeout(() => {
-        console.log("Sending initial greeting:", welcomeMessage);
-        handleSendMessage(welcomeMessage);
-      }, 1000); // Increased timeout for better reliability
+      // Add welcome message as agent message directly to chat
+      setChatMessages([{
+        type: 'agent',
+        content: agent.welcome_message,
+        timestamp: new Date().toISOString()
+      }]);
     }
-  }, [userInfo, isPublic, agent, chatMessages.length, isLoading, hasInitiatedGreeting, handleSendMessage, agentChatUser]);
+  }, [agent, chatMessages.length, isLoading, hasDisplayedWelcome, isPublic, userInfo, agentChatUser, setChatMessages]);
 
   // Debug to help diagnose issues
   useEffect(() => {
@@ -129,10 +122,10 @@ const AgentPreviewTab = ({
       conversationId,
       brandColor: actualBrandColor,
       messageCount: chatMessages.length,
-      hasInitiatedGreeting,
+      hasDisplayedWelcome,
       agentWelcomeMessage: agent?.welcome_message
     });
-  }, [isFirstInteraction, userInfo, agentChatUser, conversationId, actualBrandColor, chatMessages.length, hasInitiatedGreeting, agent]);
+  }, [isFirstInteraction, userInfo, agentChatUser, conversationId, actualBrandColor, chatMessages.length, hasDisplayedWelcome, agent]);
 
   return (
     <div className="flex flex-col h-full overflow-hidden" style={{ 
