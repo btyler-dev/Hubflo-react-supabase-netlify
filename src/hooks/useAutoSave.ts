@@ -17,6 +17,7 @@ export function useAutoSave({
 }: UseAutoSaveOptions) {
   const [isSaving, setIsSaving] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
+  const [lastSaved, setLastSaved] = useState<Date | null>(null);
   const { toast } = useToast();
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const lastSaveAttemptRef = useRef<number>(0);
@@ -52,11 +53,23 @@ export function useAutoSave({
       
       // Only show success and reset dirty if this is the latest save attempt
       if (saveAttemptTime === lastSaveAttemptRef.current) {
-        toast({
-          title: successMessage,
-          duration: 2000,
-        });
-        setIsDirty(false);
+        // Only show toast if save was successful
+        if (result !== false) {
+          toast({
+            title: successMessage,
+            duration: 2000,
+          });
+          
+          setLastSaved(new Date());
+          setIsDirty(false);
+        } else {
+          // If the save function explicitly returned false, show an error
+          toast({
+            variant: "destructive",
+            title: errorMessage,
+            description: "The server couldn't process your changes. Please try again.",
+          });
+        }
       }
     } catch (error) {
       // Only show error if this is the latest save attempt
@@ -76,9 +89,20 @@ export function useAutoSave({
     }
   };
 
+  // Force an immediate save
+  const forceSave = async () => {
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current);
+      saveTimeoutRef.current = null;
+    }
+    await handleSave();
+  };
+
   // Auto-save when form becomes dirty
   useEffect(() => {
     if (isDirty) {
+      console.log("Form is dirty, scheduling auto-save");
+      
       // Clear any existing timeout
       if (saveTimeoutRef.current) {
         clearTimeout(saveTimeoutRef.current);
@@ -86,6 +110,7 @@ export function useAutoSave({
       
       // Set a new timeout to save after the debounce period
       saveTimeoutRef.current = setTimeout(() => {
+        console.log("Auto-save timeout triggered");
         handleSave();
       }, debounceMs);
     }
@@ -101,8 +126,10 @@ export function useAutoSave({
   return {
     isSaving,
     isDirty,
+    lastSaved,
     setDirty,
     handleSave,
+    forceSave,
     cancelSave,
   };
 }

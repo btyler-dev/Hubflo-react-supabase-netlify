@@ -116,7 +116,10 @@ const GeneralSetupPage = () => {
         console.error("Error auto-saving changes:", updateError);
         throw updateError;
       }
-      console.log("Auto-save successful");
+      
+      await refreshProfile();
+      
+      console.log("Auto-save successful, profile refreshed");
       return true;
     } catch (error) {
       console.error("Error saving changes:", error);
@@ -124,7 +127,7 @@ const GeneralSetupPage = () => {
     }
   };
 
-  const { isSaving, setDirty } = useAutoSave({
+  const { isSaving, setDirty, forceSave } = useAutoSave({
     onSave: async () => {
       return await saveChanges(form.getValues());
     },
@@ -425,7 +428,7 @@ const GeneralSetupPage = () => {
         title="General Setup" 
         description="Configure your organization's general settings, business information, and AI behavior">
         <Form {...form}>
-          <form className="space-y-6">
+          <form className="space-y-6" onSubmit={form.handleSubmit(onSubmit)}>
             <div className="space-y-6">
               <Card>
                 <CardContent className="p-6">
@@ -527,6 +530,10 @@ const GeneralSetupPage = () => {
                             {...field} 
                             value={field.value || ''}
                             disabled={isLoading} 
+                            onChange={(e) => {
+                              field.onChange(e);
+                              setDirty();
+                            }}
                           />
                         </FormControl>
                         <FormMessage />
@@ -703,13 +710,23 @@ const GeneralSetupPage = () => {
               </Card>
             </div>
             
-            {isSaving && (
-              <div className="flex justify-end">
-                <span className="text-sm text-muted-foreground">
+            <div className="flex justify-between">
+              <Button 
+                type="button" 
+                variant="outline" 
+                onClick={() => forceSave()} 
+                disabled={isSaving || !form.formState.isDirty}
+              >
+                Save Changes
+              </Button>
+              
+              {isSaving && (
+                <span className="text-sm text-muted-foreground flex items-center">
+                  <div className="h-3 w-3 mr-2 animate-spin rounded-full border-2 border-current border-t-transparent" />
                   Auto-saving...
                 </span>
-              </div>
-            )}
+              )}
+            </div>
           </form>
         </Form>
         

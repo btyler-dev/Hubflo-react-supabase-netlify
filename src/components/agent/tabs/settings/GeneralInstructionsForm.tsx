@@ -7,6 +7,7 @@ import { useEffect } from "react";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import { agentFormSchema, AgentFormValues } from "../../form/AgentFormSchema";
 import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 
 type GeneralInstructionsFormProps = {
   agent: any;
@@ -22,7 +23,7 @@ const GeneralInstructionsForm = ({ agent, updateAgent }: GeneralInstructionsForm
     },
   });
 
-  const { isSaving, setDirty } = useAutoSave({
+  const { isSaving, setDirty, forceSave } = useAutoSave({
     onSave: async () => {
       const data = form.getValues();
       const updateData = {
@@ -87,13 +88,26 @@ const GeneralInstructionsForm = ({ agent, updateAgent }: GeneralInstructionsForm
               )}
             />
 
-            {isSaving && (
-              <div className="flex items-center justify-end">
-                <span className="text-sm text-muted-foreground">
-                  Auto-saving...
-                </span>
-              </div>
-            )}
+            <div className="flex justify-between">
+              <Button 
+                type="button" 
+                variant="outline" 
+                onClick={() => forceSave()} 
+                disabled={isSaving || !form.formState.isDirty}
+                size="sm"
+              >
+                Save Changes
+              </Button>
+              
+              {isSaving && (
+                <div className="flex items-center justify-end">
+                  <span className="text-sm text-muted-foreground flex items-center">
+                    <div className="h-3 w-3 mr-2 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                    Auto-saving...
+                  </span>
+                </div>
+              )}
+            </div>
           </form>
         </Form>
       </CardContent>
