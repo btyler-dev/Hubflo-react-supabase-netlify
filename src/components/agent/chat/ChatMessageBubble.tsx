@@ -43,8 +43,7 @@ const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
     return (
       <div className="flex justify-end">
         <div 
-          className="text-primary-foreground p-3 rounded-lg max-w-[80%]"
-          style={{ backgroundColor: brandColor }}
+          className="bg-muted text-foreground p-3 rounded-lg max-w-[80%]"
         >
           {content}
         </div>
@@ -64,7 +63,7 @@ const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
           </AvatarFallback>
         )}
       </Avatar>
-      <div className="bg-muted p-3 rounded-lg max-w-[80%] text-gray-800 prose prose-sm">
+      <div className="bg-transparent border border-border p-3 rounded-lg max-w-[80%] text-foreground prose prose-sm">
         <ReactMarkdown>
           {content}
         </ReactMarkdown>

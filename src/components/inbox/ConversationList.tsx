@@ -115,23 +115,23 @@ const ConversationList = ({
                 >
                   <Avatar className="h-10 w-10 mt-1 flex-shrink-0">
                     <div className="bg-primary text-primary-foreground rounded-full h-full w-full flex items-center justify-center font-semibold">
-                      {conversation.agent_name.substring(0, 1).toUpperCase()}
+                      {conversation.user_name.substring(0, 1).toUpperCase()}
                     </div>
                   </Avatar>
                   <div className="flex-1 min-w-0">
                     <div className="flex justify-between items-center">
                       <span className="font-medium truncate text-foreground">
-                        {conversation.agent_name}
+                        {conversation.user_name}
                       </span>
                       <span className="text-xs text-muted-foreground whitespace-nowrap">
                         {new Date(conversation.last_message_at).toLocaleDateString()}
                       </span>
                     </div>
                     <div className="text-sm text-muted-foreground truncate">
-                      {conversation.user_name}
+                      {conversation.user_email}
                     </div>
-                    <div className="text-sm truncate mt-1 text-foreground">
-                      {truncateText(conversation.last_message, 60)}
+                    <div className="text-sm truncate mt-1 text-foreground max-w-[220px]">
+                      {truncateText(conversation.last_message, 40)}
                     </div>
                   </div>
                   
