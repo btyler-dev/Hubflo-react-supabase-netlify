@@ -40,8 +40,48 @@ const Inbox = () => {
         }
 
         console.log("Fetching conversations for user:", user.id);
+
+        // First get user's organization id from profile
+        const { data: profileData, error: profileError } = await supabase
+          .from('profiles')
+          .select('organization_id')
+          .eq('id', user.id)
+          .single();
+          
+        if (profileError) {
+          console.error("Error fetching user profile:", profileError);
+          throw profileError;
+        }
         
-        // Fetch conversations along with related agents, agent chat users, and the last message
+        if (!profileData?.organization_id) {
+          console.log("No organization ID found for user");
+          return;
+        }
+        
+        console.log("Found organization ID:", profileData.organization_id);
+        
+        // Get all agents belonging to the organization
+        const { data: agentsData, error: agentsError } = await supabase
+          .from('agents')
+          .select('id')
+          .eq('organization_id', profileData.organization_id);
+        
+        if (agentsError) {
+          console.error("Error fetching organization agents:", agentsError);
+          throw agentsError;
+        }
+        
+        if (!agentsData || agentsData.length === 0) {
+          console.log("No agents found for organization");
+          return;
+        }
+        
+        console.log(`Found ${agentsData.length} agents for organization`);
+        
+        // Get agent IDs
+        const agentIds = agentsData.map(agent => agent.id);
+        
+        // Fetch conversations for all organization agents
         const { data: conversationsData, error } = await supabase
           .from('conversations')
           .select(`
@@ -68,7 +108,7 @@ const Inbox = () => {
             )
           `)
           .order('updated_at', { ascending: false })
-          .eq('user_id', user.id);
+          .in('agent_id', agentIds);
           
         if (error) throw error;
         
@@ -87,8 +127,8 @@ const Inbox = () => {
             const lastMessage = sortedMessages.length > 0 ? sortedMessages[0].content : "No messages yet";
             
             // Get user name from agent_chat_user or fallback to user profile
-            let userName = user?.email?.split('@')[0] || "User";
-            let userEmail = user?.email || "";
+            let userName = "Anonymous User";
+            let userEmail = "No email provided";
             
             // If this conversation is linked to an agent_chat_user, use that information
             if (conv.agent_chat_user_id && conv.agent_chat_users) {
@@ -99,7 +139,7 @@ const Inbox = () => {
             return {
               id: conv.id,
               agent_id: conv.agent_id,
-              agent_name: conv.agents?.agent_name || "Unknown Agent",
+              agent_name: conv.agents?.agent_name || conv.agents?.title || "Unknown Agent",
               last_message: lastMessage,
               last_message_at: conv.updated_at,
               user_name: userName,
