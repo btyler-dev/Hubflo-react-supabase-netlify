@@ -152,13 +152,7 @@ const ChatMessages = ({
         </Button>
       )}
       
-      {lastAgentMessage && !isLoading && (
-        <FollowUpSuggestions
-          lastAgentMessage={lastAgentMessage}
-          onSuggestionClick={onSendMessage}
-          brandColor={brandColor}
-        />
-      )}
+      {/* Follow-up suggestions are now hidden as requested */}
     </div>
   );
 };

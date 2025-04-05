@@ -13,6 +13,7 @@ const basicSettingsSchema = z.object({
   description: z.string().optional(),
   agent_name: z.string().optional(),
   welcome_message: z.string().optional(),
+  conversation_starters: z.string().optional(),
   notification_email: z.string().email("Please enter a valid email").optional().or(z.literal('')),
 });
 
@@ -38,6 +39,7 @@ const AgentBasicSettingsForm = ({
       description: agent.description || "",
       agent_name: agent.agent_name || "",
       welcome_message: agent.welcome_message || "",
+      conversation_starters: agent.conversation_starters ? agent.conversation_starters.join("\n") : "",
       notification_email: agent.notification_email || "",
     },
   });
@@ -46,7 +48,16 @@ const AgentBasicSettingsForm = ({
     onSave: async () => {
       if (!enableAutoSave) return;
       const data = basicForm.getValues();
-      return await updateAgent(data);
+      
+      // Convert the conversation starters from a string to an array
+      const formattedData = {
+        ...data,
+        conversation_starters: data.conversation_starters ? 
+          data.conversation_starters.split("\n").filter(s => s.trim() !== "") : 
+          []
+      };
+      
+      return await updateAgent(formattedData);
     },
     successMessage: "Basic settings saved automatically",
     errorMessage: "Failed to auto-save basic settings",
@@ -123,6 +134,24 @@ const AgentBasicSettingsForm = ({
               <FormControl>
                 <Textarea
                   placeholder="Enter a welcome message that will be shown to users when they first interact with your agent"
+                  className="min-h-[100px]"
+                  {...field}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        
+        <FormField
+          control={basicForm.control}
+          name="conversation_starters"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className="text-base font-medium text-gray-700">Conversation Starters</FormLabel>
+              <FormControl>
+                <Textarea
+                  placeholder="Enter conversation starters, one per line. These will be displayed as buttons when the conversation begins."
                   className="min-h-[100px]"
                   {...field}
                 />

@@ -7,6 +7,7 @@ import { ChatHeader } from "@/components/agent/chat/ChatHeader";
 import { ChatMessages } from "@/components/agent/chat/ChatMessages";
 import { ChatInput } from "@/components/agent/chat/ChatInput";
 import { ResetButton } from "@/components/agent/chat/ResetButton";
+import { Button } from "@/components/ui/button";
 
 type AgentPreviewTabProps = {
   agent: any;
@@ -127,6 +128,9 @@ const AgentPreviewTab = ({
     });
   }, [isFirstInteraction, userInfo, agentChatUser, conversationId, actualBrandColor, chatMessages.length, hasDisplayedWelcome, agent]);
 
+  // Display conversation starters
+  const showConversationStarters = chatMessages.length === 1 && agent?.conversation_starters?.length > 0;
+
   return (
     <div className="flex flex-col h-full overflow-hidden" style={{ 
       "--primary": actualBrandColor,
@@ -156,6 +160,27 @@ const AgentPreviewTab = ({
           onSendMessage={handleSendMessage}
         />
       </div>
+
+      {/* Conversation starters */}
+      {showConversationStarters && (
+        <div className="flex flex-wrap gap-2 p-3 justify-center">
+          {agent.conversation_starters.map((starter: string, index: number) => (
+            <Button
+              key={index}
+              variant="outline"
+              size="sm"
+              onClick={() => handleSendMessage(starter)}
+              className="text-sm border border-gray-300 bg-white text-gray-700 hover:bg-gray-100"
+              style={{
+                borderColor: `${actualBrandColor}50`,
+                color: actualBrandColor
+              }}
+            >
+              {starter}
+            </Button>
+          ))}
+        </div>
+      )}
 
       <div className="p-4 border-t flex items-center gap-2">
         <ChatInput

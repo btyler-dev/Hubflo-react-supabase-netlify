@@ -29,6 +29,12 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
   const navigate = useNavigate();
   const { toast } = useToast();
 
+  // Process conversation starters from form input
+  const processConversationStarters = (starters: string | undefined | null): string[] => {
+    if (!starters) return [];
+    return starters.split('\n').filter(s => s.trim() !== '').map(s => s.trim());
+  };
+
   // Initialize form with agent data if editing
   const form = useForm<AgentFormValues>({
     resolver: zodResolver(agentFormSchema),
@@ -43,6 +49,9 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
           tone_of_voice: agent.tone_of_voice || "",
           notification_email: agent.notification_email || "",
           is_active: agent.is_active !== undefined ? agent.is_active : true,
+          welcome_message: agent.welcome_message || "",
+          agent_name: agent.agent_name || "",
+          conversation_starters: agent.conversation_starters || [],
         }
       : {
           title: "",
@@ -54,6 +63,9 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
           tone_of_voice: "",
           notification_email: "",
           is_active: true,
+          welcome_message: "",
+          agent_name: "",
+          conversation_starters: [],
         },
   });
 
@@ -84,6 +96,9 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
             tone_of_voice: values.tone_of_voice || null,
             notification_email: values.notification_email || null,
             is_active: values.is_active,
+            welcome_message: values.welcome_message || null,
+            agent_name: values.agent_name || null,
+            conversation_starters: values.conversation_starters || [],
             updated_at: new Date().toISOString(),
           })
           .eq("id", agent.id);
@@ -110,6 +125,9 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
             tone_of_voice: values.tone_of_voice || null,
             notification_email: values.notification_email || null,
             is_active: values.is_active,
+            welcome_message: values.welcome_message || null,
+            agent_name: values.agent_name || null,
+            conversation_starters: values.conversation_starters || [],
             organization_id: organization.id,
             created_by: user.id,
           })
