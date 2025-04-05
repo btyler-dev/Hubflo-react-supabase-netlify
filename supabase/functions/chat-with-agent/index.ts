@@ -202,6 +202,8 @@ serve(async (req) => {
                   formFields.forEach(field => {
                     field.is_collected = collectedFieldIds.has(field.id);
                   });
+                } else {
+                  console.error("Error fetching collected fields:", await collectedFieldsResponse.text());
                 }
               }
               
@@ -340,61 +342,111 @@ serve(async (req) => {
                         }
                       );
                       
-                      if (checkResponse.ok) {
-                        const existingValues = await checkResponse.json();
-                        
-                        if (existingValues.length > 0) {
-                          // Update existing value
-                          await fetch(
-                            `${supabaseUrl}/rest/v1/conversation_field_values?id=eq.${existingValues[0].id}`,
-                            {
-                              method: 'PATCH',
-                              headers: {
-                                'apikey': supabaseKey,
-                                'Authorization': `Bearer ${supabaseKey}`,
-                                'Content-Type': 'application/json'
-                              },
-                              body: JSON.stringify({
-                                value: fieldValue,
-                                updated_at: new Date().toISOString()
-                              })
-                            }
-                          );
-                          console.log(`Updated existing field value for ${fieldKey}`);
-                        } else {
-                          // Insert new value
-                          await fetch(
-                            `${supabaseUrl}/rest/v1/conversation_field_values`,
-                            {
-                              method: 'POST',
-                              headers: {
-                                'apikey': supabaseKey,
-                                'Authorization': `Bearer ${supabaseKey}`,
-                                'Content-Type': 'application/json',
-                                'Prefer': 'return=minimal'
-                              },
-                              body: JSON.stringify({
-                                conversation_id: conversationId,
-                                field_id: matchingField.id,
-                                value: fieldValue
-                              })
-                            }
-                          );
-                          console.log(`Inserted new field value for ${fieldKey}`);
-                        }
+                      if (!checkResponse.ok) {
+                        throw new Error(`Failed to check existing field values: ${await checkResponse.text()}`);
                       }
+                      
+                      const existingValues = await checkResponse.json();
+                      
+                      // Prepare the result variable to track the operation success
+                      let result;
+                      
+                      if (existingValues.length > 0) {
+                        // Update existing value
+                        const updateResponse = await fetch(
+                          `${supabaseUrl}/rest/v1/conversation_field_values?id=eq.${existingValues[0].id}`,
+                          {
+                            method: 'PATCH',
+                            headers: {
+                              'apikey': supabaseKey,
+                              'Authorization': `Bearer ${supabaseKey}`,
+                              'Content-Type': 'application/json',
+                              'Prefer': 'return=minimal'
+                            },
+                            body: JSON.stringify({
+                              value: fieldValue,
+                              updated_at: new Date().toISOString()
+                            })
+                          }
+                        );
+                        
+                        if (!updateResponse.ok) {
+                          throw new Error(`Failed to update field value: ${await updateResponse.text()}`);
+                        }
+                        
+                        console.log(`Successfully updated existing value for field "${matchingField.title}" (${fieldKey})`);
+                        result = { success: true, operation: 'update', fieldId: matchingField.id, fieldKey };
+                      } else {
+                        // Insert new value
+                        const insertResponse = await fetch(
+                          `${supabaseUrl}/rest/v1/conversation_field_values`,
+                          {
+                            method: 'POST',
+                            headers: {
+                              'apikey': supabaseKey,
+                              'Authorization': `Bearer ${supabaseKey}`,
+                              'Content-Type': 'application/json',
+                              'Prefer': 'return=minimal'
+                            },
+                            body: JSON.stringify({
+                              conversation_id: conversationId,
+                              field_id: matchingField.id,
+                              value: fieldValue
+                            })
+                          }
+                        );
+                        
+                        if (!insertResponse.ok) {
+                          throw new Error(`Failed to insert field value: ${await insertResponse.text()}`);
+                        }
+                        
+                        console.log(`Successfully inserted new value for field "${matchingField.title}" (${fieldKey})`);
+                        result = { success: true, operation: 'insert', fieldId: matchingField.id, fieldKey };
+                      }
+                      
+                      // Add validation of the stored value
+                      const validationResponse = await fetch(
+                        `${supabaseUrl}/rest/v1/conversation_field_values?conversation_id=eq.${conversationId}&field_id=eq.${matchingField.id}&select=value`,
+                        {
+                          headers: {
+                            'apikey': supabaseKey,
+                            'Authorization': `Bearer ${supabaseKey}`
+                          }
+                        }
+                      );
+                      
+                      if (validationResponse.ok) {
+                        const validationData = await validationResponse.json();
+                        if (validationData.length > 0 && validationData[0].value === fieldValue) {
+                          console.log(`Validation successful for field "${matchingField.title}"`);
+                        } else {
+                          console.warn(`Validation failed for field "${matchingField.title}" - stored value might be different`);
+                        }
+                      } else {
+                        console.warn(`Could not validate field value: ${await validationResponse.text()}`);
+                      }
+                    } else {
+                      console.warn(`Empty or missing value for field ${fieldKey}, skipping storage`);
                     }
                   } catch (err) {
                     console.error(`Error processing field value for ${fieldKey}:`, err);
+                    throw new Error(`Failed to process form field '${fieldKey}': ${err.message}`);
                   }
+                } else {
+                  console.warn(`No matching field found for key: ${fieldKey}`);
                 }
+              } else {
+                console.log(`Ignoring non-form field function call: ${funcName}`);
               }
             }
           }
+        } else {
+          console.error("Missing Supabase credentials, cannot process form field values");
         }
       } catch (error) {
         console.error("Error saving form field values:", error);
-        // Continue without failing the request
+        // Continue without failing the request, but make sure we log the full error
+        console.error("Error details:", error.stack || "No stack trace available");
       }
     }
 
