@@ -30,7 +30,6 @@ const generalSetupSchema = z.object({
   general_restrictions: z.string().optional(),
   
   website_content: z.string().optional(),
-  legal_notice: z.string().optional(),
 });
 
 type FormValues = z.infer<typeof generalSetupSchema>;
@@ -64,7 +63,6 @@ const GeneralSetupPage = () => {
       general_instructions: organization?.general_instructions || "",
       general_restrictions: organization?.general_restrictions || "",
       website_content: organization?.website_content || "",
-      legal_notice: organization?.legal_notice || "By using this AI assistant, you agree to our Terms of Service and OpenAI's Terms of Use.\n\nThis assistant might generate inaccurate information and does not have access to your personal or confidential data.",
     },
   });
 
@@ -81,7 +79,6 @@ const GeneralSetupPage = () => {
         general_instructions: organization.general_instructions || "",
         general_restrictions: organization.general_restrictions || "",
         website_content: organization.website_content || "",
-        legal_notice: organization.legal_notice || "By using this AI assistant, you agree to our Terms of Service and OpenAI's Terms of Use.\n\nThis assistant might generate inaccurate information and does not have access to your personal or confidential data.",
       });
     }
   }, [organization, form]);
@@ -108,7 +105,6 @@ const GeneralSetupPage = () => {
           general_instructions: data.general_instructions || null,
           general_restrictions: data.general_restrictions || null,
           website_content: data.website_content || null,
-          legal_notice: data.legal_notice || null,
         })
         .eq("id", organization.id);
 
@@ -167,7 +163,6 @@ const GeneralSetupPage = () => {
           general_instructions: data.general_instructions || null,
           general_restrictions: data.general_restrictions || null,
           website_content: data.website_content || null,
-          legal_notice: data.legal_notice || null,
         })
         .eq("id", organization.id);
 
@@ -530,10 +525,6 @@ const GeneralSetupPage = () => {
                             {...field} 
                             value={field.value || ''}
                             disabled={isLoading} 
-                            onChange={(e) => {
-                              field.onChange(e);
-                              setDirty();
-                            }}
                           />
                         </FormControl>
                         <FormMessage />
@@ -674,35 +665,6 @@ const GeneralSetupPage = () => {
                           />
                         </FormControl>
                         <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </CardContent>
-              </Card>
-              
-              <Card>
-                <CardContent className="p-6 space-y-4">
-                  <h3 className="text-lg font-medium">Legal Information</h3>
-                  
-                  <FormField
-                    control={form.control}
-                    name="legal_notice"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Legal Notice</FormLabel>
-                        <FormControl>
-                          <Textarea 
-                            placeholder="Enter legal notice text to display in chats" 
-                            className="min-h-32"
-                            {...field}
-                            value={field.value || ''}
-                            disabled={isLoading} 
-                          />
-                        </FormControl>
-                        <FormMessage />
-                        <p className="text-xs text-muted-foreground mt-2">
-                          This notice will appear in all chat instances with your agents.
-                        </p>
                       </FormItem>
                     )}
                   />
