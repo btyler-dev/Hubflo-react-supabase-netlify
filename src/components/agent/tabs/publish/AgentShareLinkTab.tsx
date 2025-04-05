@@ -32,7 +32,7 @@ const AgentShareLinkTab = ({ agentPublicId }: AgentShareLinkTabProps) => {
         </Button>
       </div>
       <div className="bg-muted/50 p-4 rounded-md border border-border">
-        <h4 className="text-sm font-medium mb-2">How to use the shareable link</h4>
+        <h4 className="text-sm font-medium mb-2 text-foreground">How to use the shareable link</h4>
         <p className="text-sm text-muted-foreground">
           Share this link with your users to give them direct access to your agent. 
           They will need to provide their name and email before chatting with your agent.

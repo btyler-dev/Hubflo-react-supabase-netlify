@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -86,7 +87,7 @@ const AgentDetail = () => {
   if (error || !agent) {
     return (
       <MainLayout>
-        <div className="px-6 py-6 w-full">
+        <div className="px-8 py-8 w-full">
           <AgentDetailHeader 
             agent={{}} 
             error={error} 
@@ -98,7 +99,7 @@ const AgentDetail = () => {
 
   return (
     <MainLayout>
-      <div className="px-6 py-6 w-full">
+      <div className="px-8 py-8 w-full">
         <div className="flex justify-between items-center mb-6">
           <AgentDetailHeader 
             agent={agent} 
@@ -112,30 +113,30 @@ const AgentDetail = () => {
           </div>
         </div>
 
-        <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <AgentDetailTabs activeTab={activeTab} />
           
-          <div className="h-[calc(100vh-180px)]">
-            <TabsContent value="settings" className="h-full">
+          <div className="h-[calc(100vh-220px)]">
+            <TabsContent value="settings" className="h-full w-full">
               <div className="w-full overflow-y-auto pr-2">
                 <AgentSettingsTab agent={agent} updateAgent={updateAgent} />
               </div>
             </TabsContent>
             
-            <TabsContent value="preview" className="h-full">
+            <TabsContent value="preview" className="h-full w-full">
               <div className="bg-white rounded-lg h-full w-full">
                 <AgentPreviewTab agent={agent} organization={organization} />
               </div>
             </TabsContent>
             
-            <TabsContent value="form" className="h-full">
+            <TabsContent value="form" className="h-full w-full">
               <div className="w-full overflow-y-auto pr-2">
                 <AgentFormFieldsTab agent={agent} />
               </div>
             </TabsContent>
             
-            <TabsContent value="publish" className="h-full">
-              <div className="w-full overflow-y-auto pr-2">
+            <TabsContent value="publish" className="h-full w-full">
+              <div className="w-full h-full">
                 <AgentPublishTab agent={agent} updateAgent={updateAgent} />
               </div>
             </TabsContent>

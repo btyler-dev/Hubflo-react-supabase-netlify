@@ -5,6 +5,7 @@ import AgentAvatarUpload from "./settings/AgentAvatarUpload";
 import AgentBasicSettingsForm from "./settings/AgentBasicSettingsForm";
 import { Card, CardContent } from "@/components/ui/card";
 import { useAutoSave } from "@/hooks/useAutoSave";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 type AgentSettingsTabProps = {
   agent: any;
@@ -43,64 +44,66 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
   };
   
   return (
-    <Card className="max-w-3xl">
-      <CardContent className="pt-6">
-        <div className="space-y-6">
-          <AgentAvatarUpload 
-            agent={agent} 
-            avatarUrl={avatarUrl} 
-            setAvatarUrl={setAvatarUrl} 
-            updateAgent={updateAgent} 
-          />
-          
-          <div className="border-t pt-6">
-            <AgentBasicSettingsForm 
+    <ScrollArea className="w-full h-full pr-4">
+      <Card className="w-full">
+        <CardContent className="pt-6">
+          <div className="space-y-6">
+            <AgentAvatarUpload 
               agent={agent} 
+              avatarUrl={avatarUrl} 
+              setAvatarUrl={setAvatarUrl} 
               updateAgent={updateAgent} 
-              hideTitle={true}
-              enableAutoSave={true}
             />
+            
+            <div className="border-t pt-6">
+              <AgentBasicSettingsForm 
+                agent={agent} 
+                updateAgent={updateAgent} 
+                hideTitle={true}
+                enableAutoSave={true}
+              />
+            </div>
+            
+            <div className="border-t pt-6">
+              <h3 className="text-lg font-medium mb-2">Instructions</h3>
+              <Textarea
+                value={instructions}
+                onChange={handleInstructionsChange}
+                placeholder="Enter custom instructions for your agent..."
+                className="min-h-[150px] bg-white text-foreground"
+              />
+              {isSavingInstructions && (
+                <div className="mt-2 flex justify-end">
+                  <span className="text-sm text-muted-foreground">
+                    Auto-saving...
+                  </span>
+                </div>
+              )}
+            </div>
+            
+            <div className="border-t pt-6">
+              <h3 className="text-lg font-medium mb-2">Restrictions</h3>
+              <p className="text-sm text-muted-foreground mb-4">
+                Specify topics or responses that your agent should avoid.
+              </p>
+              <Textarea
+                value={restrictions}
+                onChange={handleRestrictionsChange}
+                placeholder="Enter topics or responses your agent should avoid..."
+                className="min-h-[150px] bg-white text-foreground"
+              />
+              {isSavingRestrictions && (
+                <div className="mt-2 flex justify-end">
+                  <span className="text-sm text-muted-foreground">
+                    Auto-saving...
+                  </span>
+                </div>
+              )}
+            </div>
           </div>
-          
-          <div className="border-t pt-6">
-            <h3 className="text-lg font-medium mb-2">Instructions</h3>
-            <Textarea
-              value={instructions}
-              onChange={handleInstructionsChange}
-              placeholder="Enter custom instructions for your agent..."
-              className="min-h-[150px]"
-            />
-            {isSavingInstructions && (
-              <div className="mt-2 flex justify-end">
-                <span className="text-sm text-muted-foreground">
-                  Auto-saving...
-                </span>
-              </div>
-            )}
-          </div>
-          
-          <div className="border-t pt-6">
-            <h3 className="text-lg font-medium mb-2">Restrictions</h3>
-            <p className="text-sm text-muted-foreground mb-4">
-              Specify topics or responses that your agent should avoid.
-            </p>
-            <Textarea
-              value={restrictions}
-              onChange={handleRestrictionsChange}
-              placeholder="Enter topics or responses your agent should avoid..."
-              className="min-h-[150px]"
-            />
-            {isSavingRestrictions && (
-              <div className="mt-2 flex justify-end">
-                <span className="text-sm text-muted-foreground">
-                  Auto-saving...
-                </span>
-              </div>
-            )}
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+        </CardContent>
+      </Card>
+    </ScrollArea>
   );
 };
 
