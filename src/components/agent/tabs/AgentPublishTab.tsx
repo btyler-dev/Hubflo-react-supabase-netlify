@@ -20,7 +20,7 @@ const AgentPublishTab = ({ agent, updateAgent }: AgentPublishTabProps) => {
   const { organization } = useAuth();
   
   return (
-    <ScrollArea className="w-full h-full pr-4">
+    <ScrollArea className="h-full w-full pr-4">
       <div className="space-y-8 max-w-full mx-auto pb-8">
         <Card>
           <CardHeader>

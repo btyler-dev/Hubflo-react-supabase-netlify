@@ -44,10 +44,10 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
   };
   
   return (
-    <ScrollArea className="w-full h-full pr-4">
+    <ScrollArea className="h-full w-full pr-4">
       <Card className="w-full">
         <CardContent className="pt-6">
-          <div className="space-y-6">
+          <div className="space-y-6 w-full">
             <AgentAvatarUpload 
               agent={agent} 
               avatarUrl={avatarUrl} 
