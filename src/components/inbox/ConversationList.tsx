@@ -145,94 +145,119 @@ const ConversationList = ({
   };
 
   return (
-    <div className="flex flex-col h-full">
-      {/* Search bar */}
-      <div className="p-3 border-b">
-        <div className="relative">
-          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input
-            type="text"
-            placeholder="Search conversations..."
-            className="pl-8 pr-8"
-            value={searchTerm}
-            onChange={handleSearchChange}
-          />
-          {searchTerm && (
-            <Button
-              variant="ghost"
-              size="icon"
-              className="absolute right-1 top-1.5 h-5 w-5 p-0"
-              onClick={clearSearch}
-            >
-              <X className="h-3 w-3" />
-            </Button>
-          )}
-        </div>
-      </div>
-
+    <div className="flex flex-row w-full">
       {/* Conversation list */}
-      <ScrollArea className="flex-1">
-        {conversations.length === 0 ? (
-          <div className="p-4 text-center text-muted-foreground">
-            No conversations found
+      <div className="flex flex-col w-3/4 border-r">
+        {/* Search bar */}
+        <div className="p-3 border-b">
+          <div className="relative">
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              type="text"
+              placeholder="Search conversations..."
+              className="pl-8 pr-8"
+              value={searchTerm}
+              onChange={handleSearchChange}
+            />
+            {searchTerm && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="absolute right-1 top-1.5 h-5 w-5 p-0"
+                onClick={clearSearch}
+              >
+                <X className="h-3 w-3" />
+              </Button>
+            )}
           </div>
-        ) : (
-          <ul>
-            {conversations.map((conversation) => (
-              <li key={conversation.id}
-                  onMouseEnter={() => setHoveredId(conversation.id)}
-                  onMouseLeave={() => setHoveredId(null)}>
-                <div
-                  className={`w-full text-left p-3 border-b hover:bg-accent transition-colors flex items-start gap-3 relative cursor-pointer ${
-                    selectedId === conversation.id ? "bg-accent" : ""
-                  }`}
-                  onClick={() => onSelect(conversation)}
-                >
-                  <Avatar className="h-10 w-10 mt-1 flex-shrink-0">
-                    <div className="bg-primary text-primary-foreground rounded-full h-full w-full flex items-center justify-center font-semibold">
-                      {conversation.user_name.substring(0, 1).toUpperCase()}
-                    </div>
-                  </Avatar>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex justify-between items-center">
-                      <span className="font-medium truncate text-foreground">
-                        {conversation.user_name}
-                      </span>
-                      <span className="text-xs text-muted-foreground whitespace-nowrap">
-                        {new Date(conversation.last_message_at).toLocaleDateString()}
-                      </span>
-                    </div>
-                    <div className="text-sm text-muted-foreground truncate">
-                      {conversation.user_email}
-                    </div>
-                    <div className="text-sm truncate mt-1 text-foreground max-w-[220px]">
-                      {truncateText(conversation.last_message, 40)}
+        </div>
+
+        {/* Conversation list */}
+        <ScrollArea className="flex-1">
+          {conversations.length === 0 ? (
+            <div className="p-4 text-center text-muted-foreground">
+              No conversations found
+            </div>
+          ) : (
+            <ul>
+              {conversations.map((conversation) => (
+                <li key={conversation.id}
+                    onMouseEnter={() => setHoveredId(conversation.id)}
+                    onMouseLeave={() => setHoveredId(null)}>
+                  <div
+                    className={`w-full text-left p-3 border-b hover:bg-accent transition-colors flex items-start gap-3 relative cursor-pointer ${
+                      selectedId === conversation.id ? "bg-accent" : ""
+                    }`}
+                    onClick={() => onSelect(conversation)}
+                  >
+                    <Avatar className="h-10 w-10 mt-1 flex-shrink-0">
+                      <div className="bg-primary text-primary-foreground rounded-full h-full w-full flex items-center justify-center font-semibold">
+                        {conversation.user_name.substring(0, 1).toUpperCase()}
+                      </div>
+                    </Avatar>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex justify-between items-center">
+                        <span className="font-medium truncate text-foreground">
+                          {conversation.user_name}
+                        </span>
+                        <span className="text-xs text-muted-foreground whitespace-nowrap">
+                          {new Date(conversation.last_message_at).toLocaleDateString()}
+                        </span>
+                      </div>
+                      <div className="text-sm text-muted-foreground truncate">
+                        {conversation.user_email}
+                      </div>
+                      <div className="text-sm truncate mt-1 text-foreground max-w-[220px]">
+                        {truncateText(conversation.last_message, 40)}
+                      </div>
                     </div>
                     
-                    {/* Form field information - displayed in a separate row */}
-                    <div className="mt-1 flex items-center gap-1 text-muted-foreground">
-                      <ClipboardList className="h-3 w-3 text-muted-foreground" />
-                      {renderFormFieldsSummary(conversation.id)}
-                    </div>
+                    {hoveredId === conversation.id && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="absolute right-2 top-2 h-8 w-8 opacity-80 hover:opacity-100"
+                        onClick={(e) => handleArchive(e, conversation.id)}
+                        title="Archive conversation"
+                      >
+                        <Archive className="h-4 w-4 text-muted-foreground" />
+                      </Button>
+                    )}
                   </div>
-                  
-                  {hoveredId === conversation.id && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="absolute right-2 top-2 h-8 w-8 opacity-80 hover:opacity-100"
-                      onClick={(e) => handleArchive(e, conversation.id)}
-                      title="Archive conversation"
-                    >
-                      <Archive className="h-4 w-4 text-muted-foreground" />
-                    </Button>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </ScrollArea>
+                </li>
+              ))}
+            </ul>
+          )}
+        </ScrollArea>
+      </div>
+      
+      {/* Form fields column */}
+      <div className="w-1/4 flex flex-col">
+        <div className="p-3 border-b bg-muted/20">
+          <h3 className="text-sm font-medium flex items-center gap-1">
+            <ClipboardList className="h-4 w-4" />
+            <span>Form Fields</span>
+          </h3>
+        </div>
+        <ScrollArea className="flex-1">
+          {conversations.length === 0 ? (
+            <div className="p-4 text-center text-muted-foreground">
+              No data
+            </div>
+          ) : (
+            <ul>
+              {conversations.map((conversation) => (
+                <li key={`field-${conversation.id}`}
+                    className={`border-b p-3 ${
+                      selectedId === conversation.id ? "bg-accent" : ""
+                    }`}>
+                  {renderFormFieldsSummary(conversation.id)}
+                </li>
+              ))}
+            </ul>
+          )}
+        </ScrollArea>
+      </div>
     </div>
   );
 };

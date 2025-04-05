@@ -37,7 +37,7 @@ export function useAutoSave({
     
     setIsSaving(true);
     try {
-      await onSave();
+      const result = await onSave();
       
       // Only show success and reset dirty if this is the latest save attempt
       if (saveAttemptTime === lastSaveAttemptRef.current) {
