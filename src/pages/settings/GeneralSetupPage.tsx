@@ -86,6 +86,62 @@ const GeneralSetupPage = () => {
     }
   }, [organization, form]);
 
+  const saveChanges = async (data: FormValues): Promise<boolean> => {
+    if (!organization?.id) return false;
+    
+    try {
+      console.log("Auto-saving changes...", data);
+      const contact_info = {
+        email: data.contact_email || null,
+        phone: data.contact_phone || null,
+        website: data.contact_website || null,
+      };
+
+      const { error: updateError } = await supabase
+        .from("organizations")
+        .update({ 
+          name: data.name,
+          description: data.description || null,
+          business_overview: data.business_overview || null,
+          services_overview: data.services_overview || null,
+          contact_info,
+          general_instructions: data.general_instructions || null,
+          general_restrictions: data.general_restrictions || null,
+          website_content: data.website_content || null,
+          legal_notice: data.legal_notice || null,
+        })
+        .eq("id", organization.id);
+
+      if (updateError) {
+        console.error("Error auto-saving changes:", updateError);
+        throw updateError;
+      }
+      console.log("Auto-save successful");
+      return true;
+    } catch (error) {
+      console.error("Error saving changes:", error);
+      return false;
+    }
+  };
+
+  const { isSaving, setDirty } = useAutoSave({
+    onSave: async () => {
+      return await saveChanges(form.getValues());
+    },
+    successMessage: "Settings saved automatically",
+    errorMessage: "Failed to auto-save settings",
+    debounceMs: 2000,
+  });
+
+  useEffect(() => {
+    const subscription = form.watch(() => {
+      console.log("Form changed, marking as dirty");
+      setDirty();
+    });
+    
+    return () => subscription.unsubscribe();
+  }, [form, setDirty]);
+
   const onSubmit = async (data: FormValues) => {
     if (!organization?.id) return;
     
@@ -362,54 +418,6 @@ const GeneralSetupPage = () => {
     setIsGenerating(false);
     window.location.reload();
   };
-
-  const saveChanges = async (data: FormValues): Promise<boolean> => {
-    if (!organization?.id) return false;
-    
-    try {
-      const contact_info = {
-        email: data.contact_email || null,
-        phone: data.contact_phone || null,
-        website: data.contact_website || null,
-      };
-
-      const { error: updateError } = await supabase
-        .from("organizations")
-        .update({ 
-          name: data.name,
-          description: data.description || null,
-          business_overview: data.business_overview || null,
-          services_overview: data.services_overview || null,
-          contact_info,
-          general_instructions: data.general_instructions || null,
-          general_restrictions: data.general_restrictions || null,
-          website_content: data.website_content || null,
-          legal_notice: data.legal_notice || null,
-        })
-        .eq("id", organization.id);
-
-      if (updateError) throw updateError;
-      return true;
-    } catch (error) {
-      console.error("Error saving changes:", error);
-      return false;
-    }
-  };
-
-  const { isSaving, setDirty } = useAutoSave({
-    onSave: async () => {
-      return await saveChanges(form.getValues());
-    },
-    successMessage: "Settings saved automatically",
-    errorMessage: "Failed to auto-save settings",
-  });
-
-  useEffect(() => {
-    const subscription = form.watch(() => {
-      setDirty();
-    });
-    return () => subscription.unsubscribe();
-  }, [form, setDirty]);
 
   return (
     <MainLayout>
