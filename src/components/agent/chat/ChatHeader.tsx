@@ -18,7 +18,7 @@ export const ChatHeader = ({ agent, organization, brandColor, isPublic }: ChatHe
   return (
     <div className={`flex flex-col ${isPublic ? '' : 'dark:bg-background'}`}>
       <div 
-        className={`text-white p-4 flex items-center justify-between ${isPublic ? 'sticky top-0 z-10' : ''}`}
+        className={`text-white p-4 flex items-center justify-between`}
         style={{ backgroundColor: brandColor }}
       >
         <div className="flex items-center gap-4">
