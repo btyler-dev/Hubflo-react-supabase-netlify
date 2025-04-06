@@ -99,12 +99,62 @@ serve(async (req) => {
       systemMessage += "\n\n" + agent.general_restrictions;
     }
     
-    // Add agent tone of voice
+    // Add tone of voice instruction
     const toneOfVoice = agent.tone_of_voice || 
                         agent.organizations?.tone_of_voice || 
                         agent.organization?.tone_of_voice;
     if (toneOfVoice) {
-      systemMessage += `\n\nPlease use a ${toneOfVoice} tone of voice in your responses.`;
+      // Get the detailed tone of voice description
+      let toneDescription;
+      
+      if (agent.tone_of_voice_description) {
+        toneDescription = agent.tone_of_voice_description;
+      } else if (agent.organizations?.tone_of_voice_description) {
+        toneDescription = agent.organizations.tone_of_voice_description;
+      } else if (agent.organization?.tone_of_voice_description) {
+        toneDescription = agent.organization.tone_of_voice_description;
+      } else {
+        // Fallback descriptions based on tone name
+        const toneDescriptions = {
+          "Professional": "Use formal language, avoid casual expressions, maintain a business-appropriate tone at all times. Be respectful, precise, and thorough while avoiding humor or personal anecdotes.",
+          "Friendly": "Adopt a warm, approachable tone that balances professionalism with conversational friendliness. Use occasional light humor where appropriate and show empathy in responses. Aim to sound like a helpful colleague.",
+          "Casual": "Use relaxed, everyday language that feels conversational and informal. Feel free to use common expressions, contractions, and a more personal tone. Be friendly and relatable while remaining respectful.",
+          "Technical": "Employ precise terminology and detailed explanations. Prioritize accuracy and thoroughness over simplicity. Use industry-standard terms and concepts, and provide context for technical information.",
+          "Empathetic": "Focus on understanding and acknowledging user feelings. Use supportive language, validate concerns, and demonstrate active listening. Show compassion and patience in all interactions."
+        };
+        toneDescription = toneDescriptions[toneOfVoice as keyof typeof toneDescriptions] || `Use a ${toneOfVoice} tone of voice`;
+      }
+      
+      systemMessage += `\n\n--- TONE OF VOICE ---\n${toneDescription}`;
+    }
+    
+    // Add response length instruction
+    const responseLength = agent.response_length || 
+                          agent.organizations?.response_length || 
+                          agent.organization?.response_length;
+    if (responseLength) {
+      // Get the detailed response length description
+      let lengthDescription;
+      
+      if (agent.response_length_description) {
+        lengthDescription = agent.response_length_description;
+      } else if (agent.organizations?.response_length_description) {
+        lengthDescription = agent.organizations.response_length_description;
+      } else if (agent.organization?.response_length_description) {
+        lengthDescription = agent.organization.response_length_description;
+      } else {
+        // Fallback descriptions based on length name
+        const lengthDescriptions = {
+          "Balanced": "Provide comprehensive answers that cover all necessary details while remaining concise. Aim for 2-3 paragraphs for complex questions, with bulleted lists where appropriate. Strike a balance between thoroughness and brevity.",
+          "Concise": "Keep responses brief and to the point. Use short paragraphs, focus only on the most essential information, and minimize examples unless specifically requested. Ideal for busy users who need quick answers.",
+          "Detailed": "Provide thorough, comprehensive responses that explore all aspects of a question. Include examples, context, and additional relevant information. Use multiple paragraphs, lists, and structured information where helpful.",
+          "Minimal": "Provide the shortest possible answers that still address the question. Use single sentences or very short paragraphs. Focus exclusively on answering exactly what was asked with no additional information.",
+          "Comprehensive": "Deliver exhaustive responses that cover every angle of a topic. Include detailed explanations, multiple examples, potential alternatives, and related considerations. Prioritize completeness over brevity."
+        };
+        lengthDescription = lengthDescriptions[responseLength as keyof typeof lengthDescriptions] || `Use ${responseLength} response length`;
+      }
+      
+      systemMessage += `\n\n--- RESPONSE LENGTH ---\n${lengthDescription}`;
     }
     
     // Add knowledge context if available

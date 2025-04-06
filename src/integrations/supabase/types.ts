@@ -452,7 +452,11 @@ export type Database = {
           legal_disclaimer: string | null
           logo_url: string | null
           name: string
+          response_length: string | null
+          response_length_description: string | null
           services_overview: string | null
+          tone_of_voice: string | null
+          tone_of_voice_description: string | null
           updated_at: string | null
           website: string | null
           website_content: string | null
@@ -471,7 +475,11 @@ export type Database = {
           legal_disclaimer?: string | null
           logo_url?: string | null
           name: string
+          response_length?: string | null
+          response_length_description?: string | null
           services_overview?: string | null
+          tone_of_voice?: string | null
+          tone_of_voice_description?: string | null
           updated_at?: string | null
           website?: string | null
           website_content?: string | null
@@ -490,7 +498,11 @@ export type Database = {
           legal_disclaimer?: string | null
           logo_url?: string | null
           name?: string
+          response_length?: string | null
+          response_length_description?: string | null
           services_overview?: string | null
+          tone_of_voice?: string | null
+          tone_of_voice_description?: string | null
           updated_at?: string | null
           website?: string | null
           website_content?: string | null
@@ -630,7 +642,11 @@ export type Database = {
           legal_disclaimer: string | null
           logo_url: string | null
           name: string
+          response_length: string | null
+          response_length_description: string | null
           services_overview: string | null
+          tone_of_voice: string | null
+          tone_of_voice_description: string | null
           updated_at: string | null
           website: string | null
           website_content: string | null

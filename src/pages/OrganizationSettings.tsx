@@ -14,6 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
 import MainLayout from "@/components/layout/MainLayout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const formSchema = z.object({
   name: z.string().min(2, { message: "Organization name must be at least 2 characters" }),
@@ -28,9 +29,27 @@ const formSchema = z.object({
   contact_email: z.string().email("Invalid email").optional().or(z.literal("")),
   contact_phone: z.string().optional(),
   contact_website: z.string().url("Invalid URL").optional().or(z.literal("")),
+  tone_of_voice: z.string().optional(),
+  response_length: z.string().optional(),
 });
 
 type FormValues = z.infer<typeof formSchema>;
+
+const toneOptions = [
+  { value: "Professional", label: "Professional", description: "Use formal language, avoid casual expressions, maintain a business-appropriate tone at all times. Be respectful, precise, and thorough while avoiding humor or personal anecdotes." },
+  { value: "Friendly", label: "Friendly", description: "Adopt a warm, approachable tone that balances professionalism with conversational friendliness. Use occasional light humor where appropriate and show empathy in responses. Aim to sound like a helpful colleague." },
+  { value: "Casual", label: "Casual", description: "Use relaxed, everyday language that feels conversational and informal. Feel free to use common expressions, contractions, and a more personal tone. Be friendly and relatable while remaining respectful." },
+  { value: "Technical", label: "Technical", description: "Employ precise terminology and detailed explanations. Prioritize accuracy and thoroughness over simplicity. Use industry-standard terms and concepts, and provide context for technical information." },
+  { value: "Empathetic", label: "Empathetic", description: "Focus on understanding and acknowledging user feelings. Use supportive language, validate concerns, and demonstrate active listening. Show compassion and patience in all interactions." },
+];
+
+const responseOptions = [
+  { value: "Balanced", label: "Balanced", description: "Provide comprehensive answers that cover all necessary details while remaining concise. Aim for 2-3 paragraphs for complex questions, with bulleted lists where appropriate. Strike a balance between thoroughness and brevity." },
+  { value: "Concise", label: "Concise", description: "Keep responses brief and to the point. Use short paragraphs, focus only on the most essential information, and minimize examples unless specifically requested. Ideal for busy users who need quick answers." },
+  { value: "Detailed", label: "Detailed", description: "Provide thorough, comprehensive responses that explore all aspects of a question. Include examples, context, and additional relevant information. Use multiple paragraphs, lists, and structured information where helpful." },
+  { value: "Minimal", label: "Minimal", description: "Provide the shortest possible answers that still address the question. Use single sentences or very short paragraphs. Focus exclusively on answering exactly what was asked with no additional information." },
+  { value: "Comprehensive", label: "Comprehensive", description: "Deliver exhaustive responses that cover every angle of a topic. Include detailed explanations, multiple examples, potential alternatives, and related considerations. Prioritize completeness over brevity." },
+];
 
 const OrganizationSettings = () => {
   const [logoFile, setLogoFile] = useState<File | null>(null);
@@ -53,6 +72,8 @@ const OrganizationSettings = () => {
       contact_email: organization?.contact_info?.email || "",
       contact_phone: organization?.contact_info?.phone || "",
       contact_website: organization?.contact_info?.website || "",
+      tone_of_voice: organization?.tone_of_voice || "Professional",
+      response_length: organization?.response_length || "Balanced",
     },
   });
 
@@ -69,6 +90,8 @@ const OrganizationSettings = () => {
         contact_email: organization.contact_info?.email || "",
         contact_phone: organization.contact_info?.phone || "",
         contact_website: organization.contact_info?.website || "",
+        tone_of_voice: organization.tone_of_voice || "Professional",
+        response_length: organization.response_length || "Balanced",
       });
     }
   }, [organization, form]);
@@ -122,6 +145,12 @@ const OrganizationSettings = () => {
         bannerUrl = publicUrlData.publicUrl;
       }
 
+      const selectedTone = toneOptions.find(option => option.value === data.tone_of_voice);
+      const tone_of_voice_description = selectedTone?.description || null;
+      
+      const selectedLength = responseOptions.find(option => option.value === data.response_length);
+      const response_length_description = selectedLength?.description || null;
+
       const { error: updateError } = await supabase
         .from("organizations")
         .update({ 
@@ -134,7 +163,11 @@ const OrganizationSettings = () => {
           business_overview: data.business_overview || null,
           services_overview: data.services_overview || null,
           legal_disclaimer: data.legal_disclaimer || null,
-          contact_info
+          contact_info,
+          tone_of_voice: data.tone_of_voice || "Professional",
+          tone_of_voice_description,
+          response_length: data.response_length || "Balanced",
+          response_length_description
         })
         .eq("id", organization.id);
 
@@ -198,6 +231,7 @@ const OrganizationSettings = () => {
               <TabsList className="mb-6">
                 <TabsTrigger value="basic">Basic Information</TabsTrigger>
                 <TabsTrigger value="appearance">Appearance</TabsTrigger>
+                <TabsTrigger value="ai-settings">AI Settings</TabsTrigger>
                 <TabsTrigger value="business">Business Information</TabsTrigger>
                 <TabsTrigger value="contact">Contact Information</TabsTrigger>
               </TabsList>
@@ -388,6 +422,82 @@ const OrganizationSettings = () => {
                               />
                             </FormControl>
                           </div>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
+              <TabsContent value="ai-settings">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>AI Behavior Settings</CardTitle>
+                    <CardDescription>
+                      Control how your AI agents respond to users
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                    <FormField
+                      control={form.control}
+                      name="tone_of_voice"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Tone of Voice</FormLabel>
+                          <Select 
+                            onValueChange={field.onChange} 
+                            defaultValue={field.value}
+                            value={field.value}
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select tone of voice" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {toneOptions.map(option => (
+                                <SelectItem key={option.value} value={option.value}>
+                                  {option.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <p className="text-sm text-muted-foreground mt-2">
+                            {toneOptions.find(option => option.value === field.value)?.description}
+                          </p>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="response_length"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Response Length</FormLabel>
+                          <Select 
+                            onValueChange={field.onChange} 
+                            defaultValue={field.value}
+                            value={field.value}
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select response length" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {responseOptions.map(option => (
+                                <SelectItem key={option.value} value={option.value}>
+                                  {option.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <p className="text-sm text-muted-foreground mt-2">
+                            {responseOptions.find(option => option.value === field.value)?.description}
+                          </p>
                           <FormMessage />
                         </FormItem>
                       )}
