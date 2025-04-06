@@ -25,7 +25,7 @@ const AgentPublishTab = ({
   } = useAuth();
   
   return (
-    <div className="w-full space-y-8 pb-8">
+    <div className="w-full space-y-8 pb-12">
       {isActive && (
         <>
           <Card>

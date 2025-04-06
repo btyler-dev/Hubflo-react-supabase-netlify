@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import MainLayout from "@/components/layout/MainLayout";
 import AdminLayout from "@/components/settings/AdminLayout";
@@ -15,7 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { fetchTemplateAgents, createTemplateAgent, createDefaultLawTemplate } from "@/services/templateService";
+import { fetchTemplateAgents, createTemplateAgent, createDefaultLawTemplate, createCPALeadGenTemplate } from "@/services/templateService";
 import { useAuth } from "@/contexts/AuthContext";
 
 const templateSchema = z.object({
@@ -30,6 +31,7 @@ const AdminTemplatesPage = () => {
   const { toast } = useToast();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isCreatingDefault, setIsCreatingDefault] = useState(false);
   const { user, organization } = useAuth();
   
   const form = useForm<z.infer<typeof templateSchema>>({
@@ -127,6 +129,59 @@ const AdminTemplatesPage = () => {
       });
     }
   };
+  
+  const createCPATemplate = async () => {
+    if (!organization || !user) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "You need to be logged in with an organization to create templates.",
+      });
+      return;
+    }
+    
+    setIsCreatingDefault(true);
+    
+    try {
+      // Check if the template already exists to avoid duplicates
+      const { data: existingTemplates } = await supabase
+        .from("agents")
+        .select("*")
+        .eq("is_template", true)
+        .eq("title", "Lead Generation - CPA firms");
+        
+      if (existingTemplates && existingTemplates.length > 0) {
+        toast({
+          title: "Template Exists",
+          description: "CPA Lead Generation template already exists.",
+        });
+        setIsCreatingDefault(false);
+        return;
+      }
+      
+      // Create the template
+      const result = await createCPALeadGenTemplate(organization.id, user.id);
+      
+      if (result.error) {
+        throw result.error;
+      }
+      
+      toast({
+        title: "CPA Template Created",
+        description: "Lead Generation template for CPA firms has been created.",
+      });
+      
+      refetch();
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Failed to create CPA template",
+        description: error.message || "An unexpected error occurred.",
+      });
+    } finally {
+      setIsCreatingDefault(false);
+    }
+  };
 
   if (error) {
     toast({
@@ -153,14 +208,20 @@ const AdminTemplatesPage = () => {
               <Button 
                 variant="outline" 
                 size="sm" 
-                onClick={() => {
-                  setIsRefreshing(true);
-                  refetch().finally(() => setIsRefreshing(false));
-                }}
+                onClick={handleRefresh}
                 disabled={isRefreshing}
               >
                 <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshing ? "animate-spin" : ""}`} />
                 Refresh
+              </Button>
+              <Button 
+                variant="outline"
+                size="sm"
+                onClick={createCPATemplate}
+                disabled={isCreatingDefault}
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                Add CPA Template
               </Button>
               <Button size="sm" onClick={() => setIsCreateDialogOpen(true)}>
                 <Plus className="h-4 w-4 mr-2" />
