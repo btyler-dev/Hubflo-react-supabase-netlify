@@ -33,16 +33,46 @@ serve(async (req) => {
     // Create a Supabase client
     const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
-    // Fetch agent data - Debug query parameters
-    console.log(`Querying agents table for public_id=${publicId} and is_active=true`);
+    // First, try to directly find the agent with the exact public_id
+    console.log(`First attempt: Querying agents table for public_id=${publicId} and is_active=true`);
 
     // Fetch agent data
-    const { data: agentData, error: agentError } = await supabase
+    let { data: agentData, error: agentError } = await supabase
       .from("agents")
       .select("*, organization_id")
       .eq("public_id", publicId)
       .eq("is_active", true)
       .maybeSingle();
+
+    // If not found, try checking if this is actually a template ID that was copied
+    if (!agentData && !agentError) {
+      console.log("Agent not found directly. Checking if this is a template ID that was copied.");
+      const { data: templateAgents, error: templateError } = await supabase
+        .from("agents") 
+        .select("*")
+        .eq("is_template", true)
+        .eq("public_id", publicId)
+        .maybeSingle();
+      
+      if (templateAgents) {
+        console.log("Found matching template agent. Now looking for non-template copies.");
+        // If we found a template with this public_id, look for non-template agents created from it
+        const { data: derivedAgents, error: derivedError } = await supabase
+          .from("agents")
+          .select("*, organization_id")
+          .eq("is_active", true)
+          .eq("is_template", false)
+          .eq("public_id", publicId);
+          
+        if (derivedAgents && derivedAgents.length > 0) {
+          console.log(`Found ${derivedAgents.length} active derived agents.`);
+          // Use the first active non-template agent found
+          agentData = derivedAgents[0];
+        } else {
+          console.log("No active derived agents found.");
+        }
+      }
+    }
 
     if (agentError) {
       console.error("Error fetching agent:", agentError);

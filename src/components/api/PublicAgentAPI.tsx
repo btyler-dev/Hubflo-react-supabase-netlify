@@ -26,62 +26,29 @@ const PublicAgentAPI: React.FC<PublicAgentAPIProps> = ({ onData, onError }) => {
         
         console.log("Fetching agent with public_id:", publicId);
         
-        // Fetch agent data
-        const { data: agentData, error: agentError } = await supabase
-          .from("agents")
-          .select("*, organization_id")
-          .eq("public_id", publicId)
-          .eq("is_active", true)
-          .maybeSingle();
-          
-        if (agentError) {
-          console.error("Error fetching agent:", agentError);
-          const error = { message: "Failed to fetch agent details", details: agentError };
-          if (onError) onError(error);
-          onData({ error });
-          return;
-        }
-        
-        if (!agentData) {
-          console.error("No agent found with public_id:", publicId);
-          const error = { message: "Agent not found or inactive" };
-          if (onError) onError(error);
-          onData({ error });
-          return;
-        }
-        
-        console.log("Found agent:", agentData);
-        
-        let organizationData = null;
-        
-        // Fetch organization data if available
-        if (agentData.organization_id) {
-          try {
-            console.log("Fetching organization with ID:", agentData.organization_id);
-            // For public access, we need to use RPC (stored procedure) since regular select 
-            // might be restricted by RLS policies
-            const { data: orgData, error: orgError } = await supabase
-              .rpc('get_organization_by_id', { org_id: agentData.organization_id });
-              
-            if (orgError) {
-              console.error("Error fetching organization:", orgError);
-              // Continue without organization data
-            } else if (orgData && orgData.length > 0) {
-              console.log("Found organization:", orgData[0]);
-              organizationData = orgData[0];
-            } else {
-              console.warn("Organization not found for id:", agentData.organization_id);
-            }
-          } catch (orgErr) {
-            console.error("Exception fetching organization:", orgErr);
-          }
-        }
-        
-        // Return the data
-        onData({
-          agent: agentData,
-          organization: organizationData
+        // Fetch agent data using Edge Function instead of direct DB query
+        const { data, error } = await supabase.functions.invoke('get-public-agent', {
+          body: { publicId }
         });
+
+        if (error) {
+          console.error("Error from get-public-agent function:", error);
+          const errorData = { message: error.message || "Failed to fetch agent details" };
+          if (onError) onError(errorData);
+          onData({ error: errorData });
+          return;
+        }
+
+        if (!data || !data.agent) {
+          console.error("Invalid response from get-public-agent:", data);
+          const errorData = { message: "Agent not found or inactive" };
+          if (onError) onError(errorData);
+          onData({ error: errorData });
+          return;
+        }
+
+        console.log("Retrieved agent data:", data);
+        onData(data);
       } catch (error: any) {
         console.error("Error in fetchAgentDetails:", error);
         const errorData = { message: error.message || "Failed to fetch agent details" };

@@ -26,6 +26,7 @@ const AgentCreate = () => {
       
       try {
         console.log("Creating agent from template with ID:", templateData.id);
+        console.log("Template public_id:", templateData.public_id);
         setStatus("Creating new agent...");
         const result = await createAgentFromTemplate(templateData, organization.id, user.id);
         
@@ -40,6 +41,7 @@ const AgentCreate = () => {
         }
         
         console.log("Agent creation successful:", result.data);
+        console.log("New agent public_id:", result.data.public_id);
         setStatus("Success! Redirecting...");
         
         // Navigate to the new agent
