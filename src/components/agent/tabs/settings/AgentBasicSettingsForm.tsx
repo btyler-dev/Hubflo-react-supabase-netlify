@@ -114,9 +114,8 @@ const AgentBasicSettingsForm = ({
             <FormItem>
               <FormLabel className="text-base font-medium text-gray-700">Description</FormLabel>
               <FormControl>
-                <Textarea
+                <Input
                   placeholder="Describe your agent's purpose and capabilities"
-                  className="min-h-[100px]"
                   {...field}
                 />
               </FormControl>

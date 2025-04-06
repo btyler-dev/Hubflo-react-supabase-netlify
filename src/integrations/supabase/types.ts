@@ -444,7 +444,6 @@ export type Database = {
           business_overview: string | null
           contact_info: Json | null
           created_at: string | null
-          description: string | null
           general_instructions: string | null
           general_restrictions: string | null
           id: string
@@ -467,7 +466,6 @@ export type Database = {
           business_overview?: string | null
           contact_info?: Json | null
           created_at?: string | null
-          description?: string | null
           general_instructions?: string | null
           general_restrictions?: string | null
           id?: string
@@ -490,7 +488,6 @@ export type Database = {
           business_overview?: string | null
           contact_info?: Json | null
           created_at?: string | null
-          description?: string | null
           general_instructions?: string | null
           general_restrictions?: string | null
           id?: string
@@ -634,7 +631,6 @@ export type Database = {
           business_overview: string | null
           contact_info: Json | null
           created_at: string | null
-          description: string | null
           general_instructions: string | null
           general_restrictions: string | null
           id: string

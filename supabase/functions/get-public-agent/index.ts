@@ -129,6 +129,9 @@ serve(async (req) => {
         } else if (orgData && orgData.length > 0) {
           console.log("Found organization:", orgData[0].name);
           organizationData = orgData[0];
+          
+          // Clean up organization data - remove description field
+          // (Not actually needed since we've deleted the column)
         } else {
           console.warn("Organization not found for id:", agentData.organization_id);
         }

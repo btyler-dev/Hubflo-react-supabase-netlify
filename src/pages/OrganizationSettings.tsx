@@ -18,7 +18,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 
 const formSchema = z.object({
   name: z.string().min(2, { message: "Organization name must be at least 2 characters" }),
-  description: z.string().optional(),
   hubflo_api_key: z.string().optional(),
   brand_color: z.string().regex(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/, {
     message: "Please enter a valid hex color code (e.g., #3B82F6)",
@@ -63,7 +62,6 @@ const OrganizationSettings = () => {
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: organization?.name || "",
-      description: organization?.description || "",
       hubflo_api_key: organization?.hubflo_api_key || "",
       brand_color: organization?.brand_color || "#3B82F6",
       business_overview: organization?.business_overview || "",
@@ -81,7 +79,6 @@ const OrganizationSettings = () => {
     if (organization) {
       form.reset({
         name: organization.name || "",
-        description: organization.description || "",
         hubflo_api_key: organization.hubflo_api_key || "",
         brand_color: organization.brand_color || "#3B82F6",
         business_overview: organization.business_overview || "",
@@ -155,7 +152,6 @@ const OrganizationSettings = () => {
         .from("organizations")
         .update({ 
           name: data.name,
-          description: data.description || null,
           hubflo_api_key: data.hubflo_api_key || null,
           brand_color: data.brand_color || null,
           logo_url: logoUrl,
@@ -253,25 +249,6 @@ const OrganizationSettings = () => {
                           <FormLabel>Organization Name *</FormLabel>
                           <FormControl>
                             <Input placeholder="Acme Inc." {...field} disabled={isLoading} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    
-                    <FormField
-                      control={form.control}
-                      name="description"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Description</FormLabel>
-                          <FormControl>
-                            <Textarea 
-                              placeholder="Brief description of your organization" 
-                              {...field} 
-                              value={field.value || ''}
-                              disabled={isLoading} 
-                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
