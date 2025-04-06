@@ -280,6 +280,11 @@ const GeneralSetupPage = () => {
         setIsCrawling(false);
       }
       
+      // Validate content length
+      if (websiteContent && websiteContent.length < 50) {
+        throw new Error("Website content is too short to generate a meaningful profile. Please provide more content or try crawling your website again.");
+      }
+      
       console.log("Generating with AI using:", { 
         organizationName: organization.name || '',
         websiteUrl: websiteUrl || null,
@@ -289,26 +294,50 @@ const GeneralSetupPage = () => {
       setGenerationStep(1); // Understanding business step
       
       // First API call with detailed error handling
-      const response = await supabase.functions.invoke('generate-organization-profile', {
-        body: { 
-          organizationName: organization.name || '',
-          websiteUrl: websiteUrl || null,
-          websiteContent: websiteContent || null
-        }
-      }).catch(error => {
+      let response;
+      try {
+        console.log("Invoking generate-organization-profile edge function");
+        response = await supabase.functions.invoke('generate-organization-profile', {
+          body: { 
+            organizationName: organization.name || '',
+            websiteUrl: websiteUrl || null,
+            websiteContent: websiteContent || null
+          }
+        });
+      } catch (error) {
         console.error("Error invoking generate-organization-profile:", error);
-        throw new Error(`Failed to invoke Edge Function: ${error.message || "Unknown error"}`);
-      });
+        // Show more specific error message for network issues
+        const errorMessage = error.message || "Unknown error";
+        if (errorMessage.includes("Network") || errorMessage.includes("fetch")) {
+          throw new Error(`Network error when connecting to Edge Function. Please check your internet connection.`);
+        } else {
+          throw new Error(`Failed to invoke Edge Function: ${errorMessage}`);
+        }
+      }
       
       if (response.error) {
         console.error("Error response from generate-organization-profile:", response.error);
-        throw new Error(`Edge Function error: ${response.error.message || response.error}`);
+        
+        // Try to parse more detailed error from response if possible
+        let detailedError = "Unknown error";
+        if (typeof response.error === 'object' && response.error !== null) {
+          detailedError = JSON.stringify(response.error);
+        } else if (typeof response.error === 'string') {
+          detailedError = response.error;
+        }
+        
+        throw new Error(`Edge Function error: ${detailedError}`);
       }
       
       const data = response.data;
       if (!data) {
         console.error("No data returned from generate-organization-profile");
         throw new Error("No data returned from Edge Function");
+      }
+      
+      if (!data.success) {
+        console.error("Edge function reported failure:", data.error);
+        throw new Error(`Edge Function reported failure: ${data.error || "Unknown error"}`);
       }
       
       setGenerationStep(2); // Extracting contact info step
@@ -409,10 +438,21 @@ const GeneralSetupPage = () => {
       });
     } catch (error) {
       console.error("Error in handleGenerateWithAI:", error);
+      
+      // Show more specific error message based on the error
+      let errorMessage = error instanceof Error ? error.message : "Failed to generate organization profile with AI.";
+      
+      // Check for specific error types
+      if (errorMessage.includes("website content is too short")) {
+        errorMessage = "Website content is too short. Please provide more detailed content or try crawling your website again.";
+      } else if (errorMessage.includes("OpenAI API")) {
+        errorMessage = "Error communicating with AI service. Please try again later.";
+      }
+      
       toast({
         variant: "destructive",
         title: "Generation Failed",
-        description: error instanceof Error ? error.message : "Failed to generate organization profile with AI.",
+        description: errorMessage,
       });
       setShowLoader(false);
       setIsGenerating(false);

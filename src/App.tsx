@@ -1,3 +1,4 @@
+
 import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
@@ -78,6 +79,8 @@ export default function App() {
             <Route path="/knowledge" element={<KnowledgeBase />} />
             
             <Route path="/rules" element={<RulesList />} />
+
+            <Route path="/debug/edge-functions" element={<EdgeFunctionDebug />} />
           </Route>
 
           <Route path="/debug/edge-functions" element={

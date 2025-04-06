@@ -143,53 +143,83 @@ serve(async (req) => {
     Return the result as a JSON object with these keys: description, business_overview, services_overview, general_instructions, general_restrictions, tone_of_voice, brand_color, contact_info (object with email, phone, website), knowledge_snippets (array of objects with title and content), rules (array of objects with when_condition and then_action).
     `;
     
-    console.log("Making request to OpenAI API");
-    
-    // Make request to OpenAI API
-    const openaiResponse = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${openaiApiKey}`,
-      },
-      body: JSON.stringify({
-        model: "gpt-4o",
-        messages: [
-          { 
-            role: "system", 
-            content: "You are an AI that generates organization profiles based on website content or organization names." 
-          },
-          { role: "user", content: prompt }
-        ],
-        temperature: 0.7,
-      }),
-    });
-    
-    console.log(`OpenAI API response status: ${openaiResponse.status}`);
-    
-    if (!openaiResponse.ok) {
-      const errorText = await openaiResponse.text();
-      console.error(`OpenAI API error: ${openaiResponse.status} - ${errorText}`);
-      return new Response(
-        JSON.stringify({ 
-          success: false, 
-          error: `OpenAI API error: ${openaiResponse.status}`,
-          details: errorText
-        }),
-        { 
-          status: 502, 
-          headers: { ...corsHeaders, "Content-Type": "application/json" } 
-        }
-      );
-    }
-    
-    const jsonResponse = await openaiResponse.json();
-    console.log("OpenAI API response received");
+    console.log("Making request to OpenAI API with model: gpt-4o");
     
     try {
+      // Make request to OpenAI API
+      const openaiResponse = await fetch("https://api.openai.com/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${openaiApiKey}`,
+        },
+        body: JSON.stringify({
+          model: "gpt-4o",
+          messages: [
+            { 
+              role: "system", 
+              content: "You are an AI that generates organization profiles based on website content or organization names." 
+            },
+            { role: "user", content: prompt }
+          ],
+          temperature: 0.7,
+        }),
+      });
+      
+      console.log(`OpenAI API response status: ${openaiResponse.status}`);
+      
+      const responseText = await openaiResponse.text();
+      console.log(`OpenAI API raw response (first 500 chars): ${responseText.substring(0, 500)}`);
+      
+      if (!openaiResponse.ok) {
+        console.error(`OpenAI API error: ${openaiResponse.status} - ${responseText}`);
+        return new Response(
+          JSON.stringify({ 
+            success: false, 
+            error: `OpenAI API error: ${openaiResponse.status}`,
+            details: responseText
+          }),
+          { 
+            status: 502, 
+            headers: { ...corsHeaders, "Content-Type": "application/json" } 
+          }
+        );
+      }
+      
+      let jsonResponse: any;
+      try {
+        jsonResponse = JSON.parse(responseText);
+        console.log("OpenAI API response successfully parsed as JSON");
+      } catch (e) {
+        console.error("Failed to parse OpenAI response as JSON:", e);
+        return new Response(
+          JSON.stringify({ 
+            success: false, 
+            error: "Failed to parse OpenAI response", 
+            details: e.message,
+            raw_response: responseText.substring(0, 1000) // Limit the response to avoid sending too much data
+          }),
+          { 
+            status: 500, 
+            headers: { ...corsHeaders, "Content-Type": "application/json" } 
+          }
+        );
+      }
+      
       const aiContent = jsonResponse.choices[0]?.message?.content;
       if (!aiContent) {
-        throw new Error("No content in OpenAI response");
+        console.error("No content in OpenAI response");
+        return new Response(
+          JSON.stringify({ 
+            success: false, 
+            error: "No content in OpenAI response",
+            raw_response: JSON.stringify(jsonResponse)
+          }),
+          { 
+            status: 500, 
+            headers: { ...corsHeaders, "Content-Type": "application/json" } 
+          }
+        );
       }
       
       console.log(`AI content received (first 500 chars): ${aiContent.substring(0, 500)}`);
@@ -204,7 +234,8 @@ serve(async (req) => {
         return new Response(
           JSON.stringify({ 
             success: false, 
-            error: "Failed to parse AI response",
+            error: "Failed to parse AI response as JSON",
+            details: e.message,
             raw_response: aiContent 
           }),
           { 
@@ -221,11 +252,11 @@ serve(async (req) => {
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     } catch (error) {
-      console.error("Error processing OpenAI response:", error);
+      console.error("Error processing OpenAI request:", error);
       return new Response(
         JSON.stringify({ 
           success: false, 
-          error: "Error processing AI response",
+          error: "Error processing AI request",
           details: error.message 
         }),
         { 
