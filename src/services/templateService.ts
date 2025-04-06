@@ -1,3 +1,4 @@
+
 import { supabase } from "@/integrations/supabase/client";
 
 export const fetchTemplateAgents = async () => {
@@ -87,6 +88,76 @@ export const createAgentFromTemplate = async (
     return { data: newAgent };
   } catch (error) {
     console.error("Exception in createAgentFromTemplate:", error);
+    return { error };
+  }
+};
+
+// New functions to add
+
+/**
+ * Creates a new template agent
+ */
+export const createTemplateAgent = async (templateData: any) => {
+  try {
+    // Make sure we're creating a template
+    const agentData = {
+      ...templateData,
+      is_template: true,
+      public_id: crypto.randomUUID(), // Generate UUID for public access
+      is_active: true
+    };
+    
+    const { data, error } = await supabase
+      .from("agents")
+      .insert(agentData)
+      .select("*")
+      .single();
+    
+    if (error) {
+      console.error("Error creating template agent:", error);
+      return { error };
+    }
+    
+    return { data };
+  } catch (error: any) {
+    console.error("Error creating template agent:", error);
+    return { error };
+  }
+};
+
+/**
+ * Creates a default law template if none exists
+ */
+export const createDefaultLawTemplate = async (organizationId: string, userId: string) => {
+  try {
+    const defaultTemplate = {
+      title: "General Law Practice",
+      description: "A general law practice agent that can assist with basic legal inquiries and client intake.",
+      agent_name: "Legal Assistant",
+      welcome_message: "Welcome to our legal practice. How can I assist you today?",
+      category: "law",
+      is_template: true,
+      organization_id: organizationId,
+      created_by: userId,
+      public_id: crypto.randomUUID(),
+      system_prompt: "You are a helpful legal assistant for a law firm. Assist potential clients with their legal inquiries professionally and ethically. Collect relevant information and explain general legal concepts, but avoid giving specific legal advice.",
+      is_active: true
+    };
+    
+    const { data, error } = await supabase
+      .from("agents")
+      .insert(defaultTemplate)
+      .select("*")
+      .single();
+    
+    if (error) {
+      console.error("Error creating default law template:", error);
+      return { error };
+    }
+    
+    return { data };
+  } catch (error: any) {
+    console.error("Error creating default law template:", error);
     return { error };
   }
 };
