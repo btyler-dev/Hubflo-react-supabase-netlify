@@ -13,14 +13,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import SettingsLayout from "@/components/settings/SettingsLayout";
-import { Sparkles } from "lucide-react";
+import { ChevronDown, ChevronUp, Sparkles } from "lucide-react";
 import { FullScreenLoader } from "@/components/ui/full-screen-loader";
 import { FirecrawlService } from "@/utils/FirecrawlService";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 
 const generalSetupSchema = z.object({
   name: z.string().min(2, { message: "Organization name must be at least 2 characters" }),
-  description: z.string().optional(),
   business_overview: z.string().optional(),
   services_overview: z.string().optional(),
   contact_email: z.string().email("Invalid email").optional().or(z.literal("")),
@@ -46,6 +46,7 @@ const GeneralSetupPage = () => {
   const [isCrawling, setIsCrawling] = useState(false);
   const [showLoader, setShowLoader] = useState(false);
   const [generationStep, setGenerationStep] = useState(0);
+  const [showWebsiteContent, setShowWebsiteContent] = useState(false);
   const { organization, refreshProfile } = useAuth();
   const { toast } = useToast();
 
@@ -76,7 +77,6 @@ const GeneralSetupPage = () => {
     resolver: zodResolver(generalSetupSchema),
     defaultValues: {
       name: organization?.name || "",
-      description: organization?.description || "",
       business_overview: organization?.business_overview || "",
       services_overview: organization?.services_overview || "",
       contact_email: organization?.contact_info?.email || "",
@@ -95,7 +95,6 @@ const GeneralSetupPage = () => {
     if (organization) {
       form.reset({
         name: organization.name || "",
-        description: organization.description || "",
         business_overview: organization.business_overview || "",
         services_overview: organization.services_overview || "",
         contact_email: organization.contact_info?.email || "",
@@ -585,50 +584,52 @@ const GeneralSetupPage = () => {
                     </Button>
                   </div>
                   
-                  <FormField
-                    control={form.control}
-                    name="website_content"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Website Content</FormLabel>
-                        <FormControl>
-                          <Textarea 
-                            placeholder="Content extracted from your website" 
-                            className="min-h-32"
-                            {...field}
-                            value={field.value || ''}
-                            disabled={isLoading} 
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </CardContent>
-              </Card>
-              
-              <Card>
-                <CardContent className="p-6 space-y-4">
-                  <h3 className="text-lg font-medium">General Information</h3>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-2">
+                      <FormLabel className="text-base">Website Content</FormLabel>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-6 p-0"
+                        onClick={() => setShowWebsiteContent(!showWebsiteContent)}
+                      >
+                        {showWebsiteContent ? (
+                          <ChevronUp className="h-4 w-4" />
+                        ) : (
+                          <ChevronDown className="h-4 w-4" />
+                        )}
+                        <span className="sr-only">
+                          {showWebsiteContent ? "Hide content" : "Show content"}
+                        </span>
+                      </Button>
+                    </div>
+                    <Switch
+                      checked={showWebsiteContent}
+                      onCheckedChange={setShowWebsiteContent}
+                    />
+                  </div>
                   
-                  <FormField
-                    control={form.control}
-                    name="description"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Description</FormLabel>
-                        <FormControl>
-                          <Textarea 
-                            placeholder="Brief description of your organization" 
-                            {...field} 
-                            value={field.value || ''}
-                            disabled={isLoading} 
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  {showWebsiteContent && (
+                    <FormField
+                      control={form.control}
+                      name="website_content"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <Textarea 
+                              placeholder="Content extracted from your website" 
+                              className="min-h-32"
+                              {...field}
+                              value={field.value || ''}
+                              disabled={isLoading} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
                 </CardContent>
               </Card>
               
