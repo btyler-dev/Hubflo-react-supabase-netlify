@@ -130,6 +130,7 @@ export type Database = {
         Row: {
           agent_name: string | null
           avatar_url: string | null
+          banner: string | null
           category: string | null
           contact_info: Json | null
           conversation_starters: string[] | null
@@ -152,6 +153,7 @@ export type Database = {
         Insert: {
           agent_name?: string | null
           avatar_url?: string | null
+          banner?: string | null
           category?: string | null
           contact_info?: Json | null
           conversation_starters?: string[] | null
@@ -174,6 +176,7 @@ export type Database = {
         Update: {
           agent_name?: string | null
           avatar_url?: string | null
+          banner?: string | null
           category?: string | null
           contact_info?: Json | null
           conversation_starters?: string[] | null
