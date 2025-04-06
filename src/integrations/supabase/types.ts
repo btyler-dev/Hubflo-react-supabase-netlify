@@ -147,6 +147,7 @@ export type Database = {
           organization_id: string
           public_id: string | null
           services_overview: string | null
+          thank_you_message: string | null
           title: string
           updated_at: string
           welcome_message: string | null
@@ -171,6 +172,7 @@ export type Database = {
           organization_id: string
           public_id?: string | null
           services_overview?: string | null
+          thank_you_message?: string | null
           title: string
           updated_at?: string
           welcome_message?: string | null
@@ -195,6 +197,7 @@ export type Database = {
           organization_id?: string
           public_id?: string | null
           services_overview?: string | null
+          thank_you_message?: string | null
           title?: string
           updated_at?: string
           welcome_message?: string | null
