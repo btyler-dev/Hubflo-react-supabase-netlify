@@ -30,6 +30,8 @@ const generalSetupSchema = z.object({
   general_restrictions: z.string().optional(),
   
   website_content: z.string().optional(),
+  
+  legal_disclaimer: z.string().optional(),
 });
 
 type FormValues = z.infer<typeof generalSetupSchema>;
@@ -63,6 +65,7 @@ const GeneralSetupPage = () => {
       general_instructions: organization?.general_instructions || "",
       general_restrictions: organization?.general_restrictions || "",
       website_content: organization?.website_content || "",
+      legal_disclaimer: organization?.legal_disclaimer || "",
     },
   });
 
@@ -79,6 +82,7 @@ const GeneralSetupPage = () => {
         general_instructions: organization.general_instructions || "",
         general_restrictions: organization.general_restrictions || "",
         website_content: organization.website_content || "",
+        legal_disclaimer: organization.legal_disclaimer || "",
       });
     }
   }, [organization, form]);
@@ -105,6 +109,7 @@ const GeneralSetupPage = () => {
           general_instructions: data.general_instructions || null,
           general_restrictions: data.general_restrictions || null,
           website_content: data.website_content || null,
+          legal_disclaimer: data.legal_disclaimer || null,
         })
         .eq("id", organization.id);
 
@@ -163,6 +168,7 @@ const GeneralSetupPage = () => {
           general_instructions: data.general_instructions || null,
           general_restrictions: data.general_restrictions || null,
           website_content: data.website_content || null,
+          legal_disclaimer: data.legal_disclaimer || null,
         })
         .eq("id", organization.id);
 
@@ -713,6 +719,35 @@ const GeneralSetupPage = () => {
                           />
                         </FormControl>
                         <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </CardContent>
+              </Card>
+              
+              <Card>
+                <CardContent className="p-6 space-y-4">
+                  <h3 className="text-lg font-medium">Legal Information</h3>
+                  
+                  <FormField
+                    control={form.control}
+                    name="legal_disclaimer"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Legal Disclaimer</FormLabel>
+                        <FormControl>
+                          <Textarea 
+                            placeholder="Enter a legal disclaimer that will appear in the chat interface" 
+                            className="min-h-24"
+                            {...field}
+                            value={field.value || ''}
+                            disabled={isLoading} 
+                          />
+                        </FormControl>
+                        <FormMessage />
+                        <p className="text-xs text-muted-foreground mt-1">
+                          This text will appear at the bottom of the chat interface.
+                        </p>
                       </FormItem>
                     )}
                   />
