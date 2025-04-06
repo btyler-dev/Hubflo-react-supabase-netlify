@@ -139,7 +139,7 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
                       {template.description && template.description.length > 60 ? "..." : ""}
                     </p>
                   </div>
-                </div>
+                </CardHeader>
                 <CardContent className="flex-grow">
                   <p className="text-sm text-white/80">
                     {template.description}
