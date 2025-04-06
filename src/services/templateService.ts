@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 
 // Function to fetch all template agents
@@ -24,6 +23,7 @@ export const fetchTemplateAgents = async () => {
 // Function to create a new agent from a template
 export const createAgentFromTemplate = async (template: any, organizationId: string, userId: string) => {
   try {
+    console.log("Creating agent from template:", template);
     // Extract the fields we want to copy from the template
     const {
       id: templateId, // We don't copy the ID
@@ -51,6 +51,8 @@ export const createAgentFromTemplate = async (template: any, organizationId: str
 
     if (error) throw error;
     
+    console.log("New agent created:", data);
+    
     // Copy form fields from the template
     if (templateId) {
       const { data: formFields, error: fieldsError } = await supabase
@@ -59,6 +61,8 @@ export const createAgentFromTemplate = async (template: any, organizationId: str
         .eq("agent_id", templateId);
         
       if (fieldsError) throw fieldsError;
+      
+      console.log("Template form fields to copy:", formFields);
       
       if (formFields && formFields.length > 0) {
         // Prepare form fields for insertion
@@ -70,12 +74,16 @@ export const createAgentFromTemplate = async (template: any, organizationId: str
           agent_id: data.id
         }));
         
+        console.log("Creating form fields for new agent:", newFormFields);
+        
         // Insert form fields for the new agent
         const { error: insertError } = await supabase
           .from("form_fields")
           .insert(newFormFields);
           
         if (insertError) throw insertError;
+        
+        console.log("Form fields copied successfully");
       }
     }
 

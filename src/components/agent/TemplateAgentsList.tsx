@@ -6,7 +6,7 @@ import { Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { fetchTemplateAgents, createAgentFromTemplate } from "@/services/templateService";
+import { fetchTemplateAgents } from "@/services/templateService";
 import { useToast } from "@/hooks/use-toast";
 
 // Updated type for template agents in database
@@ -31,6 +31,7 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
   const [isLoading, setIsLoading] = useState(true);
   const { user, organization } = useAuth();
   const { toast } = useToast();
+  const navigate = useNavigate();
   
   // Fetch templates from database
   useEffect(() => {
@@ -64,36 +65,8 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
   };
 
   // Handle selecting/using a template
-  const handleUseTemplate = async (template: DbTemplateAgent) => {
-    if (!user || !organization) {
-      toast({
-        variant: "destructive",
-        title: "Authentication Required",
-        description: "You must be logged in to use templates.",
-      });
-      return;
-    }
-
-    try {
-      // Use database template
-      const result = await createAgentFromTemplate(template, organization.id, user.id);
-
-      if (result.error) throw result.error;
-      
-      onSelect(template);
-      
-      toast({
-        title: "Agent Created",
-        description: `${template.title} has been added to your agents.`,
-      });
-      
-    } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Failed to create agent",
-        description: error.message || "An unexpected error occurred.",
-      });
-    }
+  const handleUseTemplate = (template: DbTemplateAgent) => {
+    onSelect(template);
   };
 
   // Render loading state

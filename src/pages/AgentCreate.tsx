@@ -30,6 +30,7 @@ const AgentCreate = () => {
           description: `${result.data.title} has been created successfully.`,
         });
         
+        // Navigate to the agent detail page using the ID from the created agent
         navigate(`/agents/${result.data.id}`);
       } catch (error: any) {
         console.error("Error creating agent from template:", error);
