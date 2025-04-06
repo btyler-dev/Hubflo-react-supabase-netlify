@@ -26,3 +26,8 @@ export interface ThankYouScreenProps {
   textColor?: string;
   onStartNew: () => void;
 }
+
+export interface LegalDisclaimerProps {
+  disclaimer: string | null;
+  brandColor: string;
+}

@@ -1,5 +1,6 @@
 
 import { Phone, Mail } from "lucide-react";
+import { LegalDisclaimer } from "./LegalDisclaimer";
 
 type ChatHeaderProps = {
   agent: any;
@@ -68,6 +69,14 @@ export const ChatHeader = ({ agent, organization, brandColor, isPublic }: ChatHe
             className="w-full h-full object-cover"
           />
         </div>
+      )}
+
+      {/* Legal disclaimer - show below banner if available */}
+      {organization?.legal_disclaimer && (
+        <LegalDisclaimer 
+          disclaimer={organization.legal_disclaimer} 
+          brandColor={brandColor} 
+        />
       )}
     </div>
   );

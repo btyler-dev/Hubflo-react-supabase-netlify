@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
@@ -25,6 +24,7 @@ const formSchema = z.object({
   }).default("#3B82F6").optional(),
   business_overview: z.string().optional(),
   services_overview: z.string().optional(),
+  legal_disclaimer: z.string().optional(),
   contact_email: z.string().email("Invalid email").optional().or(z.literal("")),
   contact_phone: z.string().optional(),
   contact_website: z.string().url("Invalid URL").optional().or(z.literal("")),
@@ -49,13 +49,13 @@ const OrganizationSettings = () => {
       brand_color: organization?.brand_color || "#3B82F6",
       business_overview: organization?.business_overview || "",
       services_overview: organization?.services_overview || "",
+      legal_disclaimer: organization?.legal_disclaimer || "",
       contact_email: organization?.contact_info?.email || "",
       contact_phone: organization?.contact_info?.phone || "",
       contact_website: organization?.contact_info?.website || "",
     },
   });
 
-  // Update form values when organization data changes
   useEffect(() => {
     if (organization) {
       form.reset({
@@ -65,6 +65,7 @@ const OrganizationSettings = () => {
         brand_color: organization.brand_color || "#3B82F6",
         business_overview: organization.business_overview || "",
         services_overview: organization.services_overview || "",
+        legal_disclaimer: organization.legal_disclaimer || "",
         contact_email: organization.contact_info?.email || "",
         contact_phone: organization.contact_info?.phone || "",
         contact_website: organization.contact_info?.website || "",
@@ -77,14 +78,12 @@ const OrganizationSettings = () => {
     
     setIsLoading(true);
     try {
-      // Prepare contact info
       const contact_info = {
         email: data.contact_email || null,
         phone: data.contact_phone || null,
         website: data.contact_website || null,
       };
 
-      // Upload the logo if provided
       let logoUrl = organization?.logo_url;
       if (logoFile) {
         const fileExt = logoFile.name.split('.').pop();
@@ -97,7 +96,6 @@ const OrganizationSettings = () => {
 
         if (uploadError) throw uploadError;
 
-        // Get the public URL
         const { data: publicUrlData } = supabase.storage
           .from('organization_logos')
           .getPublicUrl(fileName);
@@ -105,7 +103,6 @@ const OrganizationSettings = () => {
         logoUrl = publicUrlData.publicUrl;
       }
 
-      // Upload the banner if provided
       let bannerUrl = organization?.banner_url;
       if (bannerFile) {
         const fileExt = bannerFile.name.split('.').pop();
@@ -118,7 +115,6 @@ const OrganizationSettings = () => {
 
         if (uploadError) throw uploadError;
 
-        // Get the public URL
         const { data: publicUrlData } = supabase.storage
           .from('organization_logos')
           .getPublicUrl(fileName);
@@ -126,7 +122,6 @@ const OrganizationSettings = () => {
         bannerUrl = publicUrlData.publicUrl;
       }
 
-      // Update the organization
       const { error: updateError } = await supabase
         .from("organizations")
         .update({ 
@@ -138,13 +133,13 @@ const OrganizationSettings = () => {
           banner_url: bannerUrl,
           business_overview: data.business_overview || null,
           services_overview: data.services_overview || null,
+          legal_disclaimer: data.legal_disclaimer || null,
           contact_info
         })
         .eq("id", organization.id);
 
       if (updateError) throw updateError;
 
-      // Refresh the profile to get the updated organization data
       await refreshProfile();
 
       toast({
@@ -165,7 +160,7 @@ const OrganizationSettings = () => {
   const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
-      if (file.size > 1024 * 1024 * 2) { // 2MB max
+      if (file.size > 1024 * 1024 * 2) {
         toast({
           variant: "destructive",
           title: "File too large",
@@ -180,7 +175,7 @@ const OrganizationSettings = () => {
   const handleBannerChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
-      if (file.size > 1024 * 1024 * 5) { // 5MB max
+      if (file.size > 1024 * 1024 * 5) {
         toast({
           variant: "destructive",
           title: "File too large",
@@ -446,6 +441,29 @@ const OrganizationSettings = () => {
                             />
                           </FormControl>
                           <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="legal_disclaimer"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Legal Disclaimer</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              placeholder="Legal disclaimer to display in chat interface" 
+                              className="min-h-24"
+                              {...field}
+                              value={field.value || ''}
+                              disabled={isLoading} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                          <p className="text-xs text-muted-foreground mt-1">
+                            This text will appear at the bottom of the chat interface.
+                          </p>
                         </FormItem>
                       )}
                     />

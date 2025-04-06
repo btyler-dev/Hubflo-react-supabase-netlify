@@ -449,6 +449,7 @@ export type Database = {
           general_restrictions: string | null
           id: string
           is_super_admin: boolean | null
+          legal_disclaimer: string | null
           logo_url: string | null
           name: string
           services_overview: string | null
@@ -467,6 +468,7 @@ export type Database = {
           general_restrictions?: string | null
           id?: string
           is_super_admin?: boolean | null
+          legal_disclaimer?: string | null
           logo_url?: string | null
           name: string
           services_overview?: string | null
@@ -485,6 +487,7 @@ export type Database = {
           general_restrictions?: string | null
           id?: string
           is_super_admin?: boolean | null
+          legal_disclaimer?: string | null
           logo_url?: string | null
           name?: string
           services_overview?: string | null
@@ -624,6 +627,7 @@ export type Database = {
           general_restrictions: string | null
           id: string
           is_super_admin: boolean | null
+          legal_disclaimer: string | null
           logo_url: string | null
           name: string
           services_overview: string | null
