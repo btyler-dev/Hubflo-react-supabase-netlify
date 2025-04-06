@@ -297,6 +297,8 @@ serve(async (req) => {
     10. 3-5 rules (when/then pairs for handling common situations)
     
     Return the result as a JSON object with these keys: description, business_overview, services_overview, general_instructions, general_restrictions, tone_of_voice, brand_color, contact_info (object with email, phone, website), knowledge_snippets (array of objects with title and content), rules (array of objects with when_condition and then_action).
+    
+    Important: Don't include any markdown formatting like \`\`\`json or similar. Return only the raw JSON object.
     `;
     
     console.log("Making request to OpenAI API with model: gpt-4o");
@@ -314,7 +316,7 @@ serve(async (req) => {
           messages: [
             { 
               role: "system", 
-              content: "You are an AI that generates organization profiles based on website content or organization names." 
+              content: "You are an AI that generates organization profiles based on website content or organization names. Always return only raw JSON without any markdown formatting." 
             },
             { role: "user", content: prompt }
           ],
@@ -380,10 +382,21 @@ serve(async (req) => {
       
       console.log(`AI content received (first 500 chars): ${aiContent.substring(0, 500)}`);
       
-      // Parse the AI's response
+      // Parse the AI's response, handling potential markdown code block formatting
       let parsedProfile: OrganizationProfile;
       try {
-        parsedProfile = JSON.parse(aiContent);
+        // Check if the response starts with markdown code block markers and clean if needed
+        let cleanedContent = aiContent;
+        
+        // Remove markdown code block formatting if present
+        const codeBlockRegex = /^```(?:json)?\s*([\s\S]*?)```$/;
+        const match = cleanedContent.match(codeBlockRegex);
+        if (match) {
+          cleanedContent = match[1].trim();
+          console.log("Removed markdown code block formatting from response");
+        }
+        
+        parsedProfile = JSON.parse(cleanedContent);
       } catch (e) {
         console.error("Failed to parse AI response as JSON:", e);
         console.log("Raw AI content:", aiContent);
