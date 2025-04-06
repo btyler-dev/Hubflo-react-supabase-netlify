@@ -143,31 +143,31 @@ export const createTemplateAgent = async (templateData: any) => {
 // Add the banners to the template agents
 export const updateTemplateAgentBanners = async () => {
   try {
-    // Update CPA Firms template
+    // Update CPA Firms template with the tax form image
     await supabase
       .from("agents")
       .update({ 
-        banner: "/lovable-uploads/c570482f-3aa7-487e-8b20-33b8bc90541a.png"
+        banner: "/lovable-uploads/f01a31b6-aaa4-4eb7-8831-868203cc4044.png"
       })
       .eq("title", "Lead Generation – CPA Firms")
       .eq("is_template", true);
       
-    // Update Immigration Law template
+    // Update General Law Firm template with the scales of justice image
     await supabase
       .from("agents")
       .update({
-        banner: "/lovable-uploads/ec915283-380d-40cb-9d14-8c3ce4ef3783.png"
-      })
-      .eq("title", "Lead Generation – Immigration Law")
-      .eq("is_template", true);
-      
-    // Update General Law Firm template
-    await supabase
-      .from("agents")
-      .update({
-        banner: "/lovable-uploads/19fb73d6-73d3-4f69-814c-2e2b8f5ab2d8.png"
+        banner: "/lovable-uploads/3a2f3bd0-41de-48a9-a33d-683d10bec9d8.png"
       })
       .eq("title", "Lead Generation – General Law Firm")
+      .eq("is_template", true);
+      
+    // Update Immigration Law template with the passport image
+    await supabase
+      .from("agents")
+      .update({
+        banner: "/lovable-uploads/2fdff863-ca1c-46ff-b1c7-b570fd70f17c.png"
+      })
+      .eq("title", "Lead Generation – Immigration Law")
       .eq("is_template", true);
       
     return { success: true };
