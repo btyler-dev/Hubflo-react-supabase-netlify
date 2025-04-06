@@ -79,7 +79,8 @@ const AdminTemplatesPage = () => {
         
         // If no templates exist, create our default law template
         if (!existingTemplates || existingTemplates.length === 0) {
-          const { error: insertError } = await supabase
+          // Create the default law template with comprehensive data
+          const { data: templateData, error: insertError } = await supabase
             .from("agents")
             .insert({
               title: "General Law Practice Bot",
@@ -90,14 +91,75 @@ const AdminTemplatesPage = () => {
               organization_id: organization.id,
               created_by: user.id,
               is_active: true,
-              welcome_message: "Hello, I'm the Law Practice Bot. How can I assist you with your legal inquiry today?"
+              welcome_message: "Hello, I'm the Law Practice Bot. How can I assist you with your legal inquiry today?",
+              instructions: "You are a helpful assistant for a law firm. Answer questions about legal services, schedule consultations, and collect basic case information.",
+              restrictions: "Do not provide specific legal advice or interpret the law. Always recommend scheduling a consultation with an attorney for legal issues.",
+              general_instructions: "Be professional, courteous, and clear in all communications. Use plain language to explain legal concepts.",
+              general_restrictions: "Never claim to be a lawyer or provide legal opinions. Do not discuss fees without directing to the consultation process.",
+              tone_of_voice: "Professional, helpful, and empathetic",
+              conversation_starters: [
+                "What legal services do you offer?",
+                "How do I schedule a consultation?",
+                "What information do you need for my case?",
+                "What are your office hours?"
+              ]
             });
             
           if (insertError) throw insertError;
+
+          // If template was created successfully, add form fields
+          if (templateData) {
+            // Add form fields for client intake
+            const formFields = [
+              {
+                title: "Full Name",
+                field_key: "full_name",
+                is_required: true,
+                agent_id: templateData.id,
+                position: 1
+              },
+              {
+                title: "Email Address",
+                field_key: "email",
+                is_required: true,
+                agent_id: templateData.id,
+                position: 2
+              },
+              {
+                title: "Phone Number",
+                field_key: "phone",
+                is_required: false,
+                agent_id: templateData.id,
+                position: 3
+              },
+              {
+                title: "Case Type",
+                field_key: "case_type",
+                is_required: true,
+                agent_id: templateData.id,
+                position: 4
+              },
+              {
+                title: "Case Description",
+                field_key: "case_description",
+                is_required: false,
+                agent_id: templateData.id,
+                position: 5
+              }
+            ];
+            
+            const { error: formFieldsError } = await supabase
+              .from("form_fields")
+              .insert(formFields);
+              
+            if (formFieldsError) {
+              console.error("Error creating form fields:", formFieldsError);
+            }
+          }
           
           toast({
             title: "Default Template Created",
-            description: "A General Law Practice template has been created.",
+            description: "A comprehensive Law Practice template has been created with form fields.",
           });
           
           // Refresh the templates list

@@ -21,14 +21,15 @@ export const fetchTemplateAgents = async () => {
 // Function to create a new agent from a template
 export const createAgentFromTemplate = async (template: any, organizationId: string, userId: string) => {
   try {
-    // Extract the fields we want to copy from the template
+    // Extract the fields we don't want to copy from the template
     const {
-      id: templateId, // We don't copy the ID
-      created_at, // We don't copy these timestamps
+      id: templateId,
+      created_at,
       updated_at,
-      created_by, // We use the current user instead
-      organization_id, // We use the user's organization
-      is_template, // Set to false for the new agent
+      created_by,
+      organization_id,
+      is_template,
+      public_id,
       ...templateData
     } = template;
 
@@ -40,12 +41,52 @@ export const createAgentFromTemplate = async (template: any, organizationId: str
         organization_id: organizationId,
         created_by: userId,
         // Make sure this is not marked as a template
-        is_template: false
+        is_template: false,
+        is_active: true
       })
       .select()
       .single();
 
     if (error) throw error;
+
+    // Copy form fields from the template to the new agent
+    if (data) {
+      // Get form fields from template
+      const { data: formFields, error: formFieldsError } = await supabase
+        .from("form_fields")
+        .select("*")
+        .eq("agent_id", templateId);
+
+      if (formFieldsError) throw formFieldsError;
+
+      // If there are form fields, copy them to the new agent
+      if (formFields && formFields.length > 0) {
+        const newFormFields = formFields.map(field => {
+          const { 
+            id, 
+            created_at, 
+            updated_at, 
+            agent_id,
+            ...fieldData 
+          } = field;
+          
+          return {
+            ...fieldData,
+            agent_id: data.id
+          };
+        });
+
+        const { error: insertFieldsError } = await supabase
+          .from("form_fields")
+          .insert(newFormFields);
+
+        if (insertFieldsError) {
+          console.error("Error copying form fields:", insertFieldsError);
+          // Continue with agent creation even if form field copy fails
+        }
+      }
+    }
+    
     return { data, error: null };
   } catch (error: any) {
     console.error("Error creating agent from template:", error);

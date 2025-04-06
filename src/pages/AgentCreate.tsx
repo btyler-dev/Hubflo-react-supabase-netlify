@@ -17,13 +17,23 @@ const AgentCreate = () => {
       if (!templateData || !user || !organization) return;
       
       try {
+        // Extract fields we don't want to copy
+        const {
+          id: templateId,
+          created_at,
+          updated_at,
+          created_by,
+          organization_id,
+          is_template,
+          public_id,
+          ...agentData
+        } = templateData;
+        
         // Create new agent based on template
         const { data, error } = await supabase
           .from("agents")
           .insert({
-            title: templateData.title,
-            description: templateData.description || null,
-            agent_name: templateData.agent_name || templateData.title,
+            ...agentData,
             organization_id: organization.id,
             created_by: user.id,
             is_template: false,
@@ -33,6 +43,41 @@ const AgentCreate = () => {
           .single();
           
         if (error) throw error;
+        
+        // If there are form fields in the template, copy them
+        const { data: formFields, error: formFieldsError } = await supabase
+          .from("form_fields")
+          .select("*")
+          .eq("agent_id", templateId);
+        
+        if (formFieldsError) {
+          console.error("Error fetching form fields:", formFieldsError);
+        } else if (formFields && formFields.length > 0) {
+          // Prepare form fields for new agent
+          const newFormFields = formFields.map(field => {
+            const { 
+              id, 
+              created_at, 
+              updated_at, 
+              agent_id,
+              ...fieldData 
+            } = field;
+            
+            return {
+              ...fieldData,
+              agent_id: data.id
+            };
+          });
+          
+          // Insert form fields for new agent
+          const { error: insertFieldsError } = await supabase
+            .from("form_fields")
+            .insert(newFormFields);
+          
+          if (insertFieldsError) {
+            console.error("Error copying form fields:", insertFieldsError);
+          }
+        }
         
         // Navigate to the new agent
         toast({

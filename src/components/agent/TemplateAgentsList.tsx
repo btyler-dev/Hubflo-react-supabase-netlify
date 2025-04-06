@@ -6,7 +6,6 @@ import { Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { createAgentFromTemplate, convertHardcodedTemplateToDb } from "@/services/templateService";
 import { useToast } from "@/hooks/use-toast";
 
 // Type for template agents in database
@@ -56,6 +55,7 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
   const [isLoading, setIsLoading] = useState(true);
   const { user, organization } = useAuth();
   const { toast } = useToast();
+  const navigate = useNavigate();
   
   // Fetch templates from database if enabled
   useEffect(() => {
@@ -103,29 +103,37 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
     }
 
     try {
-      let result;
-      
       if (isDbTemplate) {
-        // Use database template
-        result = await createAgentFromTemplate(template, organization.id, user.id);
+        // Navigate to create page with template data to create a new agent
+        navigate("/agents/create", { state: { templateData: template } });
       } else {
-        // Convert hardcoded template to agent
-        result = await convertHardcodedTemplateToDb(template, organization.id, user.id);
+        // Convert hardcoded template to DB template first
+        const { data, error } = await supabase
+          .from("agents")
+          .insert({
+            title: template.name,
+            description: `${template.idealFor} - ${template.handles}`,
+            agent_name: template.name,
+            category: template.category || 'law',
+            is_template: true,
+            organization_id: organization.id,
+            created_by: user.id,
+            is_active: true,
+          })
+          .select()
+          .single();
+          
+        if (error) throw error;
+        
+        // Then navigate to create page with this newly created template
+        navigate("/agents/create", { state: { templateData: data } });
       }
-
-      if (result.error) throw result.error;
       
       onSelect(isDbTemplate ? template : { name: template.name });
-      
-      toast({
-        title: "Agent Created",
-        description: `${template.title || template.name} has been added to your agents.`,
-      });
-      
     } catch (error: any) {
       toast({
         variant: "destructive",
-        title: "Failed to create agent",
+        title: "Failed to use template",
         description: error.message || "An unexpected error occurred.",
       });
     }
