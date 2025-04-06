@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -17,7 +18,7 @@ type DbTemplateAgent = {
   is_template: boolean;
   organization_id: string;
   category: string | null;
-  banner: string | null;
+  banner?: string | null;  // Make banner optional to match the actual data
   [key: string]: any;
 };
 
@@ -47,10 +48,9 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
         
       if (error) throw error;
       
-      // Cast the data to conform to DbTemplateAgent type - ensure banner is handled properly
+      // Cast the data to conform to DbTemplateAgent type - ensure category has a default value
       const templatesWithDefaults = (data || []).map(template => ({
         ...template,
-        banner: template.banner || null,
         category: template.category || "unknown"
       }));
       
