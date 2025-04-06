@@ -20,6 +20,25 @@ export const fetchTemplateAgents = async () => {
   }
 };
 
+export const fetchTemplateCategories = async () => {
+  try {
+    const { data, error } = await supabase
+      .from("template_categories")
+      .select("*")
+      .order("name");
+
+    if (error) {
+      console.error("Error fetching template categories:", error);
+      return { error };
+    }
+
+    return { data };
+  } catch (error: any) {
+    console.error("Error fetching template categories:", error);
+    return { error };
+  }
+};
+
 export const createAgentFromTemplate = async (
   templateData: any,
   organizationId: string,
@@ -92,19 +111,18 @@ export const createAgentFromTemplate = async (
   }
 };
 
-// New functions to add
-
 /**
  * Creates a new template agent
  */
-export const createTemplateAgent = async (templateData: any) => {
+export const createTemplateAgent = async (templateData: any, categoryName: string = "General") => {
   try {
     // Make sure we're creating a template
     const agentData = {
       ...templateData,
       is_template: true,
       public_id: crypto.randomUUID(), // Generate UUID for public access
-      is_active: true
+      is_active: true,
+      category: categoryName
     };
     
     const { data, error } = await supabase
@@ -130,12 +148,25 @@ export const createTemplateAgent = async (templateData: any) => {
  */
 export const createDefaultLawTemplate = async (organizationId: string, userId: string) => {
   try {
+    // Check if a law template already exists
+    const { data: existingTemplates } = await supabase
+      .from("agents")
+      .select("id")
+      .eq("is_template", true)
+      .eq("category", "Law")
+      .maybeSingle();
+      
+    if (existingTemplates) {
+      console.log("Law template already exists");
+      return { data: existingTemplates };
+    }
+  
     const defaultTemplate = {
       title: "General Law Practice",
       description: "A general law practice agent that can assist with basic legal inquiries and client intake.",
       agent_name: "Legal Assistant",
       welcome_message: "Welcome to our legal practice. How can I assist you today?",
-      category: "law",
+      category: "Law",
       is_template: true,
       organization_id: organizationId,
       created_by: userId,
@@ -290,6 +321,132 @@ export const createCPALeadGenTemplate = async (organizationId: string, userId: s
     return { data: templateData };
   } catch (error: any) {
     console.error("Error creating CPA lead gen template:", error);
+    return { error };
+  }
+};
+
+/**
+ * Creates a real estate agent template
+ */
+export const createRealEstateTemplate = async (organizationId: string, userId: string) => {
+  try {
+    // Check if the template already exists to avoid duplicates
+    const { data: existingTemplate } = await supabase
+      .from("agents")
+      .select("id")
+      .eq("is_template", true)
+      .eq("category", "Real Estate")
+      .eq("title", "Property Inquiry Assistant")
+      .maybeSingle();
+      
+    if (existingTemplate) {
+      console.log("Real Estate template already exists");
+      return { data: existingTemplate };
+    }
+  
+    // Create template
+    const realEstateTemplate = {
+      title: "Property Inquiry Assistant",
+      description: "Automates handling property inquiries and scheduling viewings",
+      agent_name: "HomeHelper",
+      welcome_message: "Hi there! I'm your real estate assistant. I'd be happy to help with your property search or answer questions about our listings. What are you looking for today?",
+      category: "Real Estate",
+      is_template: true,
+      organization_id: organizationId,
+      created_by: userId,
+      public_id: crypto.randomUUID(),
+      is_active: true,
+      thank_you_message: "Great! I've got all your information. One of our agents will reach out to you shortly to schedule a viewing or discuss your requirements in more detail.",
+      conversation_starters: [
+        "I'm looking for a new home",
+        "Do you have properties in [area]?",
+        "What's the market like right now?"
+      ],
+      instructions: "You are a real estate agency's virtual assistant. Help prospective clients learn about properties, collect their information, and connect them with human agents. Be knowledgeable about real estate terminology but keep your language accessible. Ask qualifying questions to understand their timeline and needs."
+    };
+    
+    const { data: templateData, error } = await supabase
+      .from("agents")
+      .insert(realEstateTemplate)
+      .select("*")
+      .single();
+    
+    if (error) {
+      console.error("Error creating real estate template:", error);
+      return { error };
+    }
+    
+    // Create form fields
+    const formFields = [
+      {
+        agent_id: templateData.id,
+        title: "Name",
+        field_key: "full_name",
+        is_required: true,
+        position: 1
+      },
+      {
+        agent_id: templateData.id,
+        title: "Phone",
+        field_key: "phone",
+        description: "Best number to reach you",
+        is_required: true,
+        position: 2
+      },
+      {
+        agent_id: templateData.id,
+        title: "Email",
+        field_key: "email",
+        is_required: true,
+        position: 3
+      },
+      {
+        agent_id: templateData.id,
+        title: "Property Type",
+        field_key: "property_type",
+        description: "What type of property are you interested in?",
+        options: ["House", "Apartment", "Condo", "Land", "Commercial"],
+        is_required: true,
+        position: 4
+      },
+      {
+        agent_id: templateData.id,
+        title: "Budget Range",
+        field_key: "budget_range",
+        options: ["Under $200k", "$200k-$350k", "$350k-$500k", "$500k-$750k", "$750k-$1M", "Over $1M"],
+        is_required: true,
+        position: 5
+      },
+      {
+        agent_id: templateData.id,
+        title: "Timeline",
+        field_key: "timeline",
+        description: "When are you looking to move?",
+        options: ["ASAP", "1-3 months", "3-6 months", "6+ months", "Just browsing"],
+        is_required: true,
+        position: 6
+      },
+      {
+        agent_id: templateData.id,
+        title: "Preferred Areas",
+        field_key: "preferred_areas",
+        description: "Which neighborhoods or areas are you interested in?",
+        is_required: false,
+        position: 7
+      }
+    ];
+    
+    const { error: fieldsError } = await supabase
+      .from("form_fields")
+      .insert(formFields);
+    
+    if (fieldsError) {
+      console.error("Error creating real estate template form fields:", fieldsError);
+    }
+    
+    return { data: templateData };
+  } catch (error: any) {
+    console.error("Error creating real estate template:", error);
     return { error };
   }
 };
