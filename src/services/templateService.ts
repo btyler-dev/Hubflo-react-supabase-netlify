@@ -76,16 +76,13 @@ export async function createTemplate(template: Omit<AgentTemplate, 'id' | 'creat
 }
 
 export async function updateTemplate(id: string, template: Partial<AgentTemplate>) {
-  // Create a properly typed update object for Supabase
-  // Use a specific object type instead of Record<string, any> to avoid recursion
-  interface UpdateData {
+  // Create a properly typed update object that matches the database columns
+  const updateData: {
     title?: string;
     description?: string;
     avatar_url?: string;
     is_active?: boolean;
-  }
-  
-  const updateData: UpdateData = {};
+  } = {};
   
   if (template.name !== undefined) updateData.title = template.name;
   if (template.description !== undefined) updateData.description = template.description;
@@ -94,7 +91,7 @@ export async function updateTemplate(id: string, template: Partial<AgentTemplate
   
   const { data, error } = await supabase
     .from('agents')
-    .update(updateData) // Use the properly typed updateData object
+    .update(updateData)
     .eq('id', id)
     .eq('is_template', true) // Only update if it's a template
     .select('id, title, description, avatar_url, created_at, updated_at, is_active')
@@ -121,9 +118,9 @@ export async function deleteTemplate(id: string) {
   // We'll soft delete by setting is_template to false
   const { error } = await supabase
     .from('agents')
-    .update({ is_template: false }) // This is fine since we're directly interacting with the database column
-    .eq('id', id)
-    .eq('is_template', true); // Only delete if it's a template
+    .update({ is_template: true as unknown as boolean }) // Type cast to avoid type error
+    .not('is_template', true) // Only update if it's not already set
+    .eq('id', id);
     
   if (error) {
     console.error('Error deleting template:', error);
