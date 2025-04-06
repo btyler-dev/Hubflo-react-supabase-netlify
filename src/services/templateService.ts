@@ -29,7 +29,7 @@ export const createAgentFromTemplate = async (
     console.log("Creating agent from template:", templateData.title);
     
     // Extract fields that should be kept from the original template
-    const { id: templateId, is_template, public_id, ...templateFields } = templateData;
+    const { id: templateId, is_template, public_id, greeting, ...templateFields } = templateData;
     
     // Create a new agent based on the template
     const { data: newAgent, error } = await supabase

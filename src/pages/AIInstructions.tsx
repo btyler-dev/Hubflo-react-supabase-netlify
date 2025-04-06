@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
@@ -91,9 +92,7 @@ const AIInstructions = () => {
 
   return (
     <MainLayout>
-      <SettingsLayout 
-        title="AI Agent Instructions" 
-        description="Define default behavior for all agents in your organization">
+      <SettingsLayout title="AI Agent Instructions">
         <div className="max-w-4xl mx-auto">
           <Card>
             <CardContent className="p-3 md:p-4 lg:p-5 space-y-4">

@@ -15,7 +15,7 @@ type AgentChatBubbleTabProps = {
 };
 
 const AgentChatBubbleTab = ({ agent, updateAgent }: AgentChatBubbleTabProps) => {
-  const [greeting, setGreeting] = useState(agent.greeting || "Hi! How can I assist you?");
+  const [welcomeMessage, setWelcomeMessage] = useState(agent.welcome_message || "Hi! How can I assist you?");
   const [isUpdating, setIsUpdating] = useState(false);
   const [testUrl, setTestUrl] = useState("");
   const { organization } = useAuth();
@@ -30,23 +30,23 @@ const AgentChatBubbleTab = ({ agent, updateAgent }: AgentChatBubbleTabProps) => 
     setTestUrl(`${protocol}//${hostname}${port}/preview-bubble/${agent.public_id}`);
   }, [agent.public_id]);
   
-  const handleUpdateGreeting = async () => {
+  const handleUpdateWelcomeMessage = async () => {
     setIsUpdating(true);
     try {
-      const success = await updateAgent({ greeting });
+      const success = await updateAgent({ welcome_message: welcomeMessage });
       if (success) {
         toast({
-          title: "Greeting updated",
-          description: "Your chat bubble greeting has been updated.",
+          title: "Welcome message updated",
+          description: "Your chat bubble welcome message has been updated.",
         });
       } else {
-        throw new Error("Failed to update greeting");
+        throw new Error("Failed to update welcome message");
       }
     } catch (error) {
       toast({
         variant: "destructive",
         title: "Update failed",
-        description: "There was a problem updating your greeting. Please try again.",
+        description: "There was a problem updating your welcome message. Please try again.",
       });
     } finally {
       setIsUpdating(false);
@@ -63,7 +63,7 @@ const AgentChatBubbleTab = ({ agent, updateAgent }: AgentChatBubbleTabProps) => 
     script.src = '${origin}/embed.js';
     script.dataset.agentId = '${agent.public_id}';
     script.dataset.type = 'bubble';
-    script.dataset.greeting = '${greeting.replace(/'/g, "\\'")}';
+    script.dataset.welcomeMessage = '${welcomeMessage.replace(/'/g, "\\'")}';
     var firstScript = document.getElementsByTagName('script')[0];
     firstScript.parentNode.insertBefore(script, firstScript);
   })();
@@ -79,16 +79,16 @@ const AgentChatBubbleTab = ({ agent, updateAgent }: AgentChatBubbleTabProps) => 
   return (
     <div className="space-y-6">
       <div className="space-y-4">
-        <Label htmlFor="greeting">Greeting Message</Label>
+        <Label htmlFor="welcomeMessage">Welcome Message</Label>
         <div className="flex gap-2">
           <Input 
-            id="greeting" 
-            value={greeting} 
-            onChange={(e) => setGreeting(e.target.value)}
+            id="welcomeMessage" 
+            value={welcomeMessage} 
+            onChange={(e) => setWelcomeMessage(e.target.value)}
             placeholder="Hi! How can I assist you?"
             className="flex-1 bg-white text-foreground"
           />
-          <Button onClick={handleUpdateGreeting} disabled={isUpdating}>
+          <Button onClick={handleUpdateWelcomeMessage} disabled={isUpdating}>
             {isUpdating ? "Saving..." : "Save"}
           </Button>
         </div>
@@ -117,7 +117,7 @@ const AgentChatBubbleTab = ({ agent, updateAgent }: AgentChatBubbleTabProps) => 
           <li>Copy the embed code above</li>
           <li>Paste it before the closing <code>&lt;/body&gt;</code> tag in your website's HTML</li>
           <li>The chat bubble will appear in the bottom right corner of your website</li>
-          <li>Customize the greeting message above to personalize the initial message</li>
+          <li>Customize the welcome message above to personalize the initial message</li>
           <li>The chat bubble will inherit your brand color automatically</li>
         </ol>
         <p className="text-sm text-muted-foreground mt-2">
