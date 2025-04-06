@@ -1,4 +1,3 @@
-
 /**
  * Embeddable Chat Widget
  * Dynamically inserts a chat widget into any website
@@ -334,14 +333,25 @@
     iframeContainer.appendChild(errorDiv);
   }
   
-  // Fetch agent details - Using the Edge Function endpoint
-  const apiEndpoint = `${origin}/functions/v1/get-public-agent/${agentId}`;
+  // Fetch agent details - Using the Edge Function endpoint directly
+  const apiEndpoint = `${origin}/functions/v1/get-public-agent`;
   console.log(`Fetching agent details from ${apiEndpoint}`);
   
-  fetch(apiEndpoint)
+  // Use POST instead of GET to avoid URL encoding issues
+  fetch(apiEndpoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ publicId: agentId })
+  })
     .then(response => {
       if (!response.ok) {
         console.error('Error fetching agent:', response.status, response.statusText);
+        // For debugging
+        response.clone().text().then(text => {
+          console.error('Response body:', text.substring(0, 500));
+        });
         throw new Error(`Failed to fetch agent details: ${response.status}`);
       }
       return response.json();
