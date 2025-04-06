@@ -4,6 +4,7 @@ import { Session, User, AuthError } from "@supabase/supabase-js";
 import { useAuthState } from "@/hooks/auth/useAuthState";
 import { useUserProfile } from "@/hooks/auth/useUserProfile";
 import { useAuthMethods } from "@/hooks/auth/useAuthMethods";
+import { useAdminStatus } from "@/hooks/auth/useAdminStatus";
 
 type AuthContextType = {
   user: User | null;
@@ -25,7 +26,9 @@ type AuthContextType = {
   userProfile: any | null;
   organization: any | null;
   refreshProfile: () => Promise<void>;
-  updateOrganization?: (data: any) => Promise<void>; // Added this method
+  updateOrganization?: (data: any) => Promise<void>;
+  isAdmin?: boolean;
+  isAdminLoading?: boolean;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -34,6 +37,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { user, session, isLoading, setIsLoading } = useAuthState();
   const { userProfile, organization, refreshProfile } = useUserProfile(user);
   const { signIn, signUp, signOut, resetPassword, updatePassword } = useAuthMethods(setIsLoading);
+  const { isAdmin, isLoading: isAdminLoading } = useAdminStatus();
 
   return (
     <AuthContext.Provider
@@ -49,6 +53,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         userProfile,
         organization,
         refreshProfile,
+        isAdmin,
+        isAdminLoading,
       }}
     >
       {children}

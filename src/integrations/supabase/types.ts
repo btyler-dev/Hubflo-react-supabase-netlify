@@ -436,6 +436,7 @@ export type Database = {
           general_instructions: string | null
           general_restrictions: string | null
           id: string
+          is_super_admin: boolean | null
           logo_url: string | null
           name: string
           services_overview: string | null
@@ -453,6 +454,7 @@ export type Database = {
           general_instructions?: string | null
           general_restrictions?: string | null
           id?: string
+          is_super_admin?: boolean | null
           logo_url?: string | null
           name: string
           services_overview?: string | null
@@ -470,6 +472,7 @@ export type Database = {
           general_instructions?: string | null
           general_restrictions?: string | null
           id?: string
+          is_super_admin?: boolean | null
           logo_url?: string | null
           name?: string
           services_overview?: string | null
@@ -608,6 +611,7 @@ export type Database = {
           general_instructions: string | null
           general_restrictions: string | null
           id: string
+          is_super_admin: boolean | null
           logo_url: string | null
           name: string
           services_overview: string | null
@@ -650,6 +654,10 @@ export type Database = {
           updated_at: string | null
           when_condition: string
         }[]
+      }
+      is_super_admin: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
       }
       user_belongs_to_organization: {
         Args: {
