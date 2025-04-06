@@ -143,6 +143,7 @@ export type Database = {
           notification_email: string | null
           organization_id: string
           public_id: string | null
+          restrictions: string | null
           thank_you_message: string | null
           title: string
           updated_at: string
@@ -164,6 +165,7 @@ export type Database = {
           notification_email?: string | null
           organization_id: string
           public_id?: string | null
+          restrictions?: string | null
           thank_you_message?: string | null
           title: string
           updated_at?: string
@@ -185,6 +187,7 @@ export type Database = {
           notification_email?: string | null
           organization_id?: string
           public_id?: string | null
+          restrictions?: string | null
           thank_you_message?: string | null
           title?: string
           updated_at?: string
