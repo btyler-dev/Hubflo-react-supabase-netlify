@@ -75,8 +75,8 @@ const Onboarding = () => {
 
   return <MainLayout>
       <div className="container max-w-4xl py-10 px-4 min-h-0 overflow-auto">
-        <div className="mb-12">
-          <h1 className="text-3xl font-bold mb-4 text-left">Welcome to FirmAgent</h1>
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold mb-2 text-left">Welcome to FirmAgent</h1>
           <p className="text-lg text-muted-foreground text-left">
             Complete these steps to configure your AI agent and start engaging with your customers.
           </p>
