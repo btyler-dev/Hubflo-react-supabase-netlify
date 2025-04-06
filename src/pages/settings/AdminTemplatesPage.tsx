@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, RefreshCw, Wand2 } from "lucide-react";
+import { Plus, RefreshCw } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
@@ -18,7 +18,6 @@ import { z } from "zod";
 import { fetchTemplateAgents, createTemplateAgent, updateTemplateAgentBanners } from "@/services/templateService";
 import { useAuth } from "@/contexts/AuthContext";
 import { Json } from "@/integrations/supabase/types";
-import { Link } from "react-router-dom";
 
 type TemplateAgent = {
   id: string;
@@ -151,16 +150,6 @@ const AdminTemplatesPage = () => {
               >
                 <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshing ? "animate-spin" : ""}`} />
                 Refresh
-              </Button>
-              <Button 
-                variant="outline"
-                size="sm" 
-                asChild
-              >
-                <Link to="/admin/template-setup">
-                  <Wand2 className="h-4 w-4 mr-2" />
-                  Run Setup
-                </Link>
               </Button>
               <Button size="sm" onClick={() => setIsCreateDialogOpen(true)}>
                 <Plus className="h-4 w-4 mr-2" />
