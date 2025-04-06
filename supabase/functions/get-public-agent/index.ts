@@ -18,7 +18,7 @@ serve(async (req) => {
     const paths = url.pathname.split("/");
     const publicId = paths[paths.length - 1];
 
-    console.log("Edge Function: Received request for agent with publicId:", publicId);
+    console.log("Edge Function get-public-agent: Received request for agent with publicId:", publicId);
 
     if (!publicId) {
       return new Response(
@@ -33,6 +33,9 @@ serve(async (req) => {
     // Create a Supabase client
     const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
+    // Fetch agent data - Debug query parameters
+    console.log(`Querying agents table for public_id=${publicId} and is_active=true`);
+
     // Fetch agent data
     const { data: agentData, error: agentError } = await supabase
       .from("agents")
@@ -44,7 +47,7 @@ serve(async (req) => {
     if (agentError) {
       console.error("Error fetching agent:", agentError);
       return new Response(
-        JSON.stringify({ error: "Failed to fetch agent details" }),
+        JSON.stringify({ error: "Failed to fetch agent details", details: agentError }),
         { 
           headers: { ...corsHeaders, "Content-Type": "application/json" },
           status: 500 
@@ -55,7 +58,7 @@ serve(async (req) => {
     if (!agentData) {
       console.error("No agent found with public_id:", publicId);
       return new Response(
-        JSON.stringify({ error: "Agent not found or inactive" }),
+        JSON.stringify({ error: "Agent not found or inactive", publicId }),
         { 
           headers: { ...corsHeaders, "Content-Type": "application/json" },
           status: 404 
@@ -102,7 +105,7 @@ serve(async (req) => {
   } catch (error) {
     console.error("Unhandled error in get-public-agent:", error);
     return new Response(
-      JSON.stringify({ error: "Internal server error" }),
+      JSON.stringify({ error: "Internal server error", details: String(error) }),
       { 
         headers: { ...corsHeaders, "Content-Type": "application/json" },
         status: 500 

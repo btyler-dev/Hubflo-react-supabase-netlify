@@ -286,7 +286,7 @@
   const greetingEl = document.createElement('div');
   greetingEl.className = 'ai-chat-widget-greeting';
   greetingEl.textContent = greeting;
-  greetingEl.style.display = 'block';
+  greetingEl.style.display = 'none'; // Hide until agent is loaded
   
   // Add components to container
   container.appendChild(chatWindow);
@@ -335,12 +335,14 @@
   }
   
   // Fetch agent details - Using the Edge Function endpoint
-  console.log(`Fetching agent details from ${origin}/functions/v1/get-public-agent/${agentId}`);
-  fetch(`${origin}/functions/v1/get-public-agent/${agentId}`)
+  const apiEndpoint = `${origin}/functions/v1/get-public-agent/${agentId}`;
+  console.log(`Fetching agent details from ${apiEndpoint}`);
+  
+  fetch(apiEndpoint)
     .then(response => {
       if (!response.ok) {
         console.error('Error fetching agent:', response.status, response.statusText);
-        throw new Error('Failed to fetch agent details');
+        throw new Error(`Failed to fetch agent details: ${response.status}`);
       }
       return response.json();
     })
@@ -351,9 +353,11 @@
         const agentName = data.agent.title || 'Assistant';
         const avatarUrl = data.agent.avatar_url || '';
         const brandColor = data.organization?.brand_color || '#060520';
+        const agentGreeting = data.agent.greeting || greeting;
         
         // Update UI with agent details
         agentNameSpan.textContent = agentName;
+        greetingEl.textContent = agentGreeting;
         
         // Update colors
         header.style.backgroundColor = brandColor;
@@ -401,7 +405,7 @@
       // Set up error handling for when bubble is clicked
       bubble.addEventListener('click', function() {
         if (!iframeCreated) {
-          showError('Agent not found or inactive.');
+          showError(`Agent not found or inactive. (${error.message})`);
         }
       }, { once: true });
     });
