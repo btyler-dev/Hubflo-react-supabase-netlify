@@ -1,4 +1,3 @@
-
 import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
@@ -22,6 +21,7 @@ import Inbox from "@/pages/Inbox";
 import PublicAgentChat from "@/components/PublicAgentChat";
 import PublicAgentAuth from "@/components/PublicAgentAuth";
 import EdgeFunctionDebug from "@/pages/EdgeFunctionDebug";
+import FirecrawlDebug from "@/pages/FirecrawlDebug";
 import GeneralSetupPage from "@/pages/settings/GeneralSetupPage";
 import AppearanceSettingsPage from "@/pages/settings/AppearanceSettingsPage";
 import AdminDashboardPage from "@/pages/settings/AdminDashboardPage";
@@ -83,6 +83,12 @@ export default function App() {
           <Route path="/debug/edge-functions" element={
             <ProtectedRoute>
               <EdgeFunctionDebug />
+            </ProtectedRoute>
+          } />
+
+          <Route path="/firecrawl-debug" element={
+            <ProtectedRoute>
+              <FirecrawlDebug />
             </ProtectedRoute>
           } />
 

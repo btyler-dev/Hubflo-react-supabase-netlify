@@ -288,123 +288,131 @@ const GeneralSetupPage = () => {
       
       setGenerationStep(1); // Understanding business step
       
-      // First API call
-      const { data, error } = await supabase.functions.invoke('generate-organization-profile', {
+      // First API call with detailed error handling
+      const response = await supabase.functions.invoke('generate-organization-profile', {
         body: { 
           organizationName: organization.name || '',
           websiteUrl: websiteUrl || null,
           websiteContent: websiteContent || null
         }
+      }).catch(error => {
+        console.error("Error invoking generate-organization-profile:", error);
+        throw new Error(`Failed to invoke Edge Function: ${error.message || "Unknown error"}`);
       });
       
-      if (error) throw error;
+      if (response.error) {
+        console.error("Error response from generate-organization-profile:", response.error);
+        throw new Error(`Edge Function error: ${response.error.message || response.error}`);
+      }
+      
+      const data = response.data;
+      if (!data) {
+        console.error("No data returned from generate-organization-profile");
+        throw new Error("No data returned from Edge Function");
+      }
       
       setGenerationStep(2); // Extracting contact info step
       
       await new Promise(resolve => setTimeout(resolve, 2000)); // Artificial delay for better UX
       
-      if (data) {
-        console.log("AI generation response:", data);
-        
-        // Update form values with AI generated content
-        form.setValue('description', data.description || form.getValues('description'));
-        form.setValue('business_overview', data.business_overview || form.getValues('business_overview'));
-        form.setValue('services_overview', data.services_overview || form.getValues('services_overview'));
-        form.setValue('general_instructions', data.general_instructions || form.getValues('general_instructions'));
-        form.setValue('general_restrictions', data.general_restrictions || form.getValues('general_restrictions'));
-        
-        if (data.contact_info) {
-          if (data.contact_info.email) {
-            form.setValue('contact_email', data.contact_info.email);
-          }
-          if (data.contact_info.phone) {
-            form.setValue('contact_phone', data.contact_info.phone);
-          }
+      console.log("AI generation response:", data);
+      
+      // Update form values with AI generated content
+      form.setValue('description', data.description || form.getValues('description'));
+      form.setValue('business_overview', data.business_overview || form.getValues('business_overview'));
+      form.setValue('services_overview', data.services_overview || form.getValues('services_overview'));
+      form.setValue('general_instructions', data.general_instructions || form.getValues('general_instructions'));
+      form.setValue('general_restrictions', data.general_restrictions || form.getValues('general_restrictions'));
+      
+      if (data.contact_info) {
+        if (data.contact_info.email) {
+          form.setValue('contact_email', data.contact_info.email);
         }
-        
-        setDirty();
-        
-        setGenerationStep(3); // Crafting instructions step
-        
-        // Process knowledge snippets
-        if (data.knowledge_snippets && data.knowledge_snippets.length > 0) {
-          console.log(`Creating ${data.knowledge_snippets.length} knowledge snippets...`);
-          
-          const { error: deleteError } = await supabase
-            .from('knowledge_items')
-            .delete()
-            .eq('organization_id', organization.id);
-            
-          if (deleteError) {
-            console.error("Error deleting existing knowledge items:", deleteError);
-          }
-          
-          for (const snippet of data.knowledge_snippets) {
-            const { error: knowledgeError } = await supabase
-              .from('knowledge_items')
-              .insert({
-                organization_id: organization.id,
-                type: 'snippet',
-                title: snippet.title,
-                content: snippet.content,
-                is_active: true
-              });
-              
-            if (knowledgeError) {
-              console.error(`Error creating knowledge snippet "${snippet.title}":`, knowledgeError);
-            }
-          }
+        if (data.contact_info.phone) {
+          form.setValue('contact_phone', data.contact_info.phone);
         }
-        
-        // Process rules
-        if (data.rules && data.rules.length > 0) {
-          console.log(`Creating ${data.rules.length} rules...`);
-          
-          const { error: deleteRulesError } = await supabase
-            .from('rules')
-            .delete()
-            .eq('organization_id', organization.id);
-            
-          if (deleteRulesError) {
-            console.error("Error deleting existing rules:", deleteRulesError);
-          }
-          
-          for (const rule of data.rules) {
-            const { error: ruleError } = await supabase
-              .from('rules')
-              .insert({
-                organization_id: organization.id,
-                when_condition: rule.when_condition,
-                then_action: rule.then_action
-              });
-              
-            if (ruleError) {
-              console.error(`Error creating rule "${rule.when_condition}":`, ruleError);
-            }
-          }
-        }
-        
-        await refreshProfile();
-        
-        // Artificial delay to show the final step before completion
-        await new Promise(resolve => setTimeout(resolve, 2000));
-        
-        // Move to completion step (which is messages.length)
-        setGenerationStep(generationMessages.length);
-        
-        toast({
-          title: "AI Generation Complete",
-          description: "Your organization profile has been generated using AI and saved to your organization.",
-        });
-      } else {
-        throw new Error("Failed to generate organization profile - received empty response");
       }
-    } catch (error: any) {
+      
+      setDirty();
+      
+      setGenerationStep(3); // Crafting instructions step
+      
+      // Process knowledge snippets
+      if (data.knowledge_snippets && data.knowledge_snippets.length > 0) {
+        console.log(`Creating ${data.knowledge_snippets.length} knowledge snippets...`);
+        
+        const { error: deleteError } = await supabase
+          .from('knowledge_items')
+          .delete()
+          .eq('organization_id', organization.id);
+          
+        if (deleteError) {
+          console.error("Error deleting existing knowledge items:", deleteError);
+        }
+        
+        for (const snippet of data.knowledge_snippets) {
+          const { error: knowledgeError } = await supabase
+            .from('knowledge_items')
+            .insert({
+              organization_id: organization.id,
+              type: 'snippet',
+              title: snippet.title,
+              content: snippet.content,
+              is_active: true
+            });
+            
+          if (knowledgeError) {
+            console.error(`Error creating knowledge snippet "${snippet.title}":`, knowledgeError);
+          }
+        }
+      }
+      
+      // Process rules
+      if (data.rules && data.rules.length > 0) {
+        console.log(`Creating ${data.rules.length} rules...`);
+        
+        const { error: deleteRulesError } = await supabase
+          .from('rules')
+          .delete()
+          .eq('organization_id', organization.id);
+          
+        if (deleteRulesError) {
+          console.error("Error deleting existing rules:", deleteRulesError);
+        }
+        
+        for (const rule of data.rules) {
+          const { error: ruleError } = await supabase
+            .from('rules')
+            .insert({
+              organization_id: organization.id,
+              when_condition: rule.when_condition,
+              then_action: rule.then_action
+            });
+            
+          if (ruleError) {
+            console.error(`Error creating rule "${rule.when_condition}":`, ruleError);
+          }
+        }
+      }
+      
+      await refreshProfile();
+      
+      // Artificial delay to show the final step before completion
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      
+      // Move to completion step (which is messages.length)
+      setGenerationStep(generationMessages.length);
+      
+      toast({
+        title: "AI Generation Complete",
+        description: "Your organization profile has been generated using AI and saved to your organization.",
+      });
+    } catch (error) {
       console.error("Error in handleGenerateWithAI:", error);
       toast({
         variant: "destructive",
         title: "Generation Failed",
-        description: error.message || "Failed to generate organization profile with AI.",
+        description: error instanceof Error ? error.message : "Failed to generate organization profile with AI.",
       });
       setShowLoader(false);
       setIsGenerating(false);

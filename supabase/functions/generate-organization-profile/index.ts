@@ -1,358 +1,251 @@
 
-import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-import { DOMParser } from 'https://deno.land/x/deno_dom/deno-dom-wasm.ts'
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+interface RequestBody {
+  organizationName?: string;
+  websiteUrl?: string;
+  websiteContent?: string;
+}
+
+interface OrganizationProfile {
+  description?: string;
+  business_overview?: string;
+  services_overview?: string;
+  general_instructions?: string;
+  general_restrictions?: string;
+  tone_of_voice?: string;
+  brand_color?: string;
+  contact_info?: {
+    email?: string;
+    phone?: string;
+    website?: string;
+  };
+  knowledge_snippets?: Array<{
+    title: string;
+    content: string;
+  }>;
+  rules?: Array<{
+    when_condition: string;
+    then_action: string;
+  }>;
 }
 
 serve(async (req) => {
   // Handle CORS preflight requests
-  if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders });
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
   }
 
   try {
+    console.log("Received request to generate-organization-profile");
+    
     // Parse request body
-    const { organizationName, websiteUrl, websiteContent } = await req.json()
+    const requestText = await req.text();
+    console.log(`Request body raw text (first 500 chars): ${requestText.substring(0, 500)}`);
     
-    console.log("Received request with:", { 
-      organizationName, 
-      websiteUrlProvided: !!websiteUrl, 
-      websiteContentProvided: !!websiteContent,
-      websiteContentLength: websiteContent ? websiteContent.length : 0
-    });
-    
-    // Use provided websiteContent if available, otherwise extract from website
-    let content = websiteContent
-    if (!content && websiteUrl) {
-      console.log("No content provided, attempting to extract from URL:", websiteUrl);
-      content = await extractWebsiteContent(websiteUrl)
-      console.log("Content extracted from URL, length:", content ? content.length : 0);
-    }
-    
-    if (!content) {
-      console.error("No website content provided and failed to extract content from URL");
+    let body: RequestBody;
+    try {
+      body = JSON.parse(requestText);
+    } catch (e) {
+      console.error("Failed to parse request body:", e);
       return new Response(
-        JSON.stringify({ error: "No website content provided and failed to extract content from URL" }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
+        JSON.stringify({ 
+          success: false, 
+          error: "Invalid JSON in request body", 
+          details: e.message 
+        }),
+        { 
+          status: 400, 
+          headers: { ...corsHeaders, "Content-Type": "application/json" } 
+        }
+      );
     }
+    
+    const { organizationName, websiteUrl, websiteContent } = body;
+    
+    console.log("Received request with:", {
+      organizationName,
+      websiteUrlProvided: !!websiteUrl,
+      websiteContentProvided: !!websiteContent,
+      websiteContentLength: websiteContent?.length
+    });
 
-    if (content.length < 100) {
+    // Validate input
+    if (!organizationName && !websiteUrl && (!websiteContent || websiteContent.length < 50)) {
+      console.error("Insufficient input for generating a profile");
+      return new Response(
+        JSON.stringify({ 
+          success: false, 
+          error: "Insufficient input for generating a profile. Please provide an organization name, website URL or website content." 
+        }),
+        { 
+          status: 400, 
+          headers: { ...corsHeaders, "Content-Type": "application/json" } 
+        }
+      );
+    }
+    
+    // Check if content is too short
+    if (websiteContent && websiteContent.length < 50) {
       console.error("Website content is too short to generate a meaningful profile");
       return new Response(
-        JSON.stringify({ error: "Website content is too short to generate a meaningful profile. Please provide more content." }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
+        JSON.stringify({ 
+          success: false, 
+          error: "Website content is too short to generate a meaningful profile. Please provide more content or try crawling your website again." 
+        }),
+        { 
+          status: 400, 
+          headers: { ...corsHeaders, "Content-Type": "application/json" } 
+        }
+      );
+    }
+
+    // Get OpenAI API key from environment
+    const openaiApiKey = Deno.env.get("OPENAI_API_KEY");
+    if (!openaiApiKey) {
+      console.error("OpenAI API key is not configured");
+      return new Response(
+        JSON.stringify({ success: false, error: "OpenAI API key is not configured" }),
+        { 
+          status: 500, 
+          headers: { ...corsHeaders, "Content-Type": "application/json" } 
+        }
+      );
     }
     
-    // Call OpenAI to analyze the content
-    const organizationProfile = await generateOrganizationProfile(organizationName, content)
+    // Prepare the prompt
+    const prompt = `
+    You are an assistant that helps create organization profiles based on website content or organization name.
     
-    console.log("Successfully generated organization profile with:", {
-      profileGenerated: !!organizationProfile,
-      knowledgeSnippetsCount: organizationProfile?.knowledge_snippets?.length || 0,
-      rulesCount: organizationProfile?.rules?.length || 0,
-      contactInfoProvided: !!organizationProfile?.contact_info,
-      contactEmail: organizationProfile?.contact_info?.email || "none",
-      contactPhone: organizationProfile?.contact_info?.phone || "none"
-    });
+    Organization Name: ${organizationName || "Not provided"}
+    Website URL: ${websiteUrl || "Not provided"}
     
-    return new Response(
-      JSON.stringify(organizationProfile),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    )
-  } catch (error) {
-    console.error("Error in generate-organization-profile:", error);
-    return new Response(
-      JSON.stringify({ error: error.message }),
-      { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    )
-  }
-})
-
-async function extractWebsiteContent(url) {
-  try {
-    // Basic website scraping logic
-    const response = await fetch(url)
-    const html = await response.text()
+    Website Content:
+    ${websiteContent || "Not provided"}
     
-    const parser = new DOMParser()
-    const doc = parser.parseFromString(html, 'text/html')
+    Based on the above information, please generate a comprehensive organization profile with the following sections:
+    1. A brief description (2-3 sentences)
+    2. Business overview (1-2 paragraphs)
+    3. Services overview (1-2 paragraphs)
+    4. General instructions for AI (how AI agents should represent this organization)
+    5. General restrictions for AI (what AI agents should avoid)
+    6. Tone of voice (formal, casual, friendly, professional, etc.)
+    7. Suggested brand color (hex code)
+    8. Contact information (extract email, phone, website if available)
+    9. 5-10 knowledge snippets (title and content pairs that capture key information)
+    10. 3-5 rules (when/then pairs for handling common situations)
     
-    // Extract text content from main content areas
-    const contentElements = doc.querySelectorAll('main, article, section, p, h1, h2, h3, h4, h5, h6, li')
-    let content = ''
+    Return the result as a JSON object with these keys: description, business_overview, services_overview, general_instructions, general_restrictions, tone_of_voice, brand_color, contact_info (object with email, phone, website), knowledge_snippets (array of objects with title and content), rules (array of objects with when_condition and then_action).
+    `;
     
-    contentElements.forEach(element => {
-      content += element.textContent + '\n'
-    })
+    console.log("Making request to OpenAI API");
     
-    // Limit content length to avoid token limits
-    return content.trim().substring(0, 15000);
-  } catch (error) {
-    console.error("Error extracting website content:", error);
-    return "Failed to extract website content: " + error.message;
-  }
-}
-
-async function generateOrganizationProfile(organizationName, websiteContent) {
-  const openaiApiKey = Deno.env.get('OPENAI_API_KEY')
-  if (!openaiApiKey) {
-    throw new Error("OpenAI API key is not configured");
-  }
-  
-  const toolDefinition = {
-    name: "fillOrganizationProfile",
-    description: "Generate organization profile data based on website content",
-    parameters: {
-      type: "object",
-      properties: {
-        description: {
-          type: "string",
-          description: "A concise description of the organization (1-2 sentences)"
-        },
-        business_overview: {
-          type: "string",
-          description: "Comprehensive information about the company, including history, mission, vision, and key differentiators (2-3 paragraphs)"
-        },
-        services_overview: {
-          type: "string",
-          description: "Detailed description of the products or services offered by the organization (1-2 paragraphs)"
-        },
-        contact_info: {
-          type: "object",
-          properties: {
-            email: {
-              type: "string",
-              description: "Business email address extracted from the website"
-            },
-            phone: {
-              type: "string",
-              description: "Business phone number extracted from the website"
-            },
-            scheduling_link: {
-              type: "string",
-              description: "Booking/calendar link if available on the website"
-            }
-          }
-        },
-        general_instructions: {
-          type: "string",
-          description: "Default instructions for how AI agents should represent this organization when speaking directly to clients (1-2 paragraphs). Focus on how the AI should represent the company values and approach to customer service."
-        },
-        general_restrictions: {
-          type: "string",
-          description: "Default limitations for client-facing AI agents, including topics to avoid, information they should not provide, and disclaimers (e.g., never guarantee results, never provide legal advice unless explicitly qualified, etc.)"
-        },
-        tone_of_voice: {
-          type: "string",
-          description: "The recommended communication style (e.g., professional, friendly, casual, formal) based on the website's tone that the client-facing AI should adopt"
-        },
-        brand_color: {
-          type: "string",
-          description: "Primary brand color in hex format if detectable from website information. If not directly detectable, provide a color that aligns with the industry standards or the sentiment of the organization"
-        },
-        knowledge_snippets: {
-          type: "array",
-          description: "Key information from the website broken down into small, focused, digestible knowledge snippets. Create at least 5-7 snippets, and include specific snippets for: team information, customer reviews/testimonials, contact information/how to reach out, and one snippet for each blog article found. Each snippet should be a small chunk of website content that would be useful when responding to user queries.",
-          items: {
-            type: "object",
-            properties: {
-              title: {
-                type: "string",
-                description: "Clear and concise title for the knowledge snippet that accurately reflects its content"
-              },
-              content: {
-                type: "string",
-                description: "Detailed content of the knowledge snippet (1-3 paragraphs). This should be comprehensive enough to provide valuable information when referenced in conversations with users."
-              }
-            }
-          }
-        },
-        rules: {
-          type: "array",
-          description: "Conditional rules for how the AI should respond in specific scenarios",
-          items: {
-            type: "object",
-            properties: {
-              when_condition: {
-                type: "string",
-                description: "The condition that triggers this rule (starts with 'If...')"
-              },
-              then_action: {
-                type: "string",
-                description: "The action or response the AI should take when the condition is met"
-              }
-            }
-          }
-        }
-      },
-      required: ["description", "business_overview", "services_overview", "general_instructions", "general_restrictions", "tone_of_voice", "brand_color", "knowledge_snippets", "rules"]
-    }
-  };
-
-  try {
-    console.log("Making OpenAI API request...");
-    
-    // Create the request payload for the /v1/chat/completions endpoint
-    const requestPayload = {
-      model: "gpt-4o",
-      messages: [
-        {
-          role: "system",
-          content: "You are an AI expert specializing in creating AI agent configurations. Your task is to analyze website content and extract/generate appropriate information for a client-facing organization's AI assistant system. This AI assistant will directly communicate with customers/clients, so make sure the guidance is appropriate for customer interactions."
-        },
-        {
-          role: "user",
-          content: `Organization Name: ${organizationName}
-
-Website Content:
-${websiteContent}
-
-Generate a comprehensive organization profile based on this information. This profile will be used to configure an AI agent that will be client-facing and respond directly to customers/clients.
-
-IMPORTANT:
-1. Extract contact details if present - be THOROUGH when looking for email addresses and phone numbers
-2. Create thoughtful default instructions and restrictions for client-facing AI agents
-3. The general_restrictions MUST include appropriate disclaimers like "never guarantee results" and other relevant industry-specific limitations
-4. Identify or suggest an appropriate tone of voice based on the website content
-5. For brand color, identify the primary color from the website, or if not possible, suggest a color appropriate for the industry
-6. For knowledge snippets:
-   - Create at least 5-7 focused snippets that contain small, valuable chunks of website content
-   - Each snippet must have a descriptive title and comprehensive content (1-3 paragraphs)
-   - Include specific snippets about: team information, customer reviews/testimonials, contact info/how to reach out
-   - If blog articles are found, create one dedicated knowledge snippet for each article
-   - Ensure snippets are valuable for responding to customer queries
-7. Create 3-5 if-then rules for how the AI should respond in specific customer interaction scenarios
-8. If specific information is not available, generate appropriate content based on the industry, tone, and style of the website
-
-Be comprehensive in your response as this will directly impact how AI agents represent this organization to clients.`
-        }
-      ],
-      functions: [
-        {
-          name: "fillOrganizationProfile",
-          description: "Generate organization profile data based on website content",
-          parameters: toolDefinition.parameters
-        }
-      ],
-      function_call: { name: "fillOrganizationProfile" }
-    };
-    
-    // Log request length for debugging
-    console.log(`Request payload length: ${JSON.stringify(requestPayload).length} characters`);
-    
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
+    // Make request to OpenAI API
+    const openaiResponse = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
       headers: {
-        'Authorization': `Bearer ${openaiApiKey}`,
-        'Content-Type': 'application/json'
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${openaiApiKey}`,
       },
-      body: JSON.stringify(requestPayload)
+      body: JSON.stringify({
+        model: "gpt-4o",
+        messages: [
+          { 
+            role: "system", 
+            content: "You are an AI that generates organization profiles based on website content or organization names." 
+          },
+          { role: "user", content: prompt }
+        ],
+        temperature: 0.7,
+      }),
     });
     
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error(`OpenAI API responded with ${response.status}: ${errorText}`);
-      throw new Error(`OpenAI API error: ${response.status} ${errorText}`);
+    console.log(`OpenAI API response status: ${openaiResponse.status}`);
+    
+    if (!openaiResponse.ok) {
+      const errorText = await openaiResponse.text();
+      console.error(`OpenAI API error: ${openaiResponse.status} - ${errorText}`);
+      return new Response(
+        JSON.stringify({ 
+          success: false, 
+          error: `OpenAI API error: ${openaiResponse.status}`,
+          details: errorText
+        }),
+        { 
+          status: 502, 
+          headers: { ...corsHeaders, "Content-Type": "application/json" } 
+        }
+      );
     }
     
-    // Debug log the raw response
-    const rawResponse = await response.text();
-    console.log("Raw API response length:", rawResponse.length);
+    const jsonResponse = await openaiResponse.json();
+    console.log("OpenAI API response received");
     
-    // Parse the response as JSON
-    const data = JSON.parse(rawResponse);
-    
-    // Debug log the parsed response structure
-    console.log("Response structure:", {
-      id: data.id,
-      model: data.model,
-      choices_count: data.choices?.length || 0,
-      usage: data.usage
-    });
-    
-    // Extract the function call arguments from the response
-    if (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.function_call) {
-      const functionCall = data.choices[0].message.function_call;
-      
-      if (functionCall && functionCall.arguments) {
-        try {
-          const parsedArguments = JSON.parse(functionCall.arguments);
-          console.log("Successfully parsed function arguments");
-          
-          // Validate critical fields
-          if (!parsedArguments.description) {
-            console.warn("Warning: No description was generated");
-          }
-          
-          if (!parsedArguments.business_overview) {
-            console.warn("Warning: No business overview was generated");
-          }
-          
-          // Validate contact info
-          if (!parsedArguments.contact_info || 
-              (!parsedArguments.contact_info.email && !parsedArguments.contact_info.phone)) {
-            console.warn("Warning: No or incomplete contact info was generated");
-          } else {
-            console.log("Contact info generated:", {
-              email: parsedArguments.contact_info.email || "none",
-              phone: parsedArguments.contact_info.phone || "none",
-              scheduling_link: parsedArguments.contact_info.scheduling_link || "none"
-            });
-          }
-          
-          // Log snippets and rules for debugging
-          if (parsedArguments.knowledge_snippets && parsedArguments.knowledge_snippets.length > 0) {
-            console.log(`Generated ${parsedArguments.knowledge_snippets.length} knowledge snippets`);
-            parsedArguments.knowledge_snippets.forEach((snippet, i) => {
-              console.log(`Snippet ${i+1}: ${snippet.title}`);
-            });
-          } else {
-            console.warn("Warning: No knowledge snippets were generated");
-          }
-          
-          if (parsedArguments.rules && parsedArguments.rules.length > 0) {
-            console.log(`Generated ${parsedArguments.rules.length} rules`);
-            parsedArguments.rules.forEach((rule, i) => {
-              console.log(`Rule ${i+1}: ${rule.when_condition}`);
-            });
-          } else {
-            console.warn("Warning: No rules were generated");
-          }
-          
-          // Ensure contact_info is an object
-          if (!parsedArguments.contact_info) {
-            parsedArguments.contact_info = {};
-          }
-          
-          // Ensure knowledge_snippets and rules are arrays
-          if (!Array.isArray(parsedArguments.knowledge_snippets)) {
-            parsedArguments.knowledge_snippets = [];
-          }
-          
-          if (!Array.isArray(parsedArguments.rules)) {
-            parsedArguments.rules = [];
-          }
-          
-          return parsedArguments;
-        } catch (parseError) {
-          console.error("Error parsing function arguments:", parseError);
-          throw new Error(`Failed to parse function arguments: ${parseError.message}`);
-        }
-      } else {
-        console.error("Function call found but arguments missing or invalid");
-        throw new Error("Function call arguments not found in response");
+    try {
+      const aiContent = jsonResponse.choices[0]?.message?.content;
+      if (!aiContent) {
+        throw new Error("No content in OpenAI response");
       }
-    } else {
-      console.error("No valid function call found in response");
-      throw new Error("Function call output not found in response");
+      
+      console.log(`AI content received (first 500 chars): ${aiContent.substring(0, 500)}`);
+      
+      // Parse the AI's response
+      let parsedProfile: OrganizationProfile;
+      try {
+        parsedProfile = JSON.parse(aiContent);
+      } catch (e) {
+        console.error("Failed to parse AI response as JSON:", e);
+        console.log("Raw AI content:", aiContent);
+        return new Response(
+          JSON.stringify({ 
+            success: false, 
+            error: "Failed to parse AI response",
+            raw_response: aiContent 
+          }),
+          { 
+            status: 500, 
+            headers: { ...corsHeaders, "Content-Type": "application/json" } 
+          }
+        );
+      }
+      
+      console.log("Successfully generated organization profile");
+      
+      return new Response(
+        JSON.stringify({ ...parsedProfile, success: true }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    } catch (error) {
+      console.error("Error processing OpenAI response:", error);
+      return new Response(
+        JSON.stringify({ 
+          success: false, 
+          error: "Error processing AI response",
+          details: error.message 
+        }),
+        { 
+          status: 500, 
+          headers: { ...corsHeaders, "Content-Type": "application/json" } 
+        }
+      );
     }
   } catch (error) {
-    console.error("Error generating organization profile:", error);
-    throw new Error(`Failed to generate organization profile: ${error.message}`);
+    console.error("Unexpected error:", error);
+    return new Response(
+      JSON.stringify({ 
+        success: false, 
+        error: "An unexpected error occurred",
+        details: error.message 
+      }),
+      { 
+        status: 500, 
+        headers: { ...corsHeaders, "Content-Type": "application/json" } 
+      }
+    );
   }
-}
+});

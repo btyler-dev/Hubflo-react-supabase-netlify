@@ -14,6 +14,8 @@ const EdgeFunctionDebugger = () => {
   const [message, setMessage] = useState('Hello, how can you help me?');
   const [isPublic, setIsPublic] = useState(true);
   const [conversationId, setConversationId] = useState('');
+  const [functionName, setFunctionName] = useState('chat-with-agent');
+  const [requestPayload, setRequestPayload] = useState('{}');
   
   const [isLoading, setIsLoading] = useState(false);
   const [response, setResponse] = useState<any>(null);
@@ -48,19 +50,28 @@ const EdgeFunctionDebugger = () => {
         throw new Error('Supabase URL is not defined. Please check your environment variables.');
       }
       
-      addLog(`Testing edge function with agent_id=${agentId}, is_public=${isPublic}`);
+      let payload = {};
+      try {
+        if (functionName === 'chat-with-agent') {
+          payload = {
+            agent_id: agentId,
+            message,
+            conversation_id: conversationId || undefined,
+            is_public: isPublic,
+          };
+        } else if (requestPayload) {
+          // For other functions, use the custom payload
+          payload = JSON.parse(requestPayload);
+        }
+      } catch (e) {
+        throw new Error(`Invalid JSON in payload: ${e.message}`);
+      }
       
-      const functionUrl = `${supabaseUrl}/functions/v1/chat-with-agent`;
-      addLog(`Calling edge function at: ${functionUrl}`);
-      
-      const payload = {
-        agent_id: agentId,
-        message,
-        conversation_id: conversationId || undefined,
-        is_public: isPublic,
-      };
-      
+      addLog(`Testing edge function: ${functionName}`);
       addLog(`Payload: ${JSON.stringify(payload)}`);
+      
+      const functionUrl = `${supabaseUrl}/functions/v1/${functionName}`;
+      addLog(`Calling edge function at: ${functionUrl}`);
       
       const functionResponse = await fetch(functionUrl, {
         method: "POST",
@@ -74,6 +85,7 @@ const EdgeFunctionDebugger = () => {
       });
       
       addLog(`Response status: ${functionResponse.status} ${functionResponse.statusText}`);
+      addLog(`Response headers: ${JSON.stringify(Object.fromEntries(functionResponse.headers))}`);
       
       // Parse response as text first for debugging
       const responseText = await functionResponse.text();
@@ -133,51 +145,76 @@ const EdgeFunctionDebugger = () => {
         <CardHeader>
           <CardTitle>Edge Function Debugger</CardTitle>
           <CardDescription>
-            Test the chat-with-agent edge function directly
+            Test Supabase edge functions directly
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="agent_id">Agent ID</Label>
+            <Label htmlFor="function_name">Function Name</Label>
             <Input 
-              id="agent_id" 
-              value={agentId} 
-              onChange={(e) => setAgentId(e.target.value)} 
-              placeholder="Enter agent ID"
+              id="function_name" 
+              value={functionName} 
+              onChange={(e) => setFunctionName(e.target.value)} 
+              placeholder="Enter function name"
             />
           </div>
           
-          <div className="space-y-2">
-            <Label htmlFor="message">Message</Label>
-            <Textarea 
-              id="message" 
-              value={message} 
-              onChange={(e) => setMessage(e.target.value)} 
-              placeholder="Enter message" 
-              rows={3}
-            />
-          </div>
-          
-          <div className="space-y-2">
-            <Label htmlFor="conversation_id">Conversation ID (optional)</Label>
-            <Input 
-              id="conversation_id" 
-              value={conversationId} 
-              onChange={(e) => setConversationId(e.target.value)} 
-              placeholder="Enter conversation ID (optional)"
-            />
-          </div>
-          
-          <div className="flex items-center space-x-2">
-            <input
-              type="checkbox"
-              id="is_public"
-              checked={isPublic}
-              onChange={(e) => setIsPublic(e.target.checked)}
-              className="h-4 w-4 rounded border-gray-300"
-            />
-            <Label htmlFor="is_public">Public access mode</Label>
-          </div>
+          {functionName === 'chat-with-agent' ? (
+            <>
+              <div className="space-y-2">
+                <Label htmlFor="agent_id">Agent ID</Label>
+                <Input 
+                  id="agent_id" 
+                  value={agentId} 
+                  onChange={(e) => setAgentId(e.target.value)} 
+                  placeholder="Enter agent ID"
+                />
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="message">Message</Label>
+                <Textarea 
+                  id="message" 
+                  value={message} 
+                  onChange={(e) => setMessage(e.target.value)} 
+                  placeholder="Enter message" 
+                  rows={3}
+                />
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="conversation_id">Conversation ID (optional)</Label>
+                <Input 
+                  id="conversation_id" 
+                  value={conversationId} 
+                  onChange={(e) => setConversationId(e.target.value)} 
+                  placeholder="Enter conversation ID (optional)"
+                />
+              </div>
+              
+              <div className="flex items-center space-x-2">
+                <input
+                  type="checkbox"
+                  id="is_public"
+                  checked={isPublic}
+                  onChange={(e) => setIsPublic(e.target.checked)}
+                  className="h-4 w-4 rounded border-gray-300"
+                />
+                <Label htmlFor="is_public">Public access mode</Label>
+              </div>
+            </>
+          ) : (
+            <div className="space-y-2">
+              <Label htmlFor="request_payload">Request Payload (JSON)</Label>
+              <Textarea 
+                id="request_payload" 
+                value={requestPayload} 
+                onChange={(e) => setRequestPayload(e.target.value)} 
+                placeholder='{"key": "value"}' 
+                rows={5}
+              />
+            </div>
+          )}
         </CardContent>
         <CardFooter className="flex justify-between">
           <Button 
@@ -189,7 +226,7 @@ const EdgeFunctionDebugger = () => {
           </Button>
           <Button 
             onClick={handleTest}
-            disabled={isLoading || !agentId || !message}
+            disabled={isLoading || !functionName || (functionName === 'chat-with-agent' && !agentId)}
           >
             {isLoading ? (
               <>
