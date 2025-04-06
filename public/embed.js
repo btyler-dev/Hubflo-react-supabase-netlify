@@ -1,3 +1,4 @@
+
 /**
  * Embeddable Chat Widget
  * Dynamically inserts a chat widget into any website
@@ -333,12 +334,12 @@
     iframeContainer.appendChild(errorDiv);
   }
   
-  // Fetch agent details
-  console.log(`Fetching agent details from ${origin}/api/agents/${agentId}/public`);
-  fetch(`${origin}/api/agents/${agentId}/public`)
+  // Fetch agent details - Using the Edge Function endpoint
+  console.log(`Fetching agent details from ${origin}/functions/v1/get-public-agent/${agentId}`);
+  fetch(`${origin}/functions/v1/get-public-agent/${agentId}`)
     .then(response => {
       if (!response.ok) {
-        console.error('Error fetching agent:', response.status);
+        console.error('Error fetching agent:', response.status, response.statusText);
         throw new Error('Failed to fetch agent details');
       }
       return response.json();
@@ -384,6 +385,9 @@
           bubble.style.color = '#000000';
           pulse.style.backgroundColor = '#e0e0e0';
         }
+
+        // Show greeting bubble
+        greetingEl.style.display = 'block';
       } else {
         console.error('Invalid response format:', data);
         throw new Error('Invalid agent data received');
@@ -392,7 +396,7 @@
     .catch(error => {
       console.error('Error fetching agent details:', error);
       bubbleFallback.textContent = '!';
-      bubbleFallback.style.backgroundColor = '#ff3333';
+      bubble.style.backgroundColor = '#ff3333';
       
       // Set up error handling for when bubble is clicked
       bubble.addEventListener('click', function() {
