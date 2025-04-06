@@ -334,7 +334,7 @@
     iframeContainer.appendChild(errorDiv);
   }
   
-  // Fetch agent details - Using the Edge Function directly
+  // Fetch agent details from the API endpoint
   console.log(`Fetching agent details from ${origin}/api/public-agent/${agentId}`);
   
   // Improved error handling and response parsing
@@ -351,8 +351,20 @@
         throw new Error(`Failed to fetch agent details: ${response.status}`);
       }
       
+      // Check if the response contains text/plain with JSON content
       const contentType = response.headers.get('content-type');
-      if (!contentType || !contentType.includes('application/json')) {
+      if (contentType && (contentType.includes('application/json') || contentType.includes('text/plain'))) {
+        return response.text().then(text => {
+          try {
+            // Try to parse the response as JSON
+            return JSON.parse(text);
+          } catch (e) {
+            console.error('Failed to parse response as JSON:', e);
+            console.error('Raw response:', text.substring(0, 500));
+            throw new Error('Invalid JSON response format');
+          }
+        });
+      } else {
         console.error('Invalid content type:', contentType);
         
         // For debugging - log the raw response content
@@ -362,8 +374,6 @@
         
         throw new Error('Invalid response format: not JSON');
       }
-      
-      return response.json();
     })
     .then(data => {
       console.log('Agent data received:', data);
