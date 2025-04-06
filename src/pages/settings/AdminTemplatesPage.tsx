@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import MainLayout from "@/components/layout/MainLayout";
 import AdminLayout from "@/components/settings/AdminLayout";
@@ -18,6 +17,16 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { fetchTemplateAgents, createTemplateAgent, updateTemplateAgentBanners } from "@/services/templateService";
 import { useAuth } from "@/contexts/AuthContext";
+
+type TemplateAgent = {
+  id: string;
+  title: string;
+  description: string | null;
+  agent_name: string | null;
+  banner: string | null;
+  category: string | null;
+  [key: string]: any;
+};
 
 const templateSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -52,19 +61,16 @@ const AdminTemplatesPage = () => {
   } = useQuery({
     queryKey: ['templateAgents'],
     queryFn: async () => {
-      // First ensure banners are set
       await updateTemplateAgentBanners();
       
-      // Then fetch templates
       const result = await fetchTemplateAgents();
       if (result.error) throw result.error;
-      return result.data || [];
+      
+      return (result.data || []) as TemplateAgent[];
     },
   });
 
   useEffect(() => {
-    // This function used to initialize default templates, but we've removed that functionality
-    // as per user requirements
   }, [organization, user, refetch, toast]);
 
   const handleRefresh = async () => {

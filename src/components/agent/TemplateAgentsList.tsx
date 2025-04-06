@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -8,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchTemplateAgents, updateTemplateAgentBanners } from "@/services/templateService";
 import { useToast } from "@/hooks/use-toast";
+import { Json } from "@/integrations/supabase/types";
 
 // Updated type for template agents in database
 type DbTemplateAgent = {
@@ -18,7 +18,7 @@ type DbTemplateAgent = {
   is_template: boolean;
   organization_id: string;
   category: string | null;
-  banner: string | null;  // Make banner optional to match the actual data
+  banner: string | null;  // Ensure banner is defined in the type
   [key: string]: any;
 };
 
@@ -57,6 +57,7 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
         category: template.category || "unknown"
       }));
       
+      // Explicitly cast to DbTemplateAgent[] to ensure TypeScript is happy
       setDbTemplates(templatesWithDefaults as DbTemplateAgent[]);
       console.log("Templates fetched:", templatesWithDefaults);
       
