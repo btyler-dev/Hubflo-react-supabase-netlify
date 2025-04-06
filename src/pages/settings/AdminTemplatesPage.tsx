@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import MainLayout from "@/components/layout/MainLayout";
 import AdminLayout from "@/components/settings/AdminLayout";
@@ -16,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { fetchTemplateAgents, createTemplateAgent, createDefaultLawTemplate } from "@/services/templateService";
+import { fetchTemplateAgents, createTemplateAgent } from "@/services/templateService";
 import { useAuth } from "@/contexts/AuthContext";
 
 const templateSchema = z.object({
@@ -59,12 +58,8 @@ const AdminTemplatesPage = () => {
   });
 
   useEffect(() => {
-    const initDefaultTemplate = async () => {
-      // Removed the code that creates the default law template
-      // as per user requirements
-    };
-    
-    initDefaultTemplate();
+    // This function used to initialize default templates, but we've removed that functionality
+    // as per user requirements
   }, [organization, user, refetch, toast]);
 
   const handleRefresh = async () => {
