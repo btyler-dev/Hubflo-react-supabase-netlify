@@ -28,6 +28,12 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
   const displayName = organization?.name || agentName;
   const displayAvatar = organization?.logo_url || avatarUrl;
 
+  // Helper function to check if a URL is external
+  const isExternalUrl = (url: string | null): boolean => {
+    if (!url) return false;
+    return url.startsWith('http://') || url.startsWith('https://');
+  };
+
   useEffect(() => {
     // Hide greeting after user opens chat once
     if (isOpen) {
@@ -97,9 +103,14 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
           {organization?.banner_url && (
             <div className="w-full h-20 overflow-hidden">
               <img 
-                src={organization.banner_url} 
+                src={isExternalUrl(organization.banner_url) ? organization.banner_url : organization.banner_url}
                 alt={`${organization.name || 'Organization'} banner`}
                 className="w-full h-full object-cover"
+                onError={(e) => {
+                  console.error("Failed to load banner image:", organization.banner_url);
+                  const target = e.target as HTMLImageElement;
+                  target.style.display = 'none';
+                }}
               />
             </div>
           )}

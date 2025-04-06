@@ -95,6 +95,12 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
     onSelect(template);
   };
 
+  // Helper function to determine if a URL is external
+  const isExternalUrl = (url: string | null): boolean => {
+    if (!url) return false;
+    return url.startsWith('http://') || url.startsWith('https://');
+  };
+
   if (isLoading) {
     return (
       <div className="flex justify-center py-12">
@@ -185,9 +191,15 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
                 {template.banner && (
                   <div className="w-full h-48 overflow-hidden">
                     <img 
-                      src={template.banner} 
+                      src={isExternalUrl(template.banner) ? template.banner : template.banner} 
                       alt={template.title} 
-                      className="w-full h-full object-cover" 
+                      className="w-full h-full object-cover"
+                      onError={(e) => {
+                        console.error("Image failed to load:", template.banner);
+                        // Set a fallback image or hide the element
+                        const target = e.target as HTMLImageElement;
+                        target.style.display = 'none';
+                      }} 
                     />
                   </div>
                 )}
