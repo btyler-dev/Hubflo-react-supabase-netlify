@@ -167,6 +167,19 @@ export const createDefaultLawTemplate = async (organizationId: string, userId: s
  */
 export const createCPALeadGenTemplate = async (organizationId: string, userId: string) => {
   try {
+    // Check if the template already exists to avoid duplicates
+    const { data: existingTemplate } = await supabase
+      .from("agents")
+      .select("id")
+      .eq("is_template", true)
+      .eq("title", "Lead Generation - CPA firms")
+      .maybeSingle();
+      
+    if (existingTemplate) {
+      console.log("CPA template already exists, returning existing template");
+      return { data: existingTemplate };
+    }
+  
     // First create the agent template
     const cpaTemplate = {
       title: "Lead Generation - CPA firms",
@@ -199,6 +212,8 @@ export const createCPALeadGenTemplate = async (organizationId: string, userId: s
       console.error("Error creating CPA lead gen template:", error);
       return { error };
     }
+    
+    console.log("CPA template created successfully:", templateData);
     
     // Now create form fields for this template
     const formFields = [
@@ -268,6 +283,8 @@ export const createCPALeadGenTemplate = async (organizationId: string, userId: s
     if (fieldsError) {
       console.error("Error creating CPA template form fields:", fieldsError);
       // Continue anyway as the template was created
+    } else {
+      console.log("CPA template form fields created successfully");
     }
     
     return { data: templateData };

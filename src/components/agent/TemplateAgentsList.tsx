@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Plus } from "lucide-react";
+import { Plus, RefreshCw } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -29,6 +29,7 @@ interface TemplateAgentsListProps {
 const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDbTemplates = true }) => {
   const [dbTemplates, setDbTemplates] = useState<DbTemplateAgent[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const { user, organization } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -76,6 +77,18 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
     } finally {
       setIsLoading(false);
     }
+  };
+
+  // Handle refreshing the templates list
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    await fetchTemplates();
+    setIsRefreshing(false);
+    
+    toast({
+      title: "Templates refreshed",
+      description: "The template list has been updated.",
+    });
   };
 
   // Handle selecting/using a template
@@ -155,6 +168,17 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
 
   return (
     <div className="space-y-12">
+      <div className="flex justify-end mb-6">
+        <Button 
+          variant="outline" 
+          size="sm" 
+          onClick={handleRefresh}
+          disabled={isRefreshing}
+        >
+          <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshing ? "animate-spin" : ""}`} />
+          Refresh Templates
+        </Button>
+      </div>
       {renderDbTemplates()}
     </div>
   );
