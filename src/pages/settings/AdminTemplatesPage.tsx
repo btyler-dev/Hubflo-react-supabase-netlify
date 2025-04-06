@@ -28,6 +28,26 @@ const templateSchema = z.object({
   category: z.string().optional(),
 });
 
+// Define the structure of a template agent
+interface TemplateAgent {
+  id: string;
+  title: string;
+  description?: string | null;
+  agent_name?: string | null;
+  welcome_message?: string | null;
+  category?: string | null;
+  [key: string]: any;
+}
+
+// Define the structure for form fields
+interface FormField {
+  title: string;
+  field_key: string;
+  is_required: boolean;
+  agent_id: string;
+  position: number;
+}
+
 const AdminTemplatesPage = () => {
   const { toast } = useToast();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
@@ -109,41 +129,44 @@ const AdminTemplatesPage = () => {
 
           // If template was created successfully, add form fields
           if (templateData) {
+            // Fixed typing issue: explicitly cast templateData to TemplateAgent
+            const createdTemplate = templateData as TemplateAgent;
+            
             // Add form fields for client intake
-            const formFields = [
+            const formFields: FormField[] = [
               {
                 title: "Full Name",
                 field_key: "full_name",
                 is_required: true,
-                agent_id: templateData.id,
+                agent_id: createdTemplate.id,
                 position: 1
               },
               {
                 title: "Email Address",
                 field_key: "email",
                 is_required: true,
-                agent_id: templateData.id,
+                agent_id: createdTemplate.id,
                 position: 2
               },
               {
                 title: "Phone Number",
                 field_key: "phone",
                 is_required: false,
-                agent_id: templateData.id,
+                agent_id: createdTemplate.id,
                 position: 3
               },
               {
                 title: "Case Type",
                 field_key: "case_type",
                 is_required: true,
-                agent_id: templateData.id,
+                agent_id: createdTemplate.id,
                 position: 4
               },
               {
                 title: "Case Description",
                 field_key: "case_description",
                 is_required: false,
-                agent_id: templateData.id,
+                agent_id: createdTemplate.id,
                 position: 5
               }
             ];

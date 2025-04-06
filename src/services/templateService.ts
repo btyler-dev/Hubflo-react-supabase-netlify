@@ -1,8 +1,32 @@
 
 import { supabase } from "@/integrations/supabase/client";
 
+// Interface for Template Agent
+export interface TemplateAgent {
+  id: string;
+  title: string;
+  description?: string | null;
+  agent_name?: string | null;
+  welcome_message?: string | null;
+  category?: string | null;
+  is_template: boolean;
+  [key: string]: any;
+}
+
+// Interface for Form Field
+export interface FormField {
+  id?: string;
+  title: string;
+  field_key: string;
+  is_required: boolean;
+  agent_id: string;
+  position: number;
+  created_at?: string;
+  updated_at?: string;
+}
+
 // Function to fetch all template agents
-export const fetchTemplateAgents = async () => {
+export const fetchTemplateAgents = async (): Promise<{ data: TemplateAgent[] | null, error: any }> => {
   try {
     const { data, error } = await supabase
       .from("agents")
@@ -11,7 +35,7 @@ export const fetchTemplateAgents = async () => {
       .order("title");
       
     if (error) throw error;
-    return { data, error: null };
+    return { data: data as TemplateAgent[], error: null };
   } catch (error: any) {
     console.error("Error fetching template agents:", error);
     return { data: null, error };
@@ -19,7 +43,7 @@ export const fetchTemplateAgents = async () => {
 };
 
 // Function to create a new agent from a template
-export const createAgentFromTemplate = async (template: any, organizationId: string, userId: string) => {
+export const createAgentFromTemplate = async (template: TemplateAgent, organizationId: string, userId: string) => {
   try {
     // Extract the fields we don't want to copy from the template
     const {
