@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 
 // Interface for Template Agent
@@ -33,16 +32,22 @@ export interface FormField {
 // Function to fetch all template agents
 export const fetchTemplateAgents = async (): Promise<{ data: TemplateAgent[] | null, error: any }> => {
   try {
+    console.log("Fetching template agents...");
     const { data, error } = await supabase
       .from("agents")
       .select("*")
       .eq("is_template", true)
       .order("title");
       
-    if (error) throw error;
+    if (error) {
+      console.error("Error fetching template agents:", error);
+      throw error;
+    }
+    
+    console.log("Templates fetched:", data?.length || 0, "templates");
     return { data: data as TemplateAgent[], error: null };
   } catch (error: any) {
-    console.error("Error fetching template agents:", error);
+    console.error("Exception fetching template agents:", error);
     return { data: null, error };
   }
 };
@@ -172,11 +177,17 @@ export const createTemplateAgent = async (templateData: {
   conversation_starters?: string[];
 }, userId: string, organizationId: string) => {
   try {
+    console.log("Creating template agent with data:", { 
+      ...templateData, 
+      userId, 
+      organizationId 
+    });
+    
     // Ensure it's marked as a template and has required fields
     const { data, error } = await supabase
       .from("agents")
       .insert({
-        title: templateData.title, // Make sure title is always provided
+        title: templateData.title,
         description: templateData.description || null,
         agent_name: templateData.agent_name || null,
         welcome_message: templateData.welcome_message || null,
@@ -193,10 +204,15 @@ export const createTemplateAgent = async (templateData: {
       .select()
       .single();
 
-    if (error) throw error;
+    if (error) {
+      console.error("Error creating template agent:", error);
+      throw error;
+    }
+    
+    console.log("Template created successfully:", data);
     return { data, error: null };
   } catch (error: any) {
-    console.error("Error creating template agent:", error);
+    console.error("Exception creating template agent:", error);
     return { data: null, error };
   }
 };

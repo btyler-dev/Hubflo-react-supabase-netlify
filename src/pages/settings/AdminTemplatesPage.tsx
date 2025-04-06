@@ -71,8 +71,13 @@ const AdminTemplatesPage = () => {
   } = useQuery({
     queryKey: ['templateAgents'],
     queryFn: async () => {
+      console.log("Executing templateAgents query function");
       const result = await fetchTemplateAgents();
-      if (result.error) throw result.error;
+      if (result.error) {
+        console.error("Error in query function:", result.error);
+        throw result.error;
+      }
+      console.log("Query function result:", result.data);
       return result.data || [];
     },
   });
@@ -87,6 +92,13 @@ const AdminTemplatesPage = () => {
         ? values.conversation_starters.split('\n').filter(line => line.trim() !== '')
         : undefined;
         
+      console.log("Creating template with data:", {
+        ...values,
+        conversation_starters,
+        userId: user.id,
+        organizationId: organization.id
+      });
+      
       return createTemplateAgent({
         title: values.title,
         description: values.description,
@@ -100,7 +112,8 @@ const AdminTemplatesPage = () => {
         conversation_starters
       }, user.id, organization.id);
     },
-    onSuccess: () => {
+    onSuccess: (response) => {
+      console.log("Template created successfully:", response);
       toast({
         title: "Template Created",
         description: "Template agent has been created successfully.",
@@ -110,6 +123,7 @@ const AdminTemplatesPage = () => {
       queryClient.invalidateQueries({ queryKey: ['templateAgents'] });
     },
     onError: (error: any) => {
+      console.error("Template creation error:", error);
       toast({
         variant: "destructive",
         title: "Failed to create template",
@@ -204,6 +218,10 @@ const AdminTemplatesPage = () => {
       });
     }
   };
+
+  useEffect(() => {
+    console.log("Current templates:", templateAgents);
+  }, [templateAgents]);
 
   if (error) {
     console.error("Error loading templates:", error);
