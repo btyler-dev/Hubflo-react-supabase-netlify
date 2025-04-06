@@ -13,6 +13,7 @@ import AgentList from "@/pages/AgentList";
 import AgentCreate from "@/pages/AgentCreate";
 import AgentEdit from "@/pages/AgentEdit";
 import AgentDetail from "@/pages/AgentDetail";
+import AgentTemplateEdit from "@/pages/AgentTemplateEdit";
 import RulesList from "@/pages/RulesList";
 import Onboarding from "@/pages/Onboarding";
 import NotFound from "@/pages/NotFound";
@@ -72,6 +73,7 @@ export default function App() {
             <Route path="/agents/create" element={<AgentCreate />} />
             <Route path="/agents/:id" element={<AgentDetail />} />
             <Route path="/agents/:id/edit" element={<AgentEdit />} />
+            <Route path="/templates/:id/edit" element={<AgentTemplateEdit />} />
             
             <Route path="/inbox" element={<Inbox />} />
             

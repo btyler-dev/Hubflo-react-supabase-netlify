@@ -4,10 +4,9 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/componen
 import { Button } from "@/components/ui/button";
 import { Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
-import { TemplateAgent } from "@/services/templateService";
+import { fetchTemplateAgents, TemplateAgent } from "@/services/templateService";
 
 // Type for hardcoded template agents
 interface HardcodedTemplateAgent {
@@ -15,7 +14,7 @@ interface HardcodedTemplateAgent {
   name: string;
   idealFor: string;
   handles: string;
-  category: string;
+  category?: string;
 }
 
 // Just one law template
@@ -59,16 +58,12 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
   const fetchTemplates = async () => {
     try {
       setIsLoading(true);
-      const { data, error } = await supabase
-        .from("agents")
-        .select("*")
-        .eq("is_template", true)
-        .order("title");
+      const { data, error } = await fetchTemplateAgents();
         
       if (error) throw error;
       
-      // Ensure the data conforms to TemplateAgent type
-      setDbTemplates(data as TemplateAgent[]);
+      // Set templates
+      setDbTemplates(data || []);
     } catch (error: any) {
       console.error("Error fetching templates:", error);
       toast({
@@ -104,7 +99,6 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
             title: (template as HardcodedTemplateAgent).name,
             description: `${(template as HardcodedTemplateAgent).idealFor} - ${(template as HardcodedTemplateAgent).handles}`,
             agent_name: (template as HardcodedTemplateAgent).name,
-            category: (template as HardcodedTemplateAgent).category || 'law',
             is_template: true,
             organization_id: organization.id,
             created_by: user.id,
@@ -139,10 +133,11 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
       );
     }
 
-    // Group templates by category (using description for now, could be improved)
+    // Group templates by category
     const grouped: Record<string, TemplateAgent[]> = {};
     dbTemplates.forEach(template => {
-      const category = template.category || "General";
+      // Since we discovered "category" doesn't exist in the database, use a default
+      const category = "Templates";
       if (!grouped[category]) {
         grouped[category] = [];
       }

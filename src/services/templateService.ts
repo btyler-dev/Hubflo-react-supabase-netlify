@@ -8,8 +8,13 @@ export interface TemplateAgent {
   description?: string | null;
   agent_name?: string | null;
   welcome_message?: string | null;
-  category?: string | null;
   is_template: boolean;
+  instructions?: string | null;
+  restrictions?: string | null;
+  general_instructions?: string | null;
+  general_restrictions?: string | null;
+  tone_of_voice?: string | null;
+  conversation_starters?: string[] | null;
   [key: string]: any;
 }
 
@@ -38,6 +43,41 @@ export const fetchTemplateAgents = async (): Promise<{ data: TemplateAgent[] | n
     return { data: data as TemplateAgent[], error: null };
   } catch (error: any) {
     console.error("Error fetching template agents:", error);
+    return { data: null, error };
+  }
+};
+
+// Function to fetch a single template agent by ID
+export const fetchTemplateAgentById = async (id: string): Promise<{ data: TemplateAgent | null, error: any }> => {
+  try {
+    const { data, error } = await supabase
+      .from("agents")
+      .select("*")
+      .eq("id", id)
+      .eq("is_template", true)
+      .single();
+      
+    if (error) throw error;
+    return { data: data as TemplateAgent, error: null };
+  } catch (error: any) {
+    console.error("Error fetching template agent:", error);
+    return { data: null, error };
+  }
+};
+
+// Function to fetch form fields for a template
+export const fetchTemplateFormFields = async (templateId: string): Promise<{ data: FormField[] | null, error: any }> => {
+  try {
+    const { data, error } = await supabase
+      .from("form_fields")
+      .select("*")
+      .eq("agent_id", templateId)
+      .order("position");
+      
+    if (error) throw error;
+    return { data: data as FormField[], error: null };
+  } catch (error: any) {
+    console.error("Error fetching template form fields:", error);
     return { data: null, error };
   }
 };
@@ -119,7 +159,7 @@ export const createAgentFromTemplate = async (template: TemplateAgent, organizat
 };
 
 // Function to create a new template agent (admin only)
-export const createTemplateAgent = async (templateData: any) => {
+export const createTemplateAgent = async (templateData: Partial<TemplateAgent>) => {
   try {
     // Ensure it's marked as a template
     const { data, error } = await supabase
@@ -139,28 +179,78 @@ export const createTemplateAgent = async (templateData: any) => {
   }
 };
 
-// Function to convert a hardcoded template to a database template
-export const convertHardcodedTemplateToDb = async (template: any, organizationId: string, userId: string) => {
+// Function to update an existing template agent
+export const updateTemplateAgent = async (id: string, templateData: Partial<TemplateAgent>) => {
   try {
     const { data, error } = await supabase
       .from("agents")
-      .insert({
-        title: template.name,
-        description: `${template.idealFor} - ${template.handles}`,
-        agent_name: template.name,
-        category: template.category || 'law',
-        is_template: true,
-        organization_id: organizationId,
-        created_by: userId,
-        is_active: true,
-      })
+      .update(templateData)
+      .eq("id", id)
+      .eq("is_template", true)
       .select()
       .single();
 
     if (error) throw error;
     return { data, error: null };
   } catch (error: any) {
-    console.error("Error converting template:", error);
+    console.error("Error updating template agent:", error);
     return { data: null, error };
   }
 };
+
+// Function to delete a template agent
+export const deleteTemplateAgent = async (id: string) => {
+  try {
+    // First delete associated form fields
+    const { error: formFieldsError } = await supabase
+      .from("form_fields")
+      .delete()
+      .eq("agent_id", id);
+      
+    if (formFieldsError) throw formFieldsError;
+    
+    // Then delete the template
+    const { error } = await supabase
+      .from("agents")
+      .delete()
+      .eq("id", id)
+      .eq("is_template", true);
+
+    if (error) throw error;
+    return { error: null };
+  } catch (error: any) {
+    console.error("Error deleting template agent:", error);
+    return { error };
+  }
+};
+
+// Function to save form fields for a template
+export const saveTemplateFormFields = async (templateId: string, formFields: Omit<FormField, 'id' | 'created_at' | 'updated_at'>[]) => {
+  try {
+    // Delete existing form fields
+    const { error: deleteError } = await supabase
+      .from("form_fields")
+      .delete()
+      .eq("agent_id", templateId);
+      
+    if (deleteError) throw deleteError;
+    
+    // Insert new form fields if there are any
+    if (formFields.length > 0) {
+      const { error: insertError } = await supabase
+        .from("form_fields")
+        .insert(formFields.map(field => ({
+          ...field,
+          agent_id: templateId
+        })));
+        
+      if (insertError) throw insertError;
+    }
+    
+    return { error: null };
+  } catch (error: any) {
+    console.error("Error saving template form fields:", error);
+    return { error };
+  }
+};
+

@@ -1,35 +1,38 @@
 
 import { Button } from "@/components/ui/button";
+import { Save } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 interface FormActionsProps {
   isSubmitting: boolean;
-  isEditMode?: boolean;
-  cancelPath?: string;
+  isEditMode: boolean;
+  isTemplate?: boolean;
 }
 
-const FormActions = ({ isSubmitting, isEditMode = false, cancelPath = "/agents" }: FormActionsProps) => {
+const FormActions = ({ isSubmitting, isEditMode, isTemplate = false }: FormActionsProps) => {
   const navigate = useNavigate();
+  
+  const handleCancel = () => {
+    if (isTemplate) {
+      navigate("/settings/admin/templates");
+    } else {
+      navigate("/agents");
+    }
+  };
 
   return (
-    <div className="flex justify-end gap-4">
-      <Button 
-        type="button" 
-        variant="outline" 
-        onClick={() => navigate(cancelPath)}
+    <div className="flex justify-end space-x-4 pt-4">
+      <Button
+        type="button"
+        variant="outline"
+        onClick={handleCancel}
         disabled={isSubmitting}
       >
         Cancel
       </Button>
       <Button type="submit" disabled={isSubmitting}>
-        {isSubmitting ? (
-          <span className="flex items-center gap-1">
-            <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-            Saving...
-          </span>
-        ) : (
-          <span>{isEditMode ? "Update Agent" : "Create Agent"}</span>
-        )}
+        <Save className="h-4 w-4 mr-2" />
+        {isSubmitting ? "Saving..." : isEditMode ? `Save ${isTemplate ? 'Template' : 'Agent'}` : `Create ${isTemplate ? 'Template' : 'Agent'}`}
       </Button>
     </div>
   );
