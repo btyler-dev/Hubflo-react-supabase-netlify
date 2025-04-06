@@ -80,7 +80,7 @@ const FormFieldDialog = ({
         setIsGeneratingKey(true);
         // Only auto-generate field_key if it's empty or matches the previous auto-generated value
         const currentFieldKey = form.getValues("field_key");
-        if (!currentFieldKey || currentFieldKey === generateFieldKey(value.title || "")) {
+        if (!currentFieldKey || currentFieldKey === generateFieldKey(form.getValues("title") || "")) {
           const fieldKey = generateFieldKey(value.title || "");
           form.setValue("field_key", fieldKey);
         }
