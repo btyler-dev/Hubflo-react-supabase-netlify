@@ -53,8 +53,21 @@ const PublicAgentAPI = () => {
   
   // Helper function to send JSON response with proper headers
   function sendJsonResponse(data: any, status = 200) {
-    // Set content type to application/json
-    document.contentType = 'application/json';
+    // Instead of trying to set document.contentType directly,
+    // we'll use a meta tag to indicate the content type
+    const head = document.head || document.getElementsByTagName('head')[0];
+    
+    // Remove any existing content-type meta tag
+    const existingMeta = document.querySelector('meta[http-equiv="Content-Type"]');
+    if (existingMeta) {
+      existingMeta.remove();
+    }
+    
+    // Add content-type meta tag
+    const meta = document.createElement('meta');
+    meta.setAttribute('http-equiv', 'Content-Type');
+    meta.setAttribute('content', 'application/json');
+    head.appendChild(meta);
     
     // Create a pre tag to hold the JSON
     const pre = document.createElement('pre');
@@ -63,6 +76,9 @@ const PublicAgentAPI = () => {
     // Clear any existing content and append the pre tag
     document.body.innerHTML = '';
     document.body.appendChild(pre);
+    
+    // Set status code in window name (for debugging)
+    window.name = `status-${status}`;
     
     // Set the loaded state to prevent React from continuing to render
     setIsLoaded(true);
