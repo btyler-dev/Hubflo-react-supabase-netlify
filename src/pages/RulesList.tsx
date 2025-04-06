@@ -122,9 +122,9 @@ const RulesList = () => {
 
   return (
     <MainLayout>
-      <div className="container mx-auto py-8 max-w-4xl">
-        <div className="flex justify-between items-center mb-6">
-          <h1 className="text-3xl font-bold">Rules</h1>
+      <div className="container mx-auto py-6 max-w-4xl">
+        <div className="modern-page-header">
+          <h1 className="modern-page-title">Rules</h1>
           <div className="flex gap-2">
             <Button 
               onClick={handleAddDefaultRules} 

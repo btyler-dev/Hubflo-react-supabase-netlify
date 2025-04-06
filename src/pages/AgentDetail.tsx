@@ -14,6 +14,7 @@ import AgentPublishTab from "@/components/agent/tabs/AgentPublishTab";
 import AgentActivationToggle from "@/components/agent/detail/AgentActivationToggle";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import AgentDetailTabs from "@/components/agent/detail/AgentDetailTabs";
+import { Separator } from "@/components/ui/separator";
 
 const AgentDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -99,8 +100,8 @@ const AgentDetail = () => {
 
   return (
     <MainLayout>
-      <div className="px-8 py-12 w-full">
-        <div className="flex justify-between items-center mb-6">
+      <div className="px-8 py-6 w-full">
+        <div className="mb-6 pb-3 border-b border-border flex justify-between items-center">
           <AgentDetailHeader 
             agent={agent} 
             updateAgent={updateAgent}

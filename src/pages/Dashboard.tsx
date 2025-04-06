@@ -1,3 +1,4 @@
+
 import { useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -21,9 +22,9 @@ const Dashboard = () => {
   };
 
   return (
-    <div className="container mx-auto py-8 max-w-4xl">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold">Dashboard</h1>
+    <div className="container mx-auto py-6 max-w-4xl">
+      <div className="modern-page-header">
+        <h1 className="modern-page-title">Dashboard</h1>
         <div className="flex space-x-2">
           <Button variant="outline" size="sm" onClick={() => navigate("/organization-settings")}>
             <Settings className="h-4 w-4 mr-2" />

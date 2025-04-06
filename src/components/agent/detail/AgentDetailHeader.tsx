@@ -40,41 +40,39 @@ const AgentDetailHeader = ({ agent, error, updateAgent }: AgentDetailHeaderProps
   };
 
   return (
-    <div className="mb-6">
-      <div className="flex items-center mb-2">
-        <Button 
-          variant="ghost" 
-          size="sm" 
-          className="p-0 mr-2" 
-          onClick={() => navigate('/agents')}
+    <div className="flex items-center">
+      <Button 
+        variant="ghost" 
+        size="sm" 
+        className="p-0 mr-2" 
+        onClick={() => navigate('/agents')}
+      >
+        <ArrowLeft className="h-4 w-4" />
+      </Button>
+      
+      {isEditingTitle ? (
+        <div className="flex items-center">
+          <Input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            className="text-xl font-semibold h-auto py-1 mr-2"
+            autoFocus
+            onBlur={handleTitleSave}
+            onKeyDown={(e) => e.key === 'Enter' && handleTitleSave()}
+          />
+          <Button size="sm" onClick={handleTitleSave}>
+            <Check className="h-4 w-4" />
+          </Button>
+        </div>
+      ) : (
+        <h1 
+          className="modern-page-title flex items-center group cursor-pointer"
+          onClick={handleTitleEdit}
         >
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        
-        {isEditingTitle ? (
-          <div className="flex items-center">
-            <Input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="text-xl font-bold h-auto py-1 mr-2"
-              autoFocus
-              onBlur={handleTitleSave}
-              onKeyDown={(e) => e.key === 'Enter' && handleTitleSave()}
-            />
-            <Button size="sm" onClick={handleTitleSave}>
-              <Check className="h-4 w-4" />
-            </Button>
-          </div>
-        ) : (
-          <h1 
-            className="font-bold tracking-tight flex items-center group cursor-pointer"
-            onClick={handleTitleEdit}
-          >
-            {agent.title}
-            <Edit className="h-4 w-4 ml-2 opacity-0 group-hover:opacity-100 transition-opacity" />
-          </h1>
-        )}
-      </div>
+          {agent.title}
+          <Edit className="h-4 w-4 ml-2 opacity-0 group-hover:opacity-100 transition-opacity" />
+        </h1>
+      )}
     </div>
   );
 };

@@ -43,9 +43,9 @@ const KnowledgeBase = () => {
 
   return (
     <MainLayout>
-      <div className="container mx-auto py-8 max-w-4xl">
-        <div className="flex justify-between items-center mb-6">
-          <h1 className="font-bold">Knowledge Base</h1>
+      <div className="container mx-auto py-6 max-w-4xl">
+        <div className="modern-page-header">
+          <h1 className="modern-page-title">Knowledge Base</h1>
           <Button onClick={() => setIsAddDialogOpen(true)}>
             <Plus className="mr-2 h-4 w-4" />
             Add {activeTab === "snippets" ? "Snippet" : "Link"}
