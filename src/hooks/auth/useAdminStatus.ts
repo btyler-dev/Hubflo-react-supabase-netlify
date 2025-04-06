@@ -12,11 +12,18 @@ export function useAdminStatus() {
       try {
         setIsLoading(true);
         
-        // Use a direct query instead of RPC to check admin status
+        // Get the current user ID first
+        const { data: userData } = await supabase.auth.getUser();
+        if (!userData?.user?.id) {
+          setIsAdmin(false);
+          return;
+        }
+        
+        // Use the user ID to query the profile
         const { data: profileData, error: profileError } = await supabase
           .from('profiles')
           .select('organization_id')
-          .eq('id', supabase.auth.getUser().then(({ data }) => data.user?.id))
+          .eq('id', userData.user.id)
           .single();
         
         if (profileError) throw profileError;
