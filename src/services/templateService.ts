@@ -5,7 +5,7 @@ import { AgentTemplate } from "@/types/agent-template";
 export async function fetchTemplates(): Promise<AgentTemplate[]> {
   const { data, error } = await supabase
     .from('agents')
-    .select('id, title as name, description, avatar_url as icon, created_at as createdAt, updated_at as updatedAt, is_active as isActive')
+    .select('id, title, description, avatar_url, created_at, updated_at, is_active')
     .eq('is_template', true) // Filter to only get agents marked as templates
     .order('created_at', { ascending: false });
     
@@ -14,27 +14,65 @@ export async function fetchTemplates(): Promise<AgentTemplate[]> {
     throw error;
   }
   
-  return data || [];
+  // Map the response to match our AgentTemplate type
+  return data?.map(template => ({
+    id: template.id,
+    name: template.title,
+    description: template.description,
+    icon: template.avatar_url,
+    createdAt: template.created_at,
+    updatedAt: template.updated_at,
+    isActive: template.is_active
+  })) || [];
 }
 
 export async function createTemplate(template: Omit<AgentTemplate, 'id' | 'createdAt' | 'updatedAt'>) {
+  // Get the current user's profile to find their organization
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData?.user?.id) {
+    throw new Error('User not authenticated');
+  }
+  
+  const { data: profileData, error: profileError } = await supabase
+    .from('profiles')
+    .select('organization_id')
+    .eq('id', userData.user.id)
+    .single();
+    
+  if (profileError) throw profileError;
+  if (!profileData?.organization_id) {
+    throw new Error('User has no organization');
+  }
+  
   const { data, error } = await supabase
     .from('agents')
-    .insert([{
+    .insert({
       title: template.name,
       description: template.description,
       avatar_url: template.icon,
       is_active: template.isActive !== false,
-      is_template: true // Mark this agent as a template
-    }])
-    .select('id, title as name, description, avatar_url as icon, created_at as createdAt, updated_at as updatedAt, is_active as isActive');
+      is_template: true, // Mark this agent as a template
+      organization_id: profileData.organization_id,
+      created_by: userData.user.id
+    })
+    .select('id, title, description, avatar_url, created_at, updated_at, is_active')
+    .single();
     
   if (error) {
     console.error('Error creating template:', error);
     throw error;
   }
   
-  return data?.[0] as AgentTemplate;
+  // Map the response to match our AgentTemplate type
+  return {
+    id: data.id,
+    name: data.title,
+    description: data.description,
+    icon: data.avatar_url,
+    createdAt: data.created_at,
+    updatedAt: data.updated_at,
+    isActive: data.is_active
+  } as AgentTemplate;
 }
 
 export async function updateTemplate(id: string, template: Partial<AgentTemplate>) {
@@ -50,14 +88,24 @@ export async function updateTemplate(id: string, template: Partial<AgentTemplate
     .update(updateData)
     .eq('id', id)
     .eq('is_template', true) // Only update if it's a template
-    .select('id, title as name, description, avatar_url as icon, created_at as createdAt, updated_at as updatedAt, is_active as isActive');
+    .select('id, title, description, avatar_url, created_at, updated_at, is_active')
+    .single();
     
   if (error) {
     console.error('Error updating template:', error);
     throw error;
   }
   
-  return data?.[0] as AgentTemplate;
+  // Map the response to match our AgentTemplate type
+  return {
+    id: data.id,
+    name: data.title,
+    description: data.description,
+    icon: data.avatar_url,
+    createdAt: data.created_at,
+    updatedAt: data.updated_at,
+    isActive: data.is_active
+  } as AgentTemplate;
 }
 
 export async function deleteTemplate(id: string) {
