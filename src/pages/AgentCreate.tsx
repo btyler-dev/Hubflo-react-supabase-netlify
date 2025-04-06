@@ -1,5 +1,5 @@
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { createAgentFromTemplate } from "@/services/templateService";
@@ -11,18 +11,36 @@ const AgentCreate = () => {
   const { user, organization } = useAuth();
   const { toast } = useToast();
   const templateData = location.state?.templateData;
+  const [status, setStatus] = useState("Processing template...");
   
   useEffect(() => {
     const initAgentCreation = async () => {
-      if (!templateData || !user || !organization) return;
+      if (!templateData || !user || !organization) {
+        console.log("Missing required data:", { 
+          templateData: !!templateData, 
+          user: !!user, 
+          organization: !!organization 
+        });
+        return;
+      }
       
       try {
-        console.log("Creating agent from template:", templateData);
+        console.log("Creating agent from template with ID:", templateData.id);
+        setStatus("Creating new agent...");
         const result = await createAgentFromTemplate(templateData, organization.id, user.id);
         
         if (result.error) {
+          console.error("Error response from createAgentFromTemplate:", result.error);
           throw new Error(result.error.message || "Failed to create agent from template");
         }
+        
+        if (!result.data) {
+          console.error("No data returned from createAgentFromTemplate");
+          throw new Error("Agent creation returned no data");
+        }
+        
+        console.log("Agent creation successful:", result.data);
+        setStatus("Success! Redirecting...");
         
         // Navigate to the new agent
         toast({
@@ -34,6 +52,7 @@ const AgentCreate = () => {
         navigate(`/agents/${result.data.id}`);
       } catch (error: any) {
         console.error("Error creating agent from template:", error);
+        setStatus("Error creating agent");
         toast({
           variant: "destructive",
           title: "Failed to create agent",
@@ -48,6 +67,7 @@ const AgentCreate = () => {
   
   // If no template data is available, redirect to agents list
   if (!templateData) {
+    console.log("No template data provided, redirecting to /agents");
     return <Navigate to="/agents" replace />;
   }
   
@@ -56,7 +76,8 @@ const AgentCreate = () => {
     <div className="flex items-center justify-center h-screen">
       <div className="text-center">
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent mx-auto mb-4"></div>
-        <p>Creating your agent...</p>
+        <p>{status}</p>
+        <p className="text-sm text-muted-foreground mt-2">Creating "{templateData.title}" agent...</p>
       </div>
     </div>
   );

@@ -41,17 +41,31 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
   const fetchTemplates = async () => {
     try {
       setIsLoading(true);
-      const { data, error } = await supabase
-        .from("agents")
-        .select("*")
-        .eq("is_template", true)
-        .order("title");
+      
+      // Check for form fields for each template
+      const { data, error } = await fetchTemplateAgents();
         
       if (error) throw error;
       
       // Cast the data to conform to DbTemplateAgent type
       setDbTemplates(data as DbTemplateAgent[]);
       console.log("Templates fetched:", data);
+      
+      // For debugging, log form fields for each template
+      if (data?.length) {
+        for (const template of data) {
+          const { data: formFields } = await supabase
+            .from("form_fields")
+            .select("*")
+            .eq("agent_id", template.id);
+            
+          console.log(`Template ${template.id} (${template.title}) has ${formFields?.length || 0} form fields`);
+          if (formFields?.length) {
+            console.log("Form fields:", formFields);
+          }
+        }
+      }
+      
     } catch (error: any) {
       console.error("Error fetching templates:", error);
       toast({
@@ -66,6 +80,8 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
 
   // Handle selecting/using a template
   const handleUseTemplate = (template: DbTemplateAgent) => {
+    console.log("Selected template:", template);
+    console.log("Passing template to onSelect handler");
     onSelect(template);
   };
 

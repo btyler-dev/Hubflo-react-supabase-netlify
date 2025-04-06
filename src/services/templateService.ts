@@ -37,6 +37,8 @@ export const createAgentFromTemplate = async (template: any, organizationId: str
       ...templateData
     } = template;
 
+    console.log(`Template ID identified as: ${templateId}`);
+
     // Create a new agent based on the template
     const { data, error } = await supabase
       .from("agents")
@@ -50,12 +52,17 @@ export const createAgentFromTemplate = async (template: any, organizationId: str
       .select()
       .single();
 
-    if (error) throw error;
+    if (error) {
+      console.error("Error creating agent:", error);
+      throw error;
+    }
     
     console.log("New agent created:", data);
     
     // Copy form fields from the template
     if (templateId) {
+      console.log(`Attempting to copy form fields from template: ${templateId}`);
+      
       // First check if there are any form fields to copy
       const { data: formFields, error: fieldsError } = await supabase
         .from("form_fields")
@@ -67,7 +74,8 @@ export const createAgentFromTemplate = async (template: any, organizationId: str
         throw fieldsError;
       }
       
-      console.log("Template form fields found:", formFields?.length || 0);
+      console.log(`Template form fields found: ${formFields?.length || 0}`);
+      console.log("Form fields data:", formFields);
       
       if (formFields && formFields.length > 0) {
         // Prepare form fields for insertion
@@ -91,16 +99,58 @@ export const createAgentFromTemplate = async (template: any, organizationId: str
           throw insertError;
         }
         
-        console.log("Form fields copied successfully:", newFormFields.length);
+        console.log(`Form fields copied successfully: ${newFormFields.length}`);
       } else {
         console.log("No form fields to copy from template");
+        
+        if (template.category === "law") {
+          // If it's a law template with no form fields, let's create default ones
+          console.log("Creating default law form fields");
+          await createDefaultFormFieldsForLaw(data.id);
+        }
       }
+    } else {
+      console.log("No template ID provided, form fields will not be copied");
     }
 
     return { data, error: null };
   } catch (error: any) {
     console.error("Error creating agent from template:", error);
     return { data: null, error };
+  }
+};
+
+// Helper function to create default form fields for law templates
+const createDefaultFormFieldsForLaw = async (agentId: string) => {
+  try {
+    const formFields = [
+      { title: "Full Name", field_key: "full_name", is_required: true, position: 1 },
+      { title: "Email Address", field_key: "email", is_required: true, position: 2 },
+      { title: "Phone Number", field_key: "phone", is_required: false, position: 3 },
+      { title: "Case Type", field_key: "case_type", is_required: true, position: 4 },
+      { title: "Case Description", field_key: "case_description", is_required: true, position: 5 }
+    ];
+    
+    const fieldsWithAgentId = formFields.map(field => ({
+      ...field,
+      agent_id: agentId
+    }));
+    
+    console.log("Creating default form fields for law agent:", fieldsWithAgentId);
+    
+    const { error } = await supabase
+      .from("form_fields")
+      .insert(fieldsWithAgentId);
+    
+    if (error) {
+      console.error("Error creating default form fields:", error);
+      throw error;
+    }
+    
+    console.log("Default form fields created successfully");
+  } catch (error) {
+    console.error("Error creating default form fields:", error);
+    throw error;
   }
 };
 
