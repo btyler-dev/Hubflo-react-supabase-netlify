@@ -147,7 +147,7 @@ export const updateTemplateAgentBanners = async () => {
     await supabase
       .from("agents")
       .update({ 
-        banner: "/lovable-uploads/286aa0e0-8b97-49a6-a10f-6f7ce063f53e.png"
+        banner: "/lovable-uploads/c570482f-3aa7-487e-8b20-33b8bc90541a.png"
       })
       .eq("title", "Lead Generation – CPA Firms")
       .eq("is_template", true);
@@ -156,7 +156,7 @@ export const updateTemplateAgentBanners = async () => {
     await supabase
       .from("agents")
       .update({
-        banner: "/lovable-uploads/1f1d58d1-96bc-462f-9515-ee322201149a.png"
+        banner: "/lovable-uploads/ec915283-380d-40cb-9d14-8c3ce4ef3783.png"
       })
       .eq("title", "Lead Generation – Immigration Law")
       .eq("is_template", true);
@@ -165,7 +165,7 @@ export const updateTemplateAgentBanners = async () => {
     await supabase
       .from("agents")
       .update({
-        banner: "/lovable-uploads/ffef15e9-1862-441f-ba9f-305f6d574a16.png"
+        banner: "/lovable-uploads/19fb73d6-73d3-4f69-814c-2e2b8f5ab2d8.png"
       })
       .eq("title", "Lead Generation – General Law Firm")
       .eq("is_template", true);
