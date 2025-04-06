@@ -83,6 +83,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
             borderRadius: '24px',
             border: 'none'
           }}
+          autoComplete="off"
         />
         <Button
           type="button"
