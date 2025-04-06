@@ -57,12 +57,12 @@ export default {
 					foreground: 'hsl(var(--card-foreground))'
 				},
 				sidebar: {
-					DEFAULT: '#151515',
-					foreground: '#ececec',
+					DEFAULT: '#060520',
+					foreground: '#ffffff',
 					primary: 'hsl(var(--sidebar-primary))',
 					'primary-foreground': 'hsl(var(--sidebar-primary-foreground))',
-					accent: '#2f2f2f', // Changed from #1c1d31 to #2f2f2f
-					'accent-foreground': '#ececec',
+					accent: '#0c0c37', /* Slightly lighter than #060520 for hover states */
+					'accent-foreground': '#ffffff',
 					border: '#ffffff26',
 					ring: 'hsl(var(--sidebar-ring))'
 				}

@@ -1,3 +1,4 @@
+
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100;200;300;400;500;600;700;800;900&display=swap');
 
 @tailwind base;
@@ -6,72 +7,40 @@
 
 @layer base {
   :root {
-    --background: 0 0% 11%; /* #1C1C1C for dark background */
-    --foreground: 0 0% 93%; /* Updated to #ececec for text */
-    --card: 0 0% 19%; /* #303030 for card background */
-    --card-foreground: 0 0% 93%; /* Updated to #ececec for text */
-    --popover: 0 0% 19%; /* #303030 for popover background */
-    --popover-foreground: 0 0% 93%; /* Updated to #ececec for text */
-    --primary: 0 0% 100%; /* Changed to white from blue */
-    --primary-foreground: 0 0% 8%; /* #151515 for text on primary */
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 0 0% 61%; /* Updated to #9b9b9b */
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 0 0% 100% / 0.15; /* #ffffff26 for border color */
-    --input: 214.3 31.8% 91.4%;
-    --ring: 0 0% 100%; /* Changed to white from blue */
+    --background: 0 0% 100%; /* White background */
+    --foreground: 240 65% 8%; /* #060520 for text */
+    --card: 0 0% 100%; /* White for card background */
+    --card-foreground: 240 65% 8%; /* #060520 for card text */
+    --popover: 0 0% 100%; /* White for popover background */
+    --popover-foreground: 240 65% 8%; /* #060520 for popover text */
+    --primary: 240 65% 8%; /* #060520 for primary elements */
+    --primary-foreground: 0 0% 100%; /* White text on primary elements */
+    --secondary: 240 5% 96%; /* Light gray for secondary elements */
+    --secondary-foreground: 240 65% 8%; /* #060520 for text on secondary */
+    --muted: 240 5% 96%; /* Light gray for muted elements */
+    --muted-foreground: 240 3.8% 46.1%; /* Medium gray for muted text */
+    --accent: 240 5% 96%; /* Light gray for accent elements */
+    --accent-foreground: 240 65% 8%; /* #060520 for text on accent */
+    --destructive: 0 84.2% 60.2%; /* Keep destructive red */
+    --destructive-foreground: 0 0% 98%; /* Light text on destructive */
+    --border: 240 5% 90%; /* Light gray for borders */
+    --input: 240 5% 90%; /* Light gray for input borders */
+    --ring: 240 65% 8%; /* #060520 for focus rings */
     --radius: 0.5rem;
     
     /* Sidebar colors */
-    --sidebar-background: #151515;
-    --sidebar-foreground: 0 0% 93%; /* #ececec for sidebar text */
+    --sidebar-background: 240 69% 7%; /* #060520 for sidebar */
+    --sidebar-foreground: 0 0% 100%; /* White for sidebar text */
     --sidebar-border: 0 0% 100% / 0.15; /* #ffffff26 for border */
-    --sidebar-ring: 222.2 84% 4.9%;
-    --sidebar-accent: #2f2f2f; /* Updated from #1c1d31 to #2f2f2f */
-    --sidebar-accent-foreground: 0 0% 93%; /* #ececec for sidebar accent text */
+    --sidebar-ring: 0 0% 100%; /* White for sidebar focus rings */
+    --sidebar-accent: 240 65% 15%; /* Slightly lighter than #060520 for hover states */
+    --sidebar-accent-foreground: 0 0% 100%; /* White for text on sidebar accent */
     
-    /* Sidebar widths */
+    /* Sidebar widths - keep the same */
     --sidebar-width: 280px;
     --sidebar-width-icon: 3rem;
   }
 
-  .dark {
-    --background: 0 0% 11%; /* #1C1C1C for dark background */
-    --foreground: 0 0% 93%; /* Updated to #ececec for text */
-    --card: 0 0% 19%; /* #303030 for card background */
-    --card-foreground: 0 0% 93%; /* Updated to #ececec for text */
-    --popover: 0 0% 19%; /* #303030 for popover background */
-    --popover-foreground: 0 0% 93%; /* Updated to #ececec for text */
-    --primary: 0 0% 100%; /* Changed to white from blue */
-    --primary-foreground: 0 0% 8%; /* #151515 for text on primary */
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 0 0% 93%; /* #ececec for text */
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 0 0% 61%; /* Updated to #9b9b9b */
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 0 0% 93%; /* #ececec for text */
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 100% / 0.15; /* #ffffff26 for border color */
-    --input: 217.2 32.6% 17.5%;
-    --ring: 0 0% 100%; /* Changed to white from blue */
-    
-    /* Sidebar colors - dark theme */
-    --sidebar-background: #151515;
-    --sidebar-foreground: 0 0% 93%; /* #ececec for sidebar text */
-    --sidebar-border: 0 0% 100% / 0.15; /* #ffffff26 for border */
-    --sidebar-ring: 0 0% 100%; /* Changed to white from blue */
-    --sidebar-accent: #2f2f2f; /* Updated from #1c1d31 to #2f2f2f */
-    --sidebar-accent-foreground: 0 0% 93%; /* #ececec for sidebar accent text */
-  }
-}
-
-@layer base {
   * {
     @apply border-border;
   }
@@ -142,7 +111,7 @@
   align-items: center;
   justify-content: center;
   padding: 1rem;
-  background-color: hsl(var(--background));
+  background-color: white;
 }
 
 .auth-card {
@@ -156,6 +125,7 @@
   line-height: 2rem;
   font-weight: 700;
   text-align: center;
+  color: #060520;
 }
 
 .auth-subtitle {
@@ -170,7 +140,7 @@
 }
 
 .auth-link {
-  color: hsl(var(--primary));
+  color: #060520;
   font-weight: 500;
 }
 
@@ -178,7 +148,7 @@
   text-decoration: underline;
 }
 
-/* Agent chat styles */
+/* Agent chat styles - don't modify these as per instructions */
 .chat-message-user {
   display: flex;
   justify-content: flex-end;
@@ -218,138 +188,46 @@
   max-width: 56rem;
 }
 
-/* Dark mode specific overrides */
-.dark input::placeholder,
-.dark textarea::placeholder {
-  color: #9b9b9b; /* Updated to match muted-foreground */
+/* Light mode input styling */
+input::placeholder,
+textarea::placeholder {
+  color: #9b9b9b; 
 }
 
 /* Add hover/active state for menu items */
-.dark [role="menuitem"]:hover,
-.dark [role="menuitem"][data-state="open"],
-.dark .sidebar-item:hover,
-.dark .sidebar-item.active {
-  background-color: #2f2f2f !important;
+[role="menuitem"]:hover,
+[role="menuitem"][data-state="open"],
+.sidebar-item:hover,
+.sidebar-item.active {
+  background-color: var(--sidebar-accent) !important;
 }
 
-/* Tab hover/active state - Explicitly set to #2f2f2f */
-.dark [role="tab"]:hover,
-.dark [role="tab"][data-state="active"] {
-  background-color: #2f2f2f !important;
+/* Tab hover/active state */
+[role="tab"]:hover,
+[role="tab"][data-state="active"] {
+  background-color: var(--sidebar-accent) !important;
 }
 
-/* Make inputs transparent */
-.dark input,
-.dark textarea,
-.dark select {
-  background-color: transparent;
-  border-color: #ffffff26;
-  color: #ececec;
+/* Make form field labels and other text elements consistent */
+.text-gray-700,
+.text-gray-800,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+label {
+  color: #060520;
 }
 
-/* Fix for formfield labels and other text elements */
-.dark .text-gray-700,
-.dark .text-gray-800,
-.dark h1,
-.dark h2,
-.dark h3,
-.dark h4,
-.dark h5,
-.dark h6,
-.dark label {
-  color: #ececec;
+.border-gray-300 {
+  border-color: hsl(var(--border));
 }
 
-.dark .border-gray-300 {
-  border-color: #ffffff26;
-}
-
-/* Fix form fields in dark mode - Direct styles to avoid circular dependency */
-.dark .bg-white {
-  background-color: #1C1C1C !important;
-}
-
-.dark .form-description {
-  color: #9b9b9b; /* Updated to match muted-foreground */
-}
-
-/* Fix for card components in dark mode */
-.dark .bg-card {
-  color: #ececec;
-}
-
-/* Fix for dropdown menus in dark mode */
-.dark [data-radix-popper-content-wrapper] {
-  background-color: hsl(var(--background));
-  border-color: #ffffff26;
-}
-
-/* Ensure all form inputs have proper contrast in dark mode */
-.dark input,
-.dark select,
-.dark textarea {
-  background-color: transparent;
-  color: #ececec;
-  border-color: #ffffff26;
-}
-
-/* Button fixes for dark mode */
-.dark button.bg-white {
-  background-color: #ffffff !important;
-  color: #151515 !important;
-}
-
-.dark button[variant="outline"] {
-  border-color: #ffffff26;
-  color: #ececec;
-}
-
-.dark button[variant="outline"]:hover {
-  background-color: #2f2f2f;
-}
-
-.dark button[variant="ghost"] {
-  color: #ececec;
-}
-
-.dark button[variant="ghost"]:hover {
-  background-color: #2f2f2f;
-}
-
-/* Heading contrast fix for all components */
-.dark .card-title,
-.dark .dialog-title,
-.dark .form-label,
-.dark .tab-title {
-  color: #ececec;
-}
-
-/* Card content fixes */
-.dark .card-content {
-  color: #ececec;
-}
-
-/* Dropdown menu item fixes */
-.dark [role="menuitem"] {
-  color: #ececec;
-}
-
-.dark [role="menuitem"]:hover {
-  background-color: #2f2f2f;
-}
-
-/* Table fixes */
-.dark table th,
-.dark table td {
-  color: #ececec;
-  border-color: #ffffff26;
-}
-
-/* Toast fixes */
-.dark .toast {
-  background-color: #303030;
-  border-color: #ffffff26;
-  color: #ececec;
+/* Fix form fields styling */
+.form-description {
+  color: #9b9b9b; /* Match muted-foreground */
 }
 
 /* Add proper scrolling support */
