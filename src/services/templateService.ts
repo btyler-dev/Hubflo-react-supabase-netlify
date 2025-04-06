@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 
 // Interface for Template Agent
@@ -159,14 +158,16 @@ export const createAgentFromTemplate = async (template: TemplateAgent, organizat
 };
 
 // Function to create a new template agent (admin only)
-export const createTemplateAgent = async (templateData: Partial<TemplateAgent>) => {
+export const createTemplateAgent = async (templateData: Partial<TemplateAgent>, userId: string, organizationId: string) => {
   try {
     // Ensure it's marked as a template
     const { data, error } = await supabase
       .from("agents")
       .insert({
         ...templateData,
-        is_template: true
+        is_template: true,
+        created_by: userId,
+        organization_id: organizationId
       })
       .select()
       .single();
@@ -253,4 +254,3 @@ export const saveTemplateFormFields = async (templateId: string, formFields: Omi
     return { error };
   }
 };
-
