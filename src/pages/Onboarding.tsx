@@ -17,26 +17,23 @@ import { zodResolver } from "@hookform/resolvers/zod";
 const websiteSchema = z.object({
   website_url: z.string().url("Please enter a valid URL").or(z.string().length(0))
 });
-
-const OnboardingStep = ({ 
-  title, 
-  description, 
-  icon, 
-  estimateMinutes, 
+const OnboardingStep = ({
+  title,
+  description,
+  icon,
+  estimateMinutes,
   defaultOpen = false,
-  children 
-}: { 
-  title: string; 
-  description: string; 
-  icon: React.ReactNode; 
+  children
+}: {
+  title: string;
+  description: string;
+  icon: React.ReactNode;
   estimateMinutes: number;
   defaultOpen?: boolean;
   children: React.ReactNode;
 }) => {
   const [isOpen, setIsOpen] = useState(defaultOpen);
-
-  return (
-    <Collapsible open={isOpen} onOpenChange={setIsOpen} className="mb-6">
+  return <Collapsible open={isOpen} onOpenChange={setIsOpen} className="mb-6">
       <Card>
         <CollapsibleTrigger asChild>
           <CardHeader className="flex flex-row items-center justify-between cursor-pointer hover:bg-muted/50 transition-colors">
@@ -61,28 +58,25 @@ const OnboardingStep = ({
           </CardContent>
         </CollapsibleContent>
       </Card>
-    </Collapsible>
-  );
+    </Collapsible>;
 };
-
 const Onboarding = () => {
   const navigate = useNavigate();
-  const { organization } = useAuth();
+  const {
+    organization
+  } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
-
   const form = useForm<z.infer<typeof websiteSchema>>({
     resolver: zodResolver(websiteSchema),
     defaultValues: {
-      website_url: organization?.website_url || "",
-    },
+      website_url: organization?.website_url || ""
+    }
   });
-
   useEffect(() => {
     if (organization?.website_url) {
       form.setValue("website_url", organization.website_url);
     }
   }, [organization, form]);
-
   const handleWebsiteSubmit = async (data: z.infer<typeof websiteSchema>) => {
     setIsLoading(true);
     try {
@@ -95,51 +89,31 @@ const Onboarding = () => {
       setIsLoading(false);
     }
   };
-
-  return (
-    <MainLayout>
+  return <MainLayout>
       <div className="container max-w-4xl py-10 px-4">
         <div className="text-center mb-12">
-          <h1 className="text-3xl font-bold mb-4">Welcome to your AI Agent Platform</h1>
+          <h1 className="text-3xl font-bold mb-4 text-left">Welcome to FirmAgent</h1>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
             Complete these steps to configure your AI agent and start engaging with your customers.
           </p>
         </div>
 
-        <OnboardingStep 
-          title="Generate Setup with AI" 
-          description="Let our AI analyze your website and suggest the best configuration." 
-          icon={<Rocket className="h-6 w-6" />} 
-          estimateMinutes={1}
-          defaultOpen={true}
-        >
+        <OnboardingStep title="Generate Setup with AI" description="Let our AI analyze your website and suggest the best configuration." icon={<Rocket className="h-6 w-6" />} estimateMinutes={1} defaultOpen={true}>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(handleWebsiteSubmit)} className="space-y-6">
-              <FormField
-                control={form.control}
-                name="website_url"
-                render={({ field }) => (
-                  <FormItem>
+              <FormField control={form.control} name="website_url" render={({
+              field
+            }) => <FormItem>
                     <FormLabel>Your Website URL</FormLabel>
                     <FormControl>
-                      <Input 
-                        placeholder="https://yourwebsite.com" 
-                        {...field}
-                        className="max-w-md" 
-                      />
+                      <Input placeholder="https://yourwebsite.com" {...field} className="max-w-md" />
                     </FormControl>
                     <FormDescription>
                       Enter your website URL to help us analyze your content.
                     </FormDescription>
                     <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <Button 
-                type="submit" 
-                size="lg" 
-                disabled={isLoading}
-              >
+                  </FormItem>} />
+              <Button type="submit" size="lg" disabled={isLoading}>
                 <Rocket className="mr-2 h-4 w-4" /> 
                 {isLoading ? "Analyzing..." : "Launch AI Setup"}
               </Button>
@@ -147,12 +121,7 @@ const Onboarding = () => {
           </Form>
         </OnboardingStep>
 
-        <OnboardingStep 
-          title="Setup Branding" 
-          description="Customize your agent's appearance to match your brand." 
-          icon={<Palette className="h-6 w-6" />} 
-          estimateMinutes={2}
-        >
+        <OnboardingStep title="Setup Branding" description="Customize your agent's appearance to match your brand." icon={<Palette className="h-6 w-6" />} estimateMinutes={2}>
           <div className="space-y-6">
             <p className="text-muted-foreground">
               Upload your logo, banner, and set your brand colors to create a consistent experience.
@@ -163,12 +132,7 @@ const Onboarding = () => {
           </div>
         </OnboardingStep>
 
-        <OnboardingStep 
-          title="Create & Test Your Agent" 
-          description="Configure your AI agent's personality and knowledge base." 
-          icon={<Users className="h-6 w-6" />} 
-          estimateMinutes={3}
-        >
+        <OnboardingStep title="Create & Test Your Agent" description="Configure your AI agent's personality and knowledge base." icon={<Users className="h-6 w-6" />} estimateMinutes={3}>
           <div className="space-y-6">
             <p className="text-muted-foreground">
               Define how your agent interacts with users and test its responses before going live.
@@ -179,12 +143,7 @@ const Onboarding = () => {
           </div>
         </OnboardingStep>
 
-        <OnboardingStep 
-          title="Launch Your Agent" 
-          description="Add your agent to your website or share its unique link." 
-          icon={<Link className="h-6 w-6" />} 
-          estimateMinutes={2}
-        >
+        <OnboardingStep title="Launch Your Agent" description="Add your agent to your website or share its unique link." icon={<Link className="h-6 w-6" />} estimateMinutes={2}>
           <div className="space-y-6">
             <p className="text-muted-foreground">
               Integrate your AI agent with your website using our embed code or share a direct link with your customers.
@@ -203,8 +162,6 @@ const Onboarding = () => {
           </Button>
         </div>
       </div>
-    </MainLayout>
-  );
+    </MainLayout>;
 };
-
 export default Onboarding;
