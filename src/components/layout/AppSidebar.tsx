@@ -1,7 +1,7 @@
 
 import { useAuth } from "@/contexts/AuthContext";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { BookOpen, Inbox, LucideHammer, LogOut, Users, Cog, Palette, Compass } from "lucide-react";
+import { BookOpen, Inbox, LucideHammer, LogOut, Users, Cog, Palette, Compass, Shield, LayoutDashboard } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { 
@@ -33,8 +33,14 @@ const advancedSettingsItems = [
   { to: "/rules", label: "Rules", icon: LucideHammer },
 ];
 
+// Super Admin navigation items
+const superAdminItems = [
+  { to: "/settings/admin", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/settings/admin/templates", label: "Agent Templates", icon: Users },
+];
+
 const AppSidebar = () => {
-  const { user, organization, signOut } = useAuth();
+  const { user, organization, signOut, isAdmin } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -134,6 +140,27 @@ const AppSidebar = () => {
               ))}
             </SidebarMenu>
           </SidebarGroup>
+
+          {isAdmin && (
+            <SidebarGroup className="mt-6">
+              <div className="px-4 mb-2 text-xs font-medium text-sidebar-foreground/70 flex items-center gap-1">
+                <Shield className="h-3 w-3 text-primary" />
+                <span>Super Admin</span>
+              </div>
+              <SidebarMenu>
+                {superAdminItems.map((item) => (
+                  <SidebarMenuItem key={item.to}>
+                    <SidebarMenuButton asChild isActive={isActive(item.to)}>
+                      <Link to={item.to} className="flex items-center gap-3 w-full">
+                        <item.icon className="h-5 w-5" />
+                        <span>{item.label}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroup>
+          )}
         </ScrollArea>
       </SidebarContent>
       

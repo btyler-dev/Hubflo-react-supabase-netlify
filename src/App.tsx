@@ -25,6 +25,7 @@ import EdgeFunctionDebug from "@/pages/EdgeFunctionDebug";
 import GeneralSetupPage from "@/pages/settings/GeneralSetupPage";
 import AppearanceSettingsPage from "@/pages/settings/AppearanceSettingsPage";
 import AdminDashboardPage from "@/pages/settings/AdminDashboardPage";
+import AdminTemplatesPage from "@/pages/settings/AdminTemplatesPage";
 
 export default function App() {
   const [isHydrated, setIsHydrated] = useState(false);
@@ -58,6 +59,7 @@ export default function App() {
             <Route path="/settings/general" element={<GeneralSetupPage />} />
             <Route path="/settings/appearance" element={<AppearanceSettingsPage />} />
             <Route path="/settings/admin" element={<AdminDashboardPage />} />
+            <Route path="/settings/admin/templates" element={<AdminTemplatesPage />} />
             
             <Route path="/organization-settings" element={<Navigate to="/settings/general" replace />} />
             <Route path="/settings/business" element={<Navigate to="/settings/general" replace />} />
