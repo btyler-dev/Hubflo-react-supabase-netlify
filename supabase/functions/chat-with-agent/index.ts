@@ -1,4 +1,3 @@
-
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 
@@ -132,11 +131,12 @@ serve(async (req) => {
 
     // Add instructions for conversation closing
     systemMessage += "\n\n--- CONVERSATION MANAGEMENT ---\n";
-    systemMessage += "You have the ability to close a conversation when you believe it has reached a natural conclusion. To close a conversation, use the close_conversation function with an appropriate farewell message. Only close the conversation when:";
+    systemMessage += "You have the ability and responsibility to close conversations when they've reached a natural conclusion. To close a conversation, use the close_conversation function with an appropriate farewell message. Close the conversation when:";
     systemMessage += "\n1. The user's inquiry has been fully addressed";
     systemMessage += "\n2. The conversation has reached a natural conclusion";
     systemMessage += "\n3. The user has indicated they have no further questions";
-    systemMessage += "\nDo not close conversations prematurely or when the user might have follow-up questions.";
+    systemMessage += "\n4. You've provided a final response with a clear conclusion";
+    systemMessage += "\nAfter providing a farewell message that indicates the conversation is ending, ALWAYS use the close_conversation function. Remember that failing to close conversations properly will result in them being auto-closed after 10 minutes of inactivity.";
 
     // Fetch form fields for the current agent if a conversation ID is provided
     const formFields = [];
@@ -537,6 +537,70 @@ serve(async (req) => {
     // If we somehow still don't have any content (edge case), return a fallback message
     if (!finalResponseContent || finalResponseContent.trim() === '') {
       finalResponseContent = "I understand. Is there anything else you'd like to discuss?";
+    }
+
+    // Check if the response content indicates the conversation is ending,
+    // but the model didn't explicitly call the close_conversation function
+    const farewellPhrases = [
+      "thank you for chatting",
+      "have a great day",
+      "have a nice day",
+      "have a good day",
+      "farewell",
+      "goodbye",
+      "best of luck",
+      "all the best",
+      "take care",
+      "best wishes",
+      "I'll now close our conversation"
+    ];
+    
+    // Check if the message contains any farewell phrases but wasn't already closed
+    if (!conversationClosed && finalResponseContent) {
+      const lowerCaseContent = finalResponseContent.toLowerCase();
+      const containsFarewell = farewellPhrases.some(phrase => lowerCaseContent.includes(phrase.toLowerCase()));
+      
+      // If the response contains a farewell phrase and looks like a conclusion
+      if (containsFarewell) {
+        console.log("Response contains farewell phrase but conversation wasn't explicitly closed. Auto-closing now.");
+        
+        // Automatically close the conversation
+        try {
+          if (conversationId) {
+            const supabaseUrl = Deno.env.get('SUPABASE_URL');
+            const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+            
+            if (supabaseUrl && supabaseKey) {
+              // Update conversation state to 'completed'
+              const updateResponse = await fetch(
+                `${supabaseUrl}/rest/v1/conversations?id=eq.${conversationId}`,
+                {
+                  method: 'PATCH',
+                  headers: {
+                    'apikey': supabaseKey,
+                    'Authorization': `Bearer ${supabaseKey}`,
+                    'Content-Type': 'application/json',
+                    'Prefer': 'return=minimal'
+                  },
+                  body: JSON.stringify({
+                    state: 'completed',
+                    updated_at: new Date().toISOString()
+                  })
+                }
+              );
+              
+              if (updateResponse.ok) {
+                console.log(`Successfully auto-closed conversation ${conversationId} based on farewell content`);
+                conversationClosed = true;
+              } else {
+                console.error(`Failed to auto-close conversation: ${await updateResponse.text()}`);
+              }
+            }
+          }
+        } catch (err) {
+          console.error("Error during auto-closing conversation:", err);
+        }
+      }
     }
 
     // Add usage data if available

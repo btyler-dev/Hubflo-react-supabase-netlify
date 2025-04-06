@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useRef } from "react";
 import { SendHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,12 +12,13 @@ import { Conversation } from "@/pages/Inbox";
 import { Spinner } from "@/components/ui/spinner";
 import ReactMarkdown from 'react-markdown';
 import { Badge } from "@/components/ui/badge";
+import { AUTO_CLOSE_TIMEOUT_MINUTES } from "@/components/agent/chat/types";
 
 // Message type
 type Message = {
   id: string;
   content: string;
-  sender: "user" | "agent";
+  sender: "user" | "agent" | "system";
   timestamp: string;
 };
 
@@ -60,7 +60,7 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
           const formattedMessages: Message[] = data.map(msg => ({
             id: msg.id,
             content: msg.content,
-            sender: msg.role === 'user' ? 'user' : 'agent',
+            sender: msg.role === 'user' ? 'user' : msg.role === 'assistant' ? 'agent' : 'system',
             timestamp: msg.created_at
           }));
           
@@ -89,6 +89,47 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+
+  // Subscribe to message changes
+  useEffect(() => {
+    if (!conversation?.id) return;
+    
+    // Set up a subscription for new messages
+    const channel = supabase
+      .channel(`conversation-${conversation.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'messages',
+          filter: `conversation_id=eq.${conversation.id}`
+        },
+        (payload) => {
+          console.log('New message received:', payload);
+          const newMessage = payload.new;
+          
+          // Add the new message to our state if it's not already there
+          setMessages(prev => {
+            // Check if message already exists in our list
+            if (prev.some(msg => msg.id === newMessage.id)) return prev;
+            
+            // Add the new message
+            return [...prev, {
+              id: newMessage.id,
+              content: newMessage.content,
+              sender: newMessage.role === 'user' ? 'user' : newMessage.role === 'assistant' ? 'agent' : 'system',
+              timestamp: newMessage.created_at
+            }];
+          });
+        }
+      )
+      .subscribe();
+    
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [conversation?.id]);
 
   const handleSendMessage = async () => {
     if (newMessage.trim() && conversation && user && conversation.state === 'open') {
@@ -177,9 +218,64 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
     }
   };
 
+  // Helper function to render message by sender type
+  const renderMessage = (message: Message) => {
+    if (message.sender === 'system') {
+      return (
+        <div key={message.id} className="flex justify-center my-4">
+          <div className="bg-muted/50 text-muted-foreground rounded-md px-3 py-1 text-xs">
+            {message.content}
+          </div>
+        </div>
+      );
+    }
+    
+    return (
+      <div 
+        key={message.id}
+        className={`flex ${message.sender === "user" ? "justify-end" : "justify-start"}`}
+      >
+        <div 
+          className={`rounded-lg px-4 py-2 max-w-[80%] ${
+            message.sender === "user" 
+              ? "bg-muted text-foreground" 
+              : "bg-transparent border border-border text-foreground"
+          }`}
+        >
+          {message.sender === "agent" ? (
+            <div className="prose prose-sm max-w-none dark:prose-invert">
+              <ReactMarkdown components={{
+                p: ({node, ...props}) => <p className="mb-2 last:mb-0 text-foreground" {...props}/>,
+                ul: ({node, ...props}) => <ul className="list-disc pl-5 mb-2 space-y-1 text-foreground" {...props}/>,
+                ol: ({node, ...props}) => <ol className="list-decimal pl-5 mb-2 space-y-1 text-foreground" {...props}/>,
+                li: ({node, ...props}) => <li className="mb-1 text-foreground" {...props}/>,
+                h1: ({node, ...props}) => <h1 className="text-lg font-bold mb-2 text-foreground" {...props}/>,
+                h2: ({node, ...props}) => <h2 className="text-md font-bold mb-2 text-foreground" {...props}/>,
+                h3: ({node, ...props}) => <h3 className="text-sm font-bold mb-2 text-foreground" {...props}/>,
+                blockquote: ({node, ...props}) => <blockquote className="border-l-4 border-gray-300 pl-2 italic my-2 text-foreground" {...props}/>
+              }}>
+                {message.content}
+              </ReactMarkdown>
+            </div>
+          ) : (
+            <p className="break-words text-foreground">{message.content}</p>
+          )}
+          <p className="text-xs opacity-70 mt-1">
+            {new Date(message.timestamp).toLocaleTimeString()}
+          </p>
+        </div>
+      </div>
+    );
+  };
+
   if (!conversation) {
     return <InboxEmptyState />;
   }
+
+  // Check if there's an auto-close system message
+  const hasAutoCloseMessage = messages.some(
+    msg => msg.sender === 'system' && msg.content.includes('automatically closed due to')
+  );
 
   return (
     <div className="flex flex-col h-full">
@@ -222,42 +318,7 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
           </div>
         ) : (
           <div className="space-y-4">
-            {messages.map((message) => (
-              <div 
-                key={message.id}
-                className={`flex ${message.sender === "user" ? "justify-end" : "justify-start"}`}
-              >
-                <div 
-                  className={`rounded-lg px-4 py-2 max-w-[80%] ${
-                    message.sender === "user" 
-                      ? "bg-muted text-foreground" 
-                      : "bg-transparent border border-border text-foreground"
-                  }`}
-                >
-                  {message.sender === "agent" ? (
-                    <div className="prose prose-sm max-w-none dark:prose-invert">
-                      <ReactMarkdown components={{
-                        p: ({node, ...props}) => <p className="mb-2 last:mb-0 text-foreground" {...props}/>,
-                        ul: ({node, ...props}) => <ul className="list-disc pl-5 mb-2 space-y-1 text-foreground" {...props}/>,
-                        ol: ({node, ...props}) => <ol className="list-decimal pl-5 mb-2 space-y-1 text-foreground" {...props}/>,
-                        li: ({node, ...props}) => <li className="mb-1 text-foreground" {...props}/>,
-                        h1: ({node, ...props}) => <h1 className="text-lg font-bold mb-2 text-foreground" {...props}/>,
-                        h2: ({node, ...props}) => <h2 className="text-md font-bold mb-2 text-foreground" {...props}/>,
-                        h3: ({node, ...props}) => <h3 className="text-sm font-bold mb-2 text-foreground" {...props}/>,
-                        blockquote: ({node, ...props}) => <blockquote className="border-l-4 border-gray-300 pl-2 italic my-2 text-foreground" {...props}/>
-                      }}>
-                        {message.content}
-                      </ReactMarkdown>
-                    </div>
-                  ) : (
-                    <p className="break-words text-foreground">{message.content}</p>
-                  )}
-                  <p className="text-xs opacity-70 mt-1">
-                    {new Date(message.timestamp).toLocaleTimeString()}
-                  </p>
-                </div>
-              </div>
-            ))}
+            {messages.map(renderMessage)}
             <div ref={messagesEndRef} />
           </div>
         )}
@@ -292,7 +353,10 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
         </div>
         {conversation.state === 'completed' && (
           <p className="text-xs text-muted-foreground mt-2 text-center">
-            This conversation has been marked as completed and cannot be responded to.
+            {hasAutoCloseMessage 
+              ? `This conversation was automatically closed after ${AUTO_CLOSE_TIMEOUT_MINUTES} minutes of inactivity.`
+              : "This conversation has been marked as completed and cannot be responded to."
+            }
           </p>
         )}
       </div>

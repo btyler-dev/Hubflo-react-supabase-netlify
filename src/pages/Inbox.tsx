@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import MainLayout from "@/components/layout/MainLayout";
 import InboxLayout from "@/components/inbox/InboxLayout";
@@ -9,6 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Spinner } from "@/components/ui/spinner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { useConversationAutoClose } from "@/hooks/chat/useConversationAutoClose";
 
 // Define the conversation type
 export type Conversation = {
@@ -31,6 +31,7 @@ const Inbox = () => {
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
   const { user } = useAuth();
+  const [autoCloseEnabled, setAutoCloseEnabled] = useState(true);
 
   useEffect(() => {
     const fetchConversations = async () => {
@@ -219,6 +220,11 @@ const Inbox = () => {
     }
   }, [user, toast]);
   
+  useConversationAutoClose(
+    selectedConversation?.id || null, 
+    autoCloseEnabled && selectedConversation?.state === 'open'
+  );
+
   // Filter conversations based on search term
   const filteredConversations = conversations.filter(
     (conv) =>
@@ -227,6 +233,46 @@ const Inbox = () => {
       conv.last_message.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  useEffect(() => {
+    const channel = supabase
+      .channel('public:conversations')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'conversations'
+        },
+        (payload) => {
+          // Only react to changes if conversations have been loaded
+          if (conversations.length === 0) return;
+          
+          if (payload.eventType === 'UPDATE') {
+            const updatedConversation = payload.new as any;
+            
+            // Update conversation in the list
+            setConversations(prev => 
+              prev.map(conv => 
+                conv.id === updatedConversation.id
+                  ? { ...conv, state: updatedConversation.state }
+                  : conv
+              )
+            );
+            
+            // Update selected conversation if it's the one that changed
+            if (selectedConversation?.id === updatedConversation.id) {
+              setSelectedConversation(prev => prev ? { ...prev, state: updatedConversation.state } : null);
+            }
+          }
+        }
+      )
+      .subscribe();
+      
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [conversations.length, selectedConversation?.id]);
+  
   return (
     <MainLayout>
       <div className="h-full w-full overflow-hidden">
