@@ -88,7 +88,15 @@ const AdminTemplatesPage = () => {
         : undefined;
         
       return createTemplateAgent({
-        ...values,
+        title: values.title,
+        description: values.description,
+        agent_name: values.agent_name,
+        welcome_message: values.welcome_message,
+        instructions: values.instructions,
+        restrictions: values.restrictions,
+        general_instructions: values.general_instructions,
+        general_restrictions: values.general_restrictions,
+        tone_of_voice: values.tone_of_voice,
         conversation_starters
       }, user.id, organization.id);
     },

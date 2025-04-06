@@ -160,7 +160,7 @@ export const createAgentFromTemplate = async (template: TemplateAgent, organizat
 
 // Function to create a new template agent (admin only)
 export const createTemplateAgent = async (templateData: { 
-  title: string; 
+  title: string; // Making sure title is required
   description?: string; 
   agent_name?: string; 
   welcome_message?: string;

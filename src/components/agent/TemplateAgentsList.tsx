@@ -8,7 +8,6 @@ import { useToast } from "@/hooks/use-toast";
 import { fetchTemplateAgents, TemplateAgent, createTemplateAgent } from "@/services/templateService";
 import { supabase } from "@/integrations/supabase/client";
 
-// Type for hardcoded template agents
 interface HardcodedTemplateAgent {
   emoji: string;
   name: string;
@@ -17,7 +16,6 @@ interface HardcodedTemplateAgent {
   category?: string;
 }
 
-// Just one law template
 const templateAgents: { category: string; agents: HardcodedTemplateAgent[]; gradient: string }[] = [
   {
     category: "Law Firms",
