@@ -1,6 +1,6 @@
 
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Settings, Eye, FormInput, Share } from "lucide-react";
+import { Settings, Eye, FormInput, Share, ArrowLeft } from "lucide-react";
 
 type AgentDetailTabsProps = {
   activeTab: string;

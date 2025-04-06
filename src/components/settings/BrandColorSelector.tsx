@@ -42,6 +42,11 @@ const BrandColorSelector = ({ value, onChange, disabled = false }: BrandColorSel
     }
   };
 
+  // Handle click on the custom color box
+  const handleCustomColorClick = () => {
+    handleColorChange("custom");
+  };
+
   return (
     <div className="space-y-4">
       <RadioGroup
@@ -89,6 +94,7 @@ const BrandColorSelector = ({ value, onChange, disabled = false }: BrandColorSel
               backgroundSize: "10px 10px",
               backgroundPosition: "0 0, 0 5px, 5px -5px, -5px 0px"
             }}
+            onClick={handleCustomColorClick}
           >
             <div className="absolute inset-1 rounded" style={{ backgroundColor: customColor }}></div>
           </label>
@@ -97,7 +103,7 @@ const BrandColorSelector = ({ value, onChange, disabled = false }: BrandColorSel
 
       {(isCustomColor || value === "custom") && (
         <div className="pt-2">
-          <FormLabel>Custom Color</FormLabel>
+          <FormLabel className="text-[14px]">Custom Color</FormLabel>
           <Input 
             type="text" 
             value={customColor} 
