@@ -1,3 +1,4 @@
+
 import { supabase } from "@/integrations/supabase/client";
 
 export const fetchTemplateAgents = async () => {
@@ -21,9 +22,11 @@ export const fetchTemplateAgents = async () => {
 
 export const fetchTemplateCategories = async () => {
   try {
-    // Using a more generic query approach to avoid TypeScript errors
+    // Use from() instead of rpc() since get_template_categories isn't defined as an RPC
     const { data, error } = await supabase
-      .rpc("get_template_categories");
+      .from("template_categories")
+      .select("*")
+      .order("name");
 
     if (error) {
       console.error("Error fetching template categories:", error);

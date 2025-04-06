@@ -17,7 +17,7 @@ type DbTemplateAgent = {
   is_template: boolean;
   organization_id: string;
   category: string | null;
-  banner: string | null; // Added banner property
+  banner: string | null;
   [key: string]: any;
 };
 
@@ -54,7 +54,8 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
         
       if (error) throw error;
       
-      setDbTemplates(data as DbTemplateAgent[]);
+      // Cast the data to the correct type
+      setDbTemplates((data || []) as DbTemplateAgent[]);
       console.log("Templates fetched:", data);
       
       if (data?.length) {
