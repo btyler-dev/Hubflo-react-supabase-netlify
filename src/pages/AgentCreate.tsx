@@ -35,6 +35,35 @@ const AgentCreate = () => {
           
         if (error) throw error;
         
+        // Copy form fields from the template
+        if (templateData.id) {
+          // First, fetch form fields from template
+          const { data: formFields, error: fieldsError } = await supabase
+            .from("form_fields")
+            .select("*")
+            .eq("agent_id", templateData.id);
+            
+          if (fieldsError) throw fieldsError;
+          
+          if (formFields && formFields.length > 0) {
+            // Prepare form fields for insertion
+            const newFormFields = formFields.map(field => ({
+              title: field.title,
+              field_key: field.field_key,
+              is_required: field.is_required,
+              position: field.position,
+              agent_id: data.id
+            }));
+            
+            // Insert form fields for the new agent
+            const { error: insertError } = await supabase
+              .from("form_fields")
+              .insert(newFormFields);
+              
+            if (insertError) throw insertError;
+          }
+        }
+        
         // Navigate to the new agent
         toast({
           title: "Agent Created",

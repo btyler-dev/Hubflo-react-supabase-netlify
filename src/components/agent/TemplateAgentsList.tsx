@@ -6,7 +6,7 @@ import { Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { createAgentFromTemplate, convertHardcodedTemplateToDb } from "@/services/templateService";
+import { createAgentFromTemplate } from "@/services/templateService";
 import { useToast } from "@/hooks/use-toast";
 
 // Type for template agents in database
@@ -21,32 +21,6 @@ type DbTemplateAgent = {
   [key: string]: any;
 };
 
-// Type for hardcoded template agents
-type TemplateAgent = {
-  emoji: string;
-  name: string;
-  idealFor: string;
-  handles: string;
-  category: string;
-};
-
-// Just one law template
-const templateAgents: { category: string; agents: TemplateAgent[]; gradient: string }[] = [
-  {
-    category: "Law Firms",
-    gradient: "from-purple-500 to-blue-600",
-    agents: [
-      {
-        emoji: "🏛️",
-        name: "General Law Practice Bot",
-        idealFor: "Solo/multi-discipline law firms",
-        handles: "Intake for multiple case types, basic legal FAQs, doc requests",
-        category: "law"
-      }
-    ]
-  }
-];
-
 interface TemplateAgentsListProps {
   onSelect: (agent: any) => void;
   useDbTemplates?: boolean;
@@ -58,14 +32,10 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
   const { user, organization } = useAuth();
   const { toast } = useToast();
   
-  // Fetch templates from database if enabled
+  // Fetch templates from database
   useEffect(() => {
-    if (useDbTemplates) {
-      fetchTemplates();
-    } else {
-      setIsLoading(false);
-    }
-  }, [useDbTemplates]);
+    fetchTemplates();
+  }, []);
 
   const fetchTemplates = async () => {
     try {
@@ -93,7 +63,7 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
   };
 
   // Handle selecting/using a template
-  const handleUseTemplate = async (template: any, isDbTemplate: boolean = false) => {
+  const handleUseTemplate = async (template: DbTemplateAgent) => {
     if (!user || !organization) {
       toast({
         variant: "destructive",
@@ -104,23 +74,16 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
     }
 
     try {
-      let result;
-      
-      if (isDbTemplate) {
-        // Use database template
-        result = await createAgentFromTemplate(template, organization.id, user.id);
-      } else {
-        // Convert hardcoded template to agent
-        result = await convertHardcodedTemplateToDb(template, organization.id, user.id);
-      }
+      // Use database template
+      const result = await createAgentFromTemplate(template, organization.id, user.id);
 
       if (result.error) throw result.error;
       
-      onSelect(isDbTemplate ? template : { name: template.name });
+      onSelect(template);
       
       toast({
         title: "Agent Created",
-        description: `${template.title || template.name} has been added to your agents.`,
+        description: `${template.title} has been added to your agents.`,
       });
       
     } catch (error: any) {
@@ -131,6 +94,15 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
       });
     }
   };
+
+  // Render loading state
+  if (isLoading) {
+    return (
+      <div className="flex justify-center py-12">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
+      </div>
+    );
+  }
 
   // Function to render DB templates
   const renderDbTemplates = () => {
@@ -187,7 +159,7 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
                   variant="outline" 
                   size="sm"
                   className="w-full"
-                  onClick={() => handleUseTemplate(template, true)}
+                  onClick={() => handleUseTemplate(template)}
                 >
                   <Plus className="h-4 w-4 mr-2" />
                   Use Agent
@@ -200,68 +172,9 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
     ));
   };
 
-  // Render loading state
-  if (isLoading) {
-    return (
-      <div className="flex justify-center py-12">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
-      </div>
-    );
-  }
-
-  // Render DB templates if available, otherwise fallback to hardcoded templates
-  if (useDbTemplates && dbTemplates.length > 0) {
-    return renderDbTemplates();
-  }
-
-  // Fallback to hardcoded templates
   return (
     <div className="space-y-12">
-      {templateAgents.map((category) => (
-        <div key={category.category} className="space-y-4">
-          <h2 className="text-2xl font-semibold text-white">{category.category}</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {category.agents.map((agent) => (
-              <Card 
-                key={agent.name} 
-                className="overflow-hidden hover:shadow-md transition-shadow border-muted/50 bg-[#2a2a2a] text-white h-full flex flex-col"
-              >
-                <CardHeader className="pb-2">
-                  <div className="flex items-start">
-                    <div className={`h-12 w-12 flex items-center justify-center text-4xl bg-gradient-to-br ${category.gradient} rounded-xl mr-4`}>
-                      {agent.emoji}
-                    </div>
-                    <div>
-                      <CardTitle className="text-lg md:text-xl text-white">
-                        {agent.name}
-                      </CardTitle>
-                      <p className="text-sm text-muted-foreground mt-1">
-                        {agent.idealFor}
-                      </p>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent className="flex-grow">
-                  <p className="text-sm text-white/80">
-                    {agent.handles}
-                  </p>
-                </CardContent>
-                <CardFooter className="pt-2 border-t border-muted/20 bg-[#323232]">
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    className="w-full"
-                    onClick={() => handleUseTemplate(agent)}
-                  >
-                    <Plus className="h-4 w-4 mr-2" />
-                    Use Agent
-                  </Button>
-                </CardFooter>
-              </Card>
-            ))}
-          </div>
-        </div>
-      ))}
+      {renderDbTemplates()}
     </div>
   );
 };

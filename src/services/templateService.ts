@@ -47,6 +47,35 @@ export const createAgentFromTemplate = async (template: any, organizationId: str
       .single();
 
     if (error) throw error;
+    
+    // Copy form fields from the template
+    if (templateId) {
+      const { data: formFields, error: fieldsError } = await supabase
+        .from("form_fields")
+        .select("*")
+        .eq("agent_id", templateId);
+        
+      if (fieldsError) throw fieldsError;
+      
+      if (formFields && formFields.length > 0) {
+        // Prepare form fields for insertion
+        const newFormFields = formFields.map(field => ({
+          title: field.title,
+          field_key: field.field_key,
+          is_required: field.is_required,
+          position: field.position,
+          agent_id: data.id
+        }));
+        
+        // Insert form fields for the new agent
+        const { error: insertError } = await supabase
+          .from("form_fields")
+          .insert(newFormFields);
+          
+        if (insertError) throw insertError;
+      }
+    }
+
     return { data, error: null };
   } catch (error: any) {
     console.error("Error creating agent from template:", error);

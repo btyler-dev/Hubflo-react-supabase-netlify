@@ -131,6 +131,7 @@ export type Database = {
           agent_name: string | null
           avatar_url: string | null
           business_overview: string | null
+          category: string | null
           contact_info: Json | null
           conversation_starters: string[] | null
           created_at: string
@@ -154,6 +155,7 @@ export type Database = {
           agent_name?: string | null
           avatar_url?: string | null
           business_overview?: string | null
+          category?: string | null
           contact_info?: Json | null
           conversation_starters?: string[] | null
           created_at?: string
@@ -177,6 +179,7 @@ export type Database = {
           agent_name?: string | null
           avatar_url?: string | null
           business_overview?: string | null
+          category?: string | null
           contact_info?: Json | null
           conversation_starters?: string[] | null
           created_at?: string
