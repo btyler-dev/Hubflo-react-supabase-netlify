@@ -227,6 +227,27 @@ const AgentList = () => {
     navigate(`/agents/${id}`);
   };
 
+  const getRandomColor = (id: string) => {
+    const colors = [
+      'bg-blue-500',
+      'bg-purple-500',
+      'bg-pink-500',
+      'bg-indigo-500',
+      'bg-emerald-500',
+      'bg-amber-500',
+      'bg-rose-500',
+      'bg-cyan-500',
+      'bg-fuchsia-500',
+      'bg-lime-500'
+    ];
+    
+    const hash = id.split('').reduce((acc, char) => {
+      return char.charCodeAt(0) + ((acc << 5) - acc);
+    }, 0);
+    
+    return colors[Math.abs(hash) % colors.length];
+  };
+
   const getInitials = (name: string) => {
     return name
       .split(' ')
@@ -289,54 +310,37 @@ const AgentList = () => {
                   </CardContent>
                 </Card>
               ) : !organizationError && (
-                <div className="grid gap-6 grid-cols-1">
-                  {agents.map((agent) => (
-                    <Card 
-                      key={agent.id} 
-                      className="overflow-hidden hover:shadow-md transition-shadow cursor-pointer bg-[#2a2a2a] border-muted/50"
-                      onClick={() => handleNavigateToDetail(agent.id)}
-                    >
-                      <CardHeader className="pb-3 flex flex-row items-center gap-4">
-                        <Avatar className="h-12 w-12">
-                          <AvatarImage src={agent.avatar_url} alt={agent.title} />
-                          <AvatarFallback className="bg-gradient-to-br from-purple-500 to-blue-600 text-white">{getInitials(agent.title)}</AvatarFallback>
-                        </Avatar>
-                        <div>
-                          <CardTitle className="text-xl truncate text-white">{agent.title}</CardTitle>
-                          <CardDescription className="text-sm text-muted-foreground">
-                            {agent.agent_name || "Unnamed Agent"} • Created {format(new Date(agent.created_at), "MMM d, yyyy")}
-                          </CardDescription>
-                        </div>
-                      </CardHeader>
-                      <CardFooter className="flex justify-end pt-3 border-t bg-[#323232]" onClick={e => e.stopPropagation()}>
-                        <div className="flex space-x-3">
-                          <Button 
-                            variant="outline"
-                            size="sm"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleToggleActivation(agent.id, agent.is_active);
-                            }}
-                            className={agent.is_active ? "text-amber-500" : "text-green-500"}
-                          >
-                            <Power className="h-4 w-4 mr-2" />
-                            {agent.is_active ? "Disable" : "Enable"}
-                          </Button>
-                          <Button 
-                            variant="destructive"
-                            size="sm"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openDeleteDialog(agent.id);
-                            }}
-                          >
-                            <Trash2 className="h-4 w-4 mr-2" />
-                            Delete
-                          </Button>
-                        </div>
-                      </CardFooter>
-                    </Card>
-                  ))}
+                <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+                  {agents.map((agent) => {
+                    const colorClass = getRandomColor(agent.id);
+                    return (
+                      <Card 
+                        key={agent.id} 
+                        className="overflow-hidden hover:shadow-md transition-shadow cursor-pointer bg-transparent border-gray-200"
+                        onClick={() => handleNavigateToDetail(agent.id)}
+                      >
+                        <div className={`h-1 w-full ${colorClass}`}></div>
+                        <CardHeader className="pb-3 flex flex-row items-center gap-4">
+                          <div className={`h-12 w-12 rounded-full flex items-center justify-center text-white ${colorClass}`}>
+                            {getInitials(agent.title)}
+                          </div>
+                          <div>
+                            <CardTitle className="text-xl truncate text-[#060520]">{agent.title}</CardTitle>
+                            <CardDescription className="text-sm text-muted-foreground">
+                              {agent.agent_name || "Unnamed Agent"} • Created {format(new Date(agent.created_at), "MMM d, yyyy")}
+                            </CardDescription>
+                          </div>
+                        </CardHeader>
+                        <CardFooter className="flex justify-between items-center pt-3 border-t">
+                          <div className="text-sm text-muted-foreground">
+                            Status: <span className={agent.is_active ? "text-green-600" : "text-amber-600"}>
+                              {agent.is_active ? "Active" : "Inactive"}
+                            </span>
+                          </div>
+                        </CardFooter>
+                      </Card>
+                    );
+                  })}
                 </div>
               )}
             </TabsContent>
