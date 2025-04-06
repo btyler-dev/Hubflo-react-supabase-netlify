@@ -10,7 +10,7 @@ import { fetchTemplateAgents, updateTemplateAgentBanners } from "@/services/temp
 import { useToast } from "@/hooks/use-toast";
 import { Json } from "@/integrations/supabase/types";
 
-// Updated type for template agents in database
+// Updated type definition for agents from database to include banner field
 type DbTemplateAgent = {
   id: string;
   title: string;
