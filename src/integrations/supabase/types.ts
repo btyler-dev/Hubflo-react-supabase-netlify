@@ -303,9 +303,11 @@ export type Database = {
         Row: {
           agent_id: string | null
           created_at: string | null
+          description: string | null
           field_key: string
           id: string
           is_required: boolean | null
+          options: string[] | null
           position: number | null
           title: string
           updated_at: string | null
@@ -313,9 +315,11 @@ export type Database = {
         Insert: {
           agent_id?: string | null
           created_at?: string | null
+          description?: string | null
           field_key: string
           id?: string
           is_required?: boolean | null
+          options?: string[] | null
           position?: number | null
           title: string
           updated_at?: string | null
@@ -323,9 +327,11 @@ export type Database = {
         Update: {
           agent_id?: string | null
           created_at?: string | null
+          description?: string | null
           field_key?: string
           id?: string
           is_required?: boolean | null
+          options?: string[] | null
           position?: number | null
           title?: string
           updated_at?: string | null
@@ -606,6 +612,30 @@ export type Database = {
           then_action?: string
           updated_at?: string | null
           when_condition?: string
+        }
+        Relationships: []
+      }
+      template_categories: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          id: string
+          name: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          name: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          name?: string
+          updated_at?: string | null
         }
         Relationships: []
       }

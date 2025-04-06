@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Plus } from "lucide-react";
+import { Plus, Building, Briefcase, Home, GraduationCap, Heart } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -18,6 +18,7 @@ type DbTemplateAgent = {
   is_template: boolean;
   organization_id: string;
   category: string | null;
+  banner: string | null;
   [key: string]: any;
 };
 
@@ -94,6 +95,56 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
     );
   }
 
+  // Get a category icon with a random background color
+  const getCategoryIcon = (category: string) => {
+    const colors = [
+      'bg-blue-500',
+      'bg-purple-500',
+      'bg-pink-500',
+      'bg-indigo-500',
+      'bg-emerald-500',
+      'bg-amber-500',
+      'bg-rose-500',
+      'bg-cyan-500',
+      'bg-fuchsia-500',
+      'bg-lime-500'
+    ];
+    
+    const hash = category.split('').reduce((acc, char) => {
+      return char.charCodeAt(0) + ((acc << 5) - acc);
+    }, 0);
+    
+    const colorClass = colors[Math.abs(hash) % colors.length];
+    
+    // Return icon based on category
+    let icon;
+    switch (category.toLowerCase()) {
+      case 'legal':
+        icon = <Briefcase className="h-4 w-4" />;
+        break;
+      case 'real estate':
+        icon = <Home className="h-4 w-4" />;
+        break;
+      case 'education':
+        icon = <GraduationCap className="h-4 w-4" />;
+        break;
+      case 'healthcare':
+        icon = <Heart className="h-4 w-4" />;
+        break;
+      case 'cpa/tax firms':
+        icon = <Building className="h-4 w-4" />;
+        break;
+      default:
+        icon = <Building className="h-4 w-4" />;
+    }
+    
+    return (
+      <div className={`${colorClass} w-8 h-8 rounded-full flex items-center justify-center text-white`}>
+        {icon}
+      </div>
+    );
+  };
+
   // Function to render DB templates
   const renderDbTemplates = () => {
     if (dbTemplates.length === 0) {
@@ -116,7 +167,10 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
 
     return Object.entries(grouped).map(([category, templates]) => (
       <div key={category} className="space-y-4 mb-8">
-        <h2 className="text-2xl font-semibold text-gray-800">{category}</h2>
+        <div className="flex items-center gap-2">
+          {getCategoryIcon(category)}
+          <h2 className="text-2xl font-semibold text-gray-800">{category}</h2>
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {templates.map((template) => {
             return (
@@ -124,6 +178,15 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
                 key={template.id} 
                 className="overflow-hidden hover:shadow-md transition-shadow border-gray-200 bg-white h-full flex flex-col"
               >
+                {template.banner && (
+                  <div className="p-4">
+                    <img 
+                      src={template.banner} 
+                      alt={template.title} 
+                      className="w-full h-32 object-cover rounded-lg" 
+                    />
+                  </div>
+                )}
                 <CardHeader className="pb-2">
                   <h4 className="text-xl font-semibold text-gray-900">
                     {template.title}
