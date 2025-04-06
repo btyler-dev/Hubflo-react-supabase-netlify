@@ -1,6 +1,19 @@
 
 import { supabase } from "@/integrations/supabase/client";
 
+// Define a consistent template agent type to use throughout the service
+type TemplateAgent = {
+  id: string;
+  title: string;
+  description: string | null;
+  agent_name: string | null;
+  is_template: boolean;
+  organization_id: string;
+  category: string | null;
+  banner: string | null;
+  [key: string]: any;
+};
+
 export const fetchTemplateAgents = async () => {
   try {
     const { data, error } = await supabase

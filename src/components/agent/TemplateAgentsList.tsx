@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -51,9 +52,14 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
         
       if (error) throw error;
       
-      // Cast the data to conform to DbTemplateAgent type - ensure category has a default value
-      // and make sure banner is included (could be null)
-      const templatesWithDefaults = (data || []).map(template => ({
+      if (!data) {
+        setDbTemplates([]);
+        setIsLoading(false);
+        return;
+      }
+      
+      // Cast the data properly and ensure banner is included
+      const templatesWithDefaults = data.map(template => ({
         ...template,
         category: template.category || "unknown",
         banner: template.banner || null
@@ -63,7 +69,7 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
       console.log("Templates fetched:", templatesWithDefaults);
       
       // For debugging, log form fields for each template
-      if (data?.length) {
+      if (data.length) {
         for (const template of data) {
           const { data: formFields } = await supabase
             .from("form_fields")

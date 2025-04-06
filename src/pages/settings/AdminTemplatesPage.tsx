@@ -52,6 +52,7 @@ const AdminTemplatesPage = () => {
       agent_name: "",
       welcome_message: "",
       category: "law",
+      banner: null,
     },
   });
 
@@ -68,7 +69,9 @@ const AdminTemplatesPage = () => {
       const result = await fetchTemplateAgents();
       if (result.error) throw result.error;
       
-      const agentsWithBanner = (result.data || []).map(agent => ({
+      if (!result.data) return [];
+      
+      const agentsWithBanner = result.data.map(agent => ({
         ...agent,
         banner: agent.banner || null
       }));
