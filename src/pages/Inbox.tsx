@@ -114,18 +114,23 @@ const Inbox = () => {
           .order('updated_at', { ascending: false })
           .in('agent_id', agentIds);
           
-        if (error) throw error;
+        if (error) {
+          console.error("Error fetching conversations:", error);
+          throw error;
+        }
         
         console.log("Retrieved conversations:", conversationsData?.length || 0);
         
         if (conversationsData) {
           // Format the data to match our conversation type
           const formattedConversations: Conversation[] = conversationsData.map(conv => {
+            // Ensure we have a messages array (defensive programming)
+            const messages = Array.isArray(conv.messages) ? conv.messages : [];
+            
             // Sort messages by created_at in descending order to get the latest message
-            const sortedMessages = conv.messages ? 
-              [...conv.messages].sort((a, b) => 
-                new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-              ) : [];
+            const sortedMessages = [...messages].sort((a, b) => 
+              new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+            );
             
             // Get the latest message content
             const lastMessage = sortedMessages.length > 0 ? sortedMessages[0].content : "No messages yet";
@@ -150,7 +155,7 @@ const Inbox = () => {
               user_email: userEmail,
               agent_chat_user_id: conv.agent_chat_user_id,
               form_field_values: {},
-              state: conv.state || 'open' // Default to 'open' if state is not provided
+              state: conv.state as 'open' | 'completed' || 'open' // Default to 'open' if state is not provided
             };
           });
           

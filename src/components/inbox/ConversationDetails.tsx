@@ -12,6 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Conversation } from "@/pages/Inbox";
 import { Spinner } from "@/components/ui/spinner";
 import ReactMarkdown from 'react-markdown';
+import { Badge } from "@/components/ui/badge";
 
 // Message type
 type Message = {
@@ -90,7 +91,7 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
   }, [messages]);
 
   const handleSendMessage = async () => {
-    if (newMessage.trim() && conversation && user) {
+    if (newMessage.trim() && conversation && user && conversation.state === 'open') {
       // Add user message to UI first for immediate feedback
       const userMessage: Message = {
         id: Date.now().toString(),
@@ -202,6 +203,11 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
             </div>
           </div>
         </div>
+        <div>
+          <Badge variant={conversation.state === 'completed' ? 'secondary' : 'default'}>
+            {conversation.state === 'completed' ? 'Completed' : 'Open'}
+          </Badge>
+        </div>
       </div>
 
       {/* Messages area */}
@@ -261,11 +267,14 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
       <div className="p-4 border-t mt-auto">
         <div className="flex gap-2">
           <Textarea
-            placeholder="Type your message..."
+            placeholder={conversation.state === 'completed' 
+              ? "This conversation has been completed" 
+              : "Type your message..."
+            }
             value={newMessage}
             onChange={(e) => setNewMessage(e.target.value)}
             className="min-h-[60px] resize-none"
-            disabled={isSending}
+            disabled={isSending || conversation.state === 'completed'}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
@@ -276,11 +285,16 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
           <Button 
             onClick={handleSendMessage} 
             className="self-end"
-            disabled={isSending || !newMessage.trim()}
+            disabled={isSending || !newMessage.trim() || conversation.state === 'completed'}
           >
             {isSending ? <Spinner size="sm" className="mr-2" /> : <SendHorizontal className="h-5 w-5" />}
           </Button>
         </div>
+        {conversation.state === 'completed' && (
+          <p className="text-xs text-muted-foreground mt-2 text-center">
+            This conversation has been marked as completed and cannot be responded to.
+          </p>
+        )}
       </div>
     </div>
   );
