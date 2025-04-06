@@ -7,6 +7,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
+interface Organization {
+  id: string;
+  name: string;
+  description?: string | null;
+  is_super_admin?: boolean | null;
+  // Include other fields as needed
+}
+
 const AdminDashboardPage = () => {
   const { data: organizations, isLoading } = useQuery({
     queryKey: ["admin", "organizations"],
@@ -20,7 +28,7 @@ const AdminDashboardPage = () => {
         throw error;
       }
       
-      return data;
+      return data as Organization[];
     },
   });
 

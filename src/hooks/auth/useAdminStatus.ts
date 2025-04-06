@@ -11,13 +11,30 @@ export function useAdminStatus() {
     async function checkAdminStatus() {
       try {
         setIsLoading(true);
-        const { data, error } = await supabase.rpc('is_super_admin');
         
-        if (error) {
-          throw error;
+        // Use a direct query instead of RPC to check admin status
+        const { data: profileData, error: profileError } = await supabase
+          .from('profiles')
+          .select('organization_id')
+          .eq('id', supabase.auth.getUser().then(({ data }) => data.user?.id))
+          .single();
+        
+        if (profileError) throw profileError;
+        if (!profileData?.organization_id) {
+          setIsAdmin(false);
+          return;
         }
         
-        setIsAdmin(data);
+        // Get organization details to check super admin status
+        const { data: orgData, error: orgError } = await supabase
+          .from('organizations')
+          .select('is_super_admin')
+          .eq('id', profileData.organization_id)
+          .single();
+        
+        if (orgError) throw orgError;
+        
+        setIsAdmin(orgData?.is_super_admin || false);
       } catch (err: any) {
         console.error("Error checking admin status:", err);
         setError(err);

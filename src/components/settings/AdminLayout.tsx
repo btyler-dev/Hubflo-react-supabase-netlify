@@ -22,15 +22,38 @@ const AdminLayout = ({ children, title, description }: AdminLayoutProps) => {
   React.useEffect(() => {
     async function checkAdminStatus() {
       try {
-        const { data, error } = await supabase.rpc('is_super_admin');
-        
-        if (error) {
-          throw error;
+        // Get the current user ID
+        const { data: userData } = await supabase.auth.getUser();
+        if (!userData?.user?.id) {
+          throw new Error("User not authenticated");
         }
         
-        setIsAdmin(data);
+        // Get the user's profile to find organization
+        const { data: profileData, error: profileError } = await supabase
+          .from('profiles')
+          .select('organization_id')
+          .eq('id', userData.user.id)
+          .single();
         
-        if (!data) {
+        if (profileError) throw profileError;
+        if (!profileData?.organization_id) {
+          throw new Error("User has no organization");
+        }
+        
+        // Check if the organization is a super admin
+        const { data: orgData, error: orgError } = await supabase
+          .from('organizations')
+          .select('is_super_admin')
+          .eq('id', profileData.organization_id)
+          .single();
+        
+        if (orgError) throw orgError;
+        
+        // Set admin status based on organization flag
+        const isAdminOrg = orgData?.is_super_admin || false;
+        setIsAdmin(isAdminOrg);
+        
+        if (!isAdminOrg) {
           toast({
             title: "Access denied",
             description: "You don't have permission to access this page",
