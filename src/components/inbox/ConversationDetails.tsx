@@ -56,7 +56,6 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
         console.log("Retrieved messages:", data?.length || 0);
         
         if (data) {
-          // Transform the messages to our format
           const formattedMessages: Message[] = data.map(msg => ({
             id: msg.id,
             content: msg.content,
@@ -94,7 +93,6 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
   useEffect(() => {
     if (!conversation?.id) return;
     
-    // Set up a subscription for new messages
     const channel = supabase
       .channel(`conversation-${conversation.id}`)
       .on(
@@ -109,12 +107,9 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
           console.log('New message received:', payload);
           const newMessage = payload.new;
           
-          // Add the new message to our state if it's not already there
           setMessages(prev => {
-            // Check if message already exists in our list
             if (prev.some(msg => msg.id === newMessage.id)) return prev;
             
-            // Add the new message
             return [...prev, {
               id: newMessage.id,
               content: newMessage.content,
@@ -133,7 +128,6 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
 
   const handleSendMessage = async () => {
     if (newMessage.trim() && conversation && user && conversation.state === 'open') {
-      // Add user message to UI first for immediate feedback
       const userMessage: Message = {
         id: Date.now().toString(),
         content: newMessage,
@@ -149,7 +143,6 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
       try {
         console.log("Sending message to conversation:", conversation.id);
         
-        // Insert the message into the database
         const { data: insertedMessage, error: insertError } = await supabase
           .from('messages')
           .insert({
@@ -162,7 +155,6 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
           
         if (insertError) throw insertError;
         
-        // Update the conversation's updated_at timestamp
         const { error: updateError } = await supabase
           .from('conversations')
           .update({ updated_at: new Date().toISOString() })
@@ -170,12 +162,9 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
           
         if (updateError) throw updateError;
         
-        // In a real app, this is where you'd trigger the agent to respond
-        // For now, we'll simulate a response
         setTimeout(async () => {
           const agentResponse = "Thank you for your message. I'll look into this for you right away.";
           
-          // Add agent response to UI
           const agentMessage: Message = {
             id: (Date.now() + 1).toString(),
             content: agentResponse,
@@ -184,7 +173,6 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
           };
           setMessages((prev) => [...prev, agentMessage]);
           
-          // Insert the agent's response into the database
           const { error: responseError } = await supabase
             .from('messages')
             .insert({
@@ -197,7 +185,6 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
             console.error("Error saving agent response:", responseError);
           }
             
-          // Update the conversation's updated_at timestamp again
           await supabase
             .from('conversations')
             .update({ updated_at: new Date().toISOString() })
@@ -218,7 +205,6 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
     }
   };
 
-  // Helper function to render message by sender type
   const renderMessage = (message: Message) => {
     if (message.sender === 'system') {
       return (
@@ -272,14 +258,12 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
     return <InboxEmptyState />;
   }
 
-  // Check if there's an auto-close system message
   const hasAutoCloseMessage = messages.some(
     msg => msg.sender === 'system' && msg.content.includes('automatically closed due to')
   );
 
   return (
     <div className="flex flex-col h-full">
-      {/* Conversation header */}
       <div className="p-4 border-b flex items-center justify-between sticky top-0 bg-background z-10">
         <div className="flex items-center gap-3">
           <Avatar className="h-8 w-8">
@@ -300,13 +284,12 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
           </div>
         </div>
         <div>
-          <Badge variant={conversation.state === 'completed' ? 'secondary' : 'default'}>
-            {conversation.state === 'completed' ? 'Completed' : 'Open'}
-          </Badge>
+          {conversation.state === 'completed' && (
+            <Badge variant="secondary">Completed</Badge>
+          )}
         </div>
       </div>
 
-      {/* Messages area */}
       <ScrollArea className="flex-1 px-4 py-4">
         {isLoading ? (
           <div className="flex justify-center items-center h-full">
@@ -324,41 +307,26 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
         )}
       </ScrollArea>
 
-      {/* Message input */}
       <div className="p-4 border-t mt-auto">
         <div className="flex gap-2">
           <Textarea
-            placeholder={conversation.state === 'completed' 
-              ? "This conversation has been completed" 
-              : "Type your message..."
-            }
+            placeholder="Message sending is currently disabled"
             value={newMessage}
             onChange={(e) => setNewMessage(e.target.value)}
             className="min-h-[60px] resize-none"
-            disabled={isSending || conversation.state === 'completed'}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                handleSendMessage();
-              }
-            }}
+            disabled={true}
           />
           <Button 
             onClick={handleSendMessage} 
             className="self-end"
-            disabled={isSending || !newMessage.trim() || conversation.state === 'completed'}
+            disabled={true}
           >
-            {isSending ? <Spinner size="sm" className="mr-2" /> : <SendHorizontal className="h-5 w-5" />}
+            <SendHorizontal className="h-5 w-5" />
           </Button>
         </div>
-        {conversation.state === 'completed' && (
-          <p className="text-xs text-muted-foreground mt-2 text-center">
-            {hasAutoCloseMessage 
-              ? `This conversation was automatically closed after ${AUTO_CLOSE_TIMEOUT_MINUTES} minutes of inactivity.`
-              : "This conversation has been marked as completed and cannot be responded to."
-            }
-          </p>
-        )}
+        <p className="text-xs text-muted-foreground mt-2 text-center">
+          Message sending is currently disabled for internal users
+        </p>
       </div>
     </div>
   );

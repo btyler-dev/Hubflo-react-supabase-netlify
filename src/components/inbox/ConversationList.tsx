@@ -1,6 +1,6 @@
 
 import { useState, useEffect } from "react";
-import { Archive, Search, X, CheckCircle } from "lucide-react";
+import { Archive, Search, X, CheckCircle, Check } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Conversation } from "@/pages/Inbox";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
+import { formatDistanceToNow, isToday, isYesterday, format } from "date-fns";
 
 interface ConversationListProps {
   conversations: Conversation[];
@@ -55,10 +56,45 @@ const ConversationList = ({
     }
   };
 
+  // Function to format the date in a relative way
+  const formatRelativeDate = (date: string) => {
+    const messageDate = new Date(date);
+    
+    if (isToday(messageDate)) {
+      // If it's within the last hour, show "X minutes ago"
+      const minutesAgo = Math.floor((Date.now() - messageDate.getTime()) / (1000 * 60));
+      if (minutesAgo < 60) {
+        return minutesAgo <= 1 ? 'Just now' : `${minutesAgo} min ago`;
+      }
+      return 'Today';
+    } else if (isYesterday(messageDate)) {
+      return 'Yesterday';
+    } else {
+      // If it's more than 2 days ago, show the actual date
+      return format(messageDate, 'MMM d');
+    }
+  };
+
   // Function to truncate text to a specified length
   const truncateText = (text: string, maxLength: number) => {
     if (!text || text.length <= maxLength) return text || '';
     return text.substring(0, maxLength) + '...';
+  };
+  
+  // Function to generate random pastel color for avatar
+  const getRandomPastelColor = () => {
+    const pastelColors = [
+      'bg-[#F2FCE2]', // Soft Green
+      'bg-[#FEF7CD]', // Soft Yellow
+      'bg-[#FEC6A1]', // Soft Orange
+      'bg-[#E5DEFF]', // Soft Purple
+      'bg-[#FFDEE2]', // Soft Pink
+      'bg-[#FDE1D3]', // Soft Peach
+      'bg-[#D3E4FD]', // Soft Blue
+      'bg-[#F1F0FB]'  // Soft Gray
+    ];
+    
+    return pastelColors[Math.floor(Math.random() * pastelColors.length)];
   };
 
   return (
@@ -105,8 +141,8 @@ const ConversationList = ({
                   }`}
                   onClick={() => onSelect(conversation)}
                 >
-                  <Avatar className="h-10 w-10 mt-1 flex-shrink-0">
-                    <div className="bg-primary text-primary-foreground rounded-full h-full w-full flex items-center justify-center font-semibold">
+                  <Avatar className={`h-5 w-5 mt-1 flex-shrink-0 text-primary-foreground ${getRandomPastelColor()}`}>
+                    <div className="rounded-full h-full w-full flex items-center justify-center font-semibold text-xs">
                       {conversation.user_name.substring(0, 1).toUpperCase()}
                     </div>
                   </Avatar>
@@ -117,20 +153,18 @@ const ConversationList = ({
                           {conversation.user_name}
                         </span>
                         {conversation.state === 'completed' && (
-                          <Badge variant="outline" className="bg-green-50 text-green-600 border-green-200 text-xs">
-                            <CheckCircle className="h-3 w-3 mr-1" /> Completed
-                          </Badge>
+                          <Check className="h-3.5 w-3.5 text-green-600" />
                         )}
                       </div>
                       <span className="text-xs text-muted-foreground whitespace-nowrap">
-                        {new Date(conversation.last_message_at).toLocaleDateString()}
+                        {formatRelativeDate(conversation.last_message_at)}
                       </span>
                     </div>
                     <div className="text-sm text-muted-foreground truncate">
                       {conversation.user_email}
                     </div>
-                    <div className="text-sm truncate mt-1 text-foreground max-w-[220px]">
-                      {truncateText(conversation.last_message, 40)}
+                    <div className="text-sm truncate mt-1 text-foreground max-w-[280px]">
+                      {truncateText(conversation.last_message, 50)}
                     </div>
                   </div>
                   
