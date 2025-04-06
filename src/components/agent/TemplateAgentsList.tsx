@@ -116,36 +116,25 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
 
     return Object.entries(grouped).map(([category, templates]) => (
       <div key={category} className="space-y-4 mb-8">
-        <h2 className="text-2xl font-semibold text-white">{category}</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <h2 className="text-2xl font-semibold text-gray-800">{category}</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {templates.map((template) => {
-            const colorClass = `bg-gradient-to-br from-purple-500 to-blue-600`;
             return (
               <Card 
                 key={template.id} 
-                className="overflow-hidden hover:shadow-md transition-shadow border-gray-200 bg-[#2a2a2a] text-white h-full flex flex-col"
+                className="overflow-hidden hover:shadow-md transition-shadow border-gray-200 bg-white h-full flex flex-col"
               >
-                <div className={`h-1 w-full ${colorClass}`}></div>
-                <CardHeader className="pb-3 flex flex-row items-center gap-4">
-                  <div className="h-12 w-12 rounded-full flex items-center justify-center text-white bg-gradient-to-br from-purple-500 to-blue-600">
-                    {template.agent_name?.[0] || template.title[0]}
-                  </div>
-                  <div>
-                    <h4 className="text-xl truncate text-white font-medium">
-                      {template.title}
-                    </h4>
-                    <p className="text-sm text-white/60">
-                      {template.description?.substring(0, 60)}
-                      {template.description && template.description.length > 60 ? "..." : ""}
-                    </p>
-                  </div>
+                <CardHeader className="pb-2">
+                  <h4 className="text-xl font-semibold text-gray-900">
+                    {template.title}
+                  </h4>
                 </CardHeader>
-                <CardContent className="flex-grow">
-                  <p className="text-sm text-white/80">
-                    {template.description}
+                <CardContent className="flex-grow pb-3">
+                  <p className="text-sm text-gray-700 line-clamp-3">
+                    {template.description || "No description available."}
                   </p>
                 </CardContent>
-                <CardFooter className="pt-2 border-t border-muted/20 bg-[#323232]">
+                <CardFooter className="pt-2 border-t">
                   <Button 
                     variant="outline" 
                     size="sm"
@@ -153,7 +142,7 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
                     onClick={() => handleUseTemplate(template)}
                   >
                     <Plus className="h-4 w-4 mr-2" />
-                    Use Agent
+                    Use as template
                   </Button>
                 </CardFooter>
               </Card>

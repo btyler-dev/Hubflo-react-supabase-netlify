@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Trash2, Plus, Building, AlertCircle, Power } from "lucide-react";
+import { Trash2, Plus, Building, AlertCircle, Power, Users, BookTemplate } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import MainLayout from "@/components/layout/MainLayout";
@@ -261,12 +261,22 @@ const AgentList = () => {
   return (
     <MainLayout>
       <div className="w-full px-6 py-6 max-w-7xl mx-auto">
+        <div className="modern-page-header mb-6 border-b pb-4">
+          <h1 className="modern-page-title">Agents</h1>
+        </div>
+        
         <div className="flex justify-between items-center mb-6">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <div className="flex justify-between items-center mb-6">
               <TabsList className="bg-muted/20">
-                <TabsTrigger value="my-agents">My Agents</TabsTrigger>
-                <TabsTrigger value="templates">Pre-set Agents</TabsTrigger>
+                <TabsTrigger value="my-agents" className="flex items-center">
+                  <Users className="h-4 w-4 mr-2" />
+                  My Agents
+                </TabsTrigger>
+                <TabsTrigger value="templates" className="flex items-center">
+                  <BookTemplate className="h-4 w-4 mr-2" />
+                  Pre-set Agents
+                </TabsTrigger>
               </TabsList>
               
               <Button onClick={() => setIsCreateDialogOpen(true)} disabled={!organization}>
