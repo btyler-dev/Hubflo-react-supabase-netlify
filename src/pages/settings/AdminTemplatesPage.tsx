@@ -35,6 +35,7 @@ const templateSchema = z.object({
   agent_name: z.string().optional(),
   welcome_message: z.string().optional(),
   category: z.string().optional(),
+  banner: z.string().optional().nullable(),
 });
 
 const AdminTemplatesPage = () => {
