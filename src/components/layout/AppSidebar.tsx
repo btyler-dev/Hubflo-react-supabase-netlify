@@ -1,4 +1,3 @@
-
 import { useAuth } from "@/contexts/AuthContext";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { BookOpen, Inbox, LucideHammer, LogOut, Users, Cog, Palette, Compass, Shield, LayoutDashboard } from "lucide-react";
@@ -59,7 +58,7 @@ const AppSidebar = () => {
   };
 
   const getOrgInitials = (name: string) => {
-    if (!name) return "AI";
+    if (!name) return "FA";
     return name
       .split(' ')
       .map(word => word[0])
@@ -78,15 +77,14 @@ const AppSidebar = () => {
       <SidebarContent>
         <div className="px-3 py-5 md:py-7 flex flex-col items-center gap-2">
           <Avatar className="h-16 w-16">
-            <AvatarImage src={organization?.logo_url || ""} alt={organization?.name || "Organization"} />
+            <AvatarImage src="/lovable-uploads/124f7a66-5ec7-453e-a26f-4c6c7b65eee9.png" alt="FirmAgent" />
             <AvatarFallback className="text-lg font-semibold">
-              {getOrgInitials(organization?.name || "AI")}
+              FA
             </AvatarFallback>
           </Avatar>
           <div className="text-center">
-            <Link to="/" className="text-sidebar-foreground">
-              <h1 className="text-sm font-medium">{organization?.name || "Organization"}</h1>
-            </Link>
+            <h1 className="text-[16px] font-medium text-sidebar-foreground">FirmAgent</h1>
+            <p className="text-xs text-sidebar-foreground/50">By Hubflo</p>
           </div>
         </div>
         <ScrollArea className="h-[calc(100vh-200px)]">
@@ -168,10 +166,10 @@ const AppSidebar = () => {
         <div className="px-4 py-3 flex items-center justify-between">
           <div className="truncate">
             <div className="text-sm font-medium truncate">
-              {organization?.name || "Organization"}
+              {user?.email || ""}
             </div>
             <div className="text-xs text-sidebar-foreground/70 truncate">
-              {user?.email || ""}
+              {organization?.name || ""}
             </div>
           </div>
           <button 
