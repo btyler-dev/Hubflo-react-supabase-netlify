@@ -59,13 +59,14 @@ export const ChatInput: React.FC<ChatInputProps> = ({
     <div className="flex w-full items-end gap-2">
       <div 
         className={`
-          flex-1 relative rounded-md overflow-hidden focus-within:ring-2 
-          border border-gray-300 bg-white
+          flex-1 relative rounded-[24px] overflow-hidden
           ${isDisabled ? 'opacity-50' : ''}
+          focus-within:ring-1 focus-within:ring-opacity-100
         `}
         style={{ 
-          boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
-          '--ring-color': `${brandColor}40`
+          boxShadow: 'rgba(0, 0, 0, 0.2) 0px 0px 4px',
+          height: '48px',
+          '--ring-color': brandColor
         } as React.CSSProperties}
       >
         <textarea
@@ -76,21 +77,30 @@ export const ChatInput: React.FC<ChatInputProps> = ({
           onFocus={onFocus}
           disabled={isLoading || isDisabled}
           placeholder={placeholder}
-          className="w-full p-3 pr-12 focus:outline-none resize-none min-h-[40px] max-h-[120px] text-gray-800"
+          className="w-full px-4 py-[14px] pr-[72px] focus:outline-none resize-none min-h-[48px] max-h-[120px] text-gray-800"
           rows={1}
+          style={{
+            borderRadius: '24px',
+            border: 'none'
+          }}
         />
         <Button
           type="button"
           onClick={handleSend}
           disabled={isLoading || !message.trim() || isDisabled}
-          className="absolute right-1 bottom-1 p-2 h-auto"
+          className="absolute right-2 bottom-[6px] p-2 h-[36px] w-[36px] rounded-full"
           style={{
             backgroundColor: brandColor,
+            color: '#FFFFFF',
             transitionProperty: 'opacity',
+            padding: 0,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center'
           }}
           aria-label="Send message"
         >
-          <SendIcon size={18} className="text-white" />
+          <SendIcon size={16} className="text-white" />
         </Button>
       </div>
       

@@ -103,8 +103,10 @@ const ChatMessages = ({
                 : message.content}
               type={message.type}
               agent={agent}
+              organization={organization}
               isLoading={isLoading && index === processedMessages.length - 1 && message.type === 'agent'}
               brandColor={brandColor}
+              textColor={textColor}
             />
           ))
         )}
@@ -113,17 +115,14 @@ const ChatMessages = ({
         {isLoading && (
           <div className="flex items-start">
             <div 
-              className="flex items-center p-3 rounded-lg max-w-[80%] bg-secondary/30"
-              style={{
-                borderRadius: "18px"
-              }}
+              className="flex items-center p-3 rounded-[7px] max-w-[80%] bg-[#f2f2f2]"
             >
               <div className="typing-animation flex space-x-1">
-                <div className="dot w-2 h-2 bg-muted-foreground rounded-full animate-bounce" 
+                <div className="dot w-2 h-2 bg-gray-400 rounded-full animate-bounce" 
                      style={{ animationDelay: "0ms" }}></div>
-                <div className="dot w-2 h-2 bg-muted-foreground rounded-full animate-bounce" 
+                <div className="dot w-2 h-2 bg-gray-400 rounded-full animate-bounce" 
                      style={{ animationDelay: "150ms" }}></div>
-                <div className="dot w-2 h-2 bg-muted-foreground rounded-full animate-bounce" 
+                <div className="dot w-2 h-2 bg-gray-400 rounded-full animate-bounce" 
                      style={{ animationDelay: "300ms" }}></div>
               </div>
             </div>
@@ -155,5 +154,4 @@ const ChatMessages = ({
   );
 };
 
-// Export the wrapped component
 export { ChatMessages };
