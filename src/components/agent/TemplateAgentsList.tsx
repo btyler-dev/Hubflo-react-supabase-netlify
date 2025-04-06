@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Plus } from "lucide-react";
+import { Plus, Box, Archive, Briefcase, Store, Building, Home, Users, BookOpen, Shapes } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -17,7 +17,7 @@ type DbTemplateAgent = {
   is_template: boolean;
   organization_id: string;
   category: string | null;
-  banner: string | null;
+  banner: string | null; // Make banner optional
   [key: string]: any;
 };
 
@@ -50,12 +50,12 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
     try {
       setIsLoading(true);
       
-      const { data, error } = await fetchTemplateAgents();
+      const { data, error: fetchError } = await fetchTemplateAgents();
         
-      if (error) throw error;
+      if (fetchError) throw fetchError;
       
       // Cast the data to the correct type
-      setDbTemplates((data || []) as DbTemplateAgent[]);
+      setDbTemplates((data || []) as unknown as DbTemplateAgent[]);
       console.log("Templates fetched:", data);
       
       if (data?.length) {
@@ -107,6 +107,7 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
       );
     }
 
+    // Group templates by category
     const grouped: Record<string, DbTemplateAgent[]> = {};
     dbTemplates.forEach(template => {
       const category = template.category || "General";
@@ -116,9 +117,47 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
       grouped[category].push(template);
     });
 
+    // Define category icons
+    const categoryIcons: Record<string, React.ReactNode> = {
+      "General": <Box />,
+      "CPA/Tax firms": <Archive />,
+      "Law": <Briefcase />,
+      "Real Estate": <Home />,
+      "Retail": <Store />,
+      "Healthcare": <Users />,
+      "Education": <BookOpen />,
+    };
+
+    // Function to get a random color for category icon backgrounds
+    const getRandomColor = (category: string) => {
+      const colors = [
+        'bg-blue-500',
+        'bg-purple-500',
+        'bg-pink-500',
+        'bg-indigo-500',
+        'bg-emerald-500',
+        'bg-amber-500',
+        'bg-rose-500',
+        'bg-cyan-500',
+        'bg-fuchsia-500',
+        'bg-lime-500'
+      ];
+      
+      const hash = category.split('').reduce((acc, char) => {
+        return char.charCodeAt(0) + ((acc << 5) - acc);
+      }, 0);
+      
+      return colors[Math.abs(hash) % colors.length];
+    };
+
     return Object.entries(grouped).map(([category, templates]) => (
       <div key={category} className="space-y-4 mb-8">
-        <h2 className="text-2xl font-semibold text-gray-800">{category}</h2>
+        <div className="flex items-center gap-3">
+          <div className={`p-2 rounded-full ${getRandomColor(category)} text-white flex items-center justify-center`}>
+            {categoryIcons[category] || <Shapes />}
+          </div>
+          <h2 className="text-2xl font-semibold text-gray-800">{category}</h2>
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {templates.map((template) => {
             return (
@@ -131,7 +170,8 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
                     <img 
                       src={template.banner} 
                       alt={`${template.title} banner`} 
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-cover rounded-lg"
+                      style={{ borderRadius: "8px" }}
                     />
                   </div>
                 )}
