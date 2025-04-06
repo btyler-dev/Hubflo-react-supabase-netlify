@@ -13,7 +13,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import FormHeader from "./form/FormHeader";
 import BasicInfoTab from "./form/BasicInfoTab";
 import InstructionsTab from "./form/InstructionsTab";
-import GuidelinesTab from "./form/GuidelinesTab";
 import NotificationsTab from "./form/NotificationsTab";
 import FormActions from "./form/FormActions";
 import { agentFormSchema, AgentFormValues } from "./form/AgentFormSchema";
@@ -44,9 +43,6 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
           description: agent.description || "",
           instructions: agent.instructions || "",
           restrictions: agent.restrictions || "",
-          general_instructions: agent.general_instructions || "",
-          general_restrictions: agent.general_restrictions || "",
-          tone_of_voice: agent.tone_of_voice || "",
           notification_email: agent.notification_email || "",
           is_active: agent.is_active !== undefined ? agent.is_active : true,
           welcome_message: agent.welcome_message || "",
@@ -59,9 +55,6 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
           description: "",
           instructions: "",
           restrictions: "",
-          general_instructions: "",
-          general_restrictions: "",
-          tone_of_voice: "",
           notification_email: "",
           is_active: true,
           welcome_message: "",
@@ -93,9 +86,6 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
             description: values.description || null,
             instructions: values.instructions || null,
             restrictions: values.restrictions || null,
-            general_instructions: values.general_instructions || null,
-            general_restrictions: values.general_restrictions || null,
-            tone_of_voice: values.tone_of_voice || null,
             notification_email: values.notification_email || null,
             is_active: values.is_active,
             welcome_message: values.welcome_message || null,
@@ -123,9 +113,6 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
             description: values.description || null,
             instructions: values.instructions || null,
             restrictions: values.restrictions || null,
-            general_instructions: values.general_instructions || null,
-            general_restrictions: values.general_restrictions || null,
-            tone_of_voice: values.tone_of_voice || null,
             notification_email: values.notification_email || null,
             is_active: values.is_active,
             welcome_message: values.welcome_message || null,
@@ -165,10 +152,9 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
           <Tabs defaultValue="basic">
-            <TabsList className="grid grid-cols-4 mb-8">
+            <TabsList className="grid grid-cols-3 mb-8">
               <TabsTrigger value="basic">Basic Info</TabsTrigger>
               <TabsTrigger value="instructions">Instructions</TabsTrigger>
-              <TabsTrigger value="guidelines">Guidelines</TabsTrigger>
               <TabsTrigger value="notifications">Notifications</TabsTrigger>
             </TabsList>
             
@@ -178,10 +164,6 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
             
             <TabsContent value="instructions">
               <InstructionsTab form={form} />
-            </TabsContent>
-            
-            <TabsContent value="guidelines">
-              <GuidelinesTab form={form} />
             </TabsContent>
             
             <TabsContent value="notifications">

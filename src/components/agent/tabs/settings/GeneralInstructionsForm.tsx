@@ -5,9 +5,17 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Textarea } from "@/components/ui/textarea";
 import { useEffect } from "react";
 import { useAutoSave } from "@/hooks/useAutoSave";
-import { agentFormSchema, AgentFormValues } from "../../form/AgentFormSchema";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import * as z from "zod";
+
+// Create a simple schema just for this form's fields
+const formSchema = z.object({
+  instructions: z.string().optional(),
+  restrictions: z.string().optional(),
+});
+
+type FormValues = z.infer<typeof formSchema>;
 
 type GeneralInstructionsFormProps = {
   agent: any;
@@ -15,11 +23,11 @@ type GeneralInstructionsFormProps = {
 };
 
 const GeneralInstructionsForm = ({ agent, updateAgent }: GeneralInstructionsFormProps) => {
-  const form = useForm<AgentFormValues>({
-    resolver: zodResolver(agentFormSchema),
+  const form = useForm<FormValues>({
+    resolver: zodResolver(formSchema),
     defaultValues: {
-      general_instructions: agent.general_instructions || "",
-      general_restrictions: agent.general_restrictions || "",
+      instructions: agent.instructions || "",
+      restrictions: agent.restrictions || "",
     },
   });
 
@@ -27,8 +35,8 @@ const GeneralInstructionsForm = ({ agent, updateAgent }: GeneralInstructionsForm
     onSave: async () => {
       const data = form.getValues();
       const updateData = {
-        general_instructions: data.general_instructions,
-        general_restrictions: data.general_restrictions,
+        instructions: data.instructions,
+        restrictions: data.restrictions,
       };
       return await updateAgent(updateData);
     },
@@ -52,13 +60,13 @@ const GeneralInstructionsForm = ({ agent, updateAgent }: GeneralInstructionsForm
           <form className="space-y-6">
             <FormField
               control={form.control}
-              name="general_instructions"
+              name="instructions"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-base font-medium text-gray-700">General Instructions</FormLabel>
+                  <FormLabel className="text-base font-medium text-gray-700">Instructions</FormLabel>
                   <FormControl>
                     <Textarea
-                      placeholder="Enter general instructions for your agent"
+                      placeholder="Enter specific instructions for your agent"
                       className="min-h-32"
                       {...field}
                       value={field.value || ""}
@@ -71,13 +79,13 @@ const GeneralInstructionsForm = ({ agent, updateAgent }: GeneralInstructionsForm
 
             <FormField
               control={form.control}
-              name="general_restrictions"
+              name="restrictions"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-base font-medium text-gray-700">General Restrictions</FormLabel>
+                  <FormLabel className="text-base font-medium text-gray-700">Restrictions</FormLabel>
                   <FormControl>
                     <Textarea
-                      placeholder="Enter general restrictions for your agent"
+                      placeholder="Enter restrictions for your agent"
                       className="min-h-32"
                       {...field}
                       value={field.value || ""}

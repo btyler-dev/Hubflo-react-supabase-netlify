@@ -130,23 +130,19 @@ export type Database = {
         Row: {
           agent_name: string | null
           avatar_url: string | null
-          business_overview: string | null
           category: string | null
           contact_info: Json | null
           conversation_starters: string[] | null
           created_at: string
           created_by: string
           description: string | null
-          greeting: string | null
           id: string
-          important_instructions: string | null
           instructions: string | null
           is_active: boolean | null
           is_template: boolean | null
           notification_email: string | null
           organization_id: string
           public_id: string | null
-          services_overview: string | null
           thank_you_message: string | null
           title: string
           updated_at: string
@@ -155,23 +151,19 @@ export type Database = {
         Insert: {
           agent_name?: string | null
           avatar_url?: string | null
-          business_overview?: string | null
           category?: string | null
           contact_info?: Json | null
           conversation_starters?: string[] | null
           created_at?: string
           created_by: string
           description?: string | null
-          greeting?: string | null
           id?: string
-          important_instructions?: string | null
           instructions?: string | null
           is_active?: boolean | null
           is_template?: boolean | null
           notification_email?: string | null
           organization_id: string
           public_id?: string | null
-          services_overview?: string | null
           thank_you_message?: string | null
           title: string
           updated_at?: string
@@ -180,23 +172,19 @@ export type Database = {
         Update: {
           agent_name?: string | null
           avatar_url?: string | null
-          business_overview?: string | null
           category?: string | null
           contact_info?: Json | null
           conversation_starters?: string[] | null
           created_at?: string
           created_by?: string
           description?: string | null
-          greeting?: string | null
           id?: string
-          important_instructions?: string | null
           instructions?: string | null
           is_active?: boolean | null
           is_template?: boolean | null
           notification_email?: string | null
           organization_id?: string
           public_id?: string | null
-          services_overview?: string | null
           thank_you_message?: string | null
           title?: string
           updated_at?: string
