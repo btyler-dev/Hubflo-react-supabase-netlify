@@ -84,36 +84,6 @@ export type Database = {
         }
         Relationships: []
       }
-      agent_templates: {
-        Row: {
-          created_at: string
-          description: string
-          icon: string | null
-          id: string
-          is_active: boolean | null
-          name: string
-          updated_at: string
-        }
-        Insert: {
-          created_at?: string
-          description: string
-          icon?: string | null
-          id?: string
-          is_active?: boolean | null
-          name: string
-          updated_at?: string
-        }
-        Update: {
-          created_at?: string
-          description?: string
-          icon?: string | null
-          id?: string
-          is_active?: boolean | null
-          name?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
       agent_usage_stats: {
         Row: {
           agent_id: string
