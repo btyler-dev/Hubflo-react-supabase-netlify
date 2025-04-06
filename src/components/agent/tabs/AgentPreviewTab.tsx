@@ -7,7 +7,6 @@ import { useConversationAutoClose } from "@/hooks/chat/useConversationAutoClose"
 import { ChatHeader } from "@/components/agent/chat/ChatHeader";
 import { ChatMessages } from "@/components/agent/chat/ChatMessages";
 import { ChatInput } from "@/components/agent/chat/ChatInput";
-import { ResetButton } from "@/components/agent/chat/ResetButton";
 import { ThankYouScreen } from "@/components/agent/chat/ThankYouScreen";
 
 type AgentPreviewTabProps = {
@@ -147,14 +146,9 @@ const AgentPreviewTab = ({
   const thankYouMessage = agent?.thank_you_message || defaultThankYouMessage;
 
   return (
-    <div className="flex flex-col h-full w-full overflow-hidden bg-white" style={{ 
-      "--primary": actualBrandColor,
-      "--primary-foreground": (actualBrandColor === "#ffffff" || actualBrandColor === "#fff") 
-        ? "#000000" 
-        : "#ffffff"
-    } as React.CSSProperties}>
+    <div className="flex flex-col h-full w-full overflow-hidden bg-white">
       {!hideHeader && (
-        <div className="sticky top-0 z-10">
+        <div>
           <ChatHeader 
             agent={agent} 
             brandColor={actualBrandColor}
@@ -219,15 +213,6 @@ const AgentPreviewTab = ({
               placeholder="Type your message..."
             />
           </div>
-
-          {chatMessages.length > 1 && !isPublic && (
-            <ResetButton
-              onReset={handleResetConversation}
-              isLoading={isLoading}
-              canReset={canResetConversation}
-              brandColor={actualBrandColor}
-            />
-          )}
         </>
       )}
     </div>
