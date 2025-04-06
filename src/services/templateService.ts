@@ -1,6 +1,5 @@
 
 import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
 
 // Function to fetch all template agents
 export const fetchTemplateAgents = async () => {
@@ -29,6 +28,7 @@ export const createAgentFromTemplate = async (template: any, organizationId: str
       updated_at,
       created_by, // We use the current user instead
       organization_id, // We use the user's organization
+      is_template, // Set to false for the new agent
       ...templateData
     } = template;
 
@@ -83,6 +83,7 @@ export const convertHardcodedTemplateToDb = async (template: any, organizationId
         title: template.name,
         description: `${template.idealFor} - ${template.handles}`,
         agent_name: template.name,
+        category: template.category || 'law',
         is_template: true,
         organization_id: organizationId,
         created_by: userId,

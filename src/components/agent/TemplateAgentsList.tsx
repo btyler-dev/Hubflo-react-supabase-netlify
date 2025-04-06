@@ -29,7 +29,7 @@ type TemplateAgent = {
   category: string;
 };
 
-// Hardcoded templates as fallback
+// Just one law template
 const templateAgents: { category: string; agents: TemplateAgent[]; gradient: string }[] = [
   {
     category: "Law Firms",
@@ -41,95 +41,6 @@ const templateAgents: { category: string; agents: TemplateAgent[]; gradient: str
         idealFor: "Solo/multi-discipline law firms",
         handles: "Intake for multiple case types, basic legal FAQs, doc requests",
         category: "law"
-      },
-      {
-        emoji: "⚖️",
-        name: "Litigation Assistant",
-        idealFor: "Civil & commercial litigation firms",
-        handles: "Timeline updates, motion stages, hearings, court dates, filings",
-        category: "law"
-      },
-      {
-        emoji: "🌎",
-        name: "Immigration Case Assistant",
-        idealFor: "Immigration-focused firms",
-        handles: "Visa-type specific questions, doc checklist, timelines",
-        category: "law"
-      },
-      {
-        emoji: "💍",
-        name: "Family Law Concierge",
-        idealFor: "Divorce, custody, adoption firms",
-        handles: "Sensitive tone, stage tracking, support docs, legal terms",
-        category: "law"
-      },
-      {
-        emoji: "🚗",
-        name: "Personal Injury Intake Bot",
-        idealFor: "PI firms focused on intake volume",
-        handles: "Symptom/case detail capture, FAQs, doc guidance",
-        category: "law"
-      }
-    ]
-  },
-  {
-    category: "CPA / Accounting Firms",
-    gradient: "from-emerald-500 to-teal-600",
-    agents: [
-      {
-        emoji: "🧾",
-        name: "Tax Season Assistant",
-        idealFor: "Individual and business tax prep",
-        handles: "\"What forms do I need?\", deadlines, doc checklists, refund info",
-        category: "accounting"
-      },
-      {
-        emoji: "📊",
-        name: "Bookkeeping Assistant",
-        idealFor: "Bookkeeping / outsourced CFO firms",
-        handles: "Upload receipts, monthly report explanations, Xero/QuickBooks Qs",
-        category: "accounting"
-      },
-      {
-        emoji: "🧠",
-        name: "Client Onboarding Agent",
-        idealFor: "General CPA firms",
-        handles: "Collects entity info, deadlines, team contacts, services explained",
-        category: "accounting"
-      },
-      {
-        emoji: "💸",
-        name: "Invoicing & Payments Agent",
-        idealFor: "Firms with recurring clients",
-        handles: "Explains invoices, charges, payment schedule",
-        category: "accounting"
-      }
-    ]
-  },
-  {
-    category: "Financial Advisory & Wealth Management",
-    gradient: "from-amber-500 to-orange-600",
-    agents: [
-      {
-        emoji: "👤",
-        name: "Client Relationship Agent",
-        idealFor: "All advisory firms",
-        handles: "Portfolio FAQs, market explainer, doc requests, performance summary",
-        category: "finance"
-      },
-      {
-        emoji: "📈",
-        name: "Quarterly Review Assistant",
-        idealFor: "Firms with review cycles",
-        handles: "Translates PDF reports into human-speak, tracks goals & changes",
-        category: "finance"
-      },
-      {
-        emoji: "🧭",
-        name: "Planning & Onboarding Agent",
-        idealFor: "New clients / prospects",
-        handles: "Captures financial goals, current assets, risk profile, uploads needed",
-        category: "finance"
       }
     ]
   }
@@ -166,7 +77,8 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
         
       if (error) throw error;
       
-      setDbTemplates(data || []);
+      // Ensure the data conforms to DbTemplateAgent type
+      setDbTemplates(data as DbTemplateAgent[]);
     } catch (error: any) {
       console.error("Error fetching templates:", error);
       toast({

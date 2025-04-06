@@ -1,15 +1,74 @@
 
 import React, { useEffect } from "react";
-import { Navigate, useLocation } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 
 const AgentCreate = () => {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { user, organization } = useAuth();
+  const { toast } = useToast();
   const templateData = location.state?.templateData;
   
-  // If template data is available, we would redirect to agent form with the template data
-  // But for now we'll just redirect to the agents list page
+  useEffect(() => {
+    const createAgentFromTemplate = async () => {
+      if (!templateData || !user || !organization) return;
+      
+      try {
+        // Create new agent based on template
+        const { data, error } = await supabase
+          .from("agents")
+          .insert({
+            title: templateData.title,
+            description: templateData.description || null,
+            agent_name: templateData.agent_name || templateData.title,
+            organization_id: organization.id,
+            created_by: user.id,
+            is_template: false,
+            is_active: true
+          })
+          .select()
+          .single();
+          
+        if (error) throw error;
+        
+        // Navigate to the new agent
+        toast({
+          title: "Agent Created",
+          description: `${data.title} has been created successfully.`,
+        });
+        
+        navigate(`/agents/${data.id}`);
+      } catch (error: any) {
+        console.error("Error creating agent from template:", error);
+        toast({
+          variant: "destructive",
+          title: "Failed to create agent",
+          description: error.message || "An unexpected error occurred.",
+        });
+        navigate("/agents");
+      }
+    };
+    
+    createAgentFromTemplate();
+  }, [templateData, user, organization, navigate, toast]);
   
-  return <Navigate to="/agents" replace />;
+  // If no template data is available, redirect to agents list
+  if (!templateData) {
+    return <Navigate to="/agents" replace />;
+  }
+  
+  // Show loading while creating agent
+  return (
+    <div className="flex items-center justify-center h-screen">
+      <div className="text-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent mx-auto mb-4"></div>
+        <p>Creating your agent...</p>
+      </div>
+    </div>
+  );
 };
 
 export default AgentCreate;

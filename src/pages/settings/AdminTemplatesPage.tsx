@@ -4,7 +4,6 @@ import MainLayout from "@/components/layout/MainLayout";
 import AdminLayout from "@/components/settings/AdminLayout";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import TemplateAgentsList from "@/components/agent/TemplateAgentsList";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -18,6 +17,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { fetchTemplateAgents, createTemplateAgent } from "@/services/templateService";
+import { useAuth } from "@/contexts/AuthContext";
 
 // Form schema for creating a new template
 const templateSchema = z.object({
@@ -25,12 +25,14 @@ const templateSchema = z.object({
   description: z.string().optional(),
   agent_name: z.string().optional(),
   welcome_message: z.string().optional(),
+  category: z.string().optional(),
 });
 
 const AdminTemplatesPage = () => {
   const { toast } = useToast();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const { user, organization } = useAuth();
   
   // Form for creating a new template
   const form = useForm<z.infer<typeof templateSchema>>({
@@ -40,6 +42,7 @@ const AdminTemplatesPage = () => {
       description: "",
       agent_name: "",
       welcome_message: "",
+      category: "law",
     },
   });
 
@@ -57,6 +60,56 @@ const AdminTemplatesPage = () => {
       return result.data || [];
     },
   });
+
+  // Check if we need to create a default law template
+  useEffect(() => {
+    const createDefaultLawTemplate = async () => {
+      try {
+        // Only proceed if we have organization and user data
+        if (!organization || !user) return;
+
+        // Check if we already have templates
+        const { data: existingTemplates, error: fetchError } = await supabase
+          .from("agents")
+          .select("*")
+          .eq("is_template", true)
+          .limit(1);
+          
+        if (fetchError) throw fetchError;
+        
+        // If no templates exist, create our default law template
+        if (!existingTemplates || existingTemplates.length === 0) {
+          const { error: insertError } = await supabase
+            .from("agents")
+            .insert({
+              title: "General Law Practice Bot",
+              description: "Solo/multi-discipline law firms - Intake for multiple case types, basic legal FAQs, doc requests",
+              agent_name: "Law Bot",
+              is_template: true,
+              category: "law",
+              organization_id: organization.id,
+              created_by: user.id,
+              is_active: true,
+              welcome_message: "Hello, I'm the Law Practice Bot. How can I assist you with your legal inquiry today?"
+            });
+            
+          if (insertError) throw insertError;
+          
+          toast({
+            title: "Default Template Created",
+            description: "A General Law Practice template has been created.",
+          });
+          
+          // Refresh the templates list
+          refetch();
+        }
+      } catch (error: any) {
+        console.error("Error creating default template:", error);
+      }
+    };
+    
+    createDefaultLawTemplate();
+  }, [organization, user, refetch, toast]);
 
   // Handle refresh button click
   const handleRefresh = async () => {
@@ -272,6 +325,20 @@ const AdminTemplatesPage = () => {
                     <FormLabel>Welcome Message</FormLabel>
                     <FormControl>
                       <Textarea placeholder="Hello! How can I help you today?" {...field} value={field.value || ''} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="category"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Category</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Law" {...field} value={field.value || 'law'} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
