@@ -13,6 +13,7 @@ export interface ChatInputProps {
   onReset?: () => void;
   canReset?: boolean;
   isDisabled?: boolean;
+  placeholder?: string;
 }
 
 export const ChatInput: React.FC<ChatInputProps> = ({
@@ -24,7 +25,8 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   isMobile = false,
   onReset,
   canReset = false,
-  isDisabled = false
+  isDisabled = false,
+  placeholder = "Type your message..."
 }) => {
   const [message, setMessage] = useState('');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -73,7 +75,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
           onKeyDown={handleKeyDown}
           onFocus={onFocus}
           disabled={isLoading || isDisabled}
-          placeholder={isDisabled ? "Please provide your details to start chatting..." : "Type your message..."}
+          placeholder={placeholder}
           className="w-full p-3 pr-12 focus:outline-none resize-none min-h-[40px] max-h-[120px] text-gray-800"
           rows={1}
         />

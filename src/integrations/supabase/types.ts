@@ -257,6 +257,7 @@ export type Database = {
           agent_id: string
           created_at: string
           id: string
+          state: string
           updated_at: string
           user_id: string | null
         }
@@ -265,6 +266,7 @@ export type Database = {
           agent_id: string
           created_at?: string
           id?: string
+          state?: string
           updated_at?: string
           user_id?: string | null
         }
@@ -273,6 +275,7 @@ export type Database = {
           agent_id?: string
           created_at?: string
           id?: string
+          state?: string
           updated_at?: string
           user_id?: string | null
         }
