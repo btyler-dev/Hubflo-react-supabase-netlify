@@ -17,6 +17,7 @@ export const agentFormSchema = z.object({
   agent_name: z.string().optional(),
   conversation_starters: z.array(z.string()).optional(),
   category: z.string().optional(),
+  // Banner field is not included in the form schema since it's not editable in the UI
 });
 
 export type AgentFormValues = z.infer<typeof agentFormSchema>;

@@ -2,11 +2,11 @@
 import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Plus, RefreshCw } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { fetchTemplateAgents, createCPALeadGenTemplate } from "@/services/templateService";
+import { fetchTemplateAgents, deleteLawPracticeTemplate } from "@/services/templateService";
 import { useToast } from "@/hooks/use-toast";
 
 type DbTemplateAgent = {
@@ -17,6 +17,7 @@ type DbTemplateAgent = {
   is_template: boolean;
   organization_id: string;
   category: string | null;
+  banner: string | null; // Added banner property
   [key: string]: any;
 };
 
@@ -28,14 +29,21 @@ interface TemplateAgentsListProps {
 const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDbTemplates = true }) => {
   const [dbTemplates, setDbTemplates] = useState<DbTemplateAgent[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isRefreshing, setIsRefreshing] = useState(false);
-  const [isCreatingTemplate, setIsCreatingTemplate] = useState(false);
   const { user, organization } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
   
   useEffect(() => {
     fetchTemplates();
+    
+    // Delete the Law Practice template on component mount
+    deleteLawPracticeTemplate().then(({data, error}) => {
+      if (error) {
+        console.error("Error deleting law practice template:", error);
+      } else if (data) {
+        console.log("Law practice template deleted successfully");
+      }
+    });
   }, []);
 
   const fetchTemplates = async () => {
@@ -73,17 +81,6 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
     } finally {
       setIsLoading(false);
     }
-  };
-
-  const handleRefresh = async () => {
-    setIsRefreshing(true);
-    await fetchTemplates();
-    setIsRefreshing(false);
-    
-    toast({
-      title: "Templates refreshed",
-      description: "The template list has been updated.",
-    });
   };
 
   const handleUseTemplate = (template: DbTemplateAgent) => {
@@ -128,6 +125,15 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
                 key={template.id} 
                 className="overflow-hidden hover:shadow-md transition-shadow border-gray-200 bg-white h-full flex flex-col"
               >
+                {template.banner && (
+                  <div className="w-full h-32 bg-gray-100 overflow-hidden">
+                    <img 
+                      src={template.banner} 
+                      alt={`${template.title} banner`} 
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                )}
                 <CardHeader className="pb-2">
                   <h4 className="text-xl font-semibold text-gray-900">
                     {template.title}
@@ -157,68 +163,8 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
     ));
   };
 
-  const handleCreateCPATemplate = async () => {
-    if (!organization || !user) {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "You need to be logged in with an organization to create templates."
-      });
-      return;
-    }
-    
-    setIsCreatingTemplate(true);
-    
-    try {
-      const result = await createCPALeadGenTemplate(organization.id, user.id);
-      
-      if (result.error) {
-        throw result.error;
-      }
-      
-      toast({
-        title: "Template Created",
-        description: "CPA Lead Generation template has been created successfully."
-      });
-      
-      await fetchTemplates();
-    } catch (error: any) {
-      console.error("Error creating CPA template:", error);
-      toast({
-        variant: "destructive",
-        title: "Error Creating Template",
-        description: error.message || "An unexpected error occurred."
-      });
-    } finally {
-      setIsCreatingTemplate(false);
-    }
-  };
-
   return (
     <div className="space-y-12">
-      <div className="flex justify-between items-center mb-6">
-        <Button 
-          variant="default"
-          size="sm"
-          onClick={handleCreateCPATemplate}
-          disabled={isCreatingTemplate}
-          className="mr-2"
-        >
-          <Plus className={`h-4 w-4 mr-2 ${isCreatingTemplate ? "animate-spin" : ""}`} />
-          Create CPA Template
-        </Button>
-        
-        <Button 
-          variant="outline" 
-          size="sm" 
-          onClick={handleRefresh}
-          disabled={isRefreshing}
-        >
-          <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshing ? "animate-spin" : ""}`} />
-          Refresh Templates
-        </Button>
-      </div>
-      
       {renderDbTemplates()}
     </div>
   );

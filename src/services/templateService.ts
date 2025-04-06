@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 
 export const fetchTemplateAgents = async () => {
@@ -22,10 +21,9 @@ export const fetchTemplateAgents = async () => {
 
 export const fetchTemplateCategories = async () => {
   try {
+    // Using a more generic query approach to avoid TypeScript errors
     const { data, error } = await supabase
-      .from("template_categories")
-      .select("*")
-      .order("name");
+      .rpc("get_template_categories");
 
     if (error) {
       console.error("Error fetching template categories:", error);
@@ -111,9 +109,6 @@ export const createAgentFromTemplate = async (
   }
 };
 
-/**
- * Creates a new template agent
- */
 export const createTemplateAgent = async (templateData: any, categoryName: string = "General") => {
   try {
     // Make sure we're creating a template
@@ -143,59 +138,6 @@ export const createTemplateAgent = async (templateData: any, categoryName: strin
   }
 };
 
-/**
- * Creates a default law template if none exists
- */
-export const createDefaultLawTemplate = async (organizationId: string, userId: string) => {
-  try {
-    // Check if a law template already exists
-    const { data: existingTemplates } = await supabase
-      .from("agents")
-      .select("id")
-      .eq("is_template", true)
-      .eq("category", "Law")
-      .maybeSingle();
-      
-    if (existingTemplates) {
-      console.log("Law template already exists");
-      return { data: existingTemplates };
-    }
-  
-    const defaultTemplate = {
-      title: "General Law Practice",
-      description: "A general law practice agent that can assist with basic legal inquiries and client intake.",
-      agent_name: "Legal Assistant",
-      welcome_message: "Welcome to our legal practice. How can I assist you today?",
-      category: "Law",
-      is_template: true,
-      organization_id: organizationId,
-      created_by: userId,
-      public_id: crypto.randomUUID(),
-      system_prompt: "You are a helpful legal assistant for a law firm. Assist potential clients with their legal inquiries professionally and ethically. Collect relevant information and explain general legal concepts, but avoid giving specific legal advice.",
-      is_active: true
-    };
-    
-    const { data, error } = await supabase
-      .from("agents")
-      .insert(defaultTemplate)
-      .select("*")
-      .single();
-    
-    if (error) {
-      console.error("Error creating default law template:", error);
-      return { error };
-    }
-    
-    return { data };
-  } catch (error: any) {
-    console.error("Error creating default law template:", error);
-    return { error };
-  }
-};
-
-/**
- * Creates a CPA firm lead generation template
- */
 export const createCPALeadGenTemplate = async (organizationId: string, userId: string) => {
   try {
     // Check if the template already exists to avoid duplicates
@@ -325,9 +267,6 @@ export const createCPALeadGenTemplate = async (organizationId: string, userId: s
   }
 };
 
-/**
- * Creates a real estate agent template
- */
 export const createRealEstateTemplate = async (organizationId: string, userId: string) => {
   try {
     // Check if the template already exists to avoid duplicates
@@ -447,6 +386,64 @@ export const createRealEstateTemplate = async (organizationId: string, userId: s
     return { data: templateData };
   } catch (error: any) {
     console.error("Error creating real estate template:", error);
+    return { error };
+  }
+};
+
+export const deleteTemplateAgent = async (templateId: string) => {
+  try {
+    // First delete related form fields
+    const { error: fieldsError } = await supabase
+      .from("form_fields")
+      .delete()
+      .eq("agent_id", templateId);
+      
+    if (fieldsError) {
+      console.error("Error deleting template form fields:", fieldsError);
+      return { error: fieldsError };
+    }
+    
+    // Then delete the agent template
+    const { data, error } = await supabase
+      .from("agents")
+      .delete()
+      .eq("id", templateId)
+      .select();
+      
+    if (error) {
+      console.error("Error deleting template agent:", error);
+      return { error };
+    }
+    
+    return { data };
+  } catch (error: any) {
+    console.error("Error deleting template agent:", error);
+    return { error };
+  }
+};
+
+export const deleteLawPracticeTemplate = async () => {
+  try {
+    const { data: templates, error } = await supabase
+      .from("agents")
+      .select("id, title")
+      .eq("is_template", true)
+      .eq("category", "Law")
+      .eq("title", "General Law Practice");
+      
+    if (error) {
+      console.error("Error finding law practice template:", error);
+      return { error };
+    }
+    
+    if (templates && templates.length > 0) {
+      const templateId = templates[0].id;
+      return await deleteTemplateAgent(templateId);
+    }
+    
+    return { data: null, message: "Template not found" };
+  } catch (error: any) {
+    console.error("Error in deleteLawPracticeTemplate:", error);
     return { error };
   }
 };
