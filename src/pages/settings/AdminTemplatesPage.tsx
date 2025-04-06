@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import MainLayout from "@/components/layout/MainLayout";
 import AdminLayout from "@/components/settings/AdminLayout";
@@ -15,7 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { fetchTemplateAgents, createTemplateAgent } from "@/services/templateService";
+import { fetchTemplateAgents, createTemplateAgent, updateTemplateAgentBanners } from "@/services/templateService";
 import { useAuth } from "@/contexts/AuthContext";
 
 const templateSchema = z.object({
@@ -51,6 +52,10 @@ const AdminTemplatesPage = () => {
   } = useQuery({
     queryKey: ['templateAgents'],
     queryFn: async () => {
+      // First ensure banners are set
+      await updateTemplateAgentBanners();
+      
+      // Then fetch templates
       const result = await fetchTemplateAgents();
       if (result.error) throw result.error;
       return result.data || [];
@@ -157,6 +162,15 @@ const AdminTemplatesPage = () => {
                         key={template.id} 
                         className="overflow-hidden hover:shadow-md transition-shadow border-muted/50 bg-[#2a2a2a] text-white h-full flex flex-col"
                       >
+                        {template.banner && (
+                          <div className="w-full h-48 overflow-hidden">
+                            <img 
+                              src={template.banner} 
+                              alt={template.title} 
+                              className="w-full h-full object-cover" 
+                            />
+                          </div>
+                        )}
                         <CardHeader className="pb-2">
                           <div className="flex items-start">
                             <div className="h-12 w-12 flex items-center justify-center text-4xl bg-gradient-to-br from-purple-500 to-blue-600 rounded-xl mr-4">

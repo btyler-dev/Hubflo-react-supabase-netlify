@@ -40,7 +40,7 @@ export const createAgentFromTemplate = async (
         created_by: userId,
         is_template: false,
         category: templateFields.category || "unknown", // Default to 'unknown' if no category
-        banner: templateFields.banner || null, // Make sure banner is null if not provided
+        banner: templateFields.banner || null, // Make sure banner is copied from the template
         // Generate a new public_id instead of copying from the template
         public_id: crypto.randomUUID()
       })
@@ -123,6 +123,34 @@ export const createTemplateAgent = async (templateData: any) => {
     return { data };
   } catch (error: any) {
     console.error("Error creating template agent:", error);
+    return { error };
+  }
+};
+
+// Add the banners to the template agents
+export const updateTemplateAgentBanners = async () => {
+  try {
+    // Update CPA Firms template
+    await supabase
+      .from("agents")
+      .update({ 
+        banner: "/lovable-uploads/286aa0e0-8b97-49a6-a10f-6f7ce063f53e.png"
+      })
+      .eq("title", "Lead Generation – CPA Firms")
+      .eq("is_template", true);
+      
+    // Update Immigration Law template
+    await supabase
+      .from("agents")
+      .update({
+        banner: "/lovable-uploads/1f1d58d1-96bc-462f-9515-ee322201149a.png"
+      })
+      .eq("title", "Lead Generation – Immigration Law")
+      .eq("is_template", true);
+      
+    return { success: true };
+  } catch (error) {
+    console.error("Error updating template banners:", error);
     return { error };
   }
 };

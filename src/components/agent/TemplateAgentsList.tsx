@@ -6,7 +6,7 @@ import { Plus, Building, Briefcase, Home, GraduationCap, Heart } from "lucide-re
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { fetchTemplateAgents } from "@/services/templateService";
+import { fetchTemplateAgents, updateTemplateAgentBanners } from "@/services/templateService";
 import { useToast } from "@/hooks/use-toast";
 
 // Updated type for template agents in database
@@ -18,7 +18,7 @@ type DbTemplateAgent = {
   is_template: boolean;
   organization_id: string;
   category: string | null;
-  banner?: string | null;  // Make banner optional to match the actual data
+  banner: string | null;  // Make banner optional to match the actual data
   [key: string]: any;
 };
 
@@ -43,7 +43,10 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
     try {
       setIsLoading(true);
       
-      // Check for form fields for each template
+      // First, ensure banners are set for the templates
+      await updateTemplateAgentBanners();
+      
+      // Then fetch all templates
       const { data, error } = await fetchTemplateAgents();
         
       if (error) throw error;
@@ -184,11 +187,11 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
                 className="overflow-hidden hover:shadow-md transition-shadow border-gray-200 bg-white h-full flex flex-col"
               >
                 {template.banner && (
-                  <div className="p-4">
+                  <div className="w-full h-48 overflow-hidden">
                     <img 
                       src={template.banner} 
                       alt={template.title} 
-                      className="w-full h-32 object-cover rounded-lg" 
+                      className="w-full h-full object-cover" 
                     />
                   </div>
                 )}
