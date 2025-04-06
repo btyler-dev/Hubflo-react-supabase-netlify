@@ -1,8 +1,9 @@
 
 import { useState, useEffect } from "react";
-import { Check } from "lucide-react";
+import { Check, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 
 interface FullScreenLoaderProps {
   isOpen: boolean;
@@ -22,12 +23,14 @@ export function FullScreenLoader({
   const [currentStep, setCurrentStep] = useState(0);
   const [isComplete, setIsComplete] = useState(false);
   const [showCompletionAnimation, setShowCompletionAnimation] = useState(false);
+  const [autoClose, setAutoClose] = useState(true);
 
   useEffect(() => {
     if (!isOpen) {
       setCurrentStep(0);
       setIsComplete(false);
       setShowCompletionAnimation(false);
+      setAutoClose(true);
       return;
     }
 
@@ -47,13 +50,20 @@ export function FullScreenLoader({
       setIsComplete(true);
       setShowCompletionAnimation(true);
       
-      const timer = setTimeout(() => {
-        onComplete();
-      }, completionDelay);
-      
-      return () => clearTimeout(timer);
+      // Only auto-close if the flag is true
+      if (autoClose) {
+        const timer = setTimeout(() => {
+          onComplete();
+        }, completionDelay);
+        
+        return () => clearTimeout(timer);
+      }
     }
-  }, [isOpen, currentStep, messages.length, isComplete, completionDelay, onComplete, forcedStep]);
+  }, [isOpen, currentStep, messages.length, isComplete, completionDelay, onComplete, forcedStep, autoClose]);
+
+  const handleNextClick = () => {
+    onComplete();
+  };
 
   return (
     <Dialog open={isOpen} onOpenChange={() => {}}>
@@ -89,6 +99,14 @@ export function FullScreenLoader({
               <p className="text-2xl md:text-3xl text-white font-semibold">
                 Your AI agents have been set up!
               </p>
+              
+              <Button 
+                onClick={handleNextClick}
+                className="mt-6 bg-[#9b87f5] hover:bg-[#7E69AB] text-white px-8 py-2"
+              >
+                Next
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
             </div>
           )}
         </div>
