@@ -47,9 +47,15 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
         
       if (error) throw error;
       
-      // Cast the data to conform to DbTemplateAgent type
-      setDbTemplates(data as DbTemplateAgent[]);
-      console.log("Templates fetched:", data);
+      // Cast the data to conform to DbTemplateAgent type - ensure banner is handled properly
+      const templatesWithDefaults = (data || []).map(template => ({
+        ...template,
+        banner: template.banner || null,
+        category: template.category || "unknown"
+      }));
+      
+      setDbTemplates(templatesWithDefaults as DbTemplateAgent[]);
+      console.log("Templates fetched:", templatesWithDefaults);
       
       // For debugging, log form fields for each template
       if (data?.length) {
