@@ -15,26 +15,40 @@ serve(async (req) => {
   try {
     // Try to parse the request body as JSON
     let publicId;
+    const url = new URL(req.url);
+    
+    console.log("Edge Function get-public-agent: Request URL:", req.url);
+    console.log("Edge Function get-public-agent: Path:", url.pathname);
+    console.log("Edge Function get-public-agent: Search params:", url.searchParams.toString());
     
     try {
       // First try to get publicId from request body
       const requestData = await req.json();
       publicId = requestData.publicId;
+      console.log("Edge Function get-public-agent: Found publicId in request body:", publicId);
     } catch (e) {
       // If parsing fails or no body, check URL path and query params
-      const url = new URL(req.url);
       
       // Check query params first
       publicId = url.searchParams.get("publicId");
       
-      // If not in query params, try path
-      if (!publicId) {
+      if (publicId) {
+        console.log("Edge Function get-public-agent: Found publicId in query params:", publicId);
+      } else {
+        // If not in query params, try path
         const paths = url.pathname.split("/");
-        publicId = paths[paths.length - 1];
+        // Try to find publicId in path - it's likely the last segment
+        const potentialId = paths[paths.length - 1];
+        
+        // Simple validation to ensure it looks like a UUID
+        if (potentialId && potentialId.length > 8 && potentialId.includes("-")) {
+          publicId = potentialId;
+          console.log("Edge Function get-public-agent: Found potential publicId in path:", publicId);
+        }
       }
     }
 
-    console.log("Edge Function get-public-agent: Received request for agent with publicId:", publicId);
+    console.log("Edge Function get-public-agent: Final publicId to use:", publicId);
 
     if (!publicId) {
       return new Response(
@@ -129,9 +143,6 @@ serve(async (req) => {
         } else if (orgData && orgData.length > 0) {
           console.log("Found organization:", orgData[0].name);
           organizationData = orgData[0];
-          
-          // Clean up organization data - remove description field
-          // (Not actually needed since we've deleted the column)
         } else {
           console.warn("Organization not found for id:", agentData.organization_id);
         }
@@ -140,7 +151,7 @@ serve(async (req) => {
       }
     }
 
-    // Return the data
+    // Return the data with CORS headers
     return new Response(
       JSON.stringify({
         agent: agentData,

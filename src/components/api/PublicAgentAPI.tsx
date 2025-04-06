@@ -26,7 +26,7 @@ const PublicAgentAPI: React.FC<PublicAgentAPIProps> = ({ onData, onError }) => {
         
         console.log("Fetching agent with public_id:", publicId);
         
-        // Fetch agent data using Edge Function instead of direct DB query
+        // Fetch agent data using Edge Function
         const { data, error } = await supabase.functions.invoke('get-public-agent', {
           body: { publicId }
         });

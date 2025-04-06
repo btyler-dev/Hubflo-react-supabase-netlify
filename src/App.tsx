@@ -1,3 +1,4 @@
+
 import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
@@ -47,6 +48,7 @@ export default function App() {
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           
+          {/* Public facing agent routes - these should be outside the ProtectedRoute */}
           <Route path="/chat/:publicId" element={<PublicAgentChat />} />
           <Route path="/auth/:publicId" element={<PublicAgentAuth />} />
           <Route path="/api/agents/:publicId/public" element={<PublicAgentAPI />} />

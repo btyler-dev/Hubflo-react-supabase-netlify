@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -49,46 +48,28 @@ const PublicAgentChat = () => {
 
       try {
         console.log("Fetching agent with public_id:", publicId);
-        const { data: agentData, error: agentError } = await supabase
-          .from("agents")
-          .select("*, organization_id")
-          .eq("public_id", publicId)
-          .eq("is_active", true)
-          .maybeSingle();
-
-        if (agentError) {
-          console.error("Error fetching agent:", agentError);
-          throw new Error("Agent not found");
+        
+        // Use the Edge Function instead to ensure the same behavior as the API endpoint
+        const { data, error: functionError } = await supabase.functions.invoke('get-public-agent', {
+          body: { publicId }
+        });
+        
+        if (functionError) {
+          console.error("Error from Edge Function:", functionError);
+          throw new Error(functionError.message || "Failed to fetch agent details");
         }
-
-        if (!agentData) {
-          console.error("No agent found with public_id:", publicId);
+        
+        if (!data || !data.agent) {
+          console.error("Invalid response from Edge Function:", data);
           throw new Error("Agent not found or inactive");
         }
-
-        console.log("Found agent:", agentData);
-        setAgent(agentData);
-
-        if (agentData.organization_id) {
-          try {
-            console.log("Fetching organization with ID:", agentData.organization_id);
-            // For public access, we need to use RPC (stored procedure) since regular select 
-            // might be restricted by RLS policies
-            const { data: orgData, error: orgError } = await supabase
-              .rpc('get_organization_by_id', { org_id: agentData.organization_id });
-
-            if (orgError) {
-              console.error("Error fetching organization:", orgError);
-              // Continue without organization data
-            } else if (orgData && orgData.length > 0) {
-              console.log("Found organization:", orgData[0]);
-              setOrganization(orgData[0]);
-            } else {
-              console.warn("Organization not found for id:", agentData.organization_id);
-            }
-          } catch (orgErr) {
-            console.error("Exception fetching organization:", orgErr);
-          }
+        
+        console.log("Found agent:", data.agent);
+        setAgent(data.agent);
+        
+        if (data.organization) {
+          console.log("Found organization:", data.organization);
+          setOrganization(data.organization);
         }
       } catch (err: any) {
         console.error("Error in fetchAgentAndOrganization:", err);

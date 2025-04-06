@@ -21,7 +21,9 @@ const PublicAgentAPI = () => {
       try {
         console.log("PublicAgentAPI: Fetching agent with public_id:", publicId);
         
-        // Call the Edge Function to get agent details
+        // Call the Edge Function to get agent details with additional logging
+        console.log("PublicAgentAPI: Invoking Edge Function with payload:", { publicId });
+        
         const { data, error } = await supabase.functions.invoke('get-public-agent', {
           body: { publicId }
         });
