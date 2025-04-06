@@ -15,6 +15,7 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
   const [avatarUrl, setAvatarUrl] = useState<string | null>(agent.avatar_url || null);
   const [instructions, setInstructions] = useState(agent.instructions || "");
   const [restrictions, setRestrictions] = useState(agent.restrictions || "");
+  const [greeting, setGreeting] = useState(agent.greeting || "");
   
   const { isSaving: isSavingInstructions, setDirty: setInstructionsDirty } = useAutoSave({
     onSave: async () => {
@@ -32,6 +33,14 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
     errorMessage: "Failed to auto-save restrictions",
   });
   
+  const { isSaving: isSavingGreeting, setDirty: setGreetingDirty } = useAutoSave({
+    onSave: async () => {
+      return await updateAgent({ greeting });
+    },
+    successMessage: "Greeting saved automatically",
+    errorMessage: "Failed to auto-save greeting",
+  });
+  
   const handleInstructionsChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setInstructions(e.target.value);
     setInstructionsDirty();
@@ -40,6 +49,11 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
   const handleRestrictionsChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setRestrictions(e.target.value);
     setRestrictionsDirty();
+  };
+  
+  const handleGreetingChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setGreeting(e.target.value);
+    setGreetingDirty();
   };
   
   return (
@@ -61,6 +75,26 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
                 hideTitle={true}
                 enableAutoSave={true}
               />
+            </div>
+            
+            <div className="border-t pt-6">
+              <h3 className="text-lg font-medium mb-2">Greeting</h3>
+              <p className="text-sm text-muted-foreground mb-4">
+                This is the first message your agent will send when a conversation starts.
+              </p>
+              <Textarea
+                value={greeting}
+                onChange={handleGreetingChange}
+                placeholder="Enter a greeting message for your agent..."
+                className="min-h-[100px] bg-white text-foreground"
+              />
+              {isSavingGreeting && (
+                <div className="mt-2 flex justify-end">
+                  <span className="text-sm text-muted-foreground">
+                    Auto-saving...
+                  </span>
+                </div>
+              )}
             </div>
             
             <div className="border-t pt-6">
