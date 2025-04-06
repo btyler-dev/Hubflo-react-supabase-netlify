@@ -4,11 +4,14 @@ import { supabase } from "@/integrations/supabase/client";
 // Function to fetch all template agents
 export const fetchTemplateAgents = async () => {
   try {
+    console.log("Fetching template agents");
     const { data, error } = await supabase
       .from("agents")
       .select("*")
       .eq("is_template", true)
       .order("title");
+    
+    console.log("Template agents fetched:", data);
       
     if (error) throw error;
     return { data, error: null };
@@ -86,6 +89,8 @@ export const createAgentFromTemplate = async (template: any, organizationId: str
 // Function to create a new template agent (admin only)
 export const createTemplateAgent = async (templateData: any) => {
   try {
+    console.log("Creating template agent:", templateData);
+    
     // Ensure it's marked as a template
     const { data, error } = await supabase
       .from("agents")
@@ -97,9 +102,76 @@ export const createTemplateAgent = async (templateData: any) => {
       .single();
 
     if (error) throw error;
+    
+    console.log("Template agent created:", data);
     return { data, error: null };
   } catch (error: any) {
     console.error("Error creating template agent:", error);
+    return { data: null, error };
+  }
+};
+
+// Function to create a default law practice template
+export const createDefaultLawTemplate = async (organizationId: string, userId: string) => {
+  try {
+    console.log("Creating default law template for org:", organizationId, "user:", userId);
+    
+    // Check if we already have a law template
+    const { data: existingTemplates } = await supabase
+      .from("agents")
+      .select("*")
+      .eq("is_template", true)
+      .eq("category", "law")
+      .limit(1);
+    
+    if (existingTemplates && existingTemplates.length > 0) {
+      console.log("Law template already exists:", existingTemplates[0].id);
+      return { data: existingTemplates[0], error: null };
+    }
+
+    // Create the default law template
+    const { data, error } = await supabase
+      .from("agents")
+      .insert({
+        title: "General Law Practice Bot",
+        description: "Solo/multi-discipline law firms - Intake for multiple case types, basic legal FAQs, doc requests",
+        agent_name: "Law Bot",
+        is_template: true,
+        category: "law",
+        organization_id: organizationId,
+        created_by: userId,
+        is_active: true,
+        welcome_message: "Hello, I'm the Law Practice Bot. How can I assist you with your legal inquiry today?"
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+    
+    // Create default form fields for the law template
+    const formFields = [
+      { title: "Full Name", field_key: "full_name", is_required: true, position: 1 },
+      { title: "Email Address", field_key: "email", is_required: true, position: 2 },
+      { title: "Phone Number", field_key: "phone", is_required: false, position: 3 },
+      { title: "Case Type", field_key: "case_type", is_required: true, position: 4 },
+      { title: "Case Description", field_key: "case_description", is_required: true, position: 5 }
+    ];
+    
+    const fieldsWithAgentId = formFields.map(field => ({
+      ...field,
+      agent_id: data.id
+    }));
+    
+    const { error: fieldsError } = await supabase
+      .from("form_fields")
+      .insert(fieldsWithAgentId);
+    
+    if (fieldsError) throw fieldsError;
+    
+    console.log("Default law template created with ID:", data.id);
+    return { data, error: null };
+  } catch (error: any) {
+    console.error("Error creating default law template:", error);
     return { data: null, error };
   }
 };

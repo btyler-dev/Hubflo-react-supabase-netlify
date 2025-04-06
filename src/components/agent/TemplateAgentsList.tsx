@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -6,7 +5,7 @@ import { Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { createAgentFromTemplate } from "@/services/templateService";
+import { fetchTemplateAgents, createAgentFromTemplate } from "@/services/templateService";
 import { useToast } from "@/hooks/use-toast";
 
 // Type for template agents in database

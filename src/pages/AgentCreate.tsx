@@ -2,7 +2,7 @@
 import React, { useEffect } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { createAgentFromTemplate } from "@/services/templateService";
 import { useToast } from "@/hooks/use-toast";
 
 const AgentCreate = () => {
@@ -13,64 +13,24 @@ const AgentCreate = () => {
   const templateData = location.state?.templateData;
   
   useEffect(() => {
-    const createAgentFromTemplate = async () => {
+    const initAgentCreation = async () => {
       if (!templateData || !user || !organization) return;
       
       try {
-        // Create new agent based on template, but don't copy the category
-        const { data, error } = await supabase
-          .from("agents")
-          .insert({
-            title: templateData.title,
-            description: templateData.description || null,
-            agent_name: templateData.agent_name || templateData.title,
-            organization_id: organization.id,
-            created_by: user.id,
-            is_template: false,
-            is_active: true
-            // Note: category is intentionally not copied
-          })
-          .select()
-          .single();
-          
-        if (error) throw error;
+        console.log("Creating agent from template:", templateData);
+        const result = await createAgentFromTemplate(templateData, organization.id, user.id);
         
-        // Copy form fields from the template
-        if (templateData.id) {
-          // First, fetch form fields from template
-          const { data: formFields, error: fieldsError } = await supabase
-            .from("form_fields")
-            .select("*")
-            .eq("agent_id", templateData.id);
-            
-          if (fieldsError) throw fieldsError;
-          
-          if (formFields && formFields.length > 0) {
-            // Prepare form fields for insertion
-            const newFormFields = formFields.map(field => ({
-              title: field.title,
-              field_key: field.field_key,
-              is_required: field.is_required,
-              position: field.position,
-              agent_id: data.id
-            }));
-            
-            // Insert form fields for the new agent
-            const { error: insertError } = await supabase
-              .from("form_fields")
-              .insert(newFormFields);
-              
-            if (insertError) throw insertError;
-          }
+        if (result.error) {
+          throw result.error;
         }
         
         // Navigate to the new agent
         toast({
           title: "Agent Created",
-          description: `${data.title} has been created successfully.`,
+          description: `${result.data.title} has been created successfully.`,
         });
         
-        navigate(`/agents/${data.id}`);
+        navigate(`/agents/${result.data.id}`);
       } catch (error: any) {
         console.error("Error creating agent from template:", error);
         toast({
@@ -82,7 +42,7 @@ const AgentCreate = () => {
       }
     };
     
-    createAgentFromTemplate();
+    initAgentCreation();
   }, [templateData, user, organization, navigate, toast]);
   
   // If no template data is available, redirect to agents list

@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import MainLayout from "@/components/layout/MainLayout";
 import AdminLayout from "@/components/settings/AdminLayout";
@@ -16,10 +15,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { fetchTemplateAgents, createTemplateAgent } from "@/services/templateService";
+import { fetchTemplateAgents, createTemplateAgent, createDefaultLawTemplate } from "@/services/templateService";
 import { useAuth } from "@/contexts/AuthContext";
 
-// Form schema for creating a new template
 const templateSchema = z.object({
   title: z.string().min(1, "Title is required"),
   description: z.string().optional(),
@@ -34,7 +32,6 @@ const AdminTemplatesPage = () => {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const { user, organization } = useAuth();
   
-  // Form for creating a new template
   const form = useForm<z.infer<typeof templateSchema>>({
     resolver: zodResolver(templateSchema),
     defaultValues: {
@@ -46,7 +43,6 @@ const AdminTemplatesPage = () => {
     },
   });
 
-  // Query to fetch template agents
   const { 
     data: templateAgents, 
     isLoading,
@@ -61,64 +57,45 @@ const AdminTemplatesPage = () => {
     },
   });
 
-  // Check if we need to create a default law template
   useEffect(() => {
-    const createDefaultLawTemplate = async () => {
+    const initDefaultTemplate = async () => {
       try {
-        // Only proceed if we have organization and user data
         if (!organization || !user) return;
 
-        // Check if we already have templates
-        const { data: existingTemplates, error: fetchError } = await supabase
+        const { data: existingTemplates } = await supabase
           .from("agents")
           .select("*")
           .eq("is_template", true)
           .limit(1);
-          
-        if (fetchError) throw fetchError;
         
-        // If no templates exist, create our default law template
         if (!existingTemplates || existingTemplates.length === 0) {
-          const { error: insertError } = await supabase
-            .from("agents")
-            .insert({
-              title: "General Law Practice Bot",
-              description: "Solo/multi-discipline law firms - Intake for multiple case types, basic legal FAQs, doc requests",
-              agent_name: "Law Bot",
-              is_template: true,
-              category: "law",
-              organization_id: organization.id,
-              created_by: user.id,
-              is_active: true,
-              welcome_message: "Hello, I'm the Law Practice Bot. How can I assist you with your legal inquiry today?"
+          console.log("No templates found, creating default law template");
+          const result = await createDefaultLawTemplate(organization.id, user.id);
+          
+          if (result.error) {
+            console.error("Error creating default template:", result.error);
+          } else {
+            toast({
+              title: "Default Template Created",
+              description: "A General Law Practice template has been created.",
             });
             
-          if (insertError) throw insertError;
-          
-          toast({
-            title: "Default Template Created",
-            description: "A General Law Practice template has been created.",
-          });
-          
-          // Refresh the templates list
-          refetch();
+            refetch();
+          }
         }
       } catch (error: any) {
-        console.error("Error creating default template:", error);
+        console.error("Error checking for templates:", error);
       }
     };
     
-    createDefaultLawTemplate();
+    initDefaultTemplate();
   }, [organization, user, refetch, toast]);
 
-  // Handle refresh button click
   const handleRefresh = async () => {
     setIsRefreshing(true);
-    await refetch();
-    setIsRefreshing(false);
+    await refetch().finally(() => setIsRefreshing(false));
   };
-  
-  // Handle template selection
+
   const handleSelectTemplate = (template: any) => {
     toast({
       title: "Template Selected",
@@ -126,7 +103,6 @@ const AdminTemplatesPage = () => {
     });
   };
 
-  // Handle create template form submission
   const handleCreateTemplate = async (values: z.infer<typeof templateSchema>) => {
     try {
       const result = await createTemplateAgent(values);
@@ -152,7 +128,6 @@ const AdminTemplatesPage = () => {
     }
   };
 
-  // Show error if query failed
   if (error) {
     toast({
       variant: "destructive",
@@ -178,7 +153,10 @@ const AdminTemplatesPage = () => {
               <Button 
                 variant="outline" 
                 size="sm" 
-                onClick={handleRefresh}
+                onClick={() => {
+                  setIsRefreshing(true);
+                  refetch().finally(() => setIsRefreshing(false));
+                }}
                 disabled={isRefreshing}
               >
                 <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshing ? "animate-spin" : ""}`} />
@@ -232,6 +210,11 @@ const AdminTemplatesPage = () => {
                             {template.description?.substring(0, 120)}
                             {template.description && template.description.length > 120 ? "..." : ""}
                           </p>
+                          <div className="mt-2">
+                            <span className="text-xs bg-primary/20 text-primary-foreground px-2 py-1 rounded-full">
+                              {template.category || "General"}
+                            </span>
+                          </div>
                         </CardContent>
                       </Card>
                     ))}
@@ -263,7 +246,6 @@ const AdminTemplatesPage = () => {
         </Tabs>
       </AdminLayout>
 
-      {/* Create Template Dialog */}
       <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
         <DialogContent>
           <DialogHeader>
