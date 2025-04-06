@@ -68,17 +68,33 @@ const PublicAgentAPI = () => {
           organization: organizationData
         };
         
-        // Set response headers
-        document.title = `${agentData.title || 'Agent'} API`;
+        // Set proper content type for JSON
+        document.head.innerHTML = '<meta charset="UTF-8"><title>' + (agentData.title || 'Agent') + ' API</title>';
+
+        // Set response headers for better viewing
         document.body.innerHTML = JSON.stringify(responseData, null, 2);
         document.body.style.fontFamily = 'monospace';
         document.body.style.whiteSpace = 'pre';
+        document.body.style.padding = '20px';
+        document.body.style.margin = '0';
+        document.body.style.backgroundColor = '#f7f7f7';
       } catch (error: any) {
         console.error("Error fetching agent details:", error);
-        document.title = "Error";
-        document.body.innerHTML = JSON.stringify({ error: error.message || "Failed to fetch agent details" }, null, 2);
+        document.head.innerHTML = '<meta charset="UTF-8"><title>Error</title>';
+        document.body.innerHTML = JSON.stringify(
+          { 
+            error: error.message || "Failed to fetch agent details",
+            timestamp: new Date().toISOString(),
+            agentId: publicId 
+          }, 
+          null, 2
+        );
         document.body.style.fontFamily = 'monospace';
         document.body.style.whiteSpace = 'pre';
+        document.body.style.padding = '20px';
+        document.body.style.margin = '0';
+        document.body.style.backgroundColor = '#fff0f0';
+        document.body.style.color = '#cc0000';
       } finally {
         setIsLoading(false);
       }

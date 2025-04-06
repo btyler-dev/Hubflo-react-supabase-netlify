@@ -5,9 +5,10 @@ import { supabase } from '@/integrations/supabase/client';
 
 interface PublicAgentAPIProps {
   onData: (data: any) => void;
+  onError?: (error: any) => void;
 }
 
-const PublicAgentAPI: React.FC<PublicAgentAPIProps> = ({ onData }) => {
+const PublicAgentAPI: React.FC<PublicAgentAPIProps> = ({ onData, onError }) => {
   const { publicId } = useParams<{ publicId: string }>();
   
   useEffect(() => {
@@ -16,8 +17,10 @@ const PublicAgentAPI: React.FC<PublicAgentAPIProps> = ({ onData }) => {
         console.log("Component PublicAgentAPI: Received publicId parameter:", publicId);
         
         if (!publicId) {
+          const error = { message: "No agent ID provided" };
           console.error("Component PublicAgentAPI: Missing publicId parameter in URL");
-          onData({ error: "No agent ID provided" });
+          if (onError) onError(error);
+          onData({ error });
           return;
         }
         
@@ -33,13 +36,17 @@ const PublicAgentAPI: React.FC<PublicAgentAPIProps> = ({ onData }) => {
           
         if (agentError) {
           console.error("Error fetching agent:", agentError);
-          onData({ error: "Failed to fetch agent details" });
+          const error = { message: "Failed to fetch agent details", details: agentError };
+          if (onError) onError(error);
+          onData({ error });
           return;
         }
         
         if (!agentData) {
           console.error("No agent found with public_id:", publicId);
-          onData({ error: "Agent not found or inactive" });
+          const error = { message: "Agent not found or inactive" };
+          if (onError) onError(error);
+          onData({ error });
           return;
         }
         
@@ -77,12 +84,14 @@ const PublicAgentAPI: React.FC<PublicAgentAPIProps> = ({ onData }) => {
         });
       } catch (error: any) {
         console.error("Error in fetchAgentDetails:", error);
-        onData({ error: error.message || "Failed to fetch agent details" });
+        const errorData = { message: error.message || "Failed to fetch agent details" };
+        if (onError) onError(errorData);
+        onData({ error: errorData });
       }
     };
     
     fetchAgentDetails();
-  }, [publicId, onData]);
+  }, [publicId, onData, onError]);
   
   return null; // This component doesn't render anything
 };

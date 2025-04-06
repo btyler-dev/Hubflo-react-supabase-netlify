@@ -1,12 +1,13 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Copy } from "lucide-react";
+import { Copy, ExternalLink } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { copyToClipboard } from "@/lib/utils";
+import { useAuth } from "@/contexts/AuthContext";
 
 type AgentChatBubbleTabProps = {
   agent: any;
@@ -15,15 +16,40 @@ type AgentChatBubbleTabProps = {
 
 const AgentChatBubbleTab = ({ agent, updateAgent }: AgentChatBubbleTabProps) => {
   const [greeting, setGreeting] = useState(agent.greeting || "Hi! How can I assist you?");
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [testUrl, setTestUrl] = useState("");
+  const { organization } = useAuth();
   const { toast } = useToast();
   
+  useEffect(() => {
+    // Generate a test link for the chat bubble
+    const hostname = window.location.hostname;
+    const port = window.location.port ? `:${window.location.port}` : '';
+    const protocol = window.location.protocol;
+    
+    setTestUrl(`${protocol}//${hostname}${port}/preview-bubble/${agent.public_id}`);
+  }, [agent.public_id]);
+  
   const handleUpdateGreeting = async () => {
-    const success = await updateAgent({ greeting });
-    if (success) {
+    setIsUpdating(true);
+    try {
+      const success = await updateAgent({ greeting });
+      if (success) {
+        toast({
+          title: "Greeting updated",
+          description: "Your chat bubble greeting has been updated.",
+        });
+      } else {
+        throw new Error("Failed to update greeting");
+      }
+    } catch (error) {
       toast({
-        title: "Greeting updated",
-        description: "Your chat bubble greeting has been updated.",
+        variant: "destructive",
+        title: "Update failed",
+        description: "There was a problem updating your greeting. Please try again.",
       });
+    } finally {
+      setIsUpdating(false);
     }
   };
 
@@ -62,7 +88,9 @@ const AgentChatBubbleTab = ({ agent, updateAgent }: AgentChatBubbleTabProps) => 
             placeholder="Hi! How can I assist you?"
             className="flex-1 bg-white text-foreground"
           />
-          <Button onClick={handleUpdateGreeting}>Save</Button>
+          <Button onClick={handleUpdateGreeting} disabled={isUpdating}>
+            {isUpdating ? "Saving..." : "Save"}
+          </Button>
         </div>
         <p className="text-sm text-muted-foreground">
           This message will appear in the bubble when users first visit your website.
@@ -95,6 +123,17 @@ const AgentChatBubbleTab = ({ agent, updateAgent }: AgentChatBubbleTabProps) => 
         <p className="text-sm text-muted-foreground mt-2">
           This is ideal for websites where you want to provide instant support or information to your visitors.
         </p>
+        
+        <div className="mt-4 pt-4 border-t border-border">
+          <h4 className="text-sm font-medium mb-2">Testing your chat bubble</h4>
+          <p className="text-sm text-muted-foreground mb-3">
+            Want to see how your chat bubble will look? Preview it without adding it to your website:
+          </p>
+          <Button variant="outline" size="sm" onClick={() => window.open(testUrl, '_blank')}>
+            <ExternalLink className="h-4 w-4 mr-2" />
+            Preview Chat Bubble
+          </Button>
+        </div>
       </div>
     </div>
   );

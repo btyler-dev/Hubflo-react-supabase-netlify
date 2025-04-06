@@ -1,4 +1,3 @@
-
 /**
  * Embeddable Chat Widget
  * Dynamically inserts a chat widget into any website
@@ -56,6 +55,17 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
+    }
+    
+    .ai-chat-widget-bubble-fallback {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: 500;
+      font-size: 18px;
     }
     
     .ai-chat-widget-bubble-pulse {
@@ -161,6 +171,12 @@
       width: 100%;
       height: 100%;
     }
+
+    .ai-chat-widget-error {
+      padding: 20px;
+      text-align: center;
+      color: #ff3333;
+    }
     
     @keyframes ai-chat-widget-pulse {
       0% {
@@ -201,11 +217,6 @@
   `;
   document.head.appendChild(style);
 
-  // Fetch agent details to get name and avatar
-  let agentName = 'Assistant';
-  let brandColor = '#060520';
-  let avatarUrl = '';
-
   // Create widget container
   const container = document.createElement('div');
   container.className = 'ai-chat-widget-container';
@@ -226,9 +237,11 @@
   avatar.className = 'ai-chat-widget-header-avatar';
   
   const avatarImg = document.createElement('img');
+  avatarImg.style.display = 'none'; // Hide initially until loaded
   avatar.appendChild(avatarImg);
   
   const agentNameSpan = document.createElement('span');
+  agentNameSpan.textContent = 'Assistant';
   
   headerTitle.appendChild(avatar);
   headerTitle.appendChild(agentNameSpan);
@@ -240,26 +253,32 @@
   header.appendChild(headerTitle);
   header.appendChild(closeButton);
   
-  // Create iframe
-  const iframe = document.createElement('iframe');
-  iframe.className = 'ai-chat-widget-iframe';
-  iframe.src = `${origin}/chat/${agentId}?embed=true`;
-  iframe.title = 'Chat';
+  // Create iframe container
+  const iframeContainer = document.createElement('div');
+  iframeContainer.style.flex = '1';
+  iframeContainer.style.display = 'flex';
+  iframeContainer.style.flexDirection = 'column';
   
   chatWindow.appendChild(header);
-  chatWindow.appendChild(iframe);
+  chatWindow.appendChild(iframeContainer);
   
   // Create the chat bubble
   const bubble = document.createElement('div');
   bubble.className = 'ai-chat-widget-bubble';
   
   const bubbleImg = document.createElement('img');
+  bubbleImg.style.display = 'none'; // Hide initially until loaded
+  bubble.appendChild(bubbleImg);
+  
+  // Create bubble fallback (initials)
+  const bubbleFallback = document.createElement('div');
+  bubbleFallback.className = 'ai-chat-widget-bubble-fallback';
+  bubbleFallback.textContent = 'AI';
+  bubble.appendChild(bubbleFallback);
   
   // Create the pulse effect
   const pulse = document.createElement('div');
   pulse.className = 'ai-chat-widget-bubble-pulse';
-  
-  bubble.appendChild(bubbleImg);
   bubble.appendChild(pulse);
   
   // Create greeting
@@ -275,56 +294,111 @@
   
   // Add to document
   document.body.appendChild(container);
+
+  let agentLoaded = false;
+  let iframeCreated = false;
   
   // Setup event handlers
   bubble.addEventListener('click', function() {
     chatWindow.style.display = 'flex';
     greetingEl.style.display = 'none';
+    
+    if (!iframeCreated && agentLoaded) {
+      createIframe();
+    }
   });
   
   closeButton.addEventListener('click', function() {
     chatWindow.style.display = 'none';
   });
   
+  function createIframe() {
+    // Create iframe if agent loaded successfully
+    const iframe = document.createElement('iframe');
+    iframe.className = 'ai-chat-widget-iframe';
+    iframe.src = `${origin}/chat/${agentId}?embed=true`;
+    iframe.title = 'Chat';
+    iframe.style.flex = '1';
+    iframe.style.border = 'none';
+    iframeContainer.innerHTML = ''; // Clear any error messages
+    iframeContainer.appendChild(iframe);
+    iframeCreated = true;
+  }
+  
+  function showError(message) {
+    const errorDiv = document.createElement('div');
+    errorDiv.className = 'ai-chat-widget-error';
+    errorDiv.textContent = message || 'Unable to load chat. Please try again later.';
+    iframeContainer.innerHTML = '';
+    iframeContainer.appendChild(errorDiv);
+  }
+  
   // Fetch agent details
+  console.log(`Fetching agent details from ${origin}/api/agents/${agentId}/public`);
   fetch(`${origin}/api/agents/${agentId}/public`)
     .then(response => {
       if (!response.ok) {
+        console.error('Error fetching agent:', response.status);
         throw new Error('Failed to fetch agent details');
       }
       return response.json();
     })
     .then(data => {
+      console.log('Agent data received:', data);
       if (data && data.agent) {
-        agentName = data.agent.title || 'Assistant';
-        avatarUrl = data.agent.avatar_url || '';
-        brandColor = data.organization?.brand_color || '#060520';
+        agentLoaded = true;
+        const agentName = data.agent.title || 'Assistant';
+        const avatarUrl = data.agent.avatar_url || '';
+        const brandColor = data.organization?.brand_color || '#060520';
         
         // Update UI with agent details
         agentNameSpan.textContent = agentName;
-        
-        if (avatarUrl) {
-          avatarImg.src = avatarUrl;
-          bubbleImg.src = avatarUrl;
-        } else {
-          // Set fallback text avatar
-          avatar.innerHTML = agentName.substring(0, 2);
-          bubble.innerHTML = agentName.substring(0, 2);
-        }
         
         // Update colors
         header.style.backgroundColor = brandColor;
         bubble.style.backgroundColor = brandColor;
         pulse.style.backgroundColor = brandColor;
         
+        // Handle the avatar image
+        if (avatarUrl) {
+          avatarImg.src = avatarUrl;
+          avatarImg.onload = function() {
+            avatarImg.style.display = 'block';
+            bubbleImg.src = avatarUrl;
+            bubbleImg.style.display = 'block';
+            bubbleFallback.style.display = 'none';
+          };
+          avatarImg.onerror = function() {
+            // If avatar fails to load, keep using the fallback
+            console.warn('Failed to load avatar image');
+          };
+        } else {
+          // Set fallback text avatar
+          bubbleFallback.textContent = agentName.substring(0, 2).toUpperCase();
+          avatar.textContent = agentName.substring(0, 2).toUpperCase();
+        }
+        
         // If the brand color is white, adjust text color
         if (brandColor === '#ffffff' || brandColor === '#fff') {
           header.style.color = '#000000';
           bubble.style.color = '#000000';
+          pulse.style.backgroundColor = '#e0e0e0';
         }
+      } else {
+        console.error('Invalid response format:', data);
+        throw new Error('Invalid agent data received');
       }
     })
     .catch(error => {
       console.error('Error fetching agent details:', error);
+      bubbleFallback.textContent = '!';
+      bubbleFallback.style.backgroundColor = '#ff3333';
+      
+      // Set up error handling for when bubble is clicked
+      bubble.addEventListener('click', function() {
+        if (!iframeCreated) {
+          showError('Agent not found or inactive.');
+        }
+      }, { once: true });
     });
 })();

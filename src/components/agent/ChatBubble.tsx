@@ -22,6 +22,7 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [isGreetingVisible, setIsGreetingVisible] = useState(true);
+  const [avatarLoaded, setAvatarLoaded] = useState(!!avatarUrl);
   
   // Prioritize organization info if available
   const displayName = organization?.name || agentName;
@@ -38,6 +39,15 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
     setIsOpen(!isOpen);
   };
 
+  const handleAvatarLoad = () => {
+    setAvatarLoaded(true);
+  };
+
+  const handleAvatarError = () => {
+    console.warn('Failed to load avatar image');
+    setAvatarLoaded(false);
+  };
+
   return (
     <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end">
       {/* Chat Window */}
@@ -49,13 +59,28 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
           {/* Chat Header */}
           <div 
             className="p-4 rounded-t-lg flex items-center justify-between"
-            style={{ backgroundColor: brandColor, color: brandColor === "#ffffff" ? "#000000" : "#ffffff" }}
+            style={{ 
+              backgroundColor: brandColor, 
+              color: (brandColor === "#ffffff" || brandColor === "#fff") ? "#000000" : "#ffffff" 
+            }}
           >
             <div className="flex items-center">
               <Avatar className="h-8 w-8 mr-2">
-                <AvatarImage src={displayAvatar} alt={displayName} />
-                <AvatarFallback style={{ backgroundColor: brandColor }}>
-                  {displayName.substring(0, 2)}
+                {displayAvatar && (
+                  <AvatarImage 
+                    src={displayAvatar} 
+                    alt={displayName}
+                    onLoad={handleAvatarLoad}
+                    onError={handleAvatarError}
+                  />
+                )}
+                <AvatarFallback 
+                  style={{ 
+                    backgroundColor: brandColor,
+                    color: (brandColor === "#ffffff" || brandColor === "#fff") ? "#000000" : "#ffffff"
+                  }}
+                >
+                  {displayName.substring(0, 2).toUpperCase()}
                 </AvatarFallback>
               </Avatar>
               <span className="font-medium">{displayName}</span>
@@ -105,15 +130,32 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
           style={{ backgroundColor: brandColor, width: '60px', height: '60px' }}
         >
           <Avatar className="h-full w-full">
-            <AvatarImage src={displayAvatar} alt={displayName} />
-            <AvatarFallback style={{ backgroundColor: brandColor, color: brandColor === "#ffffff" ? "#000000" : "#ffffff" }}>
-              {displayName.substring(0, 2)}
+            {displayAvatar && (
+              <AvatarImage 
+                src={displayAvatar} 
+                alt={displayName}
+                onLoad={handleAvatarLoad}
+                onError={handleAvatarError}
+              />
+            )}
+            <AvatarFallback 
+              style={{ 
+                backgroundColor: brandColor, 
+                color: (brandColor === "#ffffff" || brandColor === "#fff") ? "#000000" : "#ffffff" 
+              }}
+            >
+              {displayName.substring(0, 2).toUpperCase()}
             </AvatarFallback>
           </Avatar>
           
           {/* Pulse effect */}
-          <span className="absolute inset-0 rounded-full animate-pulse opacity-70" 
-                style={{ backgroundColor: brandColor, animationDuration: '2s' }}></span>
+          <span 
+            className="absolute inset-0 rounded-full animate-pulse opacity-70" 
+            style={{ 
+              backgroundColor: brandColor, 
+              animationDuration: '2s' 
+            }}
+          ></span>
         </button>
       </div>
     </div>
