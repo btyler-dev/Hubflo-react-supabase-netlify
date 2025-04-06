@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -325,7 +326,9 @@ const AgentList = () => {
                             {getInitials(agent.title)}
                           </div>
                           <div>
-                            <CardTitle className="text-xl truncate text-[#060520]">{agent.title}</CardTitle>
+                            <h4 className="text-xl truncate text-[#060520] font-medium">
+                              {agent.title}
+                            </h4>
                             <CardDescription className="text-sm text-muted-foreground">
                               {agent.agent_name || "Unnamed Agent"} • Created {format(new Date(agent.created_at), "MMM d, yyyy")}
                             </CardDescription>
