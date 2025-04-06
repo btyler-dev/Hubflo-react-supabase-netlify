@@ -1,4 +1,3 @@
-
 import React, { useState } from "react";
 import MainLayout from "@/components/layout/MainLayout";
 import AdminLayout from "@/components/settings/AdminLayout";
@@ -32,7 +31,12 @@ const AdminTemplatesPage = () => {
   
   // Mutations for CRUD operations
   const createMutation = useMutation({
-    mutationFn: createTemplate,
+    mutationFn: (values: TemplateFormValues) => createTemplate({
+      name: values.name,
+      description: values.description,
+      icon: values.icon,
+      isActive: values.isActive
+    }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["templates"] });
       toast({
@@ -40,7 +44,7 @@ const AdminTemplatesPage = () => {
         description: "Template created successfully",
       });
     },
-    onError: (error) => {
+    onError: (error: Error) => {
       toast({
         title: "Error",
         description: `Failed to create template: ${error.message}`,
@@ -59,7 +63,7 @@ const AdminTemplatesPage = () => {
         description: "Template updated successfully",
       });
     },
-    onError: (error) => {
+    onError: (error: Error) => {
       toast({
         title: "Error",
         description: `Failed to update template: ${error.message}`,
@@ -77,7 +81,7 @@ const AdminTemplatesPage = () => {
         description: "Template deleted successfully",
       });
     },
-    onError: (error) => {
+    onError: (error: Error) => {
       toast({
         title: "Error",
         description: `Failed to delete template: ${error.message}`,
@@ -197,7 +201,6 @@ const AdminTemplatesPage = () => {
           </TabsContent>
         </Tabs>
         
-        {/* Dialogs */}
         <TemplateDialog
           open={isCreateDialogOpen}
           onOpenChange={setIsCreateDialogOpen}
