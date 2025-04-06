@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
@@ -131,7 +132,6 @@ const GeneralSetupPage = () => {
         .from("organizations")
         .update({ 
           name: data.name,
-          description: data.description || null,
           business_overview: data.business_overview || null,
           services_overview: data.services_overview || null,
           contact_info,
@@ -200,7 +200,6 @@ const GeneralSetupPage = () => {
         .from("organizations")
         .update({ 
           name: data.name,
-          description: data.description || null,
           business_overview: data.business_overview || null,
           services_overview: data.services_overview || null,
           contact_info,
@@ -396,7 +395,6 @@ const GeneralSetupPage = () => {
       console.log("AI generation response:", data);
       
       // Update form values with AI generated content
-      form.setValue('description', data.description || form.getValues('description'));
       form.setValue('business_overview', data.business_overview || form.getValues('business_overview'));
       form.setValue('services_overview', data.services_overview || form.getValues('services_overview'));
       form.setValue('general_instructions', data.general_instructions || form.getValues('general_instructions'));
