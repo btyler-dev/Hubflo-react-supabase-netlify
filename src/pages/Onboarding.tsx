@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import MainLayout from "@/components/layout/MainLayout";
@@ -7,7 +6,6 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ChevronDown, Rocket, Palette, Users, Link, BookOpen } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-
 const OnboardingStep = ({
   title,
   description,
@@ -26,21 +24,10 @@ const OnboardingStep = ({
   iconColor?: string;
 }) => {
   const [isOpen, setIsOpen] = useState(defaultOpen);
-  
+
   // Generate a random color for the icon background
-  const iconColors = [
-    "bg-blue-500",
-    "bg-green-500",
-    "bg-purple-500",
-    "bg-pink-500",
-    "bg-indigo-500",
-    "bg-rose-500",
-    "bg-amber-500",
-    "bg-emerald-500"
-  ];
-  
+  const iconColors = ["bg-blue-500", "bg-green-500", "bg-purple-500", "bg-pink-500", "bg-indigo-500", "bg-rose-500", "bg-amber-500", "bg-emerald-500"];
   const randomColor = iconColors[Math.floor(Math.random() * iconColors.length)];
-  
   return <Collapsible open={isOpen} onOpenChange={setIsOpen} className="mb-6">
       <Card className="bg-[#FAFBFC]">
         <CollapsibleTrigger asChild>
@@ -68,46 +55,32 @@ const OnboardingStep = ({
       </Card>
     </Collapsible>;
 };
-
 const Onboarding = () => {
   const navigate = useNavigate();
-  const { organization } = useAuth();
-
+  const {
+    organization
+  } = useAuth();
   return <MainLayout>
       <div className="container max-w-4xl py-10 px-4 min-h-0 overflow-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2 text-left">Welcome to FirmAgent</h1>
+        <div className="mb-12">
+          <h1 className="font-bold mb-4 text-left text-xs">Welcome to FirmAgent</h1>
           <p className="text-lg text-muted-foreground text-left">
             Complete these steps to configure your AI agent and start engaging with your customers.
           </p>
         </div>
 
-        <OnboardingStep 
-          title="Generate Setup with AI" 
-          description="Let our AI analyze your website and suggest the best configuration." 
-          icon={<Rocket className="h-6 w-6" />} 
-          estimateMinutes={1} 
-          defaultOpen={true}
-        >
+        <OnboardingStep title="Generate Setup with AI" description="Let our AI analyze your website and suggest the best configuration." icon={<Rocket className="h-6 w-6" />} estimateMinutes={1} defaultOpen={true}>
           <div className="space-y-6">
             <p className="text-muted-foreground">
               Go to the general setup page to configure your AI with website information.
             </p>
-            <Button 
-              onClick={() => navigate("/settings/general")} 
-              size="lg"
-            >
+            <Button onClick={() => navigate("/settings/general")} size="lg">
               <Rocket className="mr-2 h-4 w-4" /> Go to General Setup
             </Button>
           </div>
         </OnboardingStep>
 
-        <OnboardingStep 
-          title="Setup Branding" 
-          description="Customize your agent's appearance to match your brand." 
-          icon={<Palette className="h-6 w-6" />} 
-          estimateMinutes={2}
-        >
+        <OnboardingStep title="Setup Branding" description="Customize your agent's appearance to match your brand." icon={<Palette className="h-6 w-6" />} estimateMinutes={2}>
           <div className="space-y-6">
             <p className="text-muted-foreground">
               Upload your logo, banner, and set your brand colors to create a consistent experience.
@@ -118,12 +91,7 @@ const Onboarding = () => {
           </div>
         </OnboardingStep>
 
-        <OnboardingStep 
-          title="Create & Test Your Agent" 
-          description="Configure your AI agent's personality and knowledge base." 
-          icon={<Users className="h-6 w-6" />} 
-          estimateMinutes={3}
-        >
+        <OnboardingStep title="Create & Test Your Agent" description="Configure your AI agent's personality and knowledge base." icon={<Users className="h-6 w-6" />} estimateMinutes={3}>
           <div className="space-y-6">
             <p className="text-muted-foreground">
               Define how your agent interacts with users and test its responses before going live.
@@ -134,12 +102,7 @@ const Onboarding = () => {
           </div>
         </OnboardingStep>
 
-        <OnboardingStep 
-          title="Launch Your Agent" 
-          description="Add your agent to your website or share its unique link." 
-          icon={<Link className="h-6 w-6" />} 
-          estimateMinutes={2}
-        >
+        <OnboardingStep title="Launch Your Agent" description="Add your agent to your website or share its unique link." icon={<Link className="h-6 w-6" />} estimateMinutes={2}>
           <div className="space-y-6">
             <p className="text-muted-foreground">
               Integrate your AI agent with your website using our embed code or share a direct link with your customers.
@@ -147,12 +110,7 @@ const Onboarding = () => {
           </div>
         </OnboardingStep>
         
-        <OnboardingStep 
-          title="Fine-tune Your Agents" 
-          description="Enhance your agents with rules and knowledge base entries." 
-          icon={<BookOpen className="h-6 w-6" />} 
-          estimateMinutes={5}
-        >
+        <OnboardingStep title="Fine-tune Your Agents" description="Enhance your agents with rules and knowledge base entries." icon={<BookOpen className="h-6 w-6" />} estimateMinutes={5}>
           <div className="space-y-6">
             <p className="text-muted-foreground">
               Add rules to control agent behavior and knowledge base entries to improve responses.
@@ -176,5 +134,4 @@ const Onboarding = () => {
       </div>
     </MainLayout>;
 };
-
 export default Onboarding;
