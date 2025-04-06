@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -261,7 +260,7 @@ const AgentList = () => {
 
   return (
     <MainLayout>
-      <div className="w-full px-6 py-6 max-w-7xl mx-auto">
+      <div className="container mx-auto py-6 max-w-4xl">
         <div className="modern-page-header mb-6 border-b pb-4">
           <h1 className="modern-page-title">Agents</h1>
         </div>

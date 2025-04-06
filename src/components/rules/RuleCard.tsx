@@ -65,9 +65,9 @@ const RuleCard = ({ rule, onEdit, onDelete }: RuleCardProps) => {
         <CardContent className="p-4 flex items-center justify-between">
           <div className="flex-1 min-w-0 mr-2 overflow-hidden">
             <div className="mb-1">
-              <p className="font-medium text-ellipsis overflow-hidden whitespace-nowrap block">
+              <h4 className="font-medium text-ellipsis overflow-hidden whitespace-nowrap block">
                 When: {rule.when_condition}
-              </p>
+              </h4>
             </div>
             <div>
               <p className="text-sm text-muted-foreground text-ellipsis overflow-hidden whitespace-nowrap block">

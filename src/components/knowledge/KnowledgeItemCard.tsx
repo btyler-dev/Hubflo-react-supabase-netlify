@@ -182,7 +182,7 @@ const KnowledgeItemCard = ({ item, onDelete }: KnowledgeItemCardProps) => {
         <CardHeader className="pb-2">
           <div className="flex items-center">
             {renderIcon()}
-            <CardTitle className="ml-2 text-lg truncate">{item.title}</CardTitle>
+            <h4 className="ml-2 text-lg truncate font-medium">{item.title}</h4>
           </div>
         </CardHeader>
         <CardContent>{renderCardContent()}</CardContent>
