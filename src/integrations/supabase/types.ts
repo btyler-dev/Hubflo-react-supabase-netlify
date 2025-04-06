@@ -141,6 +141,7 @@ export type Database = {
           important_instructions: string | null
           instructions: string | null
           is_active: boolean | null
+          is_template: boolean | null
           notification_email: string | null
           organization_id: string
           public_id: string | null
@@ -163,6 +164,7 @@ export type Database = {
           important_instructions?: string | null
           instructions?: string | null
           is_active?: boolean | null
+          is_template?: boolean | null
           notification_email?: string | null
           organization_id: string
           public_id?: string | null
@@ -185,6 +187,7 @@ export type Database = {
           important_instructions?: string | null
           instructions?: string | null
           is_active?: boolean | null
+          is_template?: boolean | null
           notification_email?: string | null
           organization_id?: string
           public_id?: string | null

@@ -1,0 +1,100 @@
+
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+
+// Function to fetch all template agents
+export const fetchTemplateAgents = async () => {
+  try {
+    const { data, error } = await supabase
+      .from("agents")
+      .select("*")
+      .eq("is_template", true)
+      .order("title");
+      
+    if (error) throw error;
+    return { data, error: null };
+  } catch (error: any) {
+    console.error("Error fetching template agents:", error);
+    return { data: null, error };
+  }
+};
+
+// Function to create a new agent from a template
+export const createAgentFromTemplate = async (template: any, organizationId: string, userId: string) => {
+  try {
+    // Extract the fields we want to copy from the template
+    const {
+      id: templateId, // We don't copy the ID
+      created_at, // We don't copy these timestamps
+      updated_at,
+      created_by, // We use the current user instead
+      organization_id, // We use the user's organization
+      ...templateData
+    } = template;
+
+    // Create a new agent based on the template
+    const { data, error } = await supabase
+      .from("agents")
+      .insert({
+        ...templateData,
+        organization_id: organizationId,
+        created_by: userId,
+        // Make sure this is not marked as a template
+        is_template: false
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+    return { data, error: null };
+  } catch (error: any) {
+    console.error("Error creating agent from template:", error);
+    return { data: null, error };
+  }
+};
+
+// Function to create a new template agent (admin only)
+export const createTemplateAgent = async (templateData: any) => {
+  try {
+    // Ensure it's marked as a template
+    const { data, error } = await supabase
+      .from("agents")
+      .insert({
+        ...templateData,
+        is_template: true
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+    return { data, error: null };
+  } catch (error: any) {
+    console.error("Error creating template agent:", error);
+    return { data: null, error };
+  }
+};
+
+// Function to convert a hardcoded template to a database template
+export const convertHardcodedTemplateToDb = async (template: any, organizationId: string, userId: string) => {
+  try {
+    const { data, error } = await supabase
+      .from("agents")
+      .insert({
+        title: template.name,
+        description: `${template.idealFor} - ${template.handles}`,
+        agent_name: template.name,
+        is_template: true,
+        organization_id: organizationId,
+        created_by: userId,
+        is_active: true,
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+    return { data, error: null };
+  } catch (error: any) {
+    console.error("Error converting template:", error);
+    return { data: null, error };
+  }
+};
