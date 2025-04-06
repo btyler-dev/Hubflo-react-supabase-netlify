@@ -161,6 +161,15 @@ export const updateTemplateAgentBanners = async () => {
       .eq("title", "Lead Generation – Immigration Law")
       .eq("is_template", true);
       
+    // Update General Law Firm template
+    await supabase
+      .from("agents")
+      .update({
+        banner: "/lovable-uploads/ffef15e9-1862-441f-ba9f-305f6d574a16.png"
+      })
+      .eq("title", "Lead Generation – General Law Firm")
+      .eq("is_template", true);
+      
     return { success: true };
   } catch (error) {
     console.error("Error updating template banners:", error);
