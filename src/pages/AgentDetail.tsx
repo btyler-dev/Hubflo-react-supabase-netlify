@@ -100,7 +100,7 @@ const AgentDetail = () => {
 
   return (
     <MainLayout>
-      <div className="px-8 py-6 w-full">
+      <div className="px-8 py-6 w-full flex flex-col flex-1">
         <div className="mb-6 pb-3 border-b border-border flex justify-between items-center">
           <AgentDetailHeader 
             agent={agent} 
@@ -114,10 +114,10 @@ const AgentDetail = () => {
           </div>
         </div>
 
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex-1 flex flex-col">
           <AgentDetailTabs activeTab={activeTab} />
           
-          <div className="h-[calc(100vh-260px)]">
+          <div className="flex-1 overflow-auto">
             <TabsContent value="settings" className="h-full w-full">
               <AgentSettingsTab agent={agent} updateAgent={updateAgent} />
             </TabsContent>

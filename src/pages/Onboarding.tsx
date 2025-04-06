@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import MainLayout from "@/components/layout/MainLayout";
@@ -6,6 +7,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ChevronDown, Rocket, Palette, Users, Link, BookOpen } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+
 const OnboardingStep = ({
   title,
   description,
@@ -28,7 +30,9 @@ const OnboardingStep = ({
   // Generate a random color for the icon background
   const iconColors = ["bg-blue-500", "bg-green-500", "bg-purple-500", "bg-pink-500", "bg-indigo-500", "bg-rose-500", "bg-amber-500", "bg-emerald-500"];
   const randomColor = iconColors[Math.floor(Math.random() * iconColors.length)];
-  return <Collapsible open={isOpen} onOpenChange={setIsOpen} className="mb-6">
+  
+  return (
+    <Collapsible open={isOpen} onOpenChange={setIsOpen} className="mb-6">
       <Card className="bg-[#FAFBFC]">
         <CollapsibleTrigger asChild>
           <CardHeader className="flex flex-row items-center justify-between cursor-pointer hover:bg-muted/50 transition-colors">
@@ -53,17 +57,19 @@ const OnboardingStep = ({
           </CardContent>
         </CollapsibleContent>
       </Card>
-    </Collapsible>;
+    </Collapsible>
+  );
 };
+
 const Onboarding = () => {
   const navigate = useNavigate();
-  const {
-    organization
-  } = useAuth();
-  return <MainLayout>
-      <div className="container max-w-4xl py-10 px-4 min-h-0 overflow-auto">
-        <div className="mb-12">
-          <h1 className="font-bold mb-4 text-left text-xs">Welcome to FirmAgent</h1>
+  const { organization } = useAuth();
+  
+  return (
+    <MainLayout>
+      <div className="container max-w-4xl py-10 px-4 flex-1 overflow-auto">
+        <div className="mb-8">
+          <h1 className="font-bold mb-2 text-left text-xs">Welcome to FirmAgent</h1>
           <p className="text-lg text-muted-foreground text-left">
             Complete these steps to configure your AI agent and start engaging with your customers.
           </p>
@@ -126,12 +132,14 @@ const Onboarding = () => {
           </div>
         </OnboardingStep>
 
-        <div className="text-center mt-12">
+        <div className="text-center mt-12 mb-6">
           <Button onClick={() => navigate("/agents")} size="lg">
             Skip Onboarding
           </Button>
         </div>
       </div>
-    </MainLayout>;
+    </MainLayout>
+  );
 };
+
 export default Onboarding;
