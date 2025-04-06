@@ -1,33 +1,80 @@
 
-import { useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 
 /**
- * This component is now just a redirect to the proper Edge Function
- * The actual data is returned by the Edge Function directly
+ * This component serves as a JSON API endpoint for getting agent data
+ * It's used by the embed.js script to get agent information
  */
 const PublicAgentAPI = () => {
   const { publicId } = useParams<{ publicId: string }>();
-  const navigate = useNavigate();
+  const [isLoaded, setIsLoaded] = useState(false);
   
   useEffect(() => {
-    // Redirect to the chat page instead of trying to render JSON
-    if (publicId) {
-      navigate(`/chat/${publicId}`);
-    } else {
-      navigate('/');
-    }
-  }, [publicId, navigate]);
+    const fetchAndReturnData = async () => {
+      if (!publicId) {
+        sendJsonResponse({ error: "No agent ID provided" }, 400);
+        return;
+      }
+      
+      try {
+        console.log("PublicAgentAPI: Fetching agent with public_id:", publicId);
+        
+        // Call the Edge Function to get agent details
+        const response = await fetch(`${window.location.origin}/functions/v1/get-public-agent`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ publicId })
+        });
+        
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error("Error from Edge Function:", errorText);
+          sendJsonResponse({ error: "Agent not found or inactive", details: errorText }, 404);
+          return;
+        }
+        
+        const data = await response.json();
+        console.log("PublicAgentAPI: Received data from Edge Function:", data);
+        
+        // Return the data as JSON
+        sendJsonResponse(data);
+      } catch (error) {
+        console.error("PublicAgentAPI: Error fetching agent data:", error);
+        sendJsonResponse({ error: "Failed to fetch agent data", details: String(error) }, 500);
+      }
+    };
+    
+    fetchAndReturnData();
+  }, [publicId]);
   
-  // This page only redirects now
-  return (
-    <div className="flex min-h-screen items-center justify-center">
-      <div className="text-center">
-        <p>Redirecting to chat...</p>
-      </div>
-    </div>
-  );
+  // Helper function to send JSON response with proper headers
+  function sendJsonResponse(data: any, status = 200) {
+    // Set content type to application/json
+    document.contentType = 'application/json';
+    
+    // Create a pre tag to hold the JSON
+    const pre = document.createElement('pre');
+    pre.textContent = JSON.stringify(data, null, 2);
+    
+    // Clear any existing content and append the pre tag
+    document.body.innerHTML = '';
+    document.body.appendChild(pre);
+    
+    // Set the loaded state to prevent React from continuing to render
+    setIsLoaded(true);
+  }
+  
+  // This component just returns JSON data, no UI needed
+  if (!isLoaded) {
+    return null; // Return nothing while loading to avoid React rendering interference
+  }
+  
+  // The actual response has already been sent in the effect
+  return null;
 };
 
 export default PublicAgentAPI;

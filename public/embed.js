@@ -333,18 +333,11 @@
     iframeContainer.appendChild(errorDiv);
   }
   
-  // Fetch agent details - Using the Edge Function endpoint directly
-  const apiEndpoint = `${origin}/functions/v1/get-public-agent`;
+  // Fetch agent details - Using the URL from the origin directly
+  const apiEndpoint = `${origin}/api/public-agent/${agentId}`;
   console.log(`Fetching agent details from ${apiEndpoint}`);
   
-  // Use POST instead of GET to avoid URL encoding issues
-  fetch(apiEndpoint, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({ publicId: agentId })
-  })
+  fetch(apiEndpoint)
     .then(response => {
       if (!response.ok) {
         console.error('Error fetching agent:', response.status, response.statusText);
