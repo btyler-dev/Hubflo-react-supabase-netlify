@@ -69,6 +69,7 @@ const AgentList = () => {
         .from("agents")
         .select("*")
         .eq("organization_id", organization.id)
+        .eq("is_template", false) // Only fetch non-template agents
         .order("created_at", { ascending: false });
       
       if (error) {
