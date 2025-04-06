@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -136,6 +137,13 @@ const PublicAgentChat = () => {
   console.log("Using brand color in PublicAgentChat:", brandColor);
   
   const brandOpacityColor = `${brandColor}17`;
+  
+  const customStyles = {
+    "--primary": brandColor,
+    "--primary-foreground": (brandColor === "#ffffff" || brandColor === "#fff") 
+      ? "#000000" 
+      : "#ffffff"
+  } as React.CSSProperties;
 
   const handleError = (errorMessage: string) => {
     toast({
@@ -148,6 +156,7 @@ const PublicAgentChat = () => {
   if (isEmbedded) {
     return (
       <div 
+        style={customStyles}
         className="w-full h-full flex flex-col bg-white overflow-hidden"
       >
         <AgentPreviewTab 
@@ -167,6 +176,7 @@ const PublicAgentChat = () => {
   return (
     <div 
       style={{
+        ...customStyles,
         backgroundColor: brandOpacityColor
       }}
       className={`min-h-screen flex flex-col items-center justify-center ${isMobile ? 'p-0' : 'p-4'}`}
