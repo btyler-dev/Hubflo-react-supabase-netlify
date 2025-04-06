@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import ReactMarkdown from 'react-markdown';
@@ -35,7 +34,6 @@ const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
     );
   }
 
-  // For system messages, display center-aligned informational text
   if (type === 'system') {
     return (
       <div className="text-center text-sm text-muted-foreground py-2">
@@ -44,7 +42,6 @@ const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
     );
   }
 
-  // For user messages, display right-aligned colored bubbles
   if (type === 'user') {
     return (
       <div className="flex justify-end">
@@ -61,10 +58,8 @@ const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
     );
   }
 
-  // Determine avatar to use - prioritize organization logo over agent avatar
   const avatarUrl = organization?.logo_url || agent?.avatar_url;
 
-  // For agent messages with markdown support, display left-aligned with avatar
   return (
     <div className="flex items-start gap-2">
       <Avatar className="h-8 w-8">
@@ -76,7 +71,7 @@ const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
           </AvatarFallback>
         )}
       </Avatar>
-      <div className="bg-[#f2f2f2] p-3 rounded-[7px] max-w-[80%] text-gray-800 prose prose-sm">
+      <div className="bg-[#f2f2f2] p-3 rounded-[7px] max-w-[80%] text-black prose prose-sm">
         <ReactMarkdown>
           {content}
         </ReactMarkdown>
