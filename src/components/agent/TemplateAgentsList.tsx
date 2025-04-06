@@ -1,22 +1,36 @@
+
 import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "@/contexts/AuthContext";
-import { useToast } from "@/hooks/use-toast";
-import { fetchTemplateAgents, TemplateAgent, createTemplateAgent } from "@/services/templateService";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { createAgentFromTemplate, convertHardcodedTemplateToDb } from "@/services/templateService";
+import { useToast } from "@/hooks/use-toast";
 
-interface HardcodedTemplateAgent {
+// Type for template agents in database
+type DbTemplateAgent = {
+  id: string;
+  title: string;
+  description: string | null;
+  agent_name: string | null;
+  is_template: boolean;
+  organization_id: string;
+  [key: string]: any;
+};
+
+// Type for hardcoded template agents
+type TemplateAgent = {
   emoji: string;
   name: string;
   idealFor: string;
   handles: string;
-  category?: string;
-}
+  category: string;
+};
 
-const templateAgents: { category: string; agents: HardcodedTemplateAgent[]; gradient: string }[] = [
+// Just one law template
+const templateAgents: { category: string; agents: TemplateAgent[]; gradient: string }[] = [
   {
     category: "Law Firms",
     gradient: "from-purple-500 to-blue-600",
@@ -38,12 +52,12 @@ interface TemplateAgentsListProps {
 }
 
 const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDbTemplates = true }) => {
-  const [dbTemplates, setDbTemplates] = useState<TemplateAgent[]>([]);
+  const [dbTemplates, setDbTemplates] = useState<DbTemplateAgent[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const { user, organization } = useAuth();
   const { toast } = useToast();
-  const navigate = useNavigate();
   
+  // Fetch templates from database if enabled
   useEffect(() => {
     if (useDbTemplates) {
       fetchTemplates();
@@ -55,11 +69,16 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
   const fetchTemplates = async () => {
     try {
       setIsLoading(true);
-      const { data, error } = await fetchTemplateAgents();
+      const { data, error } = await supabase
+        .from("agents")
+        .select("*")
+        .eq("is_template", true)
+        .order("title");
         
       if (error) throw error;
       
-      setDbTemplates(data || []);
+      // Ensure the data conforms to DbTemplateAgent type
+      setDbTemplates(data as DbTemplateAgent[]);
     } catch (error: any) {
       console.error("Error fetching templates:", error);
       toast({
@@ -72,7 +91,8 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
     }
   };
 
-  const handleUseTemplate = async (template: TemplateAgent | HardcodedTemplateAgent, isDbTemplate: boolean = false) => {
+  // Handle selecting/using a template
+  const handleUseTemplate = async (template: any, isDbTemplate: boolean = false) => {
     if (!user || !organization) {
       toast({
         variant: "destructive",
@@ -83,38 +103,35 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
     }
 
     try {
-      if (isDbTemplate) {
-        navigate("/agents/create", { state: { templateData: template } });
-      } else {
-        const { data, error } = await supabase
-          .from("agents")
-          .insert({
-            title: (template as HardcodedTemplateAgent).name,
-            description: `${(template as HardcodedTemplateAgent).idealFor} - ${(template as HardcodedTemplateAgent).handles}`,
-            agent_name: (template as HardcodedTemplateAgent).name,
-            is_template: true,
-            organization_id: organization.id,
-            created_by: user.id,
-            is_active: true,
-          })
-          .select()
-          .single();
-          
-        if (error) throw error;
-        
-        navigate("/agents/create", { state: { templateData: data } });
-      }
+      let result;
       
-      onSelect(isDbTemplate ? template : { name: (template as HardcodedTemplateAgent).name });
+      if (isDbTemplate) {
+        // Use database template
+        result = await createAgentFromTemplate(template, organization.id, user.id);
+      } else {
+        // Convert hardcoded template to agent
+        result = await convertHardcodedTemplateToDb(template, organization.id, user.id);
+      }
+
+      if (result.error) throw result.error;
+      
+      onSelect(isDbTemplate ? template : { name: template.name });
+      
+      toast({
+        title: "Agent Created",
+        description: `${template.title || template.name} has been added to your agents.`,
+      });
+      
     } catch (error: any) {
       toast({
         variant: "destructive",
-        title: "Failed to use template",
+        title: "Failed to create agent",
         description: error.message || "An unexpected error occurred.",
       });
     }
   };
 
+  // Function to render DB templates
   const renderDbTemplates = () => {
     if (dbTemplates.length === 0) {
       return (
@@ -124,9 +141,10 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
       );
     }
 
-    const grouped: Record<string, TemplateAgent[]> = {};
+    // Group templates by category (using description for now, could be improved)
+    const grouped: Record<string, DbTemplateAgent[]> = {};
     dbTemplates.forEach(template => {
-      const category = "Templates";
+      const category = template.category || "General";
       if (!grouped[category]) {
         grouped[category] = [];
       }
@@ -181,6 +199,7 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
     ));
   };
 
+  // Render loading state
   if (isLoading) {
     return (
       <div className="flex justify-center py-12">
@@ -189,10 +208,12 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
     );
   }
 
+  // Render DB templates if available, otherwise fallback to hardcoded templates
   if (useDbTemplates && dbTemplates.length > 0) {
     return renderDbTemplates();
   }
 
+  // Fallback to hardcoded templates
   return (
     <div className="space-y-12">
       {templateAgents.map((category) => (

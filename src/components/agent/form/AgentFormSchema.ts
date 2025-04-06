@@ -14,7 +14,7 @@ export const agentFormSchema = z.object({
   tone_of_voice: z.string().optional(),
   welcome_message: z.string().optional(),
   agent_name: z.string().optional(),
-  conversation_starters: z.string().optional(),
+  conversation_starters: z.array(z.string()).optional(),
 });
 
 export type AgentFormValues = z.infer<typeof agentFormSchema>;

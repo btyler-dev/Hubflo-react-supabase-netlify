@@ -1,52 +1,40 @@
+
 import React, { useState, useEffect } from "react";
 import MainLayout from "@/components/layout/MainLayout";
 import AdminLayout from "@/components/settings/AdminLayout";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, RefreshCw, Pencil, Trash2, Copy } from "lucide-react";
+import { Plus, RefreshCw } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage, FormDescription } from "@/components/ui/form";
+import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useNavigate } from "react-router-dom";
-import { 
-  fetchTemplateAgents, 
-  createTemplateAgent, 
-  deleteTemplateAgent, 
-  TemplateAgent 
-} from "@/services/templateService";
+import { fetchTemplateAgents, createTemplateAgent } from "@/services/templateService";
 import { useAuth } from "@/contexts/AuthContext";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
+// Form schema for creating a new template
 const templateSchema = z.object({
   title: z.string().min(1, "Title is required"),
   description: z.string().optional(),
   agent_name: z.string().optional(),
   welcome_message: z.string().optional(),
-  instructions: z.string().optional(),
-  restrictions: z.string().optional(),
-  general_instructions: z.string().optional(),
-  general_restrictions: z.string().optional(),
-  tone_of_voice: z.string().optional(),
-  conversation_starters: z.string().optional(),
+  category: z.string().optional(),
 });
 
 const AdminTemplatesPage = () => {
   const { toast } = useToast();
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [selectedTemplate, setSelectedTemplate] = useState<TemplateAgent | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const { user, organization } = useAuth();
   
+  // Form for creating a new template
   const form = useForm<z.infer<typeof templateSchema>>({
     resolver: zodResolver(templateSchema),
     defaultValues: {
@@ -54,15 +42,11 @@ const AdminTemplatesPage = () => {
       description: "",
       agent_name: "",
       welcome_message: "",
-      instructions: "",
-      restrictions: "",
-      general_instructions: "",
-      general_restrictions: "",
-      tone_of_voice: "",
-      conversation_starters: "",
+      category: "law",
     },
   });
 
+  // Query to fetch template agents
   const { 
     data: templateAgents, 
     isLoading,
@@ -71,160 +55,110 @@ const AdminTemplatesPage = () => {
   } = useQuery({
     queryKey: ['templateAgents'],
     queryFn: async () => {
-      console.log("Executing templateAgents query function");
       const result = await fetchTemplateAgents();
-      if (result.error) {
-        console.error("Error in query function:", result.error);
-        throw result.error;
-      }
-      console.log("Query function result:", result.data);
+      if (result.error) throw result.error;
       return result.data || [];
     },
   });
 
-  const createTemplateMutation = useMutation({
-    mutationFn: async (values: z.infer<typeof templateSchema>) => {
-      if (!user || !organization) {
-        throw new Error("User or organization not found");
-      }
-      
-      const conversation_starters = values.conversation_starters 
-        ? values.conversation_starters.split('\n').filter(line => line.trim() !== '')
-        : undefined;
-        
-      console.log("Creating template with data:", {
-        ...values,
-        conversation_starters,
-        userId: user.id,
-        organizationId: organization.id
-      });
-      
-      return createTemplateAgent({
-        title: values.title,
-        description: values.description,
-        agent_name: values.agent_name,
-        welcome_message: values.welcome_message,
-        instructions: values.instructions,
-        restrictions: values.restrictions,
-        general_instructions: values.general_instructions,
-        general_restrictions: values.general_restrictions,
-        tone_of_voice: values.tone_of_voice,
-        conversation_starters
-      }, user.id, organization.id);
-    },
-    onSuccess: (response) => {
-      console.log("Template created successfully:", response);
-      toast({
-        title: "Template Created",
-        description: "Template agent has been created successfully.",
-      });
-      setIsCreateDialogOpen(false);
-      form.reset();
-      queryClient.invalidateQueries({ queryKey: ['templateAgents'] });
-    },
-    onError: (error: any) => {
-      console.error("Template creation error:", error);
-      toast({
-        variant: "destructive",
-        title: "Failed to create template",
-        description: error.message || "An unexpected error occurred.",
-      });
-    },
-  });
-  
-  const deleteTemplateMutation = useMutation({
-    mutationFn: (id: string) => deleteTemplateAgent(id),
-    onSuccess: () => {
-      toast({
-        title: "Template Deleted",
-        description: "The template agent has been deleted successfully.",
-      });
-      setIsDeleteDialogOpen(false);
-      setSelectedTemplate(null);
-      queryClient.invalidateQueries({ queryKey: ['templateAgents'] });
-    },
-    onError: (error: any) => {
-      toast({
-        variant: "destructive",
-        title: "Failed to delete template",
-        description: error.message || "An unexpected error occurred.",
-      });
-    },
-  });
+  // Check if we need to create a default law template
+  useEffect(() => {
+    const createDefaultLawTemplate = async () => {
+      try {
+        // Only proceed if we have organization and user data
+        if (!organization || !user) return;
 
+        // Check if we already have templates
+        const { data: existingTemplates, error: fetchError } = await supabase
+          .from("agents")
+          .select("*")
+          .eq("is_template", true)
+          .limit(1);
+          
+        if (fetchError) throw fetchError;
+        
+        // If no templates exist, create our default law template
+        if (!existingTemplates || existingTemplates.length === 0) {
+          const { error: insertError } = await supabase
+            .from("agents")
+            .insert({
+              title: "General Law Practice Bot",
+              description: "Solo/multi-discipline law firms - Intake for multiple case types, basic legal FAQs, doc requests",
+              agent_name: "Law Bot",
+              is_template: true,
+              category: "law",
+              organization_id: organization.id,
+              created_by: user.id,
+              is_active: true,
+              welcome_message: "Hello, I'm the Law Practice Bot. How can I assist you with your legal inquiry today?"
+            });
+            
+          if (insertError) throw insertError;
+          
+          toast({
+            title: "Default Template Created",
+            description: "A General Law Practice template has been created.",
+          });
+          
+          // Refresh the templates list
+          refetch();
+        }
+      } catch (error: any) {
+        console.error("Error creating default template:", error);
+      }
+    };
+    
+    createDefaultLawTemplate();
+  }, [organization, user, refetch, toast]);
+
+  // Handle refresh button click
   const handleRefresh = async () => {
     setIsRefreshing(true);
     await refetch();
     setIsRefreshing(false);
   };
   
-  const handleOpenCreateDialog = () => {
-    form.reset({
-      title: "",
-      description: "",
-      agent_name: "",
-      welcome_message: "",
-      instructions: "",
-      restrictions: "",
-      general_instructions: "",
-      general_restrictions: "",
-      tone_of_voice: "",
-      conversation_starters: "",
+  // Handle template selection
+  const handleSelectTemplate = (template: any) => {
+    toast({
+      title: "Template Selected",
+      description: `You selected the ${template.title} template. Implementation coming soon!`,
     });
-    setSelectedTemplate(null);
-    setIsCreateDialogOpen(true);
-  };
-  
-  const handleEditTemplate = (template: TemplateAgent) => {
-    form.reset({
-      title: template.title,
-      description: template.description || "",
-      agent_name: template.agent_name || "",
-      welcome_message: template.welcome_message || "",
-      instructions: template.instructions || "",
-      restrictions: template.restrictions || "",
-      general_instructions: template.general_instructions || "",
-      general_restrictions: template.general_restrictions || "",
-      tone_of_voice: template.tone_of_voice || "",
-      conversation_starters: template.conversation_starters?.join('\n') || "",
-    });
-    setSelectedTemplate(template);
-    setIsCreateDialogOpen(true);
-  };
-  
-  const handleDeleteTemplate = (template: TemplateAgent) => {
-    setSelectedTemplate(template);
-    setIsDeleteDialogOpen(true);
-  };
-  
-  const confirmDeleteTemplate = () => {
-    if (selectedTemplate) {
-      deleteTemplateMutation.mutate(selectedTemplate.id);
-    }
-  };
-  
-  const handleViewTemplate = (template: TemplateAgent) => {
-    navigate(`/agents/${template.id}/edit`);
   };
 
-  const handleSubmitTemplate = async (values: z.infer<typeof templateSchema>) => {
+  // Handle create template form submission
+  const handleCreateTemplate = async (values: z.infer<typeof templateSchema>) => {
     try {
-      createTemplateMutation.mutate(values);
+      const result = await createTemplateAgent(values);
+      
+      if (result.error) {
+        throw result.error;
+      }
+      
+      toast({
+        title: "Template Created",
+        description: "Template agent has been created successfully.",
+      });
+      
+      setIsCreateDialogOpen(false);
+      form.reset();
+      refetch();
     } catch (error: any) {
       toast({
         variant: "destructive",
-        title: "Error",
+        title: "Failed to create template",
         description: error.message || "An unexpected error occurred.",
       });
     }
   };
 
-  useEffect(() => {
-    console.log("Current templates:", templateAgents);
-  }, [templateAgents]);
-
+  // Show error if query failed
   if (error) {
-    console.error("Error loading templates:", error);
+    toast({
+      variant: "destructive",
+      title: "Failed to load templates",
+      description: (error as Error).message || "An unexpected error occurred.",
+    });
   }
 
   return (
@@ -250,7 +184,7 @@ const AdminTemplatesPage = () => {
                 <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshing ? "animate-spin" : ""}`} />
                 Refresh
               </Button>
-              <Button size="sm" onClick={handleOpenCreateDialog}>
+              <Button size="sm" onClick={() => setIsCreateDialogOpen(true)}>
                 <Plus className="h-4 w-4 mr-2" />
                 New Template
               </Button>
@@ -299,35 +233,6 @@ const AdminTemplatesPage = () => {
                             {template.description && template.description.length > 120 ? "..." : ""}
                           </p>
                         </CardContent>
-                        <CardFooter className="pt-2 border-t border-muted/20 bg-[#323232] flex justify-between">
-                          <div className="flex space-x-2">
-                            <Button 
-                              variant="ghost" 
-                              size="sm"
-                              onClick={() => handleEditTemplate(template)}
-                            >
-                              <Pencil className="h-4 w-4 mr-1" />
-                              Edit
-                            </Button>
-                            <Button 
-                              variant="ghost" 
-                              size="sm"
-                              className="text-destructive"
-                              onClick={() => handleDeleteTemplate(template)}
-                            >
-                              <Trash2 className="h-4 w-4 mr-1" />
-                              Delete
-                            </Button>
-                          </div>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleViewTemplate(template)}
-                          >
-                            <Copy className="h-4 w-4 mr-1" />
-                            View
-                          </Button>
-                        </CardFooter>
                       </Card>
                     ))}
                   </div>
@@ -358,19 +263,18 @@ const AdminTemplatesPage = () => {
         </Tabs>
       </AdminLayout>
 
+      {/* Create Template Dialog */}
       <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-        <DialogContent className="max-w-xl">
+        <DialogContent>
           <DialogHeader>
-            <DialogTitle>{selectedTemplate ? "Edit Template" : "Create New Template"}</DialogTitle>
+            <DialogTitle>Create New Template</DialogTitle>
             <DialogDescription>
-              {selectedTemplate 
-                ? "Edit this template that organizations can use to quickly set up agents"
-                : "Create a new agent template that organizations can use to quickly set up agents"}
+              Create a new agent template that organizations can use to quickly set up agents.
             </DialogDescription>
           </DialogHeader>
 
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(handleSubmitTemplate)} className="space-y-4">
+            <form onSubmit={form.handleSubmit(handleCreateTemplate)} className="space-y-4">
               <FormField
                 control={form.control}
                 name="title"
@@ -399,35 +303,19 @@ const AdminTemplatesPage = () => {
                 )}
               />
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="agent_name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Agent Name</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Customer Support" {...field} value={field.value || ''} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="tone_of_voice"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Tone of Voice</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Professional and friendly" {...field} value={field.value || ''} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
+              <FormField
+                control={form.control}
+                name="agent_name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Agent Name</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Customer Support" {...field} value={field.value || ''} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
               <FormField
                 control={form.control}
@@ -445,55 +333,12 @@ const AdminTemplatesPage = () => {
 
               <FormField
                 control={form.control}
-                name="instructions"
+                name="category"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Instructions</FormLabel>
+                    <FormLabel>Category</FormLabel>
                     <FormControl>
-                      <Textarea 
-                        placeholder="Instructions for the AI agent" 
-                        {...field} 
-                        value={field.value || ''} 
-                        className="min-h-[100px]"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="restrictions"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Restrictions</FormLabel>
-                    <FormControl>
-                      <Textarea 
-                        placeholder="Restrictions for the AI agent" 
-                        {...field} 
-                        value={field.value || ''} 
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="conversation_starters"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Conversation Starters</FormLabel>
-                    <FormDescription>Enter one starter per line</FormDescription>
-                    <FormControl>
-                      <Textarea 
-                        placeholder="What services do you offer?&#10;How can I contact support?&#10;What are your hours?"
-                        {...field} 
-                        value={field.value || ''} 
-                        className="min-h-[100px]"
-                      />
+                      <Input placeholder="Law" {...field} value={field.value || 'law'} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -504,34 +349,12 @@ const AdminTemplatesPage = () => {
                 <Button type="button" variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit">
-                  {selectedTemplate ? "Save Changes" : "Create Template"}
-                </Button>
+                <Button type="submit">Create Template</Button>
               </DialogFooter>
             </form>
           </Form>
         </DialogContent>
       </Dialog>
-
-      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete Template</AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to delete this template? This action cannot be undone, and any agent created from this template will not be affected.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={confirmDeleteTemplate}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </MainLayout>
   );
 };

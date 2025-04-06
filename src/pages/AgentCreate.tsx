@@ -2,38 +2,44 @@
 import React, { useEffect } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { createAgentFromTemplate } from "@/services/templateService";
+import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { TemplateAgent } from "@/services/templateService";
 
 const AgentCreate = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, organization } = useAuth();
   const { toast } = useToast();
-  const templateData = location.state?.templateData as TemplateAgent | undefined;
+  const templateData = location.state?.templateData;
   
   useEffect(() => {
-    const createNewAgentFromTemplate = async () => {
+    const createAgentFromTemplate = async () => {
       if (!templateData || !user || !organization) return;
       
       try {
-        // Use the template service function to create a new agent
-        const { data, error } = await createAgentFromTemplate(
-          templateData,
-          organization.id,
-          user.id
-        );
-        
+        // Create new agent based on template
+        const { data, error } = await supabase
+          .from("agents")
+          .insert({
+            title: templateData.title,
+            description: templateData.description || null,
+            agent_name: templateData.agent_name || templateData.title,
+            organization_id: organization.id,
+            created_by: user.id,
+            is_template: false,
+            is_active: true
+          })
+          .select()
+          .single();
+          
         if (error) throw error;
         
-        // Show success message
+        // Navigate to the new agent
         toast({
           title: "Agent Created",
           description: `${data.title} has been created successfully.`,
         });
         
-        // Navigate to the new agent
         navigate(`/agents/${data.id}`);
       } catch (error: any) {
         console.error("Error creating agent from template:", error);
@@ -46,7 +52,7 @@ const AgentCreate = () => {
       }
     };
     
-    createNewAgentFromTemplate();
+    createAgentFromTemplate();
   }, [templateData, user, organization, navigate, toast]);
   
   // If no template data is available, redirect to agents list

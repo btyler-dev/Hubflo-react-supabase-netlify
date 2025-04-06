@@ -1,94 +1,95 @@
 
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import { Toaster } from '@/components/ui/toaster';
-import { ThemeProvider } from '@/components/theme-provider';
-import Login from '@/pages/Login';
-import Register from '@/pages/Register';
-import Dashboard from '@/pages/Dashboard';
-import NotFound from '@/pages/NotFound';
-import ProtectedRoute from '@/components/ProtectedRoute';
-import { AuthProvider } from '@/contexts/AuthContext';
-import PublicAgentAPI from '@/pages/PublicAgentAPI';
-import OrganizationSetup from '@/pages/OrganizationSetup';
-import OrganizationSettings from '@/pages/OrganizationSettings';
-import ForgotPassword from '@/pages/ForgotPassword';
-import ResetPassword from '@/pages/ResetPassword';
-import AdminTemplatesPage from '@/pages/settings/AdminTemplatesPage';
-import AgentTemplateEdit from '@/pages/AgentTemplateEdit';
-import AdminDashboardPage from '@/pages/settings/AdminDashboardPage';
-import './App.css';
+import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { Toaster } from "@/components/ui/toaster";
+import { AuthProvider } from "@/contexts/AuthContext";
+import ProtectedRoute from "@/components/ProtectedRoute";
+import Login from "@/pages/Login";
+import Register from "@/pages/Register";
+import ForgotPassword from "@/pages/ForgotPassword";
+import ResetPassword from "@/pages/ResetPassword";
+import OrganizationSetup from "@/pages/OrganizationSetup";
+import AgentList from "@/pages/AgentList";
+import AgentCreate from "@/pages/AgentCreate";
+import AgentEdit from "@/pages/AgentEdit";
+import AgentDetail from "@/pages/AgentDetail";
+import RulesList from "@/pages/RulesList";
+import Onboarding from "@/pages/Onboarding";
+import NotFound from "@/pages/NotFound";
+import PublicAgentAPI from "@/pages/PublicAgentAPI";
+import KnowledgeBase from "@/pages/KnowledgeBase";
+import Inbox from "@/pages/Inbox"; 
+import PublicAgentChat from "@/components/PublicAgentChat";
+import PublicAgentAuth from "@/components/PublicAgentAuth";
+import EdgeFunctionDebug from "@/pages/EdgeFunctionDebug";
+import GeneralSetupPage from "@/pages/settings/GeneralSetupPage";
+import AppearanceSettingsPage from "@/pages/settings/AppearanceSettingsPage";
+import AdminDashboardPage from "@/pages/settings/AdminDashboardPage";
+import AdminTemplatesPage from "@/pages/settings/AdminTemplatesPage";
 
-function App() {
+export default function App() {
+  const [isHydrated, setIsHydrated] = useState(false);
+
+  useEffect(() => {
+    setIsHydrated(true);
+  }, []);
+
+  if (!isHydrated) {
+    return null;
+  }
+
   return (
-    <ThemeProvider defaultTheme="dark">
-      <AuthProvider>
-        <Router>
-          <Routes>
-            {/* Public routes */}
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
-            <Route path="/forgot-password" element={<ForgotPassword />} />
-            <Route path="/reset-password" element={<ResetPassword />} />
-            <Route path="/api/agents/:publicId" element={<PublicAgentAPI />} />
+    <AuthProvider>
+      <Router>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          
+          <Route path="/chat/:publicId" element={<PublicAgentChat />} />
+          <Route path="/auth/:publicId" element={<PublicAgentAuth />} />
+          <Route path="/api/agents/:publicId/public" element={<PublicAgentAPI />} />
 
-            {/* Protected routes */}
-            <Route
-              path="/"
-              element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/organization-setup"
-              element={
-                <ProtectedRoute>
-                  <OrganizationSetup />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/organization-settings"
-              element={
-                <ProtectedRoute>
-                  <OrganizationSettings />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/settings/admin/templates"
-              element={
-                <ProtectedRoute>
-                  <AdminTemplatesPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/agents/:id/edit"
-              element={
-                <ProtectedRoute>
-                  <AgentTemplateEdit />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/settings/admin/dashboard"
-              element={
-                <ProtectedRoute>
-                  <AdminDashboardPage />
-                </ProtectedRoute>
-              }
-            />
+          <Route path="/" element={<ProtectedRoute><Outlet /></ProtectedRoute>}>
+            <Route index element={<Navigate to="/onboarding" replace />} />
+            <Route path="/onboarding" element={<Onboarding />} />
+            <Route path="/organization-setup" element={<OrganizationSetup />} />
+            
+            <Route path="/settings/general" element={<GeneralSetupPage />} />
+            <Route path="/settings/appearance" element={<AppearanceSettingsPage />} />
+            <Route path="/settings/admin" element={<AdminDashboardPage />} />
+            <Route path="/settings/admin/templates" element={<AdminTemplatesPage />} />
+            
+            <Route path="/organization-settings" element={<Navigate to="/settings/general" replace />} />
+            <Route path="/settings/business" element={<Navigate to="/settings/general" replace />} />
+            <Route path="/settings/website" element={<Navigate to="/settings/general" replace />} />
+            <Route path="/settings/contact" element={<Navigate to="/settings/general" replace />} />
+            <Route path="/instructions" element={<Navigate to="/settings/general" replace />} />
+            <Route path="/settings" element={<Navigate to="/settings/general" replace />} />
+            
+            <Route path="/agents" element={<AgentList />} />
+            <Route path="/agents/create" element={<AgentCreate />} />
+            <Route path="/agents/:id" element={<AgentDetail />} />
+            <Route path="/agents/:id/edit" element={<AgentEdit />} />
+            
+            <Route path="/inbox" element={<Inbox />} />
+            
+            <Route path="/knowledge" element={<KnowledgeBase />} />
+            
+            <Route path="/rules" element={<RulesList />} />
+          </Route>
 
-            {/* 404 page */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </Router>
-        <Toaster />
-      </AuthProvider>
-    </ThemeProvider>
+          <Route path="/debug/edge-functions" element={
+            <ProtectedRoute>
+              <EdgeFunctionDebug />
+            </ProtectedRoute>
+          } />
+
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Router>
+      <Toaster />
+    </AuthProvider>
   );
 }
-
-export default App;
