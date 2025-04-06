@@ -77,7 +77,13 @@ export async function createTemplate(template: Omit<AgentTemplate, 'id' | 'creat
 
 export async function updateTemplate(id: string, template: Partial<AgentTemplate>) {
   // Fix: Create a properly typed update object for Supabase
-  const updateData: Record<string, any> = {};
+  // Use a literal object type instead of Record<string, any> to avoid recursion
+  const updateData: {
+    title?: string;
+    description?: string;
+    avatar_url?: string;
+    is_active?: boolean;
+  } = {};
   
   if (template.name !== undefined) updateData.title = template.name;
   if (template.description !== undefined) updateData.description = template.description;
