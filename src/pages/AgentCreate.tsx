@@ -21,7 +21,7 @@ const AgentCreate = () => {
         const result = await createAgentFromTemplate(templateData, organization.id, user.id);
         
         if (result.error) {
-          throw result.error;
+          throw new Error(result.error.message || "Failed to create agent from template");
         }
         
         // Navigate to the new agent

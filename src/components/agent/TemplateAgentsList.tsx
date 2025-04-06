@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -8,7 +9,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { fetchTemplateAgents, createAgentFromTemplate } from "@/services/templateService";
 import { useToast } from "@/hooks/use-toast";
 
-// Type for template agents in database
+// Updated type for template agents in database
 type DbTemplateAgent = {
   id: string;
   title: string;
@@ -47,8 +48,9 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
         
       if (error) throw error;
       
-      // Ensure the data conforms to DbTemplateAgent type
+      // Cast the data to conform to DbTemplateAgent type
       setDbTemplates(data as DbTemplateAgent[]);
+      console.log("Templates fetched:", data);
     } catch (error: any) {
       console.error("Error fetching templates:", error);
       toast({

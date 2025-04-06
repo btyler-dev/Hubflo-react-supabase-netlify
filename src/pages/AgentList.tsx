@@ -211,10 +211,7 @@ const AgentList = () => {
   };
 
   const handleTemplateSelect = (template: any) => {
-    form.setValue("title", template.name);
-    form.setValue("description", `${template.idealFor} - ${template.handles}`);
-    setIsCreateDialogOpen(true);
-    setActiveTab("my-agents");
+    navigate('/agent-create', { state: { templateData: template } });
   };
 
   const openDeleteDialog = (id: string) => {
