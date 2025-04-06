@@ -13,10 +13,26 @@ serve(async (req) => {
   }
 
   try {
-    // Extract the agentId from the URL
-    const url = new URL(req.url);
-    const paths = url.pathname.split("/");
-    const publicId = paths[paths.length - 1];
+    // Try to parse the request body as JSON
+    let publicId;
+    
+    try {
+      // First try to get publicId from request body
+      const requestData = await req.json();
+      publicId = requestData.publicId;
+    } catch (e) {
+      // If parsing fails or no body, check URL path and query params
+      const url = new URL(req.url);
+      
+      // Check query params first
+      publicId = url.searchParams.get("publicId");
+      
+      // If not in query params, try path
+      if (!publicId) {
+        const paths = url.pathname.split("/");
+        publicId = paths[paths.length - 1];
+      }
+    }
 
     console.log("Edge Function get-public-agent: Received request for agent with publicId:", publicId);
 
