@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -10,7 +9,6 @@ import { fetchTemplateAgents, updateTemplateAgentBanners } from "@/services/temp
 import { useToast } from "@/hooks/use-toast";
 import { Json } from "@/integrations/supabase/types";
 
-// Updated type definition for agents from database to include banner field
 type DbTemplateAgent = {
   id: string;
   title: string;
@@ -19,7 +17,7 @@ type DbTemplateAgent = {
   is_template: boolean;
   organization_id: string;
   category: string | null;
-  banner: string | null;  // Ensure banner is defined in the type
+  banner: string | null;
   [key: string]: any;
 };
 
@@ -35,7 +33,6 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
   const { toast } = useToast();
   const navigate = useNavigate();
   
-  // Fetch templates from database
   useEffect(() => {
     fetchTemplates();
   }, []);
@@ -44,10 +41,8 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
     try {
       setIsLoading(true);
       
-      // First, ensure banners are set for the templates
       await updateTemplateAgentBanners();
       
-      // Then fetch all templates
       const { data, error } = await fetchTemplateAgents();
         
       if (error) throw error;
@@ -58,7 +53,6 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
         return;
       }
       
-      // Cast the data properly and ensure banner is included
       const templatesWithDefaults = data.map(template => ({
         ...template,
         category: template.category || "unknown",
@@ -68,7 +62,6 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
       setDbTemplates(templatesWithDefaults);
       console.log("Templates fetched:", templatesWithDefaults);
       
-      // For debugging, log form fields for each template
       if (data.length) {
         for (const template of data) {
           const { data: formFields } = await supabase
@@ -95,14 +88,12 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
     }
   };
 
-  // Handle selecting/using a template
   const handleUseTemplate = (template: DbTemplateAgent) => {
     console.log("Selected template:", template);
     console.log("Passing template to onSelect handler");
     onSelect(template);
   };
 
-  // Render loading state
   if (isLoading) {
     return (
       <div className="flex justify-center py-12">
@@ -111,7 +102,6 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
     );
   }
 
-  // Get a category icon with a random background color
   const getCategoryIcon = (category: string) => {
     const colors = [
       'bg-blue-500',
@@ -132,7 +122,6 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
     
     const colorClass = colors[Math.abs(hash) % colors.length];
     
-    // Return icon based on category
     let icon;
     switch (category.toLowerCase()) {
       case 'legal':
@@ -161,7 +150,6 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
     );
   };
 
-  // Function to render DB templates
   const renderDbTemplates = () => {
     if (dbTemplates.length === 0) {
       return (
@@ -171,7 +159,6 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
       );
     }
 
-    // Group templates by category 
     const grouped: Record<string, DbTemplateAgent[]> = {};
     dbTemplates.forEach(template => {
       const category = template.category || "General";
@@ -203,7 +190,7 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
                     />
                   </div>
                 )}
-                <CardHeader className="pb-2">
+                <CardHeader className="pb-0">
                   <h4 className="text-xl font-semibold text-gray-900">
                     {template.title}
                   </h4>
