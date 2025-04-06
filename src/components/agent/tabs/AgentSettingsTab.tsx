@@ -16,6 +16,7 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
   const [instructions, setInstructions] = useState(agent.instructions || "");
   const [restrictions, setRestrictions] = useState(agent.restrictions || "");
   const [greeting, setGreeting] = useState(agent.greeting || "");
+  const [thankYouMessage, setThankYouMessage] = useState(agent.thank_you_message || "");
   
   const { isSaving: isSavingInstructions, setDirty: setInstructionsDirty } = useAutoSave({
     onSave: async () => {
@@ -41,6 +42,14 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
     errorMessage: "Failed to auto-save greeting",
   });
   
+  const { isSaving: isSavingThankYou, setDirty: setThankYouDirty } = useAutoSave({
+    onSave: async () => {
+      return await updateAgent({ thank_you_message: thankYouMessage });
+    },
+    successMessage: "Thank you message saved automatically",
+    errorMessage: "Failed to auto-save thank you message",
+  });
+  
   const handleInstructionsChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setInstructions(e.target.value);
     setInstructionsDirty();
@@ -54,6 +63,11 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
   const handleGreetingChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setGreeting(e.target.value);
     setGreetingDirty();
+  };
+  
+  const handleThankYouChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setThankYouMessage(e.target.value);
+    setThankYouDirty();
   };
   
   return (
@@ -89,6 +103,26 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
                 className="min-h-[100px] bg-white text-foreground"
               />
               {isSavingGreeting && (
+                <div className="mt-2 flex justify-end">
+                  <span className="text-sm text-muted-foreground">
+                    Auto-saving...
+                  </span>
+                </div>
+              )}
+            </div>
+            
+            <div className="border-t pt-6">
+              <h3 className="text-lg font-medium mb-2">Thank You Message</h3>
+              <p className="text-sm text-muted-foreground mb-4">
+                This message will be displayed when a conversation is completed. Leave empty to use the default message.
+              </p>
+              <Textarea
+                value={thankYouMessage}
+                onChange={handleThankYouChange}
+                placeholder="Thank you for the conversation. If you have further questions, feel free to start a new chat."
+                className="min-h-[100px] bg-white text-foreground"
+              />
+              {isSavingThankYou && (
                 <div className="mt-2 flex justify-end">
                   <span className="text-sm text-muted-foreground">
                     Auto-saving...

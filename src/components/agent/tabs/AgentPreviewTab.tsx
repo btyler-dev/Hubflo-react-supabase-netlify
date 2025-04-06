@@ -3,13 +3,12 @@ import { useState, useEffect } from "react";
 import { useConversationInitialization } from "@/hooks/chat/useConversationInitialization";
 import { useMessageHandling } from "@/hooks/chat/useMessageHandling";
 import { useConversationReset } from "@/hooks/chat/useConversationReset";
+import { useConversationAutoClose } from "@/hooks/chat/useConversationAutoClose";
 import { ChatHeader } from "@/components/agent/chat/ChatHeader";
 import { ChatMessages } from "@/components/agent/chat/ChatMessages";
 import { ChatInput } from "@/components/agent/chat/ChatInput";
 import { ResetButton } from "@/components/agent/chat/ResetButton";
-import { Button } from "@/components/ui/button";
-import { AlertCircle } from "lucide-react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { ThankYouScreen } from "@/components/agent/chat/ThankYouScreen";
 
 type AgentPreviewTabProps = {
   agent: any;
@@ -85,6 +84,9 @@ const AgentPreviewTab = ({
     setConversationId,
     setPreviousResponseId
   );
+  
+  // Set up auto-closing monitoring
+  useConversationAutoClose(conversationId, conversationState === 'open');
 
   // Display welcome message when chat is initialized
   const [hasDisplayedWelcome, setHasDisplayedWelcome] = useState(false);
@@ -95,6 +97,7 @@ const AgentPreviewTab = ({
     // 2. We have user info (for public chats) or it's not a public chat
     // 3. Chat is empty
     // 4. Agent has a welcome message
+    // 5. Not loading
     if (
       !hasDisplayedWelcome && 
       ((isPublic && userInfo && agentChatUser) || !isPublic) && 
@@ -136,6 +139,12 @@ const AgentPreviewTab = ({
   
   // Check if the conversation is completed
   const isConversationCompleted = conversationState === 'completed';
+  
+  // Default thank you message
+  const defaultThankYouMessage = "This conversation has been completed. Start a new conversation if you need further assistance.";
+  
+  // Get thank you message from agent or use default
+  const thankYouMessage = agent?.thank_you_message || defaultThankYouMessage;
 
   return (
     <div className="flex flex-col h-full w-full overflow-hidden bg-white" style={{ 
@@ -155,78 +164,71 @@ const AgentPreviewTab = ({
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto">
-        <ChatMessages 
-          chatMessages={chatMessages} 
-          isLoading={isLoading} 
-          agent={agent}
-          organization={organization}
+      {isConversationCompleted ? (
+        <ThankYouScreen 
+          message={thankYouMessage}
           brandColor={actualBrandColor}
           textColor={textColor}
-          isPublic={isPublic}
-          isMobile={isMobile}
-          onSendMessage={handleSendMessage}
+          onStartNew={handleResetConversation}
         />
-      </div>
+      ) : (
+        <>
+          <div className="flex-1 overflow-y-auto">
+            <ChatMessages 
+              chatMessages={chatMessages} 
+              isLoading={isLoading} 
+              agent={agent}
+              organization={organization}
+              brandColor={actualBrandColor}
+              textColor={textColor}
+              isPublic={isPublic}
+              isMobile={isMobile}
+              onSendMessage={handleSendMessage}
+            />
+          </div>
 
-      {/* Conversation starters */}
-      {showConversationStarters && !isConversationCompleted && (
-        <div className="flex flex-wrap gap-2 p-3 justify-center">
-          {agent.conversation_starters.map((starter: string, index: number) => (
-            <Button
-              key={index}
-              variant="outline"
-              size="sm"
-              onClick={() => handleSendMessage(starter)}
-              className="text-sm border border-gray-300 bg-white text-gray-700 hover:bg-gray-100"
-              style={{
-                borderColor: `${actualBrandColor}50`,
-                color: actualBrandColor
-              }}
-            >
-              {starter}
-            </Button>
-          ))}
-        </div>
-      )}
+          {/* Conversation starters */}
+          {showConversationStarters && (
+            <div className="flex flex-wrap gap-2 p-3 justify-center">
+              {agent.conversation_starters.map((starter: string, index: number) => (
+                <button
+                  key={index}
+                  onClick={() => handleSendMessage(starter)}
+                  className="text-sm border border-gray-300 bg-white text-gray-700 hover:bg-gray-100 px-3 py-1 rounded-lg"
+                  style={{
+                    borderColor: `${actualBrandColor}50`,
+                    color: actualBrandColor
+                  }}
+                >
+                  {starter}
+                </button>
+              ))}
+            </div>
+          )}
 
-      {isConversationCompleted && (
-        <Alert className="m-4 bg-green-50 border-green-200">
-          <AlertCircle className="h-4 w-4 text-green-600" />
-          <AlertTitle className="text-green-600">Conversation Complete</AlertTitle>
-          <AlertDescription className="text-green-600">
-            This conversation has been completed. Start a new conversation if you need further assistance.
-          </AlertDescription>
-          <Button 
-            className="mt-3 bg-green-600 hover:bg-green-700"
-            onClick={handleResetConversation}
-          >
-            Start New Conversation
-          </Button>
-        </Alert>
-      )}
+          <div className="p-4 border-t flex items-center gap-2">
+            <ChatInput
+              onSendMessage={handleSendMessage}
+              isLoading={isLoading}
+              brandColor={actualBrandColor}
+              isPublic={isPublic}
+              isMobile={isMobile}
+              onReset={handleResetConversation}
+              canReset={canResetConversation}
+              isDisabled={false}
+              placeholder="Type your message..."
+            />
+          </div>
 
-      <div className="p-4 border-t flex items-center gap-2">
-        <ChatInput
-          onSendMessage={handleSendMessage}
-          isLoading={isLoading}
-          brandColor={actualBrandColor}
-          isPublic={isPublic}
-          isMobile={isMobile}
-          onReset={handleResetConversation}
-          canReset={canResetConversation}
-          isDisabled={isConversationCompleted}
-          placeholder={isConversationCompleted ? "This conversation has ended" : "Type your message..."}
-        />
-      </div>
-
-      {chatMessages.length > 1 && !isPublic && !isConversationCompleted && (
-        <ResetButton
-          onReset={handleResetConversation}
-          isLoading={isLoading}
-          canReset={canResetConversation}
-          brandColor={actualBrandColor}
-        />
+          {chatMessages.length > 1 && !isPublic && (
+            <ResetButton
+              onReset={handleResetConversation}
+              isLoading={isLoading}
+              canReset={canResetConversation}
+              brandColor={actualBrandColor}
+            />
+          )}
+        </>
       )}
     </div>
   );

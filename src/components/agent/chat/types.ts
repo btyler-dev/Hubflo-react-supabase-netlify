@@ -19,3 +19,10 @@ export type AgentChatUser = {
 export type ConversationState = 'open' | 'completed';
 
 export const AUTO_CLOSE_TIMEOUT_MINUTES = 10;
+
+export interface ThankYouScreenProps {
+  message: string;
+  brandColor: string;
+  textColor?: string;
+  onStartNew: () => void;
+}
