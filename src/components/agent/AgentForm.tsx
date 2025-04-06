@@ -49,6 +49,7 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
           thank_you_message: agent.thank_you_message || "",
           agent_name: agent.agent_name || "",
           conversation_starters: agent.conversation_starters || [],
+          banner: agent.banner || null, // Include banner field
         }
       : {
           title: "",
@@ -61,6 +62,7 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
           thank_you_message: "",
           agent_name: "",
           conversation_starters: [],
+          banner: null, // Include banner field with default value
         },
   });
 
@@ -92,6 +94,7 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
             thank_you_message: values.thank_you_message || null,
             agent_name: values.agent_name || null,
             conversation_starters: values.conversation_starters || [],
+            banner: values.banner || null, // Include banner field
             updated_at: new Date().toISOString(),
           })
           .eq("id", agent.id);
@@ -119,6 +122,7 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
             thank_you_message: values.thank_you_message || null,
             agent_name: values.agent_name || null,
             conversation_starters: values.conversation_starters || [],
+            banner: values.banner || null, // Include banner field
             organization_id: organization.id,
             created_by: user.id,
           })

@@ -10,7 +10,7 @@ type TemplateAgent = {
   is_template: boolean;
   organization_id: string;
   category: string | null;
-  banner: string | null;
+  banner: string | null;  // Ensure banner is defined in the type
   [key: string]: any;
 };
 
