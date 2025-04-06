@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -19,6 +20,7 @@ export const useMessageHandling = (
   onError?: (message: string) => void
 ) => {
   const [isLoading, setIsLoading] = useState(false);
+  const [conversationState, setConversationState] = useState<'open' | 'completed'>('open');
   const { toast } = useToast();
 
   const handleSendMessage = async (messageText: string) => {
@@ -93,7 +95,8 @@ export const useMessageHandling = (
             .insert({
               agent_id: agent.id,
               user_id: null,
-              agent_chat_user_id: currentAgentChatUser.id
+              agent_chat_user_id: currentAgentChatUser.id,
+              state: 'open' // Set initial state to open
             })
             .select()
             .single();
@@ -121,7 +124,8 @@ export const useMessageHandling = (
               .from('conversations')
               .insert({
                 agent_id: agent.id,
-                user_id: userId
+                user_id: userId,
+                state: 'open' // Set initial state to open
               })
               .select()
               .single();
@@ -329,6 +333,12 @@ export const useMessageHandling = (
         console.log("OpenAI API usage:", data.usage);
       }
       
+      // Update conversation state if it was closed by the AI
+      if (data.conversationState === 'completed') {
+        setConversationState('completed');
+        console.log("Conversation has been marked as completed by the AI");
+      }
+      
       // Set first interaction to false only after successfully sending a message
       if (setIsFirstInteraction) {
         console.log("Setting isFirstInteraction to false after successful message exchange");
@@ -363,6 +373,7 @@ export const useMessageHandling = (
 
   return {
     isLoading,
-    handleSendMessage
+    handleSendMessage,
+    conversationState
   };
 };

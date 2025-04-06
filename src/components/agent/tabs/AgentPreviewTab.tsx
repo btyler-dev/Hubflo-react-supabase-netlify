@@ -8,6 +8,8 @@ import { ChatMessages } from "@/components/agent/chat/ChatMessages";
 import { ChatInput } from "@/components/agent/chat/ChatInput";
 import { ResetButton } from "@/components/agent/chat/ResetButton";
 import { Button } from "@/components/ui/button";
+import { AlertCircle } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 type AgentPreviewTabProps = {
   agent: any;
@@ -57,7 +59,7 @@ const AgentPreviewTab = ({
     onError
   );
 
-  const { isLoading, handleSendMessage } = useMessageHandling(
+  const { isLoading, handleSendMessage, conversationState } = useMessageHandling(
     agent,
     organization,
     isPublic,
@@ -124,12 +126,16 @@ const AgentPreviewTab = ({
       brandColor: actualBrandColor,
       messageCount: chatMessages.length,
       hasDisplayedWelcome,
-      agentWelcomeMessage: agent?.welcome_message
+      agentWelcomeMessage: agent?.welcome_message,
+      conversationState
     });
-  }, [isFirstInteraction, userInfo, agentChatUser, conversationId, actualBrandColor, chatMessages.length, hasDisplayedWelcome, agent]);
+  }, [isFirstInteraction, userInfo, agentChatUser, conversationId, actualBrandColor, chatMessages.length, hasDisplayedWelcome, agent, conversationState]);
 
   // Display conversation starters
   const showConversationStarters = chatMessages.length === 1 && agent?.conversation_starters?.length > 0;
+  
+  // Check if the conversation is completed
+  const isConversationCompleted = conversationState === 'completed';
 
   return (
     <div className="flex flex-col h-full w-full overflow-hidden bg-white" style={{ 
@@ -164,7 +170,7 @@ const AgentPreviewTab = ({
       </div>
 
       {/* Conversation starters */}
-      {showConversationStarters && (
+      {showConversationStarters && !isConversationCompleted && (
         <div className="flex flex-wrap gap-2 p-3 justify-center">
           {agent.conversation_starters.map((starter: string, index: number) => (
             <Button
@@ -184,6 +190,22 @@ const AgentPreviewTab = ({
         </div>
       )}
 
+      {isConversationCompleted && (
+        <Alert className="m-4 bg-green-50 border-green-200">
+          <AlertCircle className="h-4 w-4 text-green-600" />
+          <AlertTitle className="text-green-600">Conversation Complete</AlertTitle>
+          <AlertDescription className="text-green-600">
+            This conversation has been completed. Start a new conversation if you need further assistance.
+          </AlertDescription>
+          <Button 
+            className="mt-3 bg-green-600 hover:bg-green-700"
+            onClick={handleResetConversation}
+          >
+            Start New Conversation
+          </Button>
+        </Alert>
+      )}
+
       <div className="p-4 border-t flex items-center gap-2">
         <ChatInput
           onSendMessage={handleSendMessage}
@@ -193,11 +215,12 @@ const AgentPreviewTab = ({
           isMobile={isMobile}
           onReset={handleResetConversation}
           canReset={canResetConversation}
-          isDisabled={false}
+          isDisabled={isConversationCompleted}
+          placeholder={isConversationCompleted ? "This conversation has ended" : "Type your message..."}
         />
       </div>
 
-      {chatMessages.length > 1 && !isPublic && (
+      {chatMessages.length > 1 && !isPublic && !isConversationCompleted && (
         <ResetButton
           onReset={handleResetConversation}
           isLoading={isLoading}

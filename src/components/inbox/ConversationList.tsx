@@ -1,12 +1,13 @@
 
 import { useState, useEffect } from "react";
-import { Archive, Search, X } from "lucide-react";
+import { Archive, Search, X, CheckCircle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/avatar";
 import { Conversation } from "@/pages/Inbox";
 import { useToast } from "@/hooks/use-toast";
+import { Badge } from "@/components/ui/badge";
 
 interface ConversationListProps {
   conversations: Conversation[];
@@ -111,9 +112,16 @@ const ConversationList = ({
                   </Avatar>
                   <div className="flex-1 min-w-0">
                     <div className="flex justify-between items-center">
-                      <span className="font-medium truncate text-foreground">
-                        {conversation.user_name}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium truncate text-foreground">
+                          {conversation.user_name}
+                        </span>
+                        {conversation.state === 'completed' && (
+                          <Badge variant="outline" className="bg-green-50 text-green-600 border-green-200 text-xs">
+                            <CheckCircle className="h-3 w-3 mr-1" /> Completed
+                          </Badge>
+                        )}
+                      </div>
                       <span className="text-xs text-muted-foreground whitespace-nowrap">
                         {new Date(conversation.last_message_at).toLocaleDateString()}
                       </span>

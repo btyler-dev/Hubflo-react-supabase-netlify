@@ -130,6 +130,14 @@ serve(async (req) => {
     // Add instructions for providing follow-up suggestions
     systemMessage += "\n\nAfter providing your main answer, suggest up to 3 follow-up questions or topics that the user might want to explore next. Wrap each follow-up suggestion in <f> tags. For example: '<f>What are your hours?</f>', '<f>Do you offer delivery?</f>'. Keep your follow-up suggestions concise and relevant to the preceding conversation.";
 
+    // Add instructions for conversation closing
+    systemMessage += "\n\n--- CONVERSATION MANAGEMENT ---\n";
+    systemMessage += "You have the ability to close a conversation when you believe it has reached a natural conclusion. To close a conversation, use the close_conversation function with an appropriate farewell message. Only close the conversation when:";
+    systemMessage += "\n1. The user's inquiry has been fully addressed";
+    systemMessage += "\n2. The conversation has reached a natural conclusion";
+    systemMessage += "\n3. The user has indicated they have no further questions";
+    systemMessage += "\nDo not close conversations prematurely or when the user might have follow-up questions.";
+
     // Fetch form fields for the current agent if a conversation ID is provided
     const formFields = [];
     let formFieldFunctionTools = [];
@@ -257,9 +265,28 @@ serve(async (req) => {
       max_tokens: 1000,
     };
 
-    // Add tools if we have form field functions
-    if (formFieldFunctionTools.length > 0) {
-      openAIRequestBody.tools = formFieldFunctionTools;
+    // Add tools if we have form field functions or close conversation function
+    const closeConversationTool = {
+      type: "function",
+      function: {
+        name: "close_conversation",
+        description: "Close the current conversation with a farewell message when the conversation has reached its natural conclusion",
+        parameters: {
+          type: "object",
+          properties: {
+            farewell_message: {
+              type: "string",
+              description: "A friendly farewell message to end the conversation"
+            }
+          },
+          required: ["farewell_message"]
+        }
+      }
+    };
+
+    // Add tools - include both form field tools and close conversation tool
+    if (formFieldFunctionTools.length > 0 || true) {
+      openAIRequestBody.tools = [...formFieldFunctionTools, closeConversationTool];
       openAIRequestBody.tool_choice = "auto";
     }
     
@@ -308,8 +335,12 @@ serve(async (req) => {
     // Get the content from the message - may be null if only tool calls were returned
     const responseContent = assistantMessage.content || "";
 
-    // Process tool calls if any (form field submissions)
-    if (toolCalls.length > 0 && conversationId && formFields.length > 0) {
+    // Track if conversation was closed
+    let conversationClosed = false;
+    let farewellMessage = "";
+
+    // Process tool calls if any (form field submissions or close conversation)
+    if (toolCalls.length > 0 && conversationId) {
       try {
         const supabaseUrl = Deno.env.get('SUPABASE_URL');
         const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
@@ -321,8 +352,45 @@ serve(async (req) => {
             if (toolCall.type === 'function' && toolCall.function) {
               const funcName = toolCall.function.name;
               
+              // Check if this is a close conversation function
+              if (funcName === 'close_conversation') {
+                try {
+                  const argumentsJson = JSON.parse(toolCall.function.arguments);
+                  farewellMessage = argumentsJson.farewell_message || "Thank you for chatting with me. Have a great day!";
+                  conversationClosed = true;
+                  
+                  console.log(`Closing conversation ${conversationId} with message: ${farewellMessage}`);
+                  
+                  // Update conversation state to 'completed'
+                  const updateResponse = await fetch(
+                    `${supabaseUrl}/rest/v1/conversations?id=eq.${conversationId}`,
+                    {
+                      method: 'PATCH',
+                      headers: {
+                        'apikey': supabaseKey,
+                        'Authorization': `Bearer ${supabaseKey}`,
+                        'Content-Type': 'application/json',
+                        'Prefer': 'return=minimal'
+                      },
+                      body: JSON.stringify({
+                        state: 'completed',
+                        updated_at: new Date().toISOString()
+                      })
+                    }
+                  );
+                  
+                  if (!updateResponse.ok) {
+                    console.error(`Failed to update conversation state: ${await updateResponse.text()}`);
+                  } else {
+                    console.log(`Successfully updated conversation ${conversationId} to state 'completed'`);
+                  }
+                  
+                } catch (err) {
+                  console.error(`Error processing close conversation function:`, err);
+                }
+              }
               // Check if this is a form field function
-              if (funcName.startsWith('set_')) {
+              else if (funcName.startsWith('set_') && formFields.length > 0) {
                 const fieldKey = funcName.replace('set_', '');
                 const matchingField = formFields.find(f => f.field_key === fieldKey);
                 
@@ -457,8 +525,12 @@ serve(async (req) => {
     // If the model only returned tool calls with no content, generate a default message
     let finalResponseContent = responseContent;
     
+    // If conversation was closed, use the farewell message
+    if (conversationClosed && farewellMessage) {
+      finalResponseContent = farewellMessage;
+    } 
     // If we have tool calls but no content, create a default message about the information being saved
-    if (toolCalls.length > 0 && (!finalResponseContent || finalResponseContent.trim() === '')) {
+    else if (toolCalls.length > 0 && (!finalResponseContent || finalResponseContent.trim() === '')) {
       finalResponseContent = "I've saved that information. Is there anything else I can help you with?";
     }
     
@@ -482,7 +554,8 @@ serve(async (req) => {
         response: finalResponseContent,
         conversation_id: conversationId,
         responseId: responseId,
-        usage: usage
+        usage: usage,
+        conversationState: conversationClosed ? 'completed' : 'open'
       }),
       { 
         headers: { 

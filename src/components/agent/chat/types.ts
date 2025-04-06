@@ -15,3 +15,5 @@ export type AgentChatUser = {
   created_at?: string;
   updated_at?: string;
 };
+
+export type ConversationState = 'open' | 'completed';

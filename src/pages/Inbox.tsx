@@ -20,7 +20,8 @@ export type Conversation = {
   user_name: string;
   user_email: string;
   agent_chat_user_id?: string | null;
-  form_field_values?: Record<string, string>; // Updated this type
+  form_field_values?: Record<string, string>;
+  state: 'open' | 'completed';
 };
 
 const Inbox = () => {
@@ -91,6 +92,7 @@ const Inbox = () => {
             agent_id,
             updated_at,
             agent_chat_user_id,
+            state,
             agents (
               id,
               agent_name,
@@ -147,7 +149,8 @@ const Inbox = () => {
               user_name: userName,
               user_email: userEmail,
               agent_chat_user_id: conv.agent_chat_user_id,
-              form_field_values: {} // Initialize empty, we'll fill it later
+              form_field_values: {},
+              state: conv.state || 'open' // Default to 'open' if state is not provided
             };
           });
           
