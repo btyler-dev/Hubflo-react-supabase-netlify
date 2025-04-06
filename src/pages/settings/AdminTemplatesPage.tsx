@@ -1,9 +1,7 @@
-
 import React, { useState, useEffect } from "react";
 import MainLayout from "@/components/layout/MainLayout";
 import AdminLayout from "@/components/settings/AdminLayout";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -26,7 +24,6 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
-// Form schema for creating a new template
 const templateSchema = z.object({
   title: z.string().min(1, "Title is required"),
   description: z.string().optional(),
@@ -50,7 +47,6 @@ const AdminTemplatesPage = () => {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const { user, organization } = useAuth();
   
-  // Form for creating or editing a template
   const form = useForm<z.infer<typeof templateSchema>>({
     resolver: zodResolver(templateSchema),
     defaultValues: {
@@ -67,7 +63,6 @@ const AdminTemplatesPage = () => {
     },
   });
 
-  // Query to fetch template agents
   const { 
     data: templateAgents, 
     isLoading,
@@ -82,9 +77,21 @@ const AdminTemplatesPage = () => {
     },
   });
 
-  // Mutation for creating a template
   const createTemplateMutation = useMutation({
-    mutationFn: createTemplateAgent,
+    mutationFn: async (values: z.infer<typeof templateSchema>) => {
+      if (!user || !organization) {
+        throw new Error("User or organization not found");
+      }
+      
+      const conversation_starters = values.conversation_starters 
+        ? values.conversation_starters.split('\n').filter(line => line.trim() !== '')
+        : undefined;
+        
+      return createTemplateAgent({
+        ...values,
+        conversation_starters
+      }, user.id, organization.id);
+    },
     onSuccess: () => {
       toast({
         title: "Template Created",
@@ -103,7 +110,6 @@ const AdminTemplatesPage = () => {
     },
   });
   
-  // Mutation for deleting a template
   const deleteTemplateMutation = useMutation({
     mutationFn: (id: string) => deleteTemplateAgent(id),
     onSuccess: () => {
@@ -124,14 +130,12 @@ const AdminTemplatesPage = () => {
     },
   });
 
-  // Handle refresh button click
   const handleRefresh = async () => {
     setIsRefreshing(true);
     await refetch();
     setIsRefreshing(false);
   };
   
-  // Open create dialog with empty form
   const handleOpenCreateDialog = () => {
     form.reset({
       title: "",
@@ -149,7 +153,6 @@ const AdminTemplatesPage = () => {
     setIsCreateDialogOpen(true);
   };
   
-  // Open edit dialog with template data
   const handleEditTemplate = (template: TemplateAgent) => {
     form.reset({
       title: template.title,
@@ -167,39 +170,24 @@ const AdminTemplatesPage = () => {
     setIsCreateDialogOpen(true);
   };
   
-  // Handle delete template
   const handleDeleteTemplate = (template: TemplateAgent) => {
     setSelectedTemplate(template);
     setIsDeleteDialogOpen(true);
   };
   
-  // Confirm template deletion
   const confirmDeleteTemplate = () => {
     if (selectedTemplate) {
       deleteTemplateMutation.mutate(selectedTemplate.id);
     }
   };
   
-  // Navigate to template editor
   const handleViewTemplate = (template: TemplateAgent) => {
     navigate(`/agents/${template.id}/edit`);
   };
 
-  // Handle create/update template form submission
   const handleSubmitTemplate = async (values: z.infer<typeof templateSchema>) => {
     try {
-      // Process conversation starters from multiline text to array
-      const conversation_starters = values.conversation_starters 
-        ? values.conversation_starters.split('\n').filter(line => line.trim() !== '')
-        : undefined;
-      
-      const templateData = {
-        ...values,
-        conversation_starters,
-      };
-      
-      // Create new template
-      createTemplateMutation.mutate(templateData);
+      createTemplateMutation.mutate(values);
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -209,7 +197,6 @@ const AdminTemplatesPage = () => {
     }
   };
 
-  // Show error if query failed
   if (error) {
     console.error("Error loading templates:", error);
   }
@@ -345,7 +332,6 @@ const AdminTemplatesPage = () => {
         </Tabs>
       </AdminLayout>
 
-      {/* Create/Edit Template Dialog */}
       <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
         <DialogContent className="max-w-xl">
           <DialogHeader>
@@ -501,7 +487,6 @@ const AdminTemplatesPage = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Delete Template Confirmation Dialog */}
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>

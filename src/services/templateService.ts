@@ -1,3 +1,4 @@
+
 import { supabase } from "@/integrations/supabase/client";
 
 // Interface for Template Agent
@@ -158,13 +159,33 @@ export const createAgentFromTemplate = async (template: TemplateAgent, organizat
 };
 
 // Function to create a new template agent (admin only)
-export const createTemplateAgent = async (templateData: Partial<TemplateAgent>, userId: string, organizationId: string) => {
+export const createTemplateAgent = async (templateData: { 
+  title: string; 
+  description?: string; 
+  agent_name?: string; 
+  welcome_message?: string;
+  instructions?: string;
+  restrictions?: string;
+  general_instructions?: string;
+  general_restrictions?: string;
+  tone_of_voice?: string;
+  conversation_starters?: string[];
+}, userId: string, organizationId: string) => {
   try {
-    // Ensure it's marked as a template
+    // Ensure it's marked as a template and has required fields
     const { data, error } = await supabase
       .from("agents")
       .insert({
-        ...templateData,
+        title: templateData.title, // Make sure title is always provided
+        description: templateData.description || null,
+        agent_name: templateData.agent_name || null,
+        welcome_message: templateData.welcome_message || null,
+        instructions: templateData.instructions || null,
+        restrictions: templateData.restrictions || null,
+        general_instructions: templateData.general_instructions || null,
+        general_restrictions: templateData.general_restrictions || null,
+        tone_of_voice: templateData.tone_of_voice || null,
+        conversation_starters: templateData.conversation_starters || null,
         is_template: true,
         created_by: userId,
         organization_id: organizationId
