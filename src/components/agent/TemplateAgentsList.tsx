@@ -17,6 +17,7 @@ type DbTemplateAgent = {
   agent_name: string | null;
   is_template: boolean;
   organization_id: string;
+  category: string | null;
   [key: string]: any;
 };
 
@@ -141,7 +142,7 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
       );
     }
 
-    // Group templates by category (using description for now, could be improved)
+    // Group templates by category 
     const grouped: Record<string, DbTemplateAgent[]> = {};
     dbTemplates.forEach(template => {
       const category = template.category || "General";

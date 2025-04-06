@@ -29,6 +29,7 @@ export const createAgentFromTemplate = async (template: any, organizationId: str
       created_by, // We use the current user instead
       organization_id, // We use the user's organization
       is_template, // Set to false for the new agent
+      category, // Don't copy the category for non-templates
       ...templateData
     } = template;
 

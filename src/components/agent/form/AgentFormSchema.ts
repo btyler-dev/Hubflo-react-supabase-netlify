@@ -15,6 +15,7 @@ export const agentFormSchema = z.object({
   welcome_message: z.string().optional(),
   agent_name: z.string().optional(),
   conversation_starters: z.array(z.string()).optional(),
+  category: z.string().optional(),
 });
 
 export type AgentFormValues = z.infer<typeof agentFormSchema>;

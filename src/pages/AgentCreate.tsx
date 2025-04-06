@@ -17,7 +17,7 @@ const AgentCreate = () => {
       if (!templateData || !user || !organization) return;
       
       try {
-        // Create new agent based on template
+        // Create new agent based on template, but don't copy the category
         const { data, error } = await supabase
           .from("agents")
           .insert({
@@ -28,6 +28,7 @@ const AgentCreate = () => {
             created_by: user.id,
             is_template: false,
             is_active: true
+            // Note: category is intentionally not copied
           })
           .select()
           .single();
