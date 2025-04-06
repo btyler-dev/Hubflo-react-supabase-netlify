@@ -211,7 +211,7 @@ const AgentList = () => {
   };
 
   const handleTemplateSelect = (template: any) => {
-    navigate('/agent-create', { state: { templateData: template } });
+    navigate('/agents/create', { state: { templateData: template } });
   };
 
   const openDeleteDialog = (id: string) => {
