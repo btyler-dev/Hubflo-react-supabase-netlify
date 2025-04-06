@@ -1,3 +1,4 @@
+
 /**
  * Embeddable Chat Widget
  * Dynamically inserts a chat widget into any website
@@ -333,20 +334,35 @@
     iframeContainer.appendChild(errorDiv);
   }
   
-  // Fetch agent details - Using the URL from the origin directly
-  const apiEndpoint = `${origin}/api/public-agent/${agentId}`;
-  console.log(`Fetching agent details from ${apiEndpoint}`);
+  // Fetch agent details - Using the Edge Function directly
+  console.log(`Fetching agent details from ${origin}/api/public-agent/${agentId}`);
   
-  fetch(apiEndpoint)
+  // Improved error handling and response parsing
+  fetch(`${origin}/api/public-agent/${agentId}`)
     .then(response => {
       if (!response.ok) {
         console.error('Error fetching agent:', response.status, response.statusText);
-        // For debugging
+        
+        // For debugging - log the raw response content
         response.clone().text().then(text => {
-          console.error('Response body:', text.substring(0, 500));
+          console.error('Response body (first 500 chars):', text.substring(0, 500));
         });
+        
         throw new Error(`Failed to fetch agent details: ${response.status}`);
       }
+      
+      const contentType = response.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) {
+        console.error('Invalid content type:', contentType);
+        
+        // For debugging - log the raw response content
+        response.clone().text().then(text => {
+          console.error('Non-JSON response (first 500 chars):', text.substring(0, 500));
+        });
+        
+        throw new Error('Invalid response format: not JSON');
+      }
+      
       return response.json();
     })
     .then(data => {

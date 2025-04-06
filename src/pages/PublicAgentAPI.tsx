@@ -22,22 +22,22 @@ const PublicAgentAPI = () => {
         console.log("PublicAgentAPI: Fetching agent with public_id:", publicId);
         
         // Call the Edge Function to get agent details
-        const response = await fetch(`${window.location.origin}/functions/v1/get-public-agent`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({ publicId })
+        const { data, error } = await supabase.functions.invoke('get-public-agent', {
+          body: { publicId }
         });
         
-        if (!response.ok) {
-          const errorText = await response.text();
-          console.error("Error from Edge Function:", errorText);
-          sendJsonResponse({ error: "Agent not found or inactive", details: errorText }, 404);
+        if (error) {
+          console.error("Error from Edge Function:", error);
+          sendJsonResponse({ error: "Agent not found or inactive", details: error.message }, 404);
+          return;
+        }
+
+        if (!data || !data.agent) {
+          console.error("Invalid response from Edge Function:", data);
+          sendJsonResponse({ error: "Agent not found or inactive" }, 404);
           return;
         }
         
-        const data = await response.json();
         console.log("PublicAgentAPI: Received data from Edge Function:", data);
         
         // Return the data as JSON
