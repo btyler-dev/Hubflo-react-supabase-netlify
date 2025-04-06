@@ -35,6 +35,138 @@ interface OrganizationProfile {
   }>;
 }
 
+interface CrawlResponse {
+  success: boolean;
+  status?: string;
+  completed?: number;
+  total?: number;
+  creditsUsed?: number;
+  expiresAt?: string;
+  data?: any[];
+  error?: string;
+  details?: string;
+}
+
+async function crawlWebsite(url: string): Promise<{ success: boolean; content?: string; error?: string }> {
+  console.log(`Starting crawl for URL: ${url}`);
+  
+  try {
+    // Make sure the URL is properly formatted
+    if (!url.startsWith('http://') && !url.startsWith('https://')) {
+      url = 'https://' + url;
+    }
+    
+    // Initiate the crawl using firecrawl-crawl edge function
+    const firecrawlApiKey = Deno.env.get("FIRECRAWL_API_KEY");
+    if (!firecrawlApiKey) {
+      console.error("FIRECRAWL_API_KEY is not configured in edge function secrets");
+      return { success: false, error: "Firecrawl API key is not configured" };
+    }
+    
+    console.log(`Calling firecrawl-crawl with URL: ${url}`);
+    
+    // Set up the request with the correct project ID
+    const projectId = Deno.env.get("SUPABASE_URL")?.match(/https:\/\/([^.]+)/)?.[1] || "gvaimfxjrywshlnkxrbi";
+    const crawlResponse = await fetch(`https://${projectId}.supabase.co/functions/v1/firecrawl-crawl`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${Deno.env.get("SUPABASE_ANON_KEY")}`
+      },
+      body: JSON.stringify({ url, limit: 10 })
+    });
+    
+    console.log(`Firecrawl crawl status: ${crawlResponse.status}`);
+    
+    if (!crawlResponse.ok) {
+      const errorText = await crawlResponse.text();
+      console.error(`Firecrawl crawl failed: ${crawlResponse.status} - ${errorText}`);
+      return { success: false, error: `Failed to crawl website: ${errorText}` };
+    }
+    
+    const crawlResult = await crawlResponse.json();
+    
+    if (!crawlResult.success) {
+      console.error(`Crawl initiation failed: ${crawlResult.error}`);
+      return { success: false, error: crawlResult.error || "Failed to initiate website crawl" };
+    }
+    
+    console.log(`Crawl initiated successfully, ID: ${crawlResult.id}`);
+    
+    // Poll for crawl completion
+    let isCompleted = false;
+    let attempts = 0;
+    const maxAttempts = 15;
+    let finalResult: CrawlResponse | null = null;
+    
+    while (!isCompleted && attempts < maxAttempts) {
+      console.log(`Polling crawl status for ID: ${crawlResult.id}, attempt ${attempts + 1}/${maxAttempts}`);
+      
+      const statusResponse = await fetch(`https://${projectId}.supabase.co/functions/v1/firecrawl-status/${crawlResult.id}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${Deno.env.get("SUPABASE_ANON_KEY")}`
+        }
+      });
+      
+      if (!statusResponse.ok) {
+        const errorText = await statusResponse.text();
+        console.error(`Status check failed: ${statusResponse.status} - ${errorText}`);
+        return { success: false, error: `Failed to check crawl status: ${errorText}` };
+      }
+      
+      const statusResult = await statusResponse.json();
+      console.log(`Crawl status: ${statusResult.status}, ${statusResult.completed}/${statusResult.total}`);
+      
+      if (statusResult.status === 'completed') {
+        console.log('Crawl completed successfully');
+        finalResult = statusResult;
+        isCompleted = true;
+        break;
+      }
+      
+      if (statusResult.status === 'failed') {
+        console.error(`Crawl failed: ${statusResult.error || "Unknown error"}`);
+        return { success: false, error: `Crawl failed: ${statusResult.error || "Unknown error"}` };
+      }
+      
+      // Wait before polling again
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      attempts++;
+    }
+    
+    if (attempts >= maxAttempts) {
+      return { success: false, error: "Timeout while waiting for crawl to complete" };
+    }
+    
+    if (!finalResult || !finalResult.data || finalResult.data.length === 0) {
+      return { success: false, error: "Crawl completed but no data was returned" };
+    }
+    
+    // Extract markdown content from all crawled pages
+    const allContent = finalResult.data
+      .filter(item => item.markdown)
+      .map(item => item.markdown)
+      .join("\n\n---\n\n");
+    
+    if (!allContent || allContent.length < 50) {
+      return { success: false, error: "Insufficient content extracted from website" };
+    }
+    
+    console.log(`Content extracted successfully, length: ${allContent.length}`);
+    
+    return { success: true, content: allContent };
+    
+  } catch (error) {
+    console.error(`Error during crawl: ${error instanceof Error ? error.message : error}`);
+    return { 
+      success: false, 
+      error: error instanceof Error ? error.message : "Failed to connect to Firecrawl API" 
+    };
+  }
+}
+
 serve(async (req) => {
   // Handle CORS preflight requests
   if (req.method === "OPTIONS") {
@@ -66,7 +198,7 @@ serve(async (req) => {
       );
     }
     
-    const { organizationName, websiteUrl, websiteContent } = body;
+    let { organizationName, websiteUrl, websiteContent } = body;
     
     console.log("Received request with:", {
       organizationName,
@@ -88,6 +220,30 @@ serve(async (req) => {
           headers: { ...corsHeaders, "Content-Type": "application/json" } 
         }
       );
+    }
+    
+    // If website URL is provided but no content, crawl the website
+    if (websiteUrl && (!websiteContent || websiteContent.length < 50)) {
+      console.log(`No website content provided, attempting to crawl ${websiteUrl}`);
+      
+      const crawlResult = await crawlWebsite(websiteUrl);
+      
+      if (!crawlResult.success) {
+        console.error(`Website crawl failed: ${crawlResult.error}`);
+        return new Response(
+          JSON.stringify({ 
+            success: false, 
+            error: `Failed to crawl website: ${crawlResult.error}` 
+          }),
+          { 
+            status: 400, 
+            headers: { ...corsHeaders, "Content-Type": "application/json" } 
+          }
+        );
+      }
+      
+      websiteContent = crawlResult.content;
+      console.log(`Website content successfully crawled, length: ${websiteContent?.length}`);
     }
     
     // Check if content is too short
