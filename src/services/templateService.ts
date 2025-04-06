@@ -39,6 +39,8 @@ export const createAgentFromTemplate = async (
         organization_id: organizationId,
         created_by: userId,
         is_template: false,
+        category: templateFields.category || "unknown", // Default to 'unknown' if no category
+        banner: templateFields.banner || null, // Make sure banner is null if not provided
         // Generate a new public_id instead of copying from the template
         public_id: crypto.randomUUID()
       })
@@ -102,7 +104,9 @@ export const createTemplateAgent = async (templateData: any) => {
       ...templateData,
       is_template: true,
       public_id: crypto.randomUUID(), // Generate UUID for public access
-      is_active: true
+      is_active: true,
+      category: templateData.category || "unknown", // Default to 'unknown' if no category
+      banner: templateData.banner || null // Make sure banner is null if not provided
     };
     
     const { data, error } = await supabase
@@ -121,11 +125,4 @@ export const createTemplateAgent = async (templateData: any) => {
     console.error("Error creating template agent:", error);
     return { error };
   }
-};
-
-// Note: createDefaultLawTemplate is kept for backward compatibility,
-// but should no longer be used in the application
-export const createDefaultLawTemplate = async (organizationId: string, userId: string) => {
-  console.warn('createDefaultLawTemplate is deprecated and should not be used');
-  return { error: new Error('This method is deprecated') };
 };

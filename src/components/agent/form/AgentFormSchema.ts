@@ -16,8 +16,8 @@ export const agentFormSchema = z.object({
   thank_you_message: z.string().optional(),
   agent_name: z.string().optional(),
   conversation_starters: z.array(z.string()).optional(),
-  category: z.string().optional(),
-  banner: z.string().optional(), // Added banner field (not visible in form)
+  category: z.string().optional().default("unknown"),
+  banner: z.string().optional(), // Banner field (not visible in form)
 });
 
 export type AgentFormValues = z.infer<typeof agentFormSchema>;
