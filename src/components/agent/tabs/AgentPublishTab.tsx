@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import AgentActivationCard from "./publish/AgentActivationCard";
@@ -8,34 +7,24 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { useAuth } from "@/contexts/AuthContext";
 import ChatBubble from "@/components/agent/ChatBubble";
 import { ScrollArea } from "@/components/ui/scroll-area";
-
 type AgentPublishTabProps = {
   agent: any;
   updateAgent: (data: Partial<any>) => Promise<boolean>;
 };
-
-const AgentPublishTab = ({ agent, updateAgent }: AgentPublishTabProps) => {
+const AgentPublishTab = ({
+  agent,
+  updateAgent
+}: AgentPublishTabProps) => {
   const [isActive] = useState(agent.is_active || false);
   const [chatEmbedType, setChatEmbedType] = useState<"link" | "bubble">("link");
-  const { organization } = useAuth();
-  
-  return (
-    <ScrollArea className="h-full w-full pr-4">
+  const {
+    organization
+  } = useAuth();
+  return <ScrollArea className="h-full w-full pr-4">
       <div className="space-y-8 max-w-full mx-auto pb-8">
-        <Card>
-          <CardHeader>
-            <CardTitle>Activation Status</CardTitle>
-            <CardDescription>
-              Enable or disable your agent. Only active agents can be shared or embedded.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <AgentActivationCard agent={agent} updateAgent={updateAgent} />
-          </CardContent>
-        </Card>
         
-        {isActive && (
-          <Card>
+        
+        {isActive && <Card>
             <CardHeader>
               <CardTitle>Share Your Agent</CardTitle>
               <CardDescription>
@@ -43,7 +32,7 @@ const AgentPublishTab = ({ agent, updateAgent }: AgentPublishTabProps) => {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Tabs defaultValue="link" onValueChange={(value) => setChatEmbedType(value as "link" | "bubble")}>
+              <Tabs defaultValue="link" onValueChange={value => setChatEmbedType(value as "link" | "bubble")}>
                 <TabsList className="grid w-full grid-cols-2 mb-6">
                   <TabsTrigger value="link">Share Link</TabsTrigger>
                   <TabsTrigger value="bubble">Chat Bubble</TabsTrigger>
@@ -69,14 +58,7 @@ const AgentPublishTab = ({ agent, updateAgent }: AgentPublishTabProps) => {
                       </div>
                       <div className="bg-slate-100 rounded-lg p-6 h-80 relative">
                         <div className="absolute bottom-0 right-0 scale-75 origin-bottom-right">
-                          <ChatBubble 
-                            agentId={agent.public_id}
-                            greeting={agent.greeting || "Hi! How can I assist you?"}
-                            avatarUrl={agent.avatar_url}
-                            agentName={agent.title}
-                            organization={organization}
-                            brandColor={organization?.brand_color || "#060520"}
-                          />
+                          <ChatBubble agentId={agent.public_id} greeting={agent.greeting || "Hi! How can I assist you?"} avatarUrl={agent.avatar_url} agentName={agent.title} organization={organization} brandColor={organization?.brand_color || "#060520"} />
                         </div>
                       </div>
                     </div>
@@ -84,11 +66,8 @@ const AgentPublishTab = ({ agent, updateAgent }: AgentPublishTabProps) => {
                 </TabsContent>
               </Tabs>
             </CardContent>
-          </Card>
-        )}
+          </Card>}
       </div>
-    </ScrollArea>
-  );
+    </ScrollArea>;
 };
-
 export default AgentPublishTab;
