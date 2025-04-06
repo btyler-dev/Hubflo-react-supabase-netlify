@@ -13,6 +13,7 @@ export const agentFormSchema = z.object({
   general_restrictions: z.string().optional(),
   tone_of_voice: z.string().optional(),
   welcome_message: z.string().optional(),
+  thank_you_message: z.string().optional(),
   agent_name: z.string().optional(),
   conversation_starters: z.array(z.string()).optional(),
   category: z.string().optional().default("unknown"),
