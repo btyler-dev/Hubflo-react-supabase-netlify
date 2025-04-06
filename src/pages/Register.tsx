@@ -7,7 +7,6 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { UserPlus } from "lucide-react";
 import { PasswordField } from "@/components/auth/PasswordField";
-import { TermsCheckbox } from "@/components/auth/TermsCheckbox";
 import { useRegisterForm } from "@/hooks/auth/useRegisterForm";
 
 const Register = () => {
@@ -24,10 +23,17 @@ const Register = () => {
   return (
     <div className="auth-container min-h-screen bg-background p-6 flex items-center justify-center">
       <Card className="auth-card w-full max-w-md">
-        <CardHeader>
-          <CardTitle className="auth-title text-2xl font-bold">Create Account</CardTitle>
+        <CardHeader className="text-center">
+          <div className="mx-auto mb-4">
+            <img 
+              src="/lovable-uploads/ffef15e9-1862-441f-ba9f-305f6d574a16.png" 
+              alt="FirmAgent" 
+              className="h-12 w-12"
+            />
+          </div>
+          <CardTitle className="auth-title text-2xl font-bold">Let's Get Started</CardTitle>
           <CardDescription className="auth-subtitle">
-            Sign up to get started with our platform
+            Sign up to get started with FirmAgent
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -76,17 +82,9 @@ const Register = () => {
                 disabled={isLoading}
               />
               
-              <PasswordField 
-                form={form} 
-                name="confirmPassword" 
-                label="Confirm Password" 
-                disabled={isLoading}
-              />
-              
-              <TermsCheckbox 
-                form={form} 
-                disabled={isLoading} 
-              />
+              <div className="text-sm text-muted-foreground text-center mt-4">
+                By signing up, you agree to our <Link to="/terms" className="text-primary hover:underline">Terms of Service</Link> and <Link to="/privacy" className="text-primary hover:underline">Privacy Policy</Link>
+              </div>
               
               <Button type="submit" className="w-full" disabled={isLoading}>
                 {isLoading ? (

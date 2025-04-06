@@ -64,10 +64,17 @@ const Login = () => {
   return (
     <div className="auth-container">
       <Card className="auth-card">
-        <CardHeader>
-          <CardTitle className="auth-title">Sign In</CardTitle>
+        <CardHeader className="text-center">
+          <div className="mx-auto mb-4">
+            <img 
+              src="/lovable-uploads/ffef15e9-1862-441f-ba9f-305f6d574a16.png" 
+              alt="FirmAgent" 
+              className="h-12 w-12"
+            />
+          </div>
+          <CardTitle className="auth-title">Welcome Back</CardTitle>
           <CardDescription className="auth-subtitle">
-            Enter your credentials to access your account
+            Sign in to continue with FirmAgent
           </CardDescription>
         </CardHeader>
         <CardContent>

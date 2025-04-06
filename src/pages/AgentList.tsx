@@ -310,7 +310,7 @@ const AgentList = () => {
                   </CardContent>
                 </Card>
               ) : !organizationError && (
-                <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid gap-6 grid-cols-1 sm:grid-cols-2">
                   {agents.map((agent) => {
                     const colorClass = getRandomColor(agent.id);
                     return (
@@ -331,13 +331,6 @@ const AgentList = () => {
                             </CardDescription>
                           </div>
                         </CardHeader>
-                        <CardFooter className="flex justify-between items-center pt-3 border-t">
-                          <div className="text-sm text-muted-foreground">
-                            Status: <span className={agent.is_active ? "text-green-600" : "text-amber-600"}>
-                              {agent.is_active ? "Active" : "Inactive"}
-                            </span>
-                          </div>
-                        </CardFooter>
                       </Card>
                     );
                   })}

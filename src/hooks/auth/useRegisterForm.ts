@@ -19,9 +19,7 @@ export function useRegisterForm() {
     defaultValues: {
       email: "",
       password: "",
-      confirmPassword: "",
       organizationName: "",
-      terms: false,
     },
   });
 
