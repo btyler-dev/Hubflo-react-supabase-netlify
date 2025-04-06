@@ -1,3 +1,4 @@
+
 import { Button } from "@/components/ui/button";
 import { Copy, ExternalLink } from "lucide-react";
 import { copyToClipboard } from "@/lib/utils";
@@ -13,7 +14,7 @@ const AgentShareLinkTab = ({
   };
   return <div className="space-y-4">
       <div className="flex items-center space-x-2">
-        <div className="bg-[#2f2f2f] p-2 rounded-md flex-1 text-sm overflow-hidden overflow-ellipsis whitespace-nowrap text-foreground">
+        <div className="bg-[#F1F1F1] p-2 rounded-md flex-1 text-sm overflow-hidden overflow-ellipsis whitespace-nowrap text-foreground max-w-[400px]">
           {shareableLink}
         </div>
         <Button variant="outline" size="sm" onClick={handleCopyLink}>
