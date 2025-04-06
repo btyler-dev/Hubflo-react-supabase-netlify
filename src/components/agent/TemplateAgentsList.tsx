@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -195,8 +196,8 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
                     {template.title}
                   </h4>
                 </CardHeader>
-                <CardContent className="flex-grow pb-3">
-                  <p className="text-sm text-gray-700 line-clamp-3">
+                <CardContent className="flex-grow pb-3 pt-0">
+                  <p className="text-sm text-gray-500 line-clamp-3">
                     {template.description || "No description available."}
                   </p>
                 </CardContent>
