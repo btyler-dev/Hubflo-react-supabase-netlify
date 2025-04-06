@@ -17,6 +17,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { fetchTemplateAgents, createTemplateAgent, updateTemplateAgentBanners } from "@/services/templateService";
 import { useAuth } from "@/contexts/AuthContext";
+import { Json } from "@/integrations/supabase/types";
 
 type TemplateAgent = {
   id: string;
@@ -66,7 +67,12 @@ const AdminTemplatesPage = () => {
       const result = await fetchTemplateAgents();
       if (result.error) throw result.error;
       
-      return (result.data || []) as TemplateAgent[];
+      const agentsWithBanner = (result.data || []).map(agent => ({
+        ...agent,
+        banner: agent.banner || null
+      }));
+      
+      return agentsWithBanner as unknown as TemplateAgent[];
     },
   });
 

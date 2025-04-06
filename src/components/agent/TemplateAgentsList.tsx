@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -52,13 +53,15 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
       if (error) throw error;
       
       // Cast the data to conform to DbTemplateAgent type - ensure category has a default value
+      // and make sure banner is included (could be null)
       const templatesWithDefaults = (data || []).map(template => ({
         ...template,
-        category: template.category || "unknown"
+        category: template.category || "unknown",
+        banner: template.banner || null
       }));
       
-      // Explicitly cast to DbTemplateAgent[] to ensure TypeScript is happy
-      setDbTemplates(templatesWithDefaults as DbTemplateAgent[]);
+      // Cast as unknown first to avoid TypeScript type issues
+      setDbTemplates(templatesWithDefaults as unknown as DbTemplateAgent[]);
       console.log("Templates fetched:", templatesWithDefaults);
       
       // For debugging, log form fields for each template
