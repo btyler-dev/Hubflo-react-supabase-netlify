@@ -8,6 +8,7 @@ interface CrawlResponse {
   expiresAt?: string;
   data?: any[];
   error?: string;
+  details?: string;
 }
 
 export class FirecrawlService {
@@ -30,18 +31,33 @@ export class FirecrawlService {
         body: JSON.stringify({ url, limit: 10 })
       });
 
+      // Log the raw response status
+      console.log('Crawl request response status:', response.status);
+      
+      // Try to get the response text for debugging
+      const responseText = await response.text();
+      console.log('Crawl request response:', responseText.substring(0, 500));
+
       // Check if the response is ok before trying to parse JSON
       if (!response.ok) {
-        const errorText = await response.text();
-        console.error('Crawl request failed:', response.status, errorText);
+        console.error('Crawl request failed:', response.status, responseText);
         return { 
           success: false, 
-          error: `Failed to start crawl: ${response.status} ${response.statusText}` 
+          error: `Failed to start crawl: ${response.status} ${response.statusText}. Details: ${responseText.substring(0, 500)}` 
         };
       }
       
-      // Now parse the JSON
-      const result = await response.json();
+      // Try to parse the JSON
+      let result;
+      try {
+        result = JSON.parse(responseText);
+      } catch (e) {
+        console.error('Failed to parse response:', e, 'Response text:', responseText);
+        return {
+          success: false,
+          error: 'Failed to parse response from Firecrawl service'
+        };
+      }
       
       if (!result.success) {
         console.error('Crawl initiation failed:', result);
@@ -76,6 +92,9 @@ export class FirecrawlService {
           }
         });
         
+        // Log the raw response for debugging
+        console.log('Status check response status:', response.status);
+        
         // Check if the response is ok before trying to parse JSON
         if (!response.ok) {
           const errorText = await response.text();
@@ -86,7 +105,20 @@ export class FirecrawlService {
           };
         }
         
-        const result: CrawlResponse = await response.json();
+        const responseText = await response.text();
+        console.log('Status check response:', responseText.substring(0, 500));
+        
+        let result: CrawlResponse;
+        try {
+          result = JSON.parse(responseText);
+        } catch (e) {
+          console.error('Failed to parse status response:', e);
+          return {
+            success: false,
+            error: 'Failed to parse status response from Firecrawl service'
+          };
+        }
+        
         console.log('Crawl status:', result.status, `(${result.completed}/${result.total})`);
         
         if (result.status === 'completed') {

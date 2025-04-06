@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Progress } from "@/components/ui/progress";
 import { Globe } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface WebsiteCrawlerProps {
   websiteUrl: string;
@@ -14,6 +15,7 @@ interface WebsiteCrawlerProps {
 const WebsiteCrawler = ({ websiteUrl, onContentExtracted }: WebsiteCrawlerProps) => {
   const [isLoading, setIsLoading] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
 
   const handleCrawl = async () => {
@@ -28,6 +30,7 @@ const WebsiteCrawler = ({ websiteUrl, onContentExtracted }: WebsiteCrawlerProps)
 
     setIsLoading(true);
     setProgress(10);
+    setError(null);
 
     try {
       // Log the extraction attempt
@@ -52,25 +55,30 @@ const WebsiteCrawler = ({ websiteUrl, onContentExtracted }: WebsiteCrawlerProps)
           });
         } else {
           console.warn("No content was found in the crawl results");
+          setError("The crawl completed successfully, but no content was found.");
           toast({
             title: "No Content Found",
             description: "The crawl completed successfully, but no content was found.",
           });
         }
       } else {
-        console.error("Crawl failed:", result.error);
+        const errorMsg = result.error || "Failed to crawl website. Please try again.";
+        console.error("Crawl failed:", errorMsg);
+        setError(errorMsg);
         toast({
           variant: "destructive",
           title: "Crawl Failed",
-          description: result.error || "Failed to crawl website. Please try again.",
+          description: errorMsg,
         });
       }
     } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : "An unexpected error occurred. Please try again.";
       console.error("Unexpected error during crawl:", error);
+      setError(errorMsg);
       toast({
         variant: "destructive",
         title: "Error",
-        description: error instanceof Error ? error.message : "An unexpected error occurred. Please try again.",
+        description: errorMsg,
       });
     } finally {
       setIsLoading(false);
@@ -81,23 +89,33 @@ const WebsiteCrawler = ({ websiteUrl, onContentExtracted }: WebsiteCrawlerProps)
   };
 
   return (
-    <Button
-      onClick={handleCrawl}
-      disabled={isLoading || !websiteUrl}
-      className="w-full"
-    >
-      {isLoading ? (
-        <span className="flex items-center gap-2">
-          <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-          Crawling Website...
-        </span>
-      ) : (
-        <span className="flex items-center gap-2">
-          <Globe className="h-4 w-4" />
-          Extract Content from Website
-        </span>
+    <div className="space-y-4">
+      {error && (
+        <Alert variant="destructive">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       )}
-    </Button>
+      
+      <Button
+        onClick={handleCrawl}
+        disabled={isLoading || !websiteUrl}
+        className="w-full"
+      >
+        {isLoading ? (
+          <span className="flex items-center gap-2">
+            <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            Crawling Website...
+          </span>
+        ) : (
+          <span className="flex items-center gap-2">
+            <Globe className="h-4 w-4" />
+            Extract Content from Website
+          </span>
+        )}
+      </Button>
+      
+      {isLoading && <Progress value={progress} />}
+    </div>
   );
 };
 

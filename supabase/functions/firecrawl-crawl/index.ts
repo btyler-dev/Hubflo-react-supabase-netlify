@@ -16,10 +16,13 @@ serve(async (req) => {
   }
 
   try {
+    console.log("Received request to firecrawl-crawl");
+    
     // Parse request body
     let body: RequestBody;
     try {
       body = await req.json() as RequestBody;
+      console.log("Request body:", JSON.stringify(body));
     } catch (e) {
       console.error("Failed to parse request body:", e);
       return new Response(
@@ -32,6 +35,7 @@ serve(async (req) => {
     const { url, limit = 10 } = body;
     
     if (!url) {
+      console.error("URL is missing in request");
       return new Response(
         JSON.stringify({ success: false, error: "URL is required" }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 400 }
@@ -64,20 +68,39 @@ serve(async (req) => {
       })
     });
 
+    const responseText = await response.text();
+    console.log(`Firecrawl API response status: ${response.status}`);
+    console.log(`Firecrawl API response headers:`, Object.fromEntries(response.headers.entries()));
+    console.log(`Firecrawl API response body: ${responseText.substring(0, 500)}${responseText.length > 500 ? '...' : ''}`);
+
     if (!response.ok) {
-      const errorText = await response.text();
-      console.error(`Firecrawl API responded with ${response.status}: ${errorText}`);
+      console.error(`Firecrawl API responded with ${response.status}: ${responseText}`);
       return new Response(
         JSON.stringify({ 
           success: false, 
-          error: `Firecrawl API error: ${response.status} ${response.statusText}` 
+          error: `Firecrawl API error: ${response.status} ${response.statusText}`,
+          details: responseText 
         }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: response.status }
       );
     }
 
-    const data = await response.json();
-    console.log("Firecrawl API response:", data);
+    let data;
+    try {
+      data = JSON.parse(responseText);
+    } catch (e) {
+      console.error("Failed to parse Firecrawl API response:", e);
+      return new Response(
+        JSON.stringify({ 
+          success: false, 
+          error: "Failed to parse Firecrawl API response",
+          rawResponse: responseText.substring(0, 1000)
+        }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 500 }
+      );
+    }
+    
+    console.log("Firecrawl API response processed successfully");
     
     return new Response(
       JSON.stringify(data),
