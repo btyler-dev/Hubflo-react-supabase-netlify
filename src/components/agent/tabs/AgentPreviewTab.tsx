@@ -59,7 +59,7 @@ const AgentPreviewTab = ({
     onError
   );
 
-  const { isLoading, handleSendMessage, conversationState } = useMessageHandling(
+  const { isLoading, handleSendMessage, conversationState, setConversationState } = useMessageHandling(
     agent,
     organization,
     isPublic,
@@ -180,13 +180,8 @@ const AgentPreviewTab = ({
         }
       ]);
       
-      // Set conversation state to completed
-      conversationState === 'completed';
-      
-      // Show thank you screen
-      setTimeout(() => {
-        handleResetConversation();
-      }, 2000);
+      // Set conversation state to completed so the ThankYouScreen appears
+      setConversationState('completed');
       
     } catch (error) {
       console.error("Error closing conversation:", error);

@@ -394,6 +394,7 @@ export const useMessageHandling = (
   return {
     isLoading,
     handleSendMessage,
-    conversationState
+    conversationState,
+    setConversationState
   };
 };
