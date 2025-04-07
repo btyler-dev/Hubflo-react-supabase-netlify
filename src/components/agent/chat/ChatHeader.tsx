@@ -1,5 +1,5 @@
 
-import { Phone, Mail } from "lucide-react";
+import { Phone, Mail, ListChecks } from "lucide-react";
 import { LegalDisclaimer } from "./LegalDisclaimer";
 
 type ChatHeaderProps = {
@@ -36,28 +36,41 @@ export const ChatHeader = ({ agent, organization, brandColor, isPublic }: ChatHe
         </div>
         
         {/* Contact buttons */}
-        {isPublic && (
-          <div className="flex items-center gap-2">
-            {organization?.contact_info?.phone && (
-              <a 
-                href={`tel:${organization.contact_info.phone}`} 
-                className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center hover:bg-white/30 transition-colors"
-                aria-label="Call us"
-              >
-                <Phone size={16} />
-              </a>
-            )}
-            {organization?.contact_info?.email && (
-              <a 
-                href={`mailto:${organization.contact_info.email}`} 
-                className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center hover:bg-white/30 transition-colors"
-                aria-label="Email us"
-              >
-                <Mail size={16} />
-              </a>
-            )}
-          </div>
-        )}
+        <div className="flex items-center gap-2">
+          {isPublic && organization?.contact_info?.phone && (
+            <a 
+              href={`tel:${organization.contact_info.phone}`} 
+              className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center hover:bg-white/30 transition-colors"
+              aria-label="Call us"
+            >
+              <Phone size={16} />
+            </a>
+          )}
+          {isPublic && organization?.contact_info?.email && (
+            <a 
+              href={`mailto:${organization.contact_info.email}`} 
+              className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center hover:bg-white/30 transition-colors"
+              aria-label="Email us"
+            >
+              <Mail size={16} />
+            </a>
+          )}
+          {organization?.form_fields && organization.form_fields.length > 0 && (
+            <button
+              className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center hover:bg-white/30 transition-colors"
+              aria-label="Form fields progress"
+              title="Form fields progress"
+              onClick={() => {
+                console.log("Form fields data:", {
+                  formFields: organization.form_fields,
+                  formData: organization.form_data
+                });
+              }}
+            >
+              <ListChecks size={16} />
+            </button>
+          )}
+        </div>
       </div>
       
       {/* Banner image below header - always show if available */}

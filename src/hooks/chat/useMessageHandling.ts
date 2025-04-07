@@ -248,6 +248,33 @@ export const useMessageHandling = (
         };
       }
       
+      // Fetch form fields progress to help debug the looping issue
+      if (currentConversationId && organization) {
+        try {
+          const { data: formFields } = await supabase
+            .from('form_fields')
+            .select('*')
+            .eq('agent_id', agent.id);
+            
+          const { data: formValues } = await supabase
+            .from('conversation_field_values')
+            .select('*')
+            .eq('conversation_id', currentConversationId);
+            
+          // Add this debug info to the organization object temporarily
+          // This doesn't modify the database, just our local object for debugging
+          agentWithOrg.organization.form_fields = formFields || [];
+          agentWithOrg.organization.form_data = formValues || [];
+          
+          console.log("Debug form data:", {
+            fields: formFields,
+            values: formValues
+          });
+        } catch (err) {
+          console.error("Error fetching form field data for debugging:", err);
+        }
+      }
+      
       // Prepare payload for the edge function
       const payload: {
         agent: any;
@@ -362,7 +389,7 @@ export const useMessageHandling = (
       
       // Still provide feedback to the user in the chat
       setChatMessages([...chatMessages, userMessage, {
-        type: 'agent',
+        type: 'system',
         content: "I'm sorry, I encountered an error while processing your request. Please try again later.",
         timestamp: new Date().toISOString()
       }]);
