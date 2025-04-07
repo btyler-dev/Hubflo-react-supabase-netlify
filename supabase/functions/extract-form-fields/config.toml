@@ -4,3 +4,6 @@ dotPaths = []
 
 [build]
 command = ""
+
+[functions.extract-form-fields]
+verify_jwt = false

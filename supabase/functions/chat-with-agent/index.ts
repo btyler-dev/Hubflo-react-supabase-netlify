@@ -328,32 +328,6 @@ serve(async (req) => {
                     console.error(`Failed to update conversation state: ${await updateResponse.text()}`);
                   } else {
                     console.log(`Successfully updated conversation ${conversationId} to state 'completed'`);
-                    
-                    // Call the extract-form-fields edge function
-                    try {
-                      const extractResponse = await fetch(
-                        `${supabaseUrl}/functions/v1/extract-form-fields`,
-                        {
-                          method: 'POST',
-                          headers: {
-                            'Content-Type': 'application/json',
-                            'Authorization': `Bearer ${supabaseKey}`
-                          },
-                          body: JSON.stringify({
-                            conversationId: conversationId,
-                            agentId: agent.id
-                          })
-                        }
-                      );
-                      
-                      if (!extractResponse.ok) {
-                        console.error(`Failed to call extract-form-fields function: ${await extractResponse.text()}`);
-                      } else {
-                        console.log(`Successfully called extract-form-fields function`);
-                      }
-                    } catch (extractError) {
-                      console.error(`Error calling extract-form-fields function: ${extractError}`);
-                    }
                   }
                 } catch (err) {
                   console.error(`Error processing close conversation function:`, err);
@@ -430,32 +404,6 @@ serve(async (req) => {
               if (updateResponse.ok) {
                 console.log(`Successfully auto-closed conversation ${conversationId} based on farewell content`);
                 conversationClosed = true;
-                
-                // Call the extract-form-fields function
-                try {
-                  const extractResponse = await fetch(
-                    `${supabaseUrl}/functions/v1/extract-form-fields`,
-                    {
-                      method: 'POST',
-                      headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${supabaseKey}`
-                      },
-                      body: JSON.stringify({
-                        conversationId: conversationId,
-                        agentId: agent.id
-                      })
-                    }
-                  );
-                  
-                  if (!extractResponse.ok) {
-                    console.error(`Failed to call extract-form-fields function: ${await extractResponse.text()}`);
-                  } else {
-                    console.log(`Successfully called extract-form-fields function`);
-                  }
-                } catch (extractError) {
-                  console.error(`Error calling extract-form-fields function: ${extractError}`);
-                }
               } else {
                 console.error(`Failed to auto-close conversation: ${await updateResponse.text()}`);
               }
