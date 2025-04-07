@@ -1,3 +1,4 @@
+
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 
@@ -188,6 +189,10 @@ serve(async (req) => {
     systemMessage += "\n4. You've provided a final response with a clear conclusion";
     systemMessage += "\nAfter providing a farewell message that indicates the conversation is ending, ALWAYS use the close_conversation function. Remember that failing to close conversations properly will result in them being auto-closed after 10 minutes of inactivity.";
 
+    // Add the critical instruction about always providing messages with function calls
+    systemMessage += "\n\n--- IMPORTANT: FUNCTION CALLS ---\n";
+    systemMessage += "When using functions to collect information or perform actions, ALWAYS include a natural message response along with the function call. For example, when saving a user's email with set_email function, also provide a message like 'I've saved your email address. Now, may I ask for your phone number?' rather than only calling the function silently. This is critical for maintaining a natural conversation flow. When collecting multiple form fields, after saving one field, immediately ask for the next required field in the same response.";
+
     // Fetch form fields for the current agent if a conversation ID is provided
     const formFields = [];
     let formFieldFunctionTools = [];
@@ -276,7 +281,12 @@ serve(async (req) => {
                   systemMessage += `- ${field.title}${requiredText}${collectedText}\n`;
                 });
                 
-                systemMessage += "\nWhen you have collected information for a field, use the appropriate function to store it. Don't be too aggressive in asking for this information, but make sure to collect required fields before the conversation ends.";
+                systemMessage += "\nWhen you have collected information for a field, use the appropriate function to store it. After successfully storing a field value, ALWAYS continue the conversation by acknowledging what was saved AND asking for the next required field that hasn't been collected yet. Never just silently call the function without providing a response message.";
+                
+                // Add special instructions for sequential form collection
+                if (formFields.filter(f => f.is_required && !f.is_collected).length > 1) {
+                  systemMessage += "\n\nIMPORTANT: When collecting multiple required fields, ALWAYS maintain conversation flow by immediately asking for the next required field after saving the current one. For example, after saving an email address, say 'Thank you for your email. Now, could you please provide your phone number?' This ensures a smooth data collection process.";
+                }
               }
             } else {
               console.log(`No form fields found for agent ${agent.id}`);
@@ -581,7 +591,21 @@ serve(async (req) => {
     } 
     // If we have tool calls but no content, create a default message about the information being saved
     else if (toolCalls.length > 0 && (!finalResponseContent || finalResponseContent.trim() === '')) {
-      finalResponseContent = "I've saved that information. Is there anything else I can help you with?";
+      // Create a more specific default message based on the tool calls
+      if (formFields.length > 0) {
+        // Find which fields have not been collected yet
+        const uncollectedRequiredFields = formFields
+          .filter(field => field.is_required && !field.is_collected)
+          .map(field => field.title);
+        
+        if (uncollectedRequiredFields.length > 0) {
+          finalResponseContent = `I've saved that information. Could you also tell me your ${uncollectedRequiredFields[0]}?`;
+        } else {
+          finalResponseContent = "I've saved that information. Thank you for providing all the details. Is there anything else I can help you with today?";
+        }
+      } else {
+        finalResponseContent = "I've saved that information. Is there anything else I can help you with?";
+      }
     }
     
     // If we somehow still don't have any content (edge case), return a fallback message
