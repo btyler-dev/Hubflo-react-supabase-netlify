@@ -42,6 +42,11 @@ const BrandColorSelector = ({ value, onChange, disabled = false }: BrandColorSel
     }
   };
 
+  // Handle direct click on color box (fixed)
+  const handleColorBoxClick = (color: string) => {
+    onChange(color);
+  };
+
   // Handle click on the custom color box
   const handleCustomColorClick = () => {
     handleColorChange("custom");
@@ -49,58 +54,64 @@ const BrandColorSelector = ({ value, onChange, disabled = false }: BrandColorSel
 
   return (
     <div className="space-y-4">
-      <RadioGroup
-        value={isCustomColor ? "custom" : value}
-        onValueChange={handleColorChange}
-        className="flex flex-wrap gap-3"
-        disabled={disabled}
-      >
+      <div className="flex flex-wrap gap-3">
         {DEFAULT_COLORS.map((color) => (
-          <FormItem key={color} className="flex items-center space-x-0 space-y-0">
-            <FormControl>
-              <RadioGroupItem
-                value={color}
-                id={color}
-                className="sr-only peer"
-                disabled={disabled}
-              />
-            </FormControl>
-            <label
-              htmlFor={color}
-              className="h-10 w-10 rounded-md border-2 cursor-pointer peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
+          <div key={color} className="flex items-center space-x-0 space-y-0">
+            <button
+              type="button"
+              onClick={() => handleColorBoxClick(color)}
+              className="h-10 w-10 rounded-md border-2 cursor-pointer focus:ring-2 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
               style={{ 
                 backgroundColor: color,
                 borderColor: value === color ? "hsl(var(--primary))" : "transparent"
               }}
+              disabled={disabled}
+              aria-label={`Select color ${color}`}
             />
-          </FormItem>
+          </div>
         ))}
 
-        <FormItem className="flex items-center space-x-0 space-y-0">
-          <FormControl>
-            <RadioGroupItem
-              value="custom"
-              id="custom-color"
-              className="sr-only peer"
-              disabled={disabled}
-            />
-          </FormControl>
-          <label
-            htmlFor="custom-color"
-            className="h-10 w-10 rounded-md border-2 relative overflow-hidden cursor-pointer peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
+        <div className="flex items-center space-x-0 space-y-0">
+          <button
+            type="button"
+            onClick={handleCustomColorClick}
+            className="h-10 w-10 rounded-md border-2 relative overflow-hidden cursor-pointer focus:ring-2 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
             style={{ 
               borderColor: isCustomColor ? "hsl(var(--primary))" : "transparent",
               backgroundImage: "linear-gradient(45deg, #ccc 25%, transparent 25%), linear-gradient(-45deg, #ccc 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #ccc 75%), linear-gradient(-45deg, transparent 75%, #ccc 75%)",
               backgroundSize: "10px 10px",
               backgroundPosition: "0 0, 0 5px, 5px -5px, -5px 0px"
             }}
-            onClick={handleCustomColorClick}
+            disabled={disabled}
+            aria-label="Select custom color"
           >
             <div className="absolute inset-1 rounded" style={{ backgroundColor: customColor }}></div>
-          </label>
+          </button>
+        </div>
+      </div>
+
+      {/* Hidden RadioGroup to maintain form control behavior */}
+      <RadioGroup
+        value={isCustomColor ? "custom" : value}
+        onValueChange={handleColorChange}
+        className="hidden"
+        disabled={disabled}
+      >
+        {DEFAULT_COLORS.map((color) => (
+          <FormItem key={color} className="hidden">
+            <FormControl>
+              <RadioGroupItem value={color} id={color} />
+            </FormControl>
+          </FormItem>
+        ))}
+        <FormItem className="hidden">
+          <FormControl>
+            <RadioGroupItem value="custom" id="custom-color" />
+          </FormControl>
         </FormItem>
       </RadioGroup>
 
+      {/* Custom color input */}
       {(isCustomColor || value === "custom") && (
         <div className="pt-2">
           <FormLabel className="text-[14px]">Custom Color</FormLabel>

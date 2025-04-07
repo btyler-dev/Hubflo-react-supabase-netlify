@@ -30,8 +30,8 @@ export const ChatHeader = ({ agent, organization, brandColor, isPublic }: ChatHe
             />
           )}
           <div>
-            <h2 className="font-bold text-lg">{displayName}</h2>
-            {isPublic && <p className="text-xs opacity-90">How can we help you today?</p>}
+            <h2 className="font-bold text-lg text-white">{displayName}</h2>
+            {isPublic && <p className="text-xs opacity-90 text-white">How can we help you today?</p>}
           </div>
         </div>
         
