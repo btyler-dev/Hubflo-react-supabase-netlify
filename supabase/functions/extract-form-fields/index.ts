@@ -83,17 +83,6 @@ serve(async (req) => {
     const formFields = await formFieldsResponse.json();
     console.log(`Found ${formFields.length} form fields for agent ${targetAgentId}`);
 
-    if (formFields.length === 0) {
-      console.log("No form fields found for this agent, nothing to extract");
-      return new Response(
-        JSON.stringify({ 
-          success: true, 
-          message: "No form fields configured for this agent" 
-        }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
     // Fetch all messages from the conversation
     const messagesResponse = await fetch(
       `${supabaseUrl}/rest/v1/messages?conversation_id=eq.${conversationId}&order=created_at.asc`,
@@ -134,9 +123,14 @@ serve(async (req) => {
       };
     });
 
-    // Create detailed system message that explains what to extract
-    const requiredFields = formFields.filter(f => f.is_required).map(f => f.title).join(", ");
-    const systemMessage = `
+    // First, extract field values from the conversation
+    let extractedFields = {};
+    let fieldValues = [];
+    
+    if (formFields.length > 0) {
+      // Create detailed system message that explains what to extract
+      const requiredFields = formFields.filter(f => f.is_required).map(f => f.title).join(", ");
+      const systemMessage = `
 You are a form field extraction assistant. Your task is to extract specific information from a conversation between a user and an AI assistant.
 
 Please analyze the conversation and extract values for the following form fields:
@@ -147,10 +141,102 @@ Return your response in JSON format with field_key as properties.
 
 The following fields are REQUIRED: ${requiredFields || "None"}
 If any required fields are missing, note that the conversation may not have completed properly.
-    `;
+      `;
 
-    // Call OpenAI API to extract field values from the conversation
-    const openAIResponse = await fetch('https://api.openai.com/v1/chat/completions', {
+      // Call OpenAI API to extract field values from the conversation
+      const openAIResponse = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${openAIApiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: 'gpt-4o-mini',
+          messages: [
+            { role: 'system', content: systemMessage },
+            ...formattedConversation
+          ],
+          response_format: { type: "json_object" }
+        }),
+      });
+
+      if (!openAIResponse.ok) {
+        const errorText = await openAIResponse.text();
+        throw new Error(`OpenAI API error: ${errorText}`);
+      }
+
+      const aiData = await openAIResponse.json();
+      const extractedContent = aiData.choices[0].message.content;
+      
+      console.log("AI response received with extracted fields");
+
+      // Parse the JSON response from the AI
+      try {
+        extractedFields = JSON.parse(extractedContent);
+      } catch (e) {
+        console.error("Failed to parse AI response as JSON:", e);
+        console.log("Raw AI response:", extractedContent);
+        extractedFields = {}; // Fallback to empty object
+      }
+
+      console.log("Extracted field values:", extractedFields);
+
+      // Store the extracted values in the database
+      fieldValues = [];
+
+      for (const field of formFields) {
+        const extractedValue = extractedFields[field.field_key];
+        
+        if (extractedValue && extractedValue !== "Not provided") {
+          console.log(`Storing value for field ${field.field_key}: ${extractedValue}`);
+          
+          // Create or update field value
+          const fieldValueResponse = await fetch(
+            `${supabaseUrl}/rest/v1/conversation_field_values`,
+            {
+              method: 'POST',
+              headers: {
+                'Authorization': `Bearer ${supabaseKey}`,
+                'apikey': supabaseKey,
+                'Content-Type': 'application/json',
+                'Prefer': 'return=representation'
+              },
+              body: JSON.stringify({
+                conversation_id: conversationId,
+                field_id: field.id,
+                value: extractedValue
+              })
+            }
+          );
+
+          if (!fieldValueResponse.ok) {
+            console.error(`Failed to store field value for ${field.field_key}: ${await fieldValueResponse.text()}`);
+          } else {
+            const fieldValueData = await fieldValueResponse.json();
+            fieldValues.push(fieldValueData[0]);
+          }
+        } else {
+          console.log(`No value found for field ${field.field_key}`);
+        }
+      }
+    }
+
+    // Generate a summary of the conversation
+    const summarySystemMessage = `
+You are a conversation summarizer. Your task is to create a concise summary of the following conversation between a user and an AI assistant.
+
+Provide a summary with bullet points focusing primarily on:
+1. The main user requests/questions
+2. Key information the user provided
+3. Important decisions made during the conversation
+4. Action items or next steps agreed upon
+
+Make the summary brief but comprehensive, capturing the essence of the conversation in 3-5 bullet points.
+`;
+
+    console.log("Generating conversation summary...");
+    
+    const summaryResponse = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${openAIApiKey}`,
@@ -159,79 +245,52 @@ If any required fields are missing, note that the conversation may not have comp
       body: JSON.stringify({
         model: 'gpt-4o-mini',
         messages: [
-          { role: 'system', content: systemMessage },
+          { role: 'system', content: summarySystemMessage },
           ...formattedConversation
-        ],
-        response_format: { type: "json_object" }
+        ]
       }),
     });
 
-    if (!openAIResponse.ok) {
-      const errorText = await openAIResponse.text();
-      throw new Error(`OpenAI API error: ${errorText}`);
+    if (!summaryResponse.ok) {
+      const errorText = await summaryResponse.text();
+      console.error(`Error generating summary: ${errorText}`);
+      throw new Error(`Error generating conversation summary: ${errorText}`);
     }
 
-    const aiData = await openAIResponse.json();
-    const extractedContent = aiData.choices[0].message.content;
+    const summaryData = await summaryResponse.json();
+    const conversationSummary = summaryData.choices[0].message.content;
     
-    console.log("AI response received with extracted fields");
-
-    // Parse the JSON response from the AI
-    let extractedFields;
-    try {
-      extractedFields = JSON.parse(extractedContent);
-    } catch (e) {
-      console.error("Failed to parse AI response as JSON:", e);
-      console.log("Raw AI response:", extractedContent);
-      extractedFields = {}; // Fallback to empty object
-    }
-
-    console.log("Extracted field values:", extractedFields);
-
-    // Store the extracted values in the database
-    const fieldValues = [];
-
-    for (const field of formFields) {
-      const extractedValue = extractedFields[field.field_key];
-      
-      if (extractedValue && extractedValue !== "Not provided") {
-        console.log(`Storing value for field ${field.field_key}: ${extractedValue}`);
-        
-        // Create or update field value
-        const fieldValueResponse = await fetch(
-          `${supabaseUrl}/rest/v1/conversation_field_values`,
-          {
-            method: 'POST',
-            headers: {
-              'Authorization': `Bearer ${supabaseKey}`,
-              'apikey': supabaseKey,
-              'Content-Type': 'application/json',
-              'Prefer': 'return=representation'
-            },
-            body: JSON.stringify({
-              conversation_id: conversationId,
-              field_id: field.id,
-              value: extractedValue
-            })
-          }
-        );
-
-        if (!fieldValueResponse.ok) {
-          console.error(`Failed to store field value for ${field.field_key}: ${await fieldValueResponse.text()}`);
-        } else {
-          const fieldValueData = await fieldValueResponse.json();
-          fieldValues.push(fieldValueData[0]);
-        }
-      } else {
-        console.log(`No value found for field ${field.field_key}`);
+    console.log("Generated conversation summary:", conversationSummary);
+    
+    // Store the summary in the conversations table
+    const updateSummaryResponse = await fetch(
+      `${supabaseUrl}/rest/v1/conversations?id=eq.${conversationId}`,
+      {
+        method: 'PATCH',
+        headers: {
+          'Authorization': `Bearer ${supabaseKey}`,
+          'apikey': supabaseKey,
+          'Content-Type': 'application/json',
+          'Prefer': 'return=minimal'
+        },
+        body: JSON.stringify({
+          summary: conversationSummary
+        })
       }
+    );
+    
+    if (!updateSummaryResponse.ok) {
+      console.error(`Failed to store conversation summary: ${await updateSummaryResponse.text()}`);
+    } else {
+      console.log("Successfully stored conversation summary");
     }
 
     return new Response(
       JSON.stringify({ 
         success: true, 
         extractedFields: extractedFields,
-        storedValues: fieldValues
+        storedValues: fieldValues,
+        summary: conversationSummary
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
