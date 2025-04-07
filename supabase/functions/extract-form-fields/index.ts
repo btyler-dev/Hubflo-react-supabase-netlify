@@ -15,111 +15,141 @@ serve(async (req) => {
   }
 
   try {
-    // Get OpenAI API key
     const openAIApiKey = Deno.env.get('OPENAI_API_KEY');
     if (!openAIApiKey) {
-      throw new Error('OpenAI API key not configured');
+      console.error("Missing OpenAI API key");
+      throw new Error('OpenAI API key is not configured');
     }
 
-    // Parse request
+    // Parse request body
     const { conversationId, agentId } = await req.json();
     
-    if (!conversationId || !agentId) {
-      throw new Error('Missing required parameters: conversationId or agentId');
+    if (!conversationId) {
+      throw new Error('Missing conversation ID');
     }
 
-    // Create Supabase client using environment variables
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-    
+
     if (!supabaseUrl || !supabaseKey) {
-      throw new Error('Supabase credentials not available');
+      throw new Error('Missing Supabase credentials');
     }
 
-    // Fetch the conversation messages
-    const messagesResponse = await fetch(
-      `${supabaseUrl}/rest/v1/messages?conversation_id=eq.${conversationId}&order=created_at.asc&select=*`,
+    console.log(`Processing form field extraction for conversation: ${conversationId}`);
+    
+    // First, fetch information about the agent if agentId was not provided
+    let targetAgentId = agentId;
+    if (!targetAgentId) {
+      console.log("No agent ID provided, fetching from conversation");
+      
+      const conversationResponse = await fetch(
+        `${supabaseUrl}/rest/v1/conversations?id=eq.${conversationId}&select=agent_id`,
+        {
+          headers: {
+            'Authorization': `Bearer ${supabaseKey}`,
+            'apikey': supabaseKey
+          }
+        }
+      );
+      
+      if (!conversationResponse.ok) {
+        throw new Error(`Failed to fetch conversation: ${await conversationResponse.text()}`);
+      }
+      
+      const conversationData = await conversationResponse.json();
+      if (!conversationData || conversationData.length === 0) {
+        throw new Error(`Conversation not found: ${conversationId}`);
+      }
+      
+      targetAgentId = conversationData[0].agent_id;
+      console.log(`Fetched agent ID from conversation: ${targetAgentId}`);
+    }
+
+    // Fetch form fields for the agent
+    const formFieldsResponse = await fetch(
+      `${supabaseUrl}/rest/v1/form_fields?agent_id=eq.${targetAgentId}&order=position.asc`,
       {
         headers: {
-          'apikey': supabaseKey,
-          'Authorization': `Bearer ${supabaseKey}`
+          'Authorization': `Bearer ${supabaseKey}`,
+          'apikey': supabaseKey
         }
       }
     );
-    
-    if (!messagesResponse.ok) {
-      throw new Error(`Failed to fetch conversation messages: ${await messagesResponse.text()}`);
-    }
-    
-    const messages = await messagesResponse.json();
 
-    // Fetch form fields for this agent
-    const fieldsResponse = await fetch(
-      `${supabaseUrl}/rest/v1/form_fields?agent_id=eq.${agentId}&select=*&order=position`,
-      {
-        headers: {
-          'apikey': supabaseKey,
-          'Authorization': `Bearer ${supabaseKey}`
-        }
-      }
-    );
-    
-    if (!fieldsResponse.ok) {
-      throw new Error(`Failed to fetch form fields: ${await fieldsResponse.text()}`);
+    if (!formFieldsResponse.ok) {
+      throw new Error(`Failed to fetch form fields: ${await formFieldsResponse.text()}`);
     }
-    
-    const formFields = await fieldsResponse.json();
-    
-    if (!formFields || formFields.length === 0) {
-      console.log("No form fields found for this agent");
+
+    const formFields = await formFieldsResponse.json();
+    console.log(`Found ${formFields.length} form fields for agent ${targetAgentId}`);
+
+    if (formFields.length === 0) {
+      console.log("No form fields found for this agent, nothing to extract");
       return new Response(
-        JSON.stringify({ message: 'No form fields to extract' }),
+        JSON.stringify({ 
+          success: true, 
+          message: "No form fields configured for this agent" 
+        }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    // Format the conversation for OpenAI
-    const formattedMessages = [
+    // Fetch all messages from the conversation
+    const messagesResponse = await fetch(
+      `${supabaseUrl}/rest/v1/messages?conversation_id=eq.${conversationId}&order=created_at.asc`,
       {
-        role: 'system',
-        content: `You are an AI that extracts specific information from conversations. 
-        Your task is to analyze the conversation and extract values for the following form fields:
-        
-        ${formFields.map(field => `- ${field.title} (${field.field_key}): ${field.description || 'No description'}`).join('\n')}
-        
-        Return only the field values that you can confidently extract from the conversation. 
-        If you cannot find a value for a field, leave it empty.`
+        headers: {
+          'Authorization': `Bearer ${supabaseKey}`,
+          'apikey': supabaseKey
+        }
       }
-    ];
-    
-    // Add conversation messages
-    messages.forEach(msg => {
-      formattedMessages.push({
-        role: msg.role === 'user' ? 'user' : 'assistant',
-        content: msg.content
-      });
-    });
-    
-    // Create functionCall to extract form field values
-    const functionDefinition = {
-      name: "extract_form_fields",
-      description: "Extract form field values from the conversation",
-      parameters: {
-        type: "object",
-        properties: Object.fromEntries(
-          formFields.map(field => [
-            field.field_key, 
-            { 
-              type: "string", 
-              description: `The value for ${field.title} field${field.description ? ': ' + field.description : ''}` 
-            }
-          ])
-        ),
-        required: formFields.filter(f => f.is_required).map(f => f.field_key)
-      }
-    };
+    );
 
-    // Call OpenAI API to extract form field values
+    if (!messagesResponse.ok) {
+      throw new Error(`Failed to fetch messages: ${await messagesResponse.text()}`);
+    }
+
+    const messages = await messagesResponse.json();
+    console.log(`Fetched ${messages.length} messages from conversation ${conversationId}`);
+
+    if (messages.length === 0) {
+      throw new Error('No messages found in the conversation');
+    }
+
+    // Format conversation for the AI to analyze
+    const formattedConversation = messages.map(msg => {
+      return {
+        role: msg.role === 'assistant' ? 'assistant' : 'user',
+        content: msg.content
+      };
+    });
+
+    // Create a formatted list of form fields for the prompt
+    const formattedFields = formFields.map(field => {
+      return {
+        field_id: field.id,
+        field_key: field.field_key,
+        title: field.title,
+        is_required: field.is_required
+      };
+    });
+
+    // Create detailed system message that explains what to extract
+    const requiredFields = formFields.filter(f => f.is_required).map(f => f.title).join(", ");
+    const systemMessage = `
+You are a form field extraction assistant. Your task is to extract specific information from a conversation between a user and an AI assistant.
+
+Please analyze the conversation and extract values for the following form fields:
+${formFields.map(field => `- ${field.title}${field.is_required ? ' (Required)' : ''}: ${field.field_key}`).join('\n')}
+
+For each field, provide the exact value found in the conversation, or "Not provided" if the information wasn't given.
+Return your response in JSON format with field_key as properties.
+
+The following fields are REQUIRED: ${requiredFields || "None"}
+If any required fields are missing, note that the conversation may not have completed properly.
+    `;
+
+    // Call OpenAI API to extract field values from the conversation
     const openAIResponse = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -128,9 +158,11 @@ serve(async (req) => {
       },
       body: JSON.stringify({
         model: 'gpt-4o-mini',
-        messages: formattedMessages,
-        tools: [{ type: "function", function: functionDefinition }],
-        tool_choice: { type: "function", function: { name: "extract_form_fields" } }
+        messages: [
+          { role: 'system', content: systemMessage },
+          ...formattedConversation
+        ],
+        response_format: { type: "json_object" }
       }),
     });
 
@@ -139,117 +171,81 @@ serve(async (req) => {
       throw new Error(`OpenAI API error: ${errorText}`);
     }
 
-    const openAIData = await openAIResponse.json();
+    const aiData = await openAIResponse.json();
+    const extractedContent = aiData.choices[0].message.content;
     
-    // Extract the tool calls from the response
-    const toolCalls = openAIData.choices[0]?.message?.tool_calls;
-    
-    if (!toolCalls || toolCalls.length === 0) {
-      throw new Error('No tool calls found in OpenAI response');
+    console.log("AI response received with extracted fields");
+
+    // Parse the JSON response from the AI
+    let extractedFields;
+    try {
+      extractedFields = JSON.parse(extractedContent);
+    } catch (e) {
+      console.error("Failed to parse AI response as JSON:", e);
+      console.log("Raw AI response:", extractedContent);
+      extractedFields = {}; // Fallback to empty object
     }
-    
-    // Extract the form field values
-    const extractedValues = JSON.parse(toolCalls[0].function.arguments);
-    console.log("Extracted form field values:", extractedValues);
-    
-    // Save the extracted values to the database
-    const formFieldEntries = Object.entries(extractedValues).filter(([_, value]) => value);
-    
-    const results = [];
-    
-    for (const [fieldKey, fieldValue] of formFieldEntries) {
-      const field = formFields.find(f => f.field_key === fieldKey);
+
+    console.log("Extracted field values:", extractedFields);
+
+    // Store the extracted values in the database
+    const fieldValues = [];
+
+    for (const field of formFields) {
+      const extractedValue = extractedFields[field.field_key];
       
-      if (field && fieldValue) {
-        // Check if a value already exists
-        const checkResponse = await fetch(
-          `${supabaseUrl}/rest/v1/conversation_field_values?conversation_id=eq.${conversationId}&field_id=eq.${field.id}&select=id`,
+      if (extractedValue && extractedValue !== "Not provided") {
+        console.log(`Storing value for field ${field.field_key}: ${extractedValue}`);
+        
+        // Create or update field value
+        const fieldValueResponse = await fetch(
+          `${supabaseUrl}/rest/v1/conversation_field_values`,
           {
+            method: 'POST',
             headers: {
+              'Authorization': `Bearer ${supabaseKey}`,
               'apikey': supabaseKey,
-              'Authorization': `Bearer ${supabaseKey}`
-            }
+              'Content-Type': 'application/json',
+              'Prefer': 'return=representation'
+            },
+            body: JSON.stringify({
+              conversation_id: conversationId,
+              field_id: field.id,
+              value: extractedValue
+            })
           }
         );
-        
-        if (!checkResponse.ok) {
-          throw new Error(`Failed to check existing field values: ${await checkResponse.text()}`);
-        }
-        
-        const existingValues = await checkResponse.json();
-        
-        let result;
-        
-        if (existingValues.length > 0) {
-          // Update existing value
-          const updateResponse = await fetch(
-            `${supabaseUrl}/rest/v1/conversation_field_values?id=eq.${existingValues[0].id}`,
-            {
-              method: 'PATCH',
-              headers: {
-                'apikey': supabaseKey,
-                'Authorization': `Bearer ${supabaseKey}`,
-                'Content-Type': 'application/json'
-              },
-              body: JSON.stringify({
-                value: fieldValue,
-                updated_at: new Date().toISOString()
-              })
-            }
-          );
-          
-          if (!updateResponse.ok) {
-            throw new Error(`Failed to update field value: ${await updateResponse.text()}`);
-          }
-          
-          result = { field: fieldKey, status: 'updated' };
+
+        if (!fieldValueResponse.ok) {
+          console.error(`Failed to store field value for ${field.field_key}: ${await fieldValueResponse.text()}`);
         } else {
-          // Insert new value
-          const insertResponse = await fetch(
-            `${supabaseUrl}/rest/v1/conversation_field_values`,
-            {
-              method: 'POST',
-              headers: {
-                'apikey': supabaseKey,
-                'Authorization': `Bearer ${supabaseKey}`,
-                'Content-Type': 'application/json'
-              },
-              body: JSON.stringify({
-                conversation_id: conversationId,
-                field_id: field.id,
-                value: fieldValue
-              })
-            }
-          );
-          
-          if (!insertResponse.ok) {
-            throw new Error(`Failed to insert field value: ${await insertResponse.text()}`);
-          }
-          
-          result = { field: fieldKey, status: 'inserted' };
+          const fieldValueData = await fieldValueResponse.json();
+          fieldValues.push(fieldValueData[0]);
         }
-        
-        results.push(result);
+      } else {
+        console.log(`No value found for field ${field.field_key}`);
       }
     }
-    
+
     return new Response(
-      JSON.stringify({
-        message: 'Form field values extracted successfully',
-        results: results
+      JSON.stringify({ 
+        success: true, 
+        extractedFields: extractedFields,
+        storedValues: fieldValues
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (error) {
-    console.error('Error in extract-form-fields function:', error);
+    console.error("Error in extract-form-fields function:", error);
+    
     return new Response(
-      JSON.stringify({
-        error: error.message || 'An error occurred',
-        stack: error.stack || 'No stack trace available'
+      JSON.stringify({ 
+        error: error.message || 'An unexpected error occurred',
+        success: false
       }),
-      {
+      { 
         status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
       }
     );
   }

@@ -177,6 +177,48 @@ serve(async (req) => {
       });
     }
 
+    // Fetch form fields for this agent to inform the AI about what information to collect
+    const supabaseUrl = Deno.env.get('SUPABASE_URL');
+    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+
+    if (supabaseUrl && supabaseKey) {
+      try {
+        const formFieldsResponse = await fetch(
+          `${supabaseUrl}/rest/v1/form_fields?agent_id=eq.${agent.id}&order=position.asc`,
+          {
+            headers: {
+              'Authorization': `Bearer ${supabaseKey}`,
+              'apikey': supabaseKey
+            }
+          }
+        );
+
+        if (formFieldsResponse.ok) {
+          const formFields = await formFieldsResponse.json();
+          
+          if (formFields && formFields.length > 0) {
+            const requiredFields = formFields.filter(f => f.is_required);
+            
+            systemMessage += "\n\n--- FORM FIELDS TO COLLECT ---\n";
+            systemMessage += "You need to collect the following information from the user during this conversation. Ask for one field at a time in a natural conversational way. Don't use the exact field titles, but work them into natural language:\n";
+            
+            formFields.forEach((field, index) => {
+              systemMessage += `${index + 1}. ${field.title}${field.is_required ? ' (REQUIRED)' : ' (Optional)'}: ${field.field_key}\n`;
+              if (field.description) {
+                systemMessage += `   Description: ${field.description}\n`;
+              }
+            });
+            
+            if (requiredFields.length > 0) {
+              systemMessage += "\nIMPORTANT: You MUST collect all the REQUIRED fields before ending the conversation. Continue the conversation until you have gathered all required information, but do so in a natural conversational way. If the user tries to end the conversation before providing all required fields, politely ask for the missing information.\n";
+            }
+          }
+        }
+      } catch (err) {
+        console.error("Error fetching form fields:", err);
+      }
+    }
+
     // Add instructions for providing follow-up suggestions
     systemMessage += "\n\nAfter providing your main answer, suggest up to 3 follow-up questions or topics that the user might want to explore next. Wrap each follow-up suggestion in <f> tags. For example: '<f>What are your hours?</f>', '<f>Do you offer delivery?</f>'. Keep your follow-up suggestions concise and relevant to the preceding conversation.";
 
@@ -187,6 +229,7 @@ serve(async (req) => {
     systemMessage += "\n2. The conversation has reached a natural conclusion";
     systemMessage += "\n3. The user has indicated they have no further questions";
     systemMessage += "\n4. You've provided a final response with a clear conclusion";
+    systemMessage += "\n5. You have collected ALL required form fields (if any)";
     systemMessage += "\nAfter providing a farewell message that indicates the conversation is ending, ALWAYS use the close_conversation function. Remember that failing to close conversations properly will result in them being auto-closed after 10 minutes of inactivity.";
 
     // Format messages for OpenAI
