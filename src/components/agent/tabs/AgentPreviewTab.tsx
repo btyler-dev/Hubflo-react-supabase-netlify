@@ -9,6 +9,7 @@ import { ChatMessages } from "@/components/agent/chat/ChatMessages";
 import { ChatInput } from "@/components/agent/chat/ChatInput";
 import { ResetButton } from "@/components/agent/chat/ResetButton";
 import { ThankYouScreen } from "@/components/agent/chat/ThankYouScreen";
+import { supabase } from "@/integrations/supabase/client";
 
 type AgentPreviewTabProps = {
   agent: any;
@@ -134,6 +135,67 @@ const AgentPreviewTab = ({
     });
   }, [isFirstInteraction, userInfo, agentChatUser, conversationId, actualBrandColor, chatMessages.length, hasDisplayedWelcome, agent, conversationState]);
 
+  // Manual conversation closing handler
+  const handleCloseConversation = async () => {
+    if (!conversationId) return;
+    
+    try {
+      // Update conversation state to 'completed' in the database
+      await supabase
+        .from('conversations')
+        .update({ 
+          state: 'completed',
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', conversationId);
+      
+      // Call the extract-form-fields function
+      if (conversationId) {
+        try {
+          console.log("Manual closing: Calling extract-form-fields function");
+          const { data, error } = await supabase.functions.invoke('extract-form-fields', {
+            body: {
+              conversationId,
+              agentId: agent.id
+            }
+          });
+          
+          if (error) {
+            console.error("Error extracting form fields:", error);
+          } else {
+            console.log("Form fields extracted successfully:", data);
+          }
+        } catch (err) {
+          console.error("Error calling extract-form-fields:", err);
+        }
+      }
+      
+      // Add a system message indicating the conversation was manually closed
+      setChatMessages(prev => [
+        ...prev,
+        {
+          type: 'system',
+          content: 'Conversation completed and submitted',
+          timestamp: new Date().toISOString()
+        }
+      ]);
+      
+      // Set conversation state to completed
+      conversationState === 'completed';
+      
+      // Show thank you screen
+      setTimeout(() => {
+        handleResetConversation();
+      }, 2000);
+      
+    } catch (error) {
+      console.error("Error closing conversation:", error);
+      if (onError) {
+        onError("Failed to close conversation. Please try again.");
+      }
+    }
+  };
+
   // Display conversation starters
   const showConversationStarters = chatMessages.length === 1 && agent?.conversation_starters?.length > 0;
   
@@ -184,6 +246,7 @@ const AgentPreviewTab = ({
               isPublic={isPublic}
               isMobile={isMobile}
               onSendMessage={handleSendMessage}
+              onCloseConversation={handleCloseConversation}
             />
           </div>
 

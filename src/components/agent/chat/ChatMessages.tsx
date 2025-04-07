@@ -16,6 +16,7 @@ type ChatMessagesProps = {
   isPublic?: boolean;
   isMobile?: boolean;
   onSendMessage: (message: string) => void;
+  onCloseConversation?: () => void;
 };
 
 // Extend the ChatMessage type to include the optional displayContent property
@@ -32,7 +33,8 @@ const ChatMessages = ({
   textColor = "#FFFFFF",
   isPublic = false,
   isMobile = false,
-  onSendMessage
+  onSendMessage,
+  onCloseConversation
 }: ChatMessagesProps) => {
   // Find the last agent message to extract suggestions from
   const lastAgentMessage = [...chatMessages].reverse().find(msg => msg.type === 'agent');
@@ -107,6 +109,7 @@ const ChatMessages = ({
               isLoading={isLoading && index === processedMessages.length - 1 && message.type === 'agent'}
               brandColor={brandColor}
               textColor={textColor}
+              onCloseConversation={onCloseConversation}
             />
           ))
         )}

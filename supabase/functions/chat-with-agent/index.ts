@@ -1,4 +1,3 @@
-
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 
@@ -222,7 +221,7 @@ serve(async (req) => {
     // Add instructions for providing follow-up suggestions
     systemMessage += "\n\nAfter providing your main answer, suggest up to 3 follow-up questions or topics that the user might want to explore next. Wrap each follow-up suggestion in <f> tags. For example: '<f>What are your hours?</f>', '<f>Do you offer delivery?</f>'. Keep your follow-up suggestions concise and relevant to the preceding conversation.";
 
-    // Add instructions for conversation closing
+    // Add instructions for conversation closing and the Submit & Close button
     systemMessage += "\n\n--- CONVERSATION MANAGEMENT ---\n";
     systemMessage += "You have the ability and responsibility to close conversations when they've reached a natural conclusion. To close a conversation, use the close_conversation function with an appropriate farewell message. Close the conversation when:";
     systemMessage += "\n1. The user's inquiry has been fully addressed";
@@ -230,8 +229,9 @@ serve(async (req) => {
     systemMessage += "\n3. The user has indicated they have no further questions";
     systemMessage += "\n4. You've provided a final response with a clear conclusion";
     systemMessage += "\n5. You have collected ALL required form fields (if any)";
-    systemMessage += "\nAfter providing a farewell message that indicates the conversation is ending, ALWAYS use the close_conversation function. Remember that failing to close conversations properly will result in them being auto-closed after 10 minutes of inactivity.";
-
+    systemMessage += "\nAfter providing a farewell message that indicates the conversation is ending, ALWAYS use the close_conversation function.";
+    systemMessage += "\n\nWhen you are ready to close the conversation in the next interaction or believe the conversation is nearing its conclusion, add the text '<b>Submit & Close</b>' at the end of your message. This will display a button for the user to close the conversation. Do not explain what the button does, simply include the text marker at the end of your message when the conversation is ready to conclude.";
+    
     // Format messages for OpenAI
     const formattedMessages = [
       { role: 'system', content: systemMessage },
@@ -391,8 +391,33 @@ serve(async (req) => {
     
     // If conversation was closed, use the farewell message
     if (conversationClosed && farewellMessage) {
-      finalResponseContent = farewellMessage;
-    } 
+      // Add the Submit & Close button to the farewell message
+      finalResponseContent = farewellMessage + "\n\n<b>Submit & Close</b>";
+    } else if (finalResponseContent) {
+      // Check if the response suggests the conversation should end
+      const farewellPhrases = [
+        "thank you for chatting",
+        "have a great day",
+        "have a nice day",
+        "have a good day",
+        "farewell",
+        "goodbye",
+        "best of luck",
+        "all the best",
+        "take care",
+        "best wishes",
+        "I'll now close our conversation"
+      ];
+      
+      // Check if the message contains any farewell phrases but wasn't already closed
+      const lowerCaseContent = finalResponseContent.toLowerCase();
+      const containsFarewell = farewellPhrases.some(phrase => lowerCaseContent.includes(phrase.toLowerCase()));
+      
+      // If this looks like a concluding message, add the Submit & Close button
+      if (containsFarewell) {
+        finalResponseContent += "\n\n<b>Submit & Close</b>";
+      }
+    }
     
     // Check if the response content indicates the conversation is ending,
     // but the model didn't explicitly call the close_conversation function

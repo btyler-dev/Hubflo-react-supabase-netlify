@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import ReactMarkdown from 'react-markdown';
@@ -10,6 +11,7 @@ interface ChatMessageBubbleProps {
   brandColor?: string;
   organization?: any;
   textColor?: string;
+  onCloseConversation?: () => void;
 }
 
 const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
@@ -19,7 +21,8 @@ const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
   organization,
   isLoading = false,
   brandColor = "#060520",
-  textColor = "#FFFFFF"
+  textColor = "#FFFFFF",
+  onCloseConversation
 }) => {
   if (isLoading) {
     return (
@@ -59,6 +62,14 @@ const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
   }
 
   const avatarUrl = organization?.logo_url || agent?.avatar_url;
+  
+  // Check if content contains the special "<b>Submit & Close</b>" marker
+  const hasSubmitCloseButton = content.includes("<b>Submit & Close</b>");
+  
+  // Remove the button marker from the content that will be displayed
+  const displayContent = hasSubmitCloseButton 
+    ? content.replace(/<b>Submit & Close<\/b>/g, '') 
+    : content;
 
   return (
     <div className="flex items-start gap-2">
@@ -73,8 +84,18 @@ const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
       </Avatar>
       <div className="bg-[#f2f2f2] p-3 rounded-[7px] max-w-[80%] text-black prose prose-sm">
         <ReactMarkdown>
-          {content}
+          {displayContent}
         </ReactMarkdown>
+        
+        {hasSubmitCloseButton && onCloseConversation && (
+          <button
+            onClick={onCloseConversation}
+            className="mt-3 px-4 py-2 rounded-md font-medium text-white"
+            style={{ backgroundColor: brandColor }}
+          >
+            Submit & Close
+          </button>
+        )}
       </div>
     </div>
   );
