@@ -1,19 +1,83 @@
 
 import { Phone, Mail, ListChecks } from "lucide-react";
 import { LegalDisclaimer } from "./LegalDisclaimer";
+import { useToast } from "@/hooks/use-toast";
+import { supabase } from '@/integrations/supabase/client';
+import { useState } from "react";
 
 type ChatHeaderProps = {
   agent: any;
   organization?: any;
   brandColor: string;
   isPublic?: boolean;
+  conversationId?: string | null;
 };
 
-export const ChatHeader = ({ agent, organization, brandColor, isPublic }: ChatHeaderProps) => {
+export const ChatHeader = ({ 
+  agent, 
+  organization, 
+  brandColor, 
+  isPublic,
+  conversationId 
+}: ChatHeaderProps) => {
   // Determine display name - prioritize organization name over agent name
   const displayName = organization?.name || agent.agent_name || agent.title;
   // Determine avatar - prioritize organization logo over agent avatar
   const avatarUrl = organization?.logo_url || agent.avatar_url;
+  const [isLoading, setIsLoading] = useState(false);
+  const { toast } = useToast();
+
+  const handleDebugClick = async () => {
+    if (!conversationId || !agent?.id) {
+      toast({
+        title: "No conversation data",
+        description: "No active conversation to debug",
+      });
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      // Fetch form fields for the agent
+      const { data: formFields, error: formFieldsError } = await supabase
+        .from('form_fields')
+        .select('*')
+        .eq('agent_id', agent.id);
+
+      if (formFieldsError) throw formFieldsError;
+      
+      // Fetch form values for the conversation
+      const { data: formValues, error: formValuesError } = await supabase
+        .from('conversation_field_values')
+        .select('*, form_fields(*)')
+        .eq('conversation_id', conversationId);
+
+      if (formValuesError) throw formValuesError;
+      
+      console.log("Form fields debug data:", {
+        agent_id: agent.id,
+        conversation_id: conversationId,
+        formFields,
+        formValues
+      });
+
+      toast({
+        title: "Form data logged",
+        description: `Found ${formFields?.length || 0} fields and ${formValues?.length || 0} values`,
+      });
+      
+    } catch (error) {
+      console.error("Error fetching form field data:", error);
+      toast({
+        variant: "destructive",
+        title: "Error fetching form data",
+        description: "Check console for details",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <div className={`flex flex-col ${isPublic ? '' : 'dark:bg-background'}`}>
@@ -55,17 +119,13 @@ export const ChatHeader = ({ agent, organization, brandColor, isPublic }: ChatHe
               <Mail size={16} />
             </a>
           )}
-          {organization?.form_fields && organization.form_fields.length > 0 && (
+          {conversationId && (
             <button
               className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center hover:bg-white/30 transition-colors"
               aria-label="Form fields progress"
-              title="Form fields progress"
-              onClick={() => {
-                console.log("Form fields data:", {
-                  formFields: organization.form_fields,
-                  formData: organization.form_data
-                });
-              }}
+              title="Debug form fields"
+              onClick={handleDebugClick}
+              disabled={isLoading}
             >
               <ListChecks size={16} />
             </button>

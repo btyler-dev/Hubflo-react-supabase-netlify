@@ -189,118 +189,6 @@ serve(async (req) => {
     systemMessage += "\n4. You've provided a final response with a clear conclusion";
     systemMessage += "\nAfter providing a farewell message that indicates the conversation is ending, ALWAYS use the close_conversation function. Remember that failing to close conversations properly will result in them being auto-closed after 10 minutes of inactivity.";
 
-    // Add the critical instruction about always providing messages with function calls
-    systemMessage += "\n\n--- IMPORTANT: FUNCTION CALLS ---\n";
-    systemMessage += "When using functions to collect information or perform actions, ALWAYS include a natural message response along with the function call. For example, when saving a user's email with set_email function, also provide a message like 'I've saved your email address. Now, may I ask for your phone number?' rather than only calling the function silently. This is critical for maintaining a natural conversation flow. When collecting multiple form fields, after saving one field, immediately ask for the next required field in the same response.";
-
-    // Fetch form fields for the current agent if a conversation ID is provided
-    const formFields = [];
-    let formFieldFunctionTools = [];
-
-    if (conversationId && agent.id) {
-      try {
-        console.log(`Fetching form fields for agent: ${agent.id}`);
-        
-        // Create Supabase client using environment variables
-        const supabaseUrl = Deno.env.get('SUPABASE_URL');
-        const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-        
-        if (!supabaseUrl || !supabaseKey) {
-          console.warn("Supabase credentials not available, skipping form fields fetch");
-        } else {
-          const response = await fetch(`${supabaseUrl}/rest/v1/form_fields?agent_id=eq.${agent.id}&select=*&order=position`, {
-            headers: {
-              'apikey': supabaseKey,
-              'Authorization': `Bearer ${supabaseKey}`
-            }
-          });
-          
-          if (response.ok) {
-            const fields = await response.json();
-            if (Array.isArray(fields) && fields.length > 0) {
-              console.log(`Found ${fields.length} form fields for agent ${agent.id}`);
-              
-              // Store form fields and create function tools
-              formFields.push(...fields);
-              
-              // Create function definitions for each form field
-              formFieldFunctionTools = fields.map(field => ({
-                type: "function",
-                function: {
-                  name: `set_${field.field_key}`,
-                  description: `Set the value for the ${field.title} field`,
-                  parameters: {
-                    type: "object",
-                    properties: {
-                      value: {
-                        type: "string",
-                        description: `The value for this field`
-                      }
-                    },
-                    required: ["value"]
-                  }
-                }
-              }));
-              
-              // Check if any required fields are already collected
-              if (conversationId) {
-                const collectedFieldsResponse = await fetch(
-                  `${supabaseUrl}/rest/v1/conversation_field_values?conversation_id=eq.${conversationId}&select=*,field_id`,
-                  {
-                    headers: {
-                      'apikey': supabaseKey,
-                      'Authorization': `Bearer ${supabaseKey}`
-                    }
-                  }
-                );
-                
-                if (collectedFieldsResponse.ok) {
-                  const collectedFields = await collectedFieldsResponse.json();
-                  console.log(`Found ${collectedFields.length} already collected field values`);
-                  
-                  // Create a map of collected field IDs
-                  const collectedFieldIds = new Set(collectedFields.map(cf => cf.field_id));
-                  
-                  // Update formFields with collection status
-                  formFields.forEach(field => {
-                    field.is_collected = collectedFieldIds.has(field.id);
-                  });
-                } else {
-                  console.error("Error fetching collected fields:", await collectedFieldsResponse.text());
-                }
-              }
-              
-              // Add form field collection instructions to the system message
-              if (formFields.length > 0) {
-                systemMessage += "\n\n--- FORM DATA COLLECTION ---\n";
-                systemMessage += "During this conversation, try to naturally collect the following information when it's appropriate. Do not ask for all fields at once, but work them into the natural flow of conversation:\n";
-                
-                formFields.forEach(field => {
-                  const requiredText = field.is_required ? " (required)" : "";
-                  const collectedText = field.is_collected ? " (already collected)" : "";
-                  systemMessage += `- ${field.title}${requiredText}${collectedText}\n`;
-                });
-                
-                systemMessage += "\nWhen you have collected information for a field, use the appropriate function to store it. After successfully storing a field value, ALWAYS continue the conversation by acknowledging what was saved AND asking for the next required field that hasn't been collected yet. Never just silently call the function without providing a response message.";
-                
-                // Add special instructions for sequential form collection
-                if (formFields.filter(f => f.is_required && !f.is_collected).length > 1) {
-                  systemMessage += "\n\nIMPORTANT: When collecting multiple required fields, ALWAYS maintain conversation flow by immediately asking for the next required field after saving the current one. For example, after saving an email address, say 'Thank you for your email. Now, could you please provide your phone number?' This ensures a smooth data collection process.";
-                }
-              }
-            } else {
-              console.log(`No form fields found for agent ${agent.id}`);
-            }
-          } else {
-            console.error("Error fetching form fields:", await response.text());
-          }
-        }
-      } catch (error) {
-        console.error("Error processing form fields:", error);
-        // Continue without form fields rather than failing the request
-      }
-    }
-
     // Format messages for OpenAI
     const formattedMessages = [
       { role: 'system', content: systemMessage },
@@ -315,7 +203,6 @@ serve(async (req) => {
     });
 
     console.log(`Sending request to OpenAI API with ${formattedMessages.length} messages`);
-    console.log(`Function tools available: ${formFieldFunctionTools.length}`);
     
     // Call OpenAI API
     const openAIRequestBody: any = {
@@ -325,7 +212,7 @@ serve(async (req) => {
       max_tokens: 1000,
     };
 
-    // Add tools if we have form field functions or close conversation function
+    // Add close conversation tool
     const closeConversationTool = {
       type: "function",
       function: {
@@ -344,11 +231,9 @@ serve(async (req) => {
       }
     };
 
-    // Add tools - include both form field tools and close conversation tool
-    if (formFieldFunctionTools.length > 0 || true) {
-      openAIRequestBody.tools = [...formFieldFunctionTools, closeConversationTool];
-      openAIRequestBody.tool_choice = "auto";
-    }
+    // Add tool for conversation closing
+    openAIRequestBody.tools = [closeConversationTool];
+    openAIRequestBody.tool_choice = "auto";
     
     // Call OpenAI API
     const response = await fetch('https://api.openai.com/v1/chat/completions', {
@@ -399,7 +284,7 @@ serve(async (req) => {
     let conversationClosed = false;
     let farewellMessage = "";
 
-    // Process tool calls if any (form field submissions or close conversation)
+    // Process close_conversation function call if present
     if (toolCalls.length > 0 && conversationId) {
       try {
         const supabaseUrl = Deno.env.get('SUPABASE_URL');
@@ -443,176 +328,55 @@ serve(async (req) => {
                     console.error(`Failed to update conversation state: ${await updateResponse.text()}`);
                   } else {
                     console.log(`Successfully updated conversation ${conversationId} to state 'completed'`);
+                    
+                    // Call the extract-form-fields edge function
+                    try {
+                      const extractResponse = await fetch(
+                        `${supabaseUrl}/functions/v1/extract-form-fields`,
+                        {
+                          method: 'POST',
+                          headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${supabaseKey}`
+                          },
+                          body: JSON.stringify({
+                            conversationId: conversationId,
+                            agentId: agent.id
+                          })
+                        }
+                      );
+                      
+                      if (!extractResponse.ok) {
+                        console.error(`Failed to call extract-form-fields function: ${await extractResponse.text()}`);
+                      } else {
+                        console.log(`Successfully called extract-form-fields function`);
+                      }
+                    } catch (extractError) {
+                      console.error(`Error calling extract-form-fields function: ${extractError}`);
+                    }
                   }
-                  
                 } catch (err) {
                   console.error(`Error processing close conversation function:`, err);
                 }
               }
-              // Check if this is a form field function
-              else if (funcName.startsWith('set_') && formFields.length > 0) {
-                const fieldKey = funcName.replace('set_', '');
-                const matchingField = formFields.find(f => f.field_key === fieldKey);
-                
-                if (matchingField) {
-                  try {
-                    const argumentsJson = JSON.parse(toolCall.function.arguments);
-                    const fieldValue = argumentsJson.value;
-                    
-                    if (fieldValue) {
-                      console.log(`Storing form field value for ${fieldKey}: ${fieldValue}`);
-                      
-                      // First check if a value already exists for this field
-                      const checkResponse = await fetch(
-                        `${supabaseUrl}/rest/v1/conversation_field_values?conversation_id=eq.${conversationId}&field_id=eq.${matchingField.id}`,
-                        {
-                          headers: {
-                            'apikey': supabaseKey,
-                            'Authorization': `Bearer ${supabaseKey}`
-                          }
-                        }
-                      );
-                      
-                      if (!checkResponse.ok) {
-                        throw new Error(`Failed to check existing field values: ${await checkResponse.text()}`);
-                      }
-                      
-                      const existingValues = await checkResponse.json();
-                      
-                      // Prepare the result variable to track the operation success
-                      let result;
-                      
-                      if (existingValues.length > 0) {
-                        // Update existing value
-                        const updateResponse = await fetch(
-                          `${supabaseUrl}/rest/v1/conversation_field_values?id=eq.${existingValues[0].id}`,
-                          {
-                            method: 'PATCH',
-                            headers: {
-                              'apikey': supabaseKey,
-                              'Authorization': `Bearer ${supabaseKey}`,
-                              'Content-Type': 'application/json',
-                              'Prefer': 'return=minimal'
-                            },
-                            body: JSON.stringify({
-                              value: fieldValue,
-                              updated_at: new Date().toISOString()
-                            })
-                          }
-                        );
-                        
-                        if (!updateResponse.ok) {
-                          throw new Error(`Failed to update field value: ${await updateResponse.text()}`);
-                        }
-                        
-                        console.log(`Successfully updated existing value for field "${matchingField.title}" (${fieldKey})`);
-                        result = { success: true, operation: 'update', fieldId: matchingField.id, fieldKey };
-                      } else {
-                        // Insert new value
-                        const insertResponse = await fetch(
-                          `${supabaseUrl}/rest/v1/conversation_field_values`,
-                          {
-                            method: 'POST',
-                            headers: {
-                              'apikey': supabaseKey,
-                              'Authorization': `Bearer ${supabaseKey}`,
-                              'Content-Type': 'application/json',
-                              'Prefer': 'return=minimal'
-                            },
-                            body: JSON.stringify({
-                              conversation_id: conversationId,
-                              field_id: matchingField.id,
-                              value: fieldValue
-                            })
-                          }
-                        );
-                        
-                        if (!insertResponse.ok) {
-                          throw new Error(`Failed to insert field value: ${await insertResponse.text()}`);
-                        }
-                        
-                        console.log(`Successfully inserted new value for field "${matchingField.title}" (${fieldKey})`);
-                        result = { success: true, operation: 'insert', fieldId: matchingField.id, fieldKey };
-                      }
-                      
-                      // Add validation of the stored value
-                      const validationResponse = await fetch(
-                        `${supabaseUrl}/rest/v1/conversation_field_values?conversation_id=eq.${conversationId}&field_id=eq.${matchingField.id}&select=value`,
-                        {
-                          headers: {
-                            'apikey': supabaseKey,
-                            'Authorization': `Bearer ${supabaseKey}`
-                          }
-                        }
-                      );
-                      
-                      if (validationResponse.ok) {
-                        const validationData = await validationResponse.json();
-                        if (validationData.length > 0 && validationData[0].value === fieldValue) {
-                          console.log(`Validation successful for field "${matchingField.title}"`);
-                        } else {
-                          console.warn(`Validation failed for field "${matchingField.title}" - stored value might be different`);
-                        }
-                      } else {
-                        console.warn(`Could not validate field value: ${await validationResponse.text()}`);
-                      }
-                    } else {
-                      console.warn(`Empty or missing value for field ${fieldKey}, skipping storage`);
-                    }
-                  } catch (err) {
-                    console.error(`Error processing field value for ${fieldKey}:`, err);
-                    throw new Error(`Failed to process form field '${fieldKey}': ${err.message}`);
-                  }
-                } else {
-                  console.warn(`No matching field found for key: ${fieldKey}`);
-                }
-              } else {
-                console.log(`Ignoring non-form field function call: ${funcName}`);
-              }
             }
           }
         } else {
-          console.error("Missing Supabase credentials, cannot process form field values");
+          console.error("Missing Supabase credentials, cannot process function calls");
         }
       } catch (error) {
-        console.error("Error saving form field values:", error);
-        // Continue without failing the request, but make sure we log the full error
-        console.error("Error details:", error.stack || "No stack trace available");
+        console.error("Error processing function calls:", error);
       }
     }
 
-    // Create a proper response to the user
-    // If the model only returned tool calls with no content, generate a default message
+    // Create the final response to the user
     let finalResponseContent = responseContent;
     
     // If conversation was closed, use the farewell message
     if (conversationClosed && farewellMessage) {
       finalResponseContent = farewellMessage;
     } 
-    // If we have tool calls but no content, create a default message about the information being saved
-    else if (toolCalls.length > 0 && (!finalResponseContent || finalResponseContent.trim() === '')) {
-      // Create a more specific default message based on the tool calls
-      if (formFields.length > 0) {
-        // Find which fields have not been collected yet
-        const uncollectedRequiredFields = formFields
-          .filter(field => field.is_required && !field.is_collected)
-          .map(field => field.title);
-        
-        if (uncollectedRequiredFields.length > 0) {
-          finalResponseContent = `I've saved that information. Could you also tell me your ${uncollectedRequiredFields[0]}?`;
-        } else {
-          finalResponseContent = "I've saved that information. Thank you for providing all the details. Is there anything else I can help you with today?";
-        }
-      } else {
-        finalResponseContent = "I've saved that information. Is there anything else I can help you with?";
-      }
-    }
     
-    // If we somehow still don't have any content (edge case), return a fallback message
-    if (!finalResponseContent || finalResponseContent.trim() === '') {
-      finalResponseContent = "I understand. Is there anything else you'd like to discuss?";
-    }
-
     // Check if the response content indicates the conversation is ending,
     // but the model didn't explicitly call the close_conversation function
     const farewellPhrases = [
@@ -666,6 +430,32 @@ serve(async (req) => {
               if (updateResponse.ok) {
                 console.log(`Successfully auto-closed conversation ${conversationId} based on farewell content`);
                 conversationClosed = true;
+                
+                // Call the extract-form-fields function
+                try {
+                  const extractResponse = await fetch(
+                    `${supabaseUrl}/functions/v1/extract-form-fields`,
+                    {
+                      method: 'POST',
+                      headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${supabaseKey}`
+                      },
+                      body: JSON.stringify({
+                        conversationId: conversationId,
+                        agentId: agent.id
+                      })
+                    }
+                  );
+                  
+                  if (!extractResponse.ok) {
+                    console.error(`Failed to call extract-form-fields function: ${await extractResponse.text()}`);
+                  } else {
+                    console.log(`Successfully called extract-form-fields function`);
+                  }
+                } catch (extractError) {
+                  console.error(`Error calling extract-form-fields function: ${extractError}`);
+                }
               } else {
                 console.error(`Failed to auto-close conversation: ${await updateResponse.text()}`);
               }

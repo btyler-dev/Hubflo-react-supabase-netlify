@@ -1,34 +1,85 @@
-import { useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
-import { AUTO_CLOSE_TIMEOUT_MINUTES } from '@/components/agent/chat/types';
 
-export const useConversationAutoClose = (conversationId: string | null, isActive: boolean = true) => {
+import { useEffect, useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+
+// Time in milliseconds before a conversation is auto-closed
+const AUTO_CLOSE_TIMEOUT = 10 * 60 * 1000; // 10 minutes
+
+export const useConversationAutoClose = (
+  conversationId: string | null,
+  enabled: boolean = true
+) => {
+  const [lastActivity, setLastActivity] = useState<number>(Date.now());
+  const { toast } = useToast();
+
+  // Update last activity timestamp on user interaction
   useEffect(() => {
-    if (!conversationId || !isActive) return;
+    if (enabled && conversationId) {
+      setLastActivity(Date.now());
+    }
+  }, [conversationId, enabled]);
+  
+  // Set up auto-close timer
+  useEffect(() => {
+    if (!enabled || !conversationId) return;
     
-    console.log(`Setting up auto-close monitoring for conversation: ${conversationId}`);
-    
-    // Set up interval to ping the conversation to keep it active while the user has the window open
-    const keepAliveInterval = setInterval(async () => {
-      if (!conversationId) return;
+    const checkInactivity = async () => {
+      const now = Date.now();
+      const inactivePeriod = now - lastActivity;
       
-      try {
-        // Update the conversation's updated_at timestamp without changing any data
-        // This keeps the conversation "active" while the user has the window open
-        await supabase
-          .from('conversations')
-          .update({ updated_at: new Date().toISOString() })
-          .eq('id', conversationId);
+      if (inactivePeriod >= AUTO_CLOSE_TIMEOUT) {
+        console.log(`Conversation ${conversationId} inactive for ${inactivePeriod}ms, auto-closing`);
+        
+        try {
+          // Update conversation status in database
+          const { error } = await supabase
+            .from('conversations')
+            .update({ 
+              state: 'completed',
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', conversationId);
+            
+          if (error) {
+            console.error("Error auto-closing conversation:", error);
+            return;
+          }
           
-        console.log(`Conversation ${conversationId} activity timestamp refreshed`);
-      } catch (error) {
-        console.error('Error refreshing conversation activity timestamp:', error);
+          // Now call the extract-form-fields edge function
+          const { data, error: extractError } = await supabase.functions.invoke('extract-form-fields', {
+            body: {
+              conversationId: conversationId,
+              agentId: null // The function will handle the lookup
+            }
+          });
+          
+          if (extractError) {
+            console.error("Error extracting form fields:", extractError);
+          } else {
+            console.log("Form fields extraction complete:", data);
+          }
+          
+          toast({
+            title: "Conversation closed",
+            description: "This conversation has been automatically closed due to inactivity.",
+          });
+        } catch (err) {
+          console.error("Error in auto-close process:", err);
+        }
       }
-    }, (AUTO_CLOSE_TIMEOUT_MINUTES / 2) * 60 * 1000); // Refresh halfway through the timeout period
-    
-    // Clean up interval on unmount
-    return () => {
-      clearInterval(keepAliveInterval);
     };
-  }, [conversationId, isActive]);
+    
+    // Check every minute
+    const intervalId = setInterval(checkInactivity, 60 * 1000);
+    
+    return () => clearInterval(intervalId);
+  }, [conversationId, lastActivity, toast, enabled]);
+  
+  // Reset timer function to be called on user activity
+  const resetTimer = () => {
+    setLastActivity(Date.now());
+  };
+  
+  return { resetTimer };
 };

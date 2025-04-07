@@ -6,45 +6,10 @@ enabled = true
 port = 54321
 schemas = ["public", "storage"]
 
-[db]
-port = 54322
-
-[studio]
-port = 54323
-
-[inbucket]
-port = 54324
-
-[auth]
-enabled = true
-port = 54325
-
-[storage]
-enabled = true
-port = 54326
-
-[realtime]
-enabled = true
-port = 54327
-
 [functions]
 [functions.chat-with-agent]
-verify_jwt = true
-
+verify_jwt = false
+[functions.extract-form-fields]
+verify_jwt = false
 [functions.get-public-agent]
 verify_jwt = false
-
-[functions.generate-organization-profile]
-verify_jwt = true
-
-[functions.add-default-rules]
-verify_jwt = true
-
-[functions.firecrawl-crawl]
-verify_jwt = true
-
-[functions.firecrawl-status]
-verify_jwt = true
-
-[functions.auto-close-conversations]
-verify_jwt = true

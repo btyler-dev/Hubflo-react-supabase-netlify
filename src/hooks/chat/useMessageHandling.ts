@@ -248,33 +248,6 @@ export const useMessageHandling = (
         };
       }
       
-      // Fetch form fields progress to help debug the looping issue
-      if (currentConversationId && organization) {
-        try {
-          const { data: formFields } = await supabase
-            .from('form_fields')
-            .select('*')
-            .eq('agent_id', agent.id);
-            
-          const { data: formValues } = await supabase
-            .from('conversation_field_values')
-            .select('*')
-            .eq('conversation_id', currentConversationId);
-            
-          // Add this debug info to the organization object temporarily
-          // This doesn't modify the database, just our local object for debugging
-          agentWithOrg.organization.form_fields = formFields || [];
-          agentWithOrg.organization.form_data = formValues || [];
-          
-          console.log("Debug form data:", {
-            fields: formFields,
-            values: formValues
-          });
-        } catch (err) {
-          console.error("Error fetching form field data for debugging:", err);
-        }
-      }
-      
       // Prepare payload for the edge function
       const payload: {
         agent: any;
@@ -364,6 +337,26 @@ export const useMessageHandling = (
       if (data.conversationState === 'completed') {
         setConversationState('completed');
         console.log("Conversation has been marked as completed by the AI");
+        
+        // Call the extract-form-fields edge function to extract form values
+        try {
+          console.log("Calling extract-form-fields function for conversation:", currentConversationId);
+          
+          const { data: extractionData, error: extractionError } = await supabase.functions.invoke('extract-form-fields', {
+            body: {
+              conversationId: currentConversationId,
+              agentId: agent.id
+            }
+          });
+          
+          if (extractionError) {
+            console.error("Error calling extract-form-fields function:", extractionError);
+          } else {
+            console.log("Form fields extraction result:", extractionData);
+          }
+        } catch (extractionErr) {
+          console.error("Exception calling extract-form-fields function:", extractionErr);
+        }
       }
       
       // Set first interaction to false only after successfully sending a message
