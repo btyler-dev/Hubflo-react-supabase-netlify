@@ -61,7 +61,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
         className={`
           flex-1 relative rounded-[24px] overflow-hidden
           ${isDisabled ? 'opacity-50' : ''}
-          focus-within:ring-1 focus-within:ring-opacity-100
+          focus-within:ring-2 focus-within:ring-opacity-100
         `}
         style={{ 
           boxShadow: 'rgba(0, 0, 0, 0.2) 0px 0px 4px',
@@ -77,7 +77,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
           onFocus={onFocus}
           disabled={isLoading || isDisabled}
           placeholder={placeholder}
-          className="w-full px-4 py-[14px] pr-[72px] focus:outline-none resize-none min-h-[48px] max-h-[120px] text-gray-800"
+          className="w-full px-4 py-[14px] pr-[72px] focus:outline-none resize-none min-h-[48px] max-h-[120px] text-gray-800 bg-white"
           rows={1}
           style={{
             borderRadius: '24px',

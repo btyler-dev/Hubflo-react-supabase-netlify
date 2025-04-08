@@ -77,6 +77,16 @@ const KnowledgeLinksTab = () => {
 
   return (
     <>
+      <div className="flex justify-between items-center mb-4">
+        <h2 className="text-lg font-medium">Links</h2>
+        <Button 
+          size="sm" 
+          onClick={() => setIsAddDialogOpen(true)}
+        >
+          <Plus className="mr-2 h-4 w-4" />
+          Add Link
+        </Button>
+      </div>
       <div className="space-y-3">
         {items.map((item) => (
           <Card 

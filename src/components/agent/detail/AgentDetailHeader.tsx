@@ -65,13 +65,13 @@ const AgentDetailHeader = ({ agent, error, updateAgent }: AgentDetailHeaderProps
           </Button>
         </div>
       ) : (
-        <h1 
+        <h2 
           className="modern-page-title flex items-center group cursor-pointer text-[#ECB22D]"
           onClick={handleTitleEdit}
         >
           {agent.title}
           <Edit className="h-4 w-4 ml-2 opacity-0 group-hover:opacity-100 transition-opacity" />
-        </h1>
+        </h2>
       )}
     </div>
   );
