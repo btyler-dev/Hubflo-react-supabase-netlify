@@ -351,29 +351,38 @@
         throw new Error(`Failed to fetch agent details: ${response.status}`);
       }
       
-      // Check if the response contains text/plain with JSON content
+      // Try to get content type header
       const contentType = response.headers.get('content-type');
-      if (contentType && (contentType.includes('application/json') || contentType.includes('text/plain'))) {
-        return response.text().then(text => {
-          try {
-            // Try to parse the response as JSON
-            return JSON.parse(text);
-          } catch (e) {
-            console.error('Failed to parse response as JSON:', e);
-            console.error('Raw response:', text.substring(0, 500));
-            throw new Error('Invalid JSON response format');
+      console.log('Response content type:', contentType);
+      
+      // Handle response based on content
+      return response.text().then(text => {
+        try {
+          // Attempt to parse as JSON regardless of content type
+          // Some servers don't set content-type correctly
+          return JSON.parse(text);
+        } catch (e) {
+          console.error('Failed to parse response as JSON:', e);
+          
+          // Log the raw text for debugging
+          console.error('Raw response text (first 500 chars):', text.substring(0, 500));
+          
+          // If the response seems to contain HTML with a pre tag (our API format)
+          if (text.includes('<pre>') && text.includes('</pre>')) {
+            // Extract JSON from between pre tags
+            const match = text.match(/<pre>([\s\S]*?)<\/pre>/);
+            if (match && match[1]) {
+              try {
+                return JSON.parse(match[1]);
+              } catch (innerError) {
+                console.error('Failed to parse JSON from pre tag:', innerError);
+              }
+            }
           }
-        });
-      } else {
-        console.error('Invalid content type:', contentType);
-        
-        // For debugging - log the raw response content
-        response.clone().text().then(text => {
-          console.error('Non-JSON response (first 500 chars):', text.substring(0, 500));
-        });
-        
-        throw new Error('Invalid response format: not JSON');
-      }
+          
+          throw new Error('Invalid JSON response format');
+        }
+      });
     })
     .then(data => {
       console.log('Agent data received:', data);
