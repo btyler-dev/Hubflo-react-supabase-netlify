@@ -23,7 +23,7 @@ export const PublicAgentLayout: React.FC<PublicAgentLayoutProps> = ({
       : "#ffffff"
   } as React.CSSProperties;
 
-  // For embedded view, just render without the background
+  // For embedded view, just render without the background and no padding/margins
   if (isEmbedded) {
     return (
       <div 
@@ -35,19 +35,19 @@ export const PublicAgentLayout: React.FC<PublicAgentLayoutProps> = ({
     );
   }
 
-  // For normal view, render with the styled background
+  // For normal view, render with the styled background but remove the padding
   return (
     <div 
       style={{
         ...customStyles,
         backgroundColor: brandOpacityColor
       }}
-      className={`min-h-screen flex flex-col items-center justify-center ${isMobile ? 'p-0' : 'p-4'}`}
+      className={`min-h-screen flex flex-col items-center justify-center ${isMobile ? 'p-0' : 'p-0'}`}
     >
       <div 
         className={`
-          bg-white rounded-xl shadow-lg overflow-hidden 
-          ${isMobile ? 'w-full h-screen max-w-full rounded-none' : 'w-full max-w-4xl h-[calc(100vh-2rem)]'}
+          bg-white overflow-hidden 
+          ${isMobile ? 'w-full h-screen max-w-full rounded-none' : 'w-full max-w-4xl h-screen'}
           flex flex-col
         `}
       >
