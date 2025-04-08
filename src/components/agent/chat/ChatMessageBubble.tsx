@@ -61,7 +61,8 @@ const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
     );
   }
 
-  const avatarUrl = organization?.logo_url || agent?.avatar_url;
+  // Use the agent avatar for agent messages, not organization logo
+  const avatarUrl = agent?.avatar_url;
   
   // Check if content contains the special "<b>Submit & Close</b>" marker
   const hasSubmitCloseButton = content.includes("<b>Submit & Close</b>");
@@ -78,7 +79,7 @@ const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
           <AvatarImage src={avatarUrl} alt={agent?.name || 'AI'} />
         ) : (
           <AvatarFallback>
-            {(organization?.name || agent?.name || 'AI').substring(0, 2)}
+            {(agent?.name || 'AI').substring(0, 2)}
           </AvatarFallback>
         )}
       </Avatar>

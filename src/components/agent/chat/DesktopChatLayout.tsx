@@ -112,6 +112,13 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
 
       {/* Main Chat Area */}
       <div className="flex-1 flex flex-col overflow-hidden">
+        {/* Banner at the top - before the gradient section */}
+        {organization?.legal_disclaimer && (
+          <div className="bg-gray-100 p-3 text-sm text-gray-700 mx-4 mt-4 rounded-[7px] max-w-[770px] self-center w-full">
+            {organization.legal_disclaimer}
+          </div>
+        )}
+        
         {/* Header/Welcome Section with gradient background */}
         <div 
           className="flex flex-col items-center justify-center p-10 min-h-[240px]"
