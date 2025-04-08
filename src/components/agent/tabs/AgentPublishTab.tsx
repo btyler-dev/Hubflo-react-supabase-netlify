@@ -1,13 +1,11 @@
 
 import { useState } from "react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import AgentActivationCard from "./publish/AgentActivationCard";
 import AgentShareLinkTab from "./publish/AgentShareLinkTab";
 import AgentChatBubbleTab from "./publish/AgentChatBubbleTab";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useAuth } from "@/contexts/AuthContext";
 import ChatBubble from "@/components/agent/ChatBubble";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Link, Share } from "lucide-react";
 
 type AgentPublishTabProps = {
@@ -53,23 +51,20 @@ const AgentPublishTab = ({
                 Add a floating chat bubble to your website. Your users can click on it to interact with your agent.
               </CardDescription>
             </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                  <AgentChatBubbleTab agent={agent} updateAgent={updateAgent} />
-                </div>
-                <div className="relative h-[500px] bg-slate-50 rounded-lg overflow-hidden border border-border">
-                  <div className="absolute bottom-0 right-0 w-full">
-                    <ChatBubble 
-                      agentId={agent.public_id} 
-                      greeting={agent.welcome_message || "Hi! How can I assist you?"} 
-                      avatarUrl={agent.avatar_url} 
-                      agentName={agent.title} 
-                      organization={organization} 
-                      brandColor={organization?.brand_color || "#060520"} 
-                      isPreview={true}
-                    />
-                  </div>
+            <CardContent className="space-y-6">
+              <AgentChatBubbleTab agent={agent} updateAgent={updateAgent} />
+              
+              <div className="relative h-[500px] bg-slate-50 rounded-lg overflow-hidden border border-border">
+                <div className="absolute bottom-0 right-0 w-full">
+                  <ChatBubble 
+                    agentId={agent.public_id} 
+                    greeting={agent.welcome_message || "Hi! How can I assist you?"} 
+                    avatarUrl={agent.avatar_url} 
+                    agentName={agent.title} 
+                    organization={organization} 
+                    brandColor={organization?.brand_color || "#060520"} 
+                    isPreview={true}
+                  />
                 </div>
               </div>
             </CardContent>
