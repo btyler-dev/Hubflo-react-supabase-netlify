@@ -55,21 +55,37 @@ const PublicAgentAPI = () => {
   
   // Helper function to send JSON response with proper headers
   function sendJsonResponse(data: any, status = 200) {
+    // Set CORS headers for browser-based API access
+    const corsHeaders = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type",
+      "Content-Type": "application/json"
+    };
+
     // Instead of trying to set document.contentType directly,
-    // we'll use a meta tag to indicate the content type
+    // we'll use meta tags to indicate the content type and CORS headers
     const head = document.head || document.getElementsByTagName('head')[0];
     
-    // Remove any existing content-type meta tag
-    const existingMeta = document.querySelector('meta[http-equiv="Content-Type"]');
-    if (existingMeta) {
-      existingMeta.remove();
-    }
+    // Remove any existing meta tags
+    const existingMetas = document.querySelectorAll('meta[http-equiv]');
+    existingMetas.forEach(meta => meta.remove());
     
     // Add content-type meta tag
-    const meta = document.createElement('meta');
-    meta.setAttribute('http-equiv', 'Content-Type');
-    meta.setAttribute('content', 'application/json');
-    head.appendChild(meta);
+    const contentTypeMeta = document.createElement('meta');
+    contentTypeMeta.setAttribute('http-equiv', 'Content-Type');
+    contentTypeMeta.setAttribute('content', 'application/json');
+    head.appendChild(contentTypeMeta);
+    
+    // Add CORS meta tags
+    Object.entries(corsHeaders).forEach(([header, value]) => {
+      if (header !== "Content-Type") { // Already added above
+        const meta = document.createElement('meta');
+        meta.setAttribute('http-equiv', header);
+        meta.setAttribute('content', value);
+        head.appendChild(meta);
+      }
+    });
     
     // Create a pre tag to hold the JSON
     const pre = document.createElement('pre');

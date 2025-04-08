@@ -1,4 +1,3 @@
-
 /**
  * Embeddable Chat Widget
  * Dynamically inserts a chat widget into any website
@@ -334,56 +333,71 @@
     iframeContainer.appendChild(errorDiv);
   }
   
-  // Fetch agent details from the API endpoint
-  console.log(`Fetching agent details from ${origin}/api/public-agent/${agentId}`);
+  // CORS proxy configuration
+  const useCorsProxy = true; // Set to false to disable proxy usage
+  const corsProxyUrl = 'https://corsproxy.io/?';
   
-  // Improved error handling and response parsing
-  fetch(`${origin}/api/public-agent/${agentId}`)
-    .then(response => {
-      if (!response.ok) {
-        console.error('Error fetching agent:', response.status, response.statusText);
-        
-        // For debugging - log the raw response content
-        response.clone().text().then(text => {
-          console.error('Response body (first 500 chars):', text.substring(0, 500));
-        });
-        
-        throw new Error(`Failed to fetch agent details: ${response.status}`);
-      }
-      
-      // Try to get content type header
-      const contentType = response.headers.get('content-type');
-      console.log('Response content type:', contentType);
-      
-      // Handle response based on content
-      return response.text().then(text => {
-        try {
-          // Attempt to parse as JSON regardless of content type
-          // Some servers don't set content-type correctly
-          return JSON.parse(text);
-        } catch (e) {
-          console.error('Failed to parse response as JSON:', e);
+  // Construct the API URL - direct or through CORS proxy
+  function buildApiUrl(path) {
+    const directUrl = `${origin}${path}`;
+    return useCorsProxy ? `${corsProxyUrl}${encodeURIComponent(directUrl)}` : directUrl;
+  }
+  
+  // Improved fetch function with CORS proxy fallback
+  function fetchWithFallback(url, options = {}) {
+    const apiUrl = buildApiUrl(`/api/public-agent/${agentId}`);
+    console.log(`Fetching agent details from ${apiUrl}`);
+    
+    return fetch(apiUrl, options)
+      .then(response => {
+        if (!response.ok) {
+          console.error('Error fetching agent:', response.status, response.statusText);
           
-          // Log the raw text for debugging
-          console.error('Raw response text (first 500 chars):', text.substring(0, 500));
+          // For debugging - log the raw response content
+          response.clone().text().then(text => {
+            console.error('Response body (first 500 chars):', text.substring(0, 500));
+          });
           
-          // If the response seems to contain HTML with a pre tag (our API format)
-          if (text.includes('<pre>') && text.includes('</pre>')) {
-            // Extract JSON from between pre tags
-            const match = text.match(/<pre>([\s\S]*?)<\/pre>/);
-            if (match && match[1]) {
-              try {
-                return JSON.parse(match[1]);
-              } catch (innerError) {
-                console.error('Failed to parse JSON from pre tag:', innerError);
+          throw new Error(`Failed to fetch agent details: ${response.status}`);
+        }
+        
+        // Try to get content type header
+        const contentType = response.headers.get('content-type');
+        console.log('Response content type:', contentType);
+        
+        // Handle response based on content
+        return response.text().then(text => {
+          try {
+            // Attempt to parse as JSON regardless of content type
+            // Some servers don't set content-type correctly
+            return JSON.parse(text);
+          } catch (e) {
+            console.error('Failed to parse response as JSON:', e);
+            
+            // Log the raw text for debugging
+            console.error('Raw response text (first 500 chars):', text.substring(0, 500));
+            
+            // If the response seems to contain HTML with a pre tag (our API format)
+            if (text.includes('<pre>') && text.includes('</pre>')) {
+              // Extract JSON from between pre tags
+              const match = text.match(/<pre>([\s\S]*?)<\/pre>/);
+              if (match && match[1]) {
+                try {
+                  return JSON.parse(match[1]);
+                } catch (innerError) {
+                  console.error('Failed to parse JSON from pre tag:', innerError);
+                }
               }
             }
+            
+            throw new Error('Invalid JSON response format');
           }
-          
-          throw new Error('Invalid JSON response format');
-        }
+        });
       });
-    })
+  }
+  
+  // Fetch agent details using the improved fetch function
+  fetchWithFallback(`/api/public-agent/${agentId}`)
     .then(data => {
       console.log('Agent data received:', data);
       if (data && data.agent) {
