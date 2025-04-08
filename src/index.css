@@ -52,7 +52,7 @@
   h1 {
     font-size: 24px !important; /* Added !important to enforce this style */
     font-weight: bold;
-    color: #ECB22D !important; /* Updated to ECB22D gold color */
+    color: #FFFFFF !important; /* Updated to white color */
   }
   
   h2 {
@@ -102,7 +102,7 @@
   .modern-page-title {
     font-size: 1.25rem !important;
     font-weight: 600;
-    color: #ECB22D !important; /* Updated to ECB22D gold color */
+    color: #FFFFFF !important; /* Updated to white color */
     margin: 0;
   }
   

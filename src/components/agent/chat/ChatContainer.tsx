@@ -53,7 +53,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false }
         />
       )}
 
-      <div className="p-4 border-t flex items-center gap-2">
+      <div className="border-t flex items-center">
         <ChatInput
           onSendMessage={handleSendMessage}
           isLoading={isLoading}

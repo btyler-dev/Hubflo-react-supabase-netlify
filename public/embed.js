@@ -1,4 +1,3 @@
-
 /**
  * Embeddable Chat Widget
  * Dynamically inserts a chat widget into any website
@@ -13,7 +12,7 @@
   // Get configuration from data attributes
   const agentId = scriptElement.dataset.agentId;
   const embedType = scriptElement.dataset.type || 'bubble';
-  const greeting = scriptElement.dataset.greeting || 'Hi! How can I assist you?';
+  const welcomeMessage = scriptElement.dataset.welcomeMessage || 'Hi! How can I assist you?';
   
   if (!agentId) {
     console.error('Agent ID is required for the chat widget');
@@ -77,37 +76,6 @@
       background-color: #060520;
       opacity: 0.7;
       animation: ai-chat-widget-pulse 2s infinite;
-    }
-    
-    /* Glowing border animation */
-    .ai-chat-widget-bubble::before {
-      content: '';
-      position: absolute;
-      inset: -2px;
-      border-radius: 50%;
-      background: conic-gradient(from 0deg at 50% 50%, transparent 0deg, currentColor 90deg, transparent 180deg);
-      animation: ai-chat-widget-rotate 4s linear infinite;
-      opacity: 0.6;
-    }
-    
-    .ai-chat-widget-bubble::after {
-      content: '';
-      position: absolute;
-      inset: -2px;
-      border-radius: 50%;
-      background: conic-gradient(from 180deg at 50% 50%, transparent 0deg, currentColor 90deg, transparent 180deg);
-      animation: ai-chat-widget-rotate 4s linear infinite reverse;
-      opacity: 0.6;
-      animation-delay: -1s;
-    }
-    
-    @keyframes ai-chat-widget-rotate {
-      from {
-        transform: rotate(0deg);
-      }
-      to {
-        transform: rotate(360deg);
-      }
     }
     
     .ai-chat-widget-greeting {
@@ -349,7 +317,7 @@
   // Create greeting
   const greetingEl = document.createElement('div');
   greetingEl.className = 'ai-chat-widget-greeting';
-  greetingEl.textContent = greeting;
+  greetingEl.textContent = welcomeMessage;
   greetingEl.style.display = 'none'; // Hide until agent is loaded
   
   // Add components to container
@@ -426,10 +394,10 @@
     // Clear content container
     contentContainer.innerHTML = '';
     
-    // Create iframe
+    // Create iframe - NOTE: We now pass hideHeader=true to hide the built-in header
     const iframe = document.createElement('iframe');
     iframe.className = 'ai-chat-widget-iframe';
-    iframe.src = `${origin}/chat/${agentId}?embed=true`;
+    iframe.src = `${origin}/chat/${agentId}?embed=true&hideHeader=true`;
     iframe.title = 'Chat';
     
     contentContainer.appendChild(iframe);
@@ -485,7 +453,7 @@
         const agentName = data.agent.title || 'Assistant';
         const avatarUrl = data.agent.avatar_url || '';
         const brandColor = data.organization?.brand_color || '#060520';
-        const agentGreeting = data.agent.greeting || greeting;
+        const agentGreeting = data.agent.welcome_message || welcomeMessage;
         
         // Update UI with agent details
         agentNameSpan.textContent = agentName;

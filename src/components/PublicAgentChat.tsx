@@ -13,6 +13,7 @@ const PublicAgentChat = () => {
   const { publicId } = useParams<{ publicId: string }>();
   const [searchParams] = useSearchParams();
   const isEmbedded = searchParams.get('embed') === 'true';
+  const hideHeader = searchParams.get('hideHeader') === 'true';
   const navigate = useNavigate();
   const { toast } = useToast();
   const isMobile = useIsMobile();
@@ -62,7 +63,7 @@ const PublicAgentChat = () => {
         isPublic={true}
         onError={handleError}
         brandColor={brandColor}
-        hideHeader={isEmbedded}
+        hideHeader={isEmbedded || hideHeader}
         isMobile={isMobile}
         userInfo={userInfo}
       />
