@@ -66,7 +66,7 @@ const AgentDetailHeader = ({ agent, error, updateAgent }: AgentDetailHeaderProps
         </div>
       ) : (
         <h1 
-          className="modern-page-title flex items-center group cursor-pointer"
+          className="modern-page-title flex items-center group cursor-pointer text-[#ECB22D]"
           onClick={handleTitleEdit}
         >
           {agent.title}

@@ -52,6 +52,7 @@
   h1 {
     font-size: 24px !important; /* Added !important to enforce this style */
     font-weight: bold;
+    color: #ECB22D !important; /* Updated to ECB22D gold color */
   }
   
   h2 {
@@ -101,7 +102,7 @@
   .modern-page-title {
     font-size: 1.25rem !important;
     font-weight: 600;
-    color: hsl(var(--foreground));
+    color: #ECB22D !important; /* Updated to ECB22D gold color */
     margin: 0;
   }
   
@@ -291,4 +292,21 @@ label {
 .settings-content {
   flex: 1;
   overflow: auto;
+}
+
+/* Add specific styling for tabs with white background */
+[role="tab"] {
+  background-color: white !important;
+  color: #060520 !important;
+}
+
+[role="tab"]:hover, 
+[role="tab"][data-state="active"] {
+  background-color: white !important;
+  color: #ECB22D !important;
+  border-color: #ECB22D !important;
+}
+
+.TabsList {
+  background-color: white !important;
 }
