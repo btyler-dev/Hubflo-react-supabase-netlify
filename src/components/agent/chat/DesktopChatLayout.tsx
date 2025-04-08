@@ -117,7 +117,18 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
           className="flex flex-col items-center justify-center p-10 min-h-[240px]"
           style={{ background: getGradientBackground() }}
         >
-          {/* Banner inside the gradient section, before the welcome text */}
+          {/* Banner - show if organization has a banner image */}
+          {agent?.banner && (
+            <div className="max-w-[770px] w-full mb-6">
+              <img 
+                src={agent.banner} 
+                alt="Organization Banner" 
+                className="w-full rounded-[7px] h-auto object-cover"
+              />
+            </div>
+          )}
+          
+          {/* Legal disclaimer - as a notice */}
           {organization?.legal_disclaimer && (
             <div className="bg-gray-100 p-3 text-sm text-gray-700 mb-6 rounded-[7px] max-w-[770px] w-full">
               {organization.legal_disclaimer}
