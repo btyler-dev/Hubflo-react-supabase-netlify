@@ -1,11 +1,12 @@
 
 import React from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Phone, Mail, Settings } from "lucide-react";
+import { Phone, Mail } from "lucide-react";
 import { ChatInput } from "@/components/agent/chat/ChatInput";
 import { useChatContext } from "@/contexts/ChatContext";
 import { ThankYouScreen } from "@/components/agent/chat/ThankYouScreen";
 import { ChatMessages } from "@/components/agent/chat/ChatMessages";
+import { ConversationStarters } from "@/components/agent/chat/ConversationStarters";
 
 interface DesktopChatLayoutProps {
   agent: any;
@@ -78,7 +79,7 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
           )}
         </div>
 
-        {/* Contact Buttons */}
+        {/* Contact Tabs */}
         <div className="px-4 flex flex-col gap-2 mt-2">
           {organization?.contact_info?.phone && (
             <a
@@ -118,7 +119,7 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
         >
           <div className="text-center">
             <h2 className="text-4xl font-bold flex items-center justify-center gap-2 mb-2">
-              <span className="text-gray-800">Hey, it's </span>
+              <span className="text-gray-800">Hi, </span>
               <span style={{ color: brandColor }}>{firstName}</span>
               <span className="text-3xl">👋</span>
             </h2>
@@ -138,23 +139,36 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
           ) : (
             <>
               <div className="flex-1 overflow-y-auto p-4">
-                <ChatMessages 
-                  chatMessages={chatMessages} 
-                  isLoading={isLoading} 
-                  agent={agent}
-                  organization={organization}
-                  brandColor={brandColor}
-                  textColor={textColor}
-                  isPublic={true}
-                  isMobile={false}
-                  onSendMessage={handleSendMessage}
-                  onCloseConversation={handleCloseConversation}
-                />
+                <div className="max-w-[770px] mx-auto">
+                  <ChatMessages 
+                    chatMessages={chatMessages} 
+                    isLoading={isLoading} 
+                    agent={agent}
+                    organization={organization}
+                    brandColor={brandColor}
+                    textColor={textColor}
+                    isPublic={true}
+                    isMobile={false}
+                    onSendMessage={handleSendMessage}
+                    onCloseConversation={handleCloseConversation}
+                  />
+                </div>
               </div>
+              
+              {/* Conversation Starters */}
+              {showConversationStarters && (
+                <div className="max-w-[770px] mx-auto w-full">
+                  <ConversationStarters 
+                    starters={agent.conversation_starters} 
+                    onStarterClick={handleSendMessage}
+                    brandColor={brandColor}
+                  />
+                </div>
+              )}
               
               {/* Input Area */}
               <div className="p-4 border-t">
-                <div className="max-w-3xl mx-auto">
+                <div className="max-w-[770px] mx-auto">
                   <ChatInput
                     onSendMessage={handleSendMessage}
                     isLoading={isLoading}
