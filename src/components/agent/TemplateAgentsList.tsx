@@ -94,99 +94,6 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
     console.log("Passing template to onSelect handler");
     onSelect(template);
   };
-  
-  const handleViewTemplateDetails = (template: DbTemplateAgent, e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    
-    // Temporarily create a new agent record based on the template
-    createAgentFromTemplate(template);
-  };
-  
-  const createAgentFromTemplate = async (template: DbTemplateAgent) => {
-    if (!organization) {
-      toast({
-        variant: "destructive",
-        title: "Organization required",
-        description: "You must be part of an organization to create an agent from template.",
-      });
-      return;
-    }
-    
-    try {
-      setIsLoading(true);
-      
-      // Create a new agent based on the template
-      const { data: newAgent, error: createError } = await supabase
-        .from("agents")
-        .insert({
-          title: `${template.title} (Test)`,
-          description: template.description,
-          organization_id: organization.id,
-          agent_name: template.agent_name,
-          welcome_message: template.welcome_message,
-          created_by: user?.id,
-          is_template: false,
-          is_active: true,
-        })
-        .select()
-        .single();
-      
-      if (createError) throw createError;
-      
-      // If the template has form fields, copy them to the new agent
-      const { data: formFields } = await supabase
-        .from("form_fields")
-        .select("*")
-        .eq("agent_id", template.id);
-        
-      if (formFields && formFields.length > 0) {
-        console.log(`Copying ${formFields.length} form fields from template to new agent`);
-        
-        const formFieldsToInsert = formFields.map(field => ({
-          agent_id: newAgent.id,
-          name: field.name,
-          type: field.type,
-          label: field.label,
-          placeholder: field.placeholder,
-          required: field.required,
-          options: field.options,
-          order: field.order,
-        }));
-        
-        const { error: formFieldsError } = await supabase
-          .from("form_fields")
-          .insert(formFieldsToInsert);
-          
-        if (formFieldsError) {
-          console.error("Error copying form fields:", formFieldsError);
-          toast({
-            variant: "destructive",
-            title: "Warning",
-            description: "Created agent but failed to copy form fields.",
-          });
-        }
-      }
-      
-      toast({
-        title: "Agent created",
-        description: "Test agent created from template. You can now configure it.",
-      });
-      
-      // Navigate to the new agent detail page
-      navigate(`/agents/${newAgent.id}`);
-      
-    } catch (error: any) {
-      console.error("Error creating agent from template:", error);
-      toast({
-        variant: "destructive",
-        title: "Failed to create agent",
-        description: error.message || "An unexpected error occurred.",
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   // Helper function to determine if a URL is external
   const isExternalUrl = (url: string | null): boolean => {
@@ -306,23 +213,15 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
                     {template.description || "No description available."}
                   </p>
                 </CardContent>
-                <CardFooter className="pt-2 border-t flex gap-2">
+                <CardFooter className="pt-2 border-t">
                   <Button 
                     variant="outline" 
                     size="sm"
-                    className="flex-1"
+                    className="w-full"
                     onClick={() => handleUseTemplate(template)}
                   >
                     <Plus className="h-4 w-4 mr-2" />
-                    Use Template
-                  </Button>
-                  <Button 
-                    variant="default" 
-                    size="sm"
-                    className="flex-1"
-                    onClick={(e) => handleViewTemplateDetails(template, e)}
-                  >
-                    View & Test
+                    Use as template
                   </Button>
                 </CardFooter>
               </Card>

@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, RefreshCw, Eye } from "lucide-react";
+import { Plus, RefreshCw } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
@@ -17,7 +17,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { fetchTemplateAgents, createTemplateAgent, updateTemplateAgentBanners } from "@/services/templateService";
 import { useAuth } from "@/contexts/AuthContext";
-import { useNavigate } from "react-router-dom";
 import { Json } from "@/integrations/supabase/types";
 
 type TemplateAgent = {
@@ -41,7 +40,6 @@ const templateSchema = z.object({
 
 const AdminTemplatesPage = () => {
   const { toast } = useToast();
-  const navigate = useNavigate();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const { user, organization } = useAuth();
@@ -90,84 +88,11 @@ const AdminTemplatesPage = () => {
     await refetch().finally(() => setIsRefreshing(false));
   };
 
-  const handleViewTemplateDetails = async (template: TemplateAgent) => {
-    if (!organization) {
-      toast({
-        variant: "destructive",
-        title: "Organization required",
-        description: "You must be part of an organization to view template details.",
-      });
-      return;
-    }
-    
-    try {
-      setIsRefreshing(true);
-      
-      // Create a new agent based on the template
-      const { data: newAgent, error: createError } = await supabase
-        .from("agents")
-        .insert({
-          title: `${template.title} (Test)`,
-          description: template.description,
-          organization_id: organization.id,
-          agent_name: template.agent_name,
-          welcome_message: template.welcome_message,
-          created_by: user?.id,
-          is_template: false,
-          is_active: true,
-        })
-        .select()
-        .single();
-      
-      if (createError) throw createError;
-      
-      // If the template has form fields, copy them to the new agent
-      const { data: formFields } = await supabase
-        .from("form_fields")
-        .select("*")
-        .eq("agent_id", template.id);
-        
-      if (formFields && formFields.length > 0) {
-        console.log(`Copying ${formFields.length} form fields from template to new agent`);
-        
-        const formFieldsToInsert = formFields.map(field => ({
-          agent_id: newAgent.id,
-          name: field.name,
-          type: field.type,
-          label: field.label,
-          placeholder: field.placeholder,
-          required: field.required,
-          options: field.options,
-          order: field.order,
-        }));
-        
-        const { error: formFieldsError } = await supabase
-          .from("form_fields")
-          .insert(formFieldsToInsert);
-          
-        if (formFieldsError) {
-          console.error("Error copying form fields:", formFieldsError);
-        }
-      }
-      
-      toast({
-        title: "Test Agent Created",
-        description: "A copy of this template has been created for you to test and configure.",
-      });
-      
-      // Navigate to the new agent detail page
-      navigate(`/agents/${newAgent.id}`);
-      
-    } catch (error: any) {
-      console.error("Error creating test agent:", error);
-      toast({
-        variant: "destructive",
-        title: "Failed to create test agent",
-        description: error.message || "An unexpected error occurred.",
-      });
-    } finally {
-      setIsRefreshing(false);
-    }
+  const handleSelectTemplate = (template: any) => {
+    toast({
+      title: "Template Selected",
+      description: `You selected the ${template.title} template. Implementation coming soon!`,
+    });
   };
 
   const handleCreateTemplate = async (values: z.infer<typeof templateSchema>) => {
@@ -251,8 +176,7 @@ const AdminTemplatesPage = () => {
                     {templateAgents.map((template) => (
                       <Card 
                         key={template.id} 
-                        className="overflow-hidden hover:shadow-md transition-shadow border-muted/50 bg-[#2a2a2a] text-white h-full flex flex-col cursor-pointer"
-                        onClick={() => handleViewTemplateDetails(template)}
+                        className="overflow-hidden hover:shadow-md transition-shadow border-muted/50 bg-[#2a2a2a] text-white h-full flex flex-col"
                       >
                         {template.banner && (
                           <div className="w-full h-48 overflow-hidden">
@@ -284,21 +208,10 @@ const AdminTemplatesPage = () => {
                             {template.description?.substring(0, 120)}
                             {template.description && template.description.length > 120 ? "..." : ""}
                           </p>
-                          <div className="mt-2 flex items-center justify-between">
+                          <div className="mt-2">
                             <span className="text-xs bg-primary/20 text-primary-foreground px-2 py-1 rounded-full">
                               {template.category || "General"}
                             </span>
-                            <Button 
-                              size="sm" 
-                              variant="secondary"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleViewTemplateDetails(template);
-                              }}
-                            >
-                              <Eye className="h-4 w-4 mr-1" /> 
-                              Test
-                            </Button>
                           </div>
                         </CardContent>
                       </Card>
