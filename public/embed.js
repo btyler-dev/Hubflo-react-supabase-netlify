@@ -1,3 +1,4 @@
+
 /**
  * Embeddable Chat Widget
  * Dynamically inserts a chat widget into any website
@@ -31,7 +32,7 @@
       position: fixed;
       bottom: 20px;
       right: 20px;
-      z-index: 9999;
+      z-index: 2147483000;
       display: flex;
       flex-direction: column;
       align-items: flex-end;
@@ -78,10 +79,11 @@
       animation: ai-chat-widget-pulse 2s infinite;
     }
     
+    /* Glowing border animation */
     .ai-chat-widget-bubble::before {
       content: '';
       position: absolute;
-      inset: -5px;
+      inset: -2px;
       border-radius: 50%;
       background: conic-gradient(from 0deg at 50% 50%, transparent 0deg, currentColor 90deg, transparent 180deg);
       animation: ai-chat-widget-rotate 4s linear infinite;
@@ -91,7 +93,7 @@
     .ai-chat-widget-bubble::after {
       content: '';
       position: absolute;
-      inset: -4px;
+      inset: -2px;
       border-radius: 50%;
       background: conic-gradient(from 180deg at 50% 50%, transparent 0deg, currentColor 90deg, transparent 180deg);
       animation: ai-chat-widget-rotate 4s linear infinite reverse;
@@ -132,18 +134,45 @@
     }
     
     .ai-chat-widget-window {
-      width: 370px;
+      width: 500px;
       max-width: 90vw;
-      height: 70vh;
-      max-height: 600px;
+      height: min(704px, 100% - 120px);
+      min-height: 120px;
+      max-height: 704px;
       background: white;
-      border-radius: 12px;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+      border-radius: 16px;
+      box-shadow: rgba(0, 0, 0, 0.16) 0px 5px 40px;
       margin-bottom: 1rem;
       display: flex;
       flex-direction: column;
       overflow: hidden;
       animation: ai-chat-widget-scale-in 0.2s ease-out;
+      transform-origin: right bottom;
+      transition: width 200ms, height 200ms, max-height 200ms, transform 300ms cubic-bezier(0, 1.2, 1, 1), opacity 83ms ease-out;
+    }
+    
+    @media (max-width: 767px) {
+      .ai-chat-widget-window {
+        width: 100%;
+        max-width: 100%;
+        height: 100%;
+        max-height: none;
+        border-radius: 0;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 2147483001;
+        margin-bottom: 0;
+        transform-origin: center bottom;
+        pointer-events: all;
+      }
+      
+      .ai-chat-widget-container {
+        bottom: 20px;
+        right: 20px;
+      }
     }
     
     .ai-chat-widget-header {
