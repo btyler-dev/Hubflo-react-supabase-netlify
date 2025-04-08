@@ -9,7 +9,7 @@ interface InboxLayoutProps {
 
 const InboxLayout = ({ conversationList, conversationDetails, formFields }: InboxLayoutProps) => {
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full bg-white">
       <h1 className="text-2xl font-bold p-4 text-foreground">Inbox</h1>
       <div className="flex flex-1 overflow-hidden">
         <div className="w-1/3 border-r overflow-hidden flex">

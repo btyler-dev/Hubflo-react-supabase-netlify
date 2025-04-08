@@ -62,7 +62,7 @@ const ConversationFormFields = ({ conversation }: ConversationFormFieldsProps) =
   }
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full bg-[#fafbfc]">
       <div className="p-3 border-b bg-muted/20">
         <h3 className="text-sm font-medium flex items-center gap-1">
           <ClipboardList className="h-4 w-4" />

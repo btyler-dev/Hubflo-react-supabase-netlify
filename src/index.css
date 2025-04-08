@@ -111,6 +111,22 @@
     color: hsl(var(--muted-foreground));
     margin-top: 0.25rem;
   }
+  
+  /* Inbox specific styles */
+  .inbox-search-input {
+    background-color: white !important;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius);
+  }
+
+  .inbox-form-sidebar {
+    background-color: #fafbfc;
+  }
+  
+  /* Add proper z-indexing for modals and overlays */
+  .chat-bubble-modal {
+    z-index: 9999;
+  }
 }
 
 @keyframes scale-in {

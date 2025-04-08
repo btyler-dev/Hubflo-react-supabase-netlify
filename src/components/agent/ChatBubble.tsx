@@ -69,7 +69,8 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
             height: previewHeight, 
             maxHeight: maxPreviewHeight,
             borderRadius: '16px', 
-            boxShadow: 'rgba(0, 0, 0, 0.16) 0px 5px 40px'
+            boxShadow: 'rgba(0, 0, 0, 0.16) 0px 5px 40px',
+            zIndex: 9999 // Added high z-index to ensure it appears above other elements
           }}
         >
           {/* Chat Content - iFrame */}
