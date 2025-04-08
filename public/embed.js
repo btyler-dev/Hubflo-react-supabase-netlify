@@ -1,4 +1,3 @@
-
 /**
  * Embeddable Chat Widget
  * Dynamically inserts a chat widget into any website
@@ -237,83 +236,6 @@
       color: #ff3333;
     }
     
-    .ai-chat-widget-banner {
-      width: 100%;
-      height: 100px;
-      overflow: hidden;
-    }
-    
-    .ai-chat-widget-banner img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-    
-    .ai-chat-widget-disclaimer {
-      width: 100%;
-      padding: 8px 12px;
-      font-size: 12px;
-      color: #666;
-      background-color: rgba(0, 0, 0, 0.05);
-      text-align: center;
-    }
-    
-    .ai-chat-widget-auth-form {
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      flex: 1;
-      overflow-y: auto;
-    }
-    
-    .ai-chat-widget-form-group {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    
-    .ai-chat-widget-form-group label {
-      font-size: 14px;
-      font-weight: 500;
-      color: #333;
-    }
-    
-    .ai-chat-widget-form-group input {
-      padding: 10px 12px;
-      border: 1px solid #ddd;
-      border-radius: 6px;
-      font-size: 14px;
-    }
-    
-    .ai-chat-widget-form-group input:focus {
-      outline: none;
-      border-color: #060520;
-      box-shadow: 0 0 0 2px rgba(6, 5, 32, 0.1);
-    }
-    
-    .ai-chat-widget-submit-button {
-      padding: 10px 16px;
-      background-color: #060520;
-      color: white;
-      border: none;
-      border-radius: 6px;
-      font-size: 14px;
-      font-weight: 500;
-      cursor: pointer;
-      margin-top: 10px;
-      transition: background-color 0.2s;
-    }
-    
-    .ai-chat-widget-submit-button:hover {
-      background-color: #0d0b4a;
-    }
-    
-    .ai-chat-widget-submit-button:disabled {
-      background-color: #cccccc;
-      cursor: not-allowed;
-    }
-    
     @keyframes ai-chat-widget-pulse {
       0% {
         transform: scale(1);
@@ -445,132 +367,47 @@
     
     if (agentLoaded) {
       if (!authDone) {
-        showAuthForm();
+        // Directly use the auth page in an iframe to maintain consistency
+        createAuthIframe();
       } else if (!iframeCreated) {
-        createIframe();
+        createChatIframe();
       }
     }
   });
   
   closeButton.addEventListener('click', function() {
     chatWindow.style.display = 'none';
+    if (greetingEl && agentLoaded) {
+      greetingEl.style.display = 'block';
+    }
   });
   
-  function createAuthForm() {
-    const authForm = document.createElement('form');
-    authForm.className = 'ai-chat-widget-auth-form';
-    
-    const formTitle = document.createElement('h3');
-    formTitle.style.fontSize = '18px';
-    formTitle.style.fontWeight = 'bold';
-    formTitle.style.marginBottom = '4px';
-    formTitle.textContent = 'Welcome!';
-    authForm.appendChild(formTitle);
-    
-    const formDescription = document.createElement('p');
-    formDescription.style.fontSize = '14px';
-    formDescription.style.color = '#666';
-    formDescription.style.marginBottom = '16px';
-    formDescription.textContent = `Please provide your information to chat with ${agentData?.title || 'the assistant'}`;
-    authForm.appendChild(formDescription);
-    
-    // Name field
-    const nameGroup = document.createElement('div');
-    nameGroup.className = 'ai-chat-widget-form-group';
-    
-    const nameLabel = document.createElement('label');
-    nameLabel.setAttribute('for', 'ai-chat-widget-name');
-    nameLabel.textContent = 'Your Name';
-    
-    const nameInput = document.createElement('input');
-    nameInput.setAttribute('type', 'text');
-    nameInput.setAttribute('id', 'ai-chat-widget-name');
-    nameInput.setAttribute('placeholder', 'Enter your name');
-    nameInput.required = true;
-    
-    nameGroup.appendChild(nameLabel);
-    nameGroup.appendChild(nameInput);
-    authForm.appendChild(nameGroup);
-    
-    // Email field
-    const emailGroup = document.createElement('div');
-    emailGroup.className = 'ai-chat-widget-form-group';
-    
-    const emailLabel = document.createElement('label');
-    emailLabel.setAttribute('for', 'ai-chat-widget-email');
-    emailLabel.textContent = 'Your Email';
-    
-    const emailInput = document.createElement('input');
-    emailInput.setAttribute('type', 'email');
-    emailInput.setAttribute('id', 'ai-chat-widget-email');
-    emailInput.setAttribute('placeholder', 'Enter your email');
-    emailInput.required = true;
-    
-    emailGroup.appendChild(emailLabel);
-    emailGroup.appendChild(emailInput);
-    authForm.appendChild(emailGroup);
-    
-    // Submit button
-    const submitButton = document.createElement('button');
-    submitButton.className = 'ai-chat-widget-submit-button';
-    submitButton.setAttribute('type', 'submit');
-    submitButton.textContent = 'Start Chatting';
-    authForm.appendChild(submitButton);
-    
-    // Form submission handler
-    authForm.addEventListener('submit', function(e) {
-      e.preventDefault();
-      
-      const name = nameInput.value.trim();
-      const email = emailInput.value.trim();
-      
-      if (!name || !email) {
-        return;
-      }
-      
-      // Save user info to localStorage
-      const userInfo = { name, email };
-      localStorage.setItem(`agent_chat_user_${agentId}`, JSON.stringify(userInfo));
-      authDone = true;
-      
-      // Switch to chat iframe
-      createIframe();
-    });
-    
-    return authForm;
-  }
-  
-  function showAuthForm() {
+  function createAuthIframe() {
     // Clear content container
     contentContainer.innerHTML = '';
     
-    // Add organization banner if available
-    if (organizationData && organizationData.banner_url) {
-      const banner = document.createElement('div');
-      banner.className = 'ai-chat-widget-banner';
-      
-      const bannerImg = document.createElement('img');
-      bannerImg.src = organizationData.banner_url;
-      bannerImg.alt = `${organizationData.name || 'Organization'} banner`;
-      
-      banner.appendChild(bannerImg);
-      contentContainer.appendChild(banner);
-    }
+    // Create iframe pointing to the auth page
+    const iframe = document.createElement('iframe');
+    iframe.className = 'ai-chat-widget-iframe';
+    iframe.src = `${origin}/auth/${agentId}?embed=true`;
+    iframe.title = 'Authentication';
     
-    // Add legal disclaimer if available
-    if (organizationData && organizationData.legal_disclaimer) {
-      const disclaimer = document.createElement('div');
-      disclaimer.className = 'ai-chat-widget-disclaimer';
-      disclaimer.textContent = organizationData.legal_disclaimer;
-      contentContainer.appendChild(disclaimer);
-    }
+    // Listen for messages from the iframe
+    window.addEventListener('message', function(event) {
+      if (event.origin !== origin) return;
+      
+      // Check if the message is from our auth form
+      if (event.data && event.data.type === 'auth_complete' && event.data.agentId === agentId) {
+        // Auth is complete, show chat
+        authDone = true;
+        createChatIframe();
+      }
+    });
     
-    // Add auth form
-    const authForm = createAuthForm();
-    contentContainer.appendChild(authForm);
+    contentContainer.appendChild(iframe);
   }
   
-  function createIframe() {
+  function createChatIframe() {
     // Clear content container
     contentContainer.innerHTML = '';
     
@@ -704,3 +541,5 @@
       }, { once: true });
     });
 })();
+
+</edits_to_apply>
