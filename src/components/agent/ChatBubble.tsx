@@ -58,19 +58,25 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
   // Calculate the increased height (40% more than original)
   const previewHeight = isPreview ? '588px' : '70vh'; // 420px * 1.4 = 588px
   const maxPreviewHeight = isPreview ? '588px' : '840px'; // 600px * 1.4 = 840px
+  
+  // Generate gradient border color based on brand color
+  const cssVarStyle = {
+    "--brand-color": brandColor,
+    "--brand-color-light": `${brandColor}33`, // Adding 33 for 20% opacity
+  } as React.CSSProperties;
 
   return (
-    <div className={`${containerStyles} flex flex-col items-end`}>
+    <div className={`${containerStyles} flex flex-col items-end`} style={cssVarStyle}>
       {/* Chat Window */}
       {isOpen && (
         <div 
-          className="bg-white shadow-lg mb-4 w-full max-w-[500px] flex flex-col transition-all duration-300 animate-scale-in overflow-hidden"
+          className="chat-bubble-modal bg-white shadow-lg mb-4 w-full flex flex-col transition-all duration-300 animate-scale-in overflow-hidden animated-border"
           style={{ 
             height: previewHeight, 
             maxHeight: maxPreviewHeight,
             borderRadius: '16px', 
             boxShadow: 'rgba(0, 0, 0, 0.16) 0px 5px 40px',
-            zIndex: 9999 // Added high z-index to ensure it appears above other elements
+            zIndex: 9999
           }}
         >
           {/* Chat Content - iFrame */}

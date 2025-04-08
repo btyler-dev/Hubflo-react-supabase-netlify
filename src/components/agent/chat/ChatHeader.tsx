@@ -133,18 +133,7 @@ export const ChatHeader = ({
         </div>
       </div>
       
-      {/* Banner image below header - always show if available */}
-      {organization?.banner_url && (
-        <div className="w-full h-32 overflow-hidden">
-          <img 
-            src={organization.banner_url} 
-            alt={`${organization.name || 'Organization'} banner`}
-            className="w-full h-full object-cover"
-          />
-        </div>
-      )}
-
-      {/* Legal disclaimer - show below banner if available */}
+      {/* Legal disclaimer - show if available */}
       {organization?.legal_disclaimer && (
         <LegalDisclaimer 
           disclaimer={organization.legal_disclaimer} 
