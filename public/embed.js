@@ -1,4 +1,3 @@
-
 /**
  * Embeddable Chat Widget
  * Dynamically inserts a chat widget into any website
@@ -334,22 +333,15 @@
     iframeContainer.appendChild(errorDiv);
   }
   
-  // CORS proxy configuration
-  const useCorsProxy = true; // Always use proxy to avoid CORS issues
-  const corsProxyUrl = 'https://corsproxy.io/?';
+  // Define Supabase Edge Function URL - this is the direct approach that avoids CORS issues
+  const supabaseProjectId = 'gvaimfxjrywshlnkxrbi';
+  const supabaseFunctionUrl = `https://${supabaseProjectId}.supabase.co/functions/v1/get-public-agent`;
   
-  // Construct the API URL - direct or through CORS proxy
-  function buildApiUrl(path) {
-    const directUrl = `${origin}${path}`;
-    return useCorsProxy ? `${corsProxyUrl}${encodeURIComponent(directUrl)}` : directUrl;
-  }
-  
-  // Improved fetch function with CORS proxy fallback
-  function fetchWithFallback(url, options = {}) {
-    const apiUrl = buildApiUrl(`/api/public-agent/${agentId}`);
-    console.log(`Fetching agent details from ${apiUrl}`);
+  // Improved fetch function with error handling
+  function fetchAgentData() {
+    console.log(`Fetching agent details from Supabase function: ${supabaseFunctionUrl}?publicId=${agentId}`);
     
-    return fetch(apiUrl, options)
+    return fetch(`${supabaseFunctionUrl}?publicId=${agentId}`)
       .then(response => {
         if (!response.ok) {
           console.error('Error fetching agent:', response.status, response.statusText);
@@ -362,63 +354,16 @@
           throw new Error(`Failed to fetch agent details: ${response.status}`);
         }
         
-        // Try to get content type header
-        const contentType = response.headers.get('content-type');
-        console.log('Response content type:', contentType);
-        
-        // Handle response based on content
-        return response.text().then(text => {
-          try {
-            // Try to clean up potential HTML response
-            // If the response is wrapped in pre tags (common in our API)
-            if (text.includes('<pre>') && text.includes('</pre>')) {
-              const match = text.match(/<pre>([\s\S]*?)<\/pre>/);
-              if (match && match[1]) {
-                text = match[1].trim();
-              }
-            } 
-            // If the response is pure HTML, look for JSON-like structure
-            else if (text.startsWith('<!DOCTYPE') || text.startsWith('<html')) {
-              const jsonMatch = text.match(/(\{[\s\S]*\})/);
-              if (jsonMatch && jsonMatch[1]) {
-                text = jsonMatch[1].trim();
-              }
-            }
-            
-            // Now try to parse as JSON
-            return JSON.parse(text);
-          } catch (e) {
-            console.error('Failed to parse response as JSON:', e);
-            console.error('Raw response text (first 500 chars):', text.substring(0, 500));
-            throw new Error('Invalid JSON response format');
-          }
-        });
+        return response.json();
       })
       .catch(error => {
-        console.error('Error in fetchWithFallback:', error);
-        
-        // If we're not already using the CORS proxy, try again with it
-        if (!url.includes(corsProxyUrl)) {
-          console.log('Retrying with CORS proxy...');
-          const proxyUrl = corsProxyUrl + encodeURIComponent(url);
-          return fetch(proxyUrl, options).then(response => {
-            return response.text().then(text => {
-              try {
-                return JSON.parse(text);
-              } catch (e) {
-                console.error('Failed to parse proxy response as JSON:', e);
-                throw new Error('Invalid JSON format from proxy');
-              }
-            });
-          });
-        }
-        
+        console.error('Error in fetchAgentData:', error);
         throw error;
       });
   }
   
-  // Fetch agent details using the improved fetch function
-  fetchWithFallback(`${origin}/api/public-agent/${agentId}`)
+  // Fetch agent details using the direct Supabase function call
+  fetchAgentData()
     .then(data => {
       console.log('Agent data received:', data);
       if (data && data.agent) {
