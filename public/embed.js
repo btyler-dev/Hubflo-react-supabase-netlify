@@ -1,3 +1,4 @@
+
 /**
  * Embeddable Chat Widget
  * Dynamically inserts a chat widget into any website
@@ -148,6 +149,10 @@
       animation: ai-chat-widget-scale-in 0.2s ease-out;
       transform-origin: right bottom;
       transition: width 200ms, height 200ms, max-height 200ms, transform 300ms cubic-bezier(0, 1.2, 1, 1), opacity 83ms ease-out;
+      z-index: 2147483000;
+      position: fixed;
+      bottom: 84px;
+      right: 20px;
     }
     
     @media (max-width: 767px) {
@@ -166,6 +171,7 @@
         margin-bottom: 0;
         transform-origin: center bottom;
         pointer-events: all;
+        min-height: 80px;
       }
       
       .ai-chat-widget-container {
@@ -359,24 +365,33 @@
   let iframeCreated = false;
   let agentData = null;
   let organizationData = null;
+  let isChatWindowOpen = false;
   
   // Setup event handlers
   bubble.addEventListener('click', function() {
-    chatWindow.style.display = 'flex';
-    greetingEl.style.display = 'none';
-    
-    if (agentLoaded) {
-      if (!authDone) {
-        // Directly use the auth page in an iframe to maintain consistency
-        createAuthIframe();
-      } else if (!iframeCreated) {
-        createChatIframe();
+    if (isChatWindowOpen) {
+      chatWindow.style.display = 'none';
+      isChatWindowOpen = false;
+      greetingEl.style.display = agentLoaded ? 'block' : 'none';
+    } else {
+      chatWindow.style.display = 'flex';
+      greetingEl.style.display = 'none';
+      isChatWindowOpen = true;
+      
+      if (agentLoaded) {
+        if (!authDone) {
+          // Directly use the auth page in an iframe to maintain consistency
+          createAuthIframe();
+        } else if (!iframeCreated) {
+          createChatIframe();
+        }
       }
     }
   });
   
   closeButton.addEventListener('click', function() {
     chatWindow.style.display = 'none';
+    isChatWindowOpen = false;
     if (greetingEl && agentLoaded) {
       greetingEl.style.display = 'block';
     }
