@@ -123,7 +123,7 @@ const RulesList = () => {
   return (
     <MainLayout>
       <div className="container mx-auto py-6 max-w-4xl">
-        <div className="modern-page-header">
+        <div className="modern-page-header flex justify-between items-center">
           <h1 className="modern-page-title">Rules</h1>
           <div className="flex gap-2">
             <Button 

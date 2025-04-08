@@ -13,7 +13,7 @@ const PublicAgentChat = () => {
   const { publicId } = useParams<{ publicId: string }>();
   const [searchParams] = useSearchParams();
   const isEmbedded = searchParams.get('embed') === 'true';
-  const hideHeader = searchParams.get('hideHeader') === 'true';
+  const hideHeader = searchParams.get('hideHeader') === 'true' || isEmbedded;
   const navigate = useNavigate();
   const { toast } = useToast();
   const isMobile = useIsMobile();
@@ -57,16 +57,18 @@ const PublicAgentChat = () => {
       brandColor={brandColor} 
       isEmbedded={isEmbedded}
     >
-      <AgentPreviewTab 
-        agent={agent} 
-        organization={organization}
-        isPublic={true}
-        onError={handleError}
-        brandColor={brandColor}
-        hideHeader={isEmbedded || hideHeader}
-        isMobile={isMobile}
-        userInfo={userInfo}
-      />
+      <div className="h-full">
+        <AgentPreviewTab 
+          agent={agent} 
+          organization={organization}
+          isPublic={true}
+          onError={handleError}
+          brandColor={brandColor}
+          hideHeader={hideHeader}
+          isMobile={isMobile || isEmbedded}
+          userInfo={userInfo}
+        />
+      </div>
     </PublicAgentLayout>
   );
 }

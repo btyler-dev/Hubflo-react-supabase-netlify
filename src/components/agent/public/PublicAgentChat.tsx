@@ -75,28 +75,33 @@ const PublicAgentChat: React.FC<PublicAgentChatProps> = ({
         onSubmit={handleAuthFormSubmit} 
         agent={agentData?.agent}
         isEmbedded={isEmbedded}
+        organization={agentData?.organization}
       />
     );
   }
   
-  // Use AgentPreviewTab component instead of AgentChat
+  // Always hide the header in embedded view to prevent duplication
+  const shouldHideHeader = isEmbedded;
+  
   return (
-    <AgentPreviewTab
-      agent={agentData.agent}
-      organization={agentData.organization}
-      isPublic={true}
-      onError={(errorMessage: string) => {
-        toast({
-          variant: "destructive",
-          title: "Error",
-          description: errorMessage || "Something went wrong. Please try again."
-        });
-      }}
-      brandColor={agentData.organization?.brand_color || "#060520"}
-      hideHeader={isEmbedded}
-      isMobile={false}
-      userInfo={userInfo}
-    />
+    <div className="h-full">
+      <AgentPreviewTab
+        agent={agentData.agent}
+        organization={agentData.organization}
+        isPublic={true}
+        onError={(errorMessage: string) => {
+          toast({
+            variant: "destructive",
+            title: "Error",
+            description: errorMessage || "Something went wrong. Please try again."
+          });
+        }}
+        brandColor={agentData.organization?.brand_color || "#060520"}
+        hideHeader={shouldHideHeader}
+        isMobile={isEmbedded}
+        userInfo={userInfo}
+      />
+    </div>
   );
 };
 

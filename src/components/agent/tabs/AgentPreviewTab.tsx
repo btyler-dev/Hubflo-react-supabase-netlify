@@ -97,10 +97,12 @@ const AgentPreviewTab = ({
       textColor={textColor}
       userInfo={userInfo}
     >
-      <AgentPreviewContent 
-        hideHeader={hideHeader} 
-        isMobile={isMobile} 
-      />
+      <div className="h-full">
+        <AgentPreviewContent 
+          hideHeader={hideHeader} 
+          isMobile={isMobile} 
+        />
+      </div>
     </ChatProvider>
   );
 };

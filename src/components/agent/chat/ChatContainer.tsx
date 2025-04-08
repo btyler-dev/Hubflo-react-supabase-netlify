@@ -28,6 +28,9 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false }
   // Display conversation starters
   const showConversationStarters = chatMessages.length === 1 && agent?.conversation_starters?.length > 0;
   
+  // Use appropriate padding class based on mobile/embed status
+  const paddingClass = isMobile ? "" : "";
+  
   return (
     <>
       <div className="flex-1 overflow-y-auto">

@@ -31,7 +31,9 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
 }) => {
   const [searchParams] = useSearchParams();
   const isEmbeddedParam = searchParams.get('embed') === 'true';
+  const hideHeaderParam = searchParams.get('hideHeader') === 'true';
   const actuallyEmbedded = isEmbedded || isEmbeddedParam;
+  const shouldHideHeader = hideHeaderParam || (isEmbedded || isEmbeddedParam); // Hide header if embedded or explicitly requested
   
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -61,26 +63,28 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
   
   return (
     <div className="w-full flex flex-col">
-      {/* Header with close button */}
-      <div 
-        className="w-full flex items-center justify-between p-4"
-        style={{ 
-          backgroundColor: brandColor,
-          color: brandColor === "#ffffff" || brandColor === "#fff" ? "#000000" : "#ffffff" 
-        }}
-      >
-        <div className="flex items-center gap-3">
-          <span className="font-medium text-xl">{agentName}</span>
+      {/* Header with close button - only show if not hidden */}
+      {!shouldHideHeader && (
+        <div 
+          className="w-full flex items-center justify-between p-4"
+          style={{ 
+            backgroundColor: brandColor,
+            color: brandColor === "#ffffff" || brandColor === "#fff" ? "#000000" : "#ffffff" 
+          }}
+        >
+          <div className="flex items-center gap-3">
+            <span className="font-medium text-xl">{agentName}</span>
+          </div>
+          {onClose && (
+            <button
+              onClick={onClose}
+              className="p-2 rounded-full hover:bg-white/20 transition-colors"
+            >
+              <X size={24} />
+            </button>
+          )}
         </div>
-        {onClose && (
-          <button
-            onClick={onClose}
-            className="p-2 rounded-full hover:bg-white/20 transition-colors"
-          >
-            <X size={24} />
-          </button>
-        )}
-      </div>
+      )}
       
       {/* Banner if available */}
       {bannerUrl && (
@@ -93,7 +97,7 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
         </div>
       )}
       
-      <div className="w-full max-w-md mx-auto px-6 py-8">
+      <div className="w-full max-w-md mx-auto px-4 py-8">
         {/* Legal disclaimer if available */}
         {organization?.legal_disclaimer && (
           <div className="w-full px-4 py-2 text-xs text-center bg-gray-100 text-gray-600 mb-6 rounded">

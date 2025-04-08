@@ -83,12 +83,15 @@ const ChatMessages = ({
     }
     return msg;
   });
+
+  // Apply appropriate padding based on mobile/embed view  
+  const paddingClass = isMobile ? "p-3" : "p-4";
   
   return (
     <div className="flex flex-col h-full relative">
       <div 
         ref={chatContainerRef}
-        className="flex-1 overflow-y-auto p-4 space-y-4"
+        className={`flex-1 overflow-y-auto ${paddingClass} space-y-4`}
       >
         {processedMessages.length === 0 && !isLoading ? (
           <div className="flex items-center justify-center h-full">
