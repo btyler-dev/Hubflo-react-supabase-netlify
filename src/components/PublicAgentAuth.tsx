@@ -2,9 +2,10 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2 } from "lucide-react";
+import { Loader2, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import PublicAgentAuthForm from "@/components/agent/public/PublicAgentAuthForm";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 
 const PublicAgentAuth = () => {
   const { publicId } = useParams<{ publicId: string }>();
@@ -131,21 +132,58 @@ const PublicAgentAuth = () => {
   }
 
   const brandColor = organization?.brand_color || "#060520";
-  const brandOpacityColor = `${brandColor}17`;
   
+  const handleClose = () => {
+    if (window.history.length > 1) {
+      window.history.back();
+    } else {
+      window.close();
+    }
+  };
+
   return (
     <div 
       style={{
-        backgroundColor: isEmbedded ? "transparent" : brandOpacityColor
+        backgroundColor: isEmbedded ? "transparent" : brandColor + "17"
       }}
-      className="min-h-screen flex flex-col items-center justify-center p-4"
+      className="min-h-screen w-full flex flex-col"
     >
-      <PublicAgentAuthForm 
-        onSubmit={handleSubmit}
-        agent={agent}
-        organization={organization}
-        isEmbedded={isEmbedded}
-      />
+      {/* Header with close button similar to image */}
+      <div 
+        className="w-full flex items-center justify-between p-4"
+        style={{ 
+          backgroundColor: brandColor,
+          color: (brandColor === "#ffffff" || brandColor === "#fff") ? "#000000" : "#ffffff" 
+        }}
+      >
+        <div className="flex items-center gap-3">
+          <Avatar className="h-10 w-10 bg-white">
+            <AvatarImage src={agent?.avatar_url || organization?.logo_url} />
+            <AvatarFallback style={{ backgroundColor: brandColor }}>
+              {agent?.title?.substring(0, 2) || "AI"}
+            </AvatarFallback>
+          </Avatar>
+          <span className="font-medium text-xl">{agent.title}</span>
+        </div>
+        {!isEmbedded && (
+          <button
+            onClick={handleClose}
+            className="p-2 rounded-full hover:bg-white/20 transition-colors"
+          >
+            <X size={24} />
+          </button>
+        )}
+      </div>
+      
+      {/* Form container */}
+      <div className="flex-1 flex items-center justify-center">
+        <PublicAgentAuthForm 
+          onSubmit={handleSubmit}
+          agent={agent}
+          organization={organization}
+          isEmbedded={isEmbedded}
+        />
+      </div>
     </div>
   );
 };

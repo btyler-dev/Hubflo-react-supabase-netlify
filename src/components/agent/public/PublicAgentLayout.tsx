@@ -35,19 +35,19 @@ export const PublicAgentLayout: React.FC<PublicAgentLayoutProps> = ({
     );
   }
 
-  // For normal view, render with the styled background but remove the padding
+  // For normal view, render with full screen modal style
   return (
     <div 
       style={{
         ...customStyles,
         backgroundColor: brandOpacityColor
       }}
-      className={`min-h-screen flex flex-col items-center justify-center ${isMobile ? 'p-0' : 'p-0'}`}
+      className="min-h-screen flex flex-col items-center justify-center overflow-hidden"
     >
       <div 
         className={`
           bg-white overflow-hidden 
-          ${isMobile ? 'w-full h-screen max-w-full rounded-none' : 'w-full max-w-4xl h-screen'}
+          ${isMobile ? 'w-full h-full max-w-full rounded-none' : 'w-full max-w-4xl h-full'}
           flex flex-col
         `}
       >

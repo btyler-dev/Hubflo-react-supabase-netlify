@@ -6,7 +6,6 @@ import * as z from "zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { useSearchParams } from "react-router-dom";
 
 const formSchema = z.object({
@@ -54,107 +53,84 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
   
   // Get branding elements
   const brandColor = organization?.brand_color || agent?.organization?.brand_color || "#060520";
-  const logoUrl = organization?.logo_url || agent?.organization?.logo_url || agent?.avatar_url;
   const bannerUrl = organization?.banner_url || agent?.organization?.banner_url;
   const agentName = agent?.title || "AI Assistant";
-  const organizationName = organization?.name || agent?.organization?.name || "";
   
   return (
-    <div className="flex min-h-full w-full items-center justify-center">
-      <div className="w-full max-w-md bg-white rounded-lg shadow-lg overflow-hidden">
-        {/* Header */}
-        <div 
-          className="p-4 flex items-center gap-3"
-          style={{ backgroundColor: brandColor, color: brandColor === "#ffffff" ? "#000000" : "#ffffff" }}
-        >
-          <Avatar className="h-10 w-10 bg-white p-0.5">
-            <AvatarImage src={logoUrl} alt={organizationName || agentName} />
-            <AvatarFallback style={{ backgroundColor: brandColor }}>
-              {(organizationName || agentName || "A").substring(0, 2)}
-            </AvatarFallback>
-          </Avatar>
-          <div>
-            <h2 className="font-semibold text-xl">{agentName}</h2>
-            {organizationName && <p className="text-sm opacity-90">{organizationName}</p>}
-          </div>
+    <div className="w-full max-w-md mx-auto p-6">
+      {/* Banner if available */}
+      {bannerUrl && (
+        <div className="w-full h-32 overflow-hidden mb-6 rounded-lg">
+          <img 
+            src={bannerUrl} 
+            alt={`${agentName} banner`}
+            className="w-full h-full object-cover"
+          />
         </div>
-        
-        {/* Banner if available */}
-        {bannerUrl && (
-          <div className="w-full h-32 overflow-hidden">
-            <img 
-              src={bannerUrl} 
-              alt={`${organizationName || agentName} banner`}
-              className="w-full h-full object-cover"
-            />
-          </div>
-        )}
-        
-        {/* Legal disclaimer if available */}
-        {organization?.legal_disclaimer && (
-          <div className="w-full px-4 py-2 text-xs text-center bg-gray-100 text-gray-600">
-            {organization.legal_disclaimer}
-          </div>
-        )}
-        
-        {/* Form */}
-        <div className="p-6">
-          <h3 className="text-2xl font-bold mb-2" style={{ color: brandColor }}>
-            Welcome!
-          </h3>
-          <p className="text-gray-700 mb-6">
-            Please provide your information to chat with {agentName}.
-          </p>
+      )}
+      
+      {/* Legal disclaimer if available */}
+      {organization?.legal_disclaimer && (
+        <div className="w-full px-4 py-2 text-xs text-center bg-gray-100 text-gray-600 mb-6 rounded">
+          {organization.legal_disclaimer}
+        </div>
+      )}
+      
+      {/* Form */}
+      <h3 className="text-2xl font-bold mb-2" style={{ color: brandColor }}>
+        Welcome!
+      </h3>
+      <p className="text-gray-700 mb-6">
+        Please provide your information to chat with {agentName}.
+      </p>
+      
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
+          <FormField
+            control={form.control}
+            name="name"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="text-gray-700 font-medium">Your Name</FormLabel>
+                <FormControl>
+                  <Input placeholder="Enter your name" {...field} className="text-black" />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
           
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-gray-700 font-medium">Your Name</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Enter your name" {...field} className="text-black" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-gray-700 font-medium">Your Email</FormLabel>
-                    <FormControl>
-                      <Input 
-                        type="email" 
-                        placeholder="Enter your email" 
-                        {...field} 
-                        className="text-black" 
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <Button 
-                type="submit" 
-                className="w-full mt-6"
-                style={{
-                  backgroundColor: brandColor,
-                  color: brandColor === "#ffffff" ? "#000000" : "#ffffff"
-                }}
-              >
-                Start Chatting
-              </Button>
-            </form>
-          </Form>
-        </div>
-      </div>
+          <FormField
+            control={form.control}
+            name="email"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="text-gray-700 font-medium">Your Email</FormLabel>
+                <FormControl>
+                  <Input 
+                    type="email" 
+                    placeholder="Enter your email" 
+                    {...field} 
+                    className="text-black" 
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          
+          <Button 
+            type="submit" 
+            className="w-full mt-6"
+            style={{
+              backgroundColor: brandColor,
+              color: brandColor === "#ffffff" ? "#000000" : "#ffffff"
+            }}
+          >
+            Start Chatting
+          </Button>
+        </form>
+      </Form>
     </div>
   );
 };
