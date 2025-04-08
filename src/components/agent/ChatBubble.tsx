@@ -10,6 +10,7 @@ interface ChatBubbleProps {
   agentName?: string;
   brandColor?: string;
   organization?: any;
+  isPreview?: boolean;
 }
 
 const ChatBubble: React.FC<ChatBubbleProps> = ({
@@ -18,7 +19,8 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
   avatarUrl,
   agentName = "Assistant",
   brandColor = "#060520",
-  organization
+  organization,
+  isPreview = false
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [isGreetingVisible, setIsGreetingVisible] = useState(true);
@@ -48,15 +50,20 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
     setAvatarLoaded(false);
   };
 
+  // Determine container styles based on whether this is a preview or real bubble
+  const containerStyles = isPreview 
+    ? "relative w-full" // For preview: full width within container
+    : "fixed bottom-5 right-5 z-50"; // For actual bubble: fixed position
+
   return (
-    <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end">
+    <div className={`${containerStyles} flex flex-col items-end`}>
       {/* Chat Window */}
       {isOpen && (
         <div 
           className="bg-white shadow-lg mb-4 w-full max-w-[500px] flex flex-col transition-all duration-300 animate-scale-in overflow-hidden"
           style={{ 
-            height: '70vh', 
-            maxHeight: '600px',
+            height: isPreview ? '420px' : '70vh', 
+            maxHeight: isPreview ? '420px' : '600px',
             borderRadius: '16px', 
             boxShadow: 'rgba(0, 0, 0, 0.16) 0px 5px 40px'
           }}
@@ -64,7 +71,7 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
           {/* Chat Content - iFrame */}
           <div className="w-full h-full overflow-hidden">
             <iframe 
-              src={`${window.location.origin}/chat/${agentId}?embed=true`}
+              src={`${window.location.origin}/chat/${agentId}?embed=true&hideHeader=true`}
               className="w-full h-full border-none"
               title={`Chat with ${displayName}`}
             />

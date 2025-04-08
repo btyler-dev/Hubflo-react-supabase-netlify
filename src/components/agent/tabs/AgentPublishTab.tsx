@@ -58,15 +58,16 @@ const AgentPublishTab = ({
                 <div>
                   <AgentChatBubbleTab agent={agent} updateAgent={updateAgent} />
                 </div>
-                <div className="bg-slate-100 rounded-lg p-6 h-80 relative">
-                  <div className="absolute bottom-0 right-0 scale-75 origin-bottom-right">
+                <div className="relative h-[500px] bg-slate-50 rounded-lg overflow-hidden border border-border">
+                  <div className="absolute bottom-0 right-0 w-full">
                     <ChatBubble 
                       agentId={agent.public_id} 
-                      greeting={agent.greeting || "Hi! How can I assist you?"} 
+                      greeting={agent.welcome_message || "Hi! How can I assist you?"} 
                       avatarUrl={agent.avatar_url} 
                       agentName={agent.title} 
                       organization={organization} 
                       brandColor={organization?.brand_color || "#060520"} 
+                      isPreview={true}
                     />
                   </div>
                 </div>
