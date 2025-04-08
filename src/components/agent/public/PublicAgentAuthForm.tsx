@@ -113,8 +113,7 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
           {/* Legal disclaimer if available */}
           {organization?.legal_disclaimer && (
             <div className="w-full px-4 py-2 text-xs text-center bg-gray-100 text-gray-600 mb-6 rounded-[7px]">
-              <p>Don't share any sensitive information</p>
-              {organization.legal_disclaimer}
+              <p>{organization.legal_disclaimer}</p>
             </div>
           )}
           

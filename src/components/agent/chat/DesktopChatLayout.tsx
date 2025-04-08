@@ -118,10 +118,10 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
           style={{ background: getGradientBackground() }}
         >
           {/* Banner - show if organization has a banner image */}
-          {agent?.banner && (
+          {organization?.banner_url && (
             <div className="max-w-[770px] w-full mb-6">
               <img 
-                src={agent.banner} 
+                src={organization.banner_url} 
                 alt="Organization Banner" 
                 className="w-full rounded-[7px] h-auto object-cover"
               />
