@@ -7,9 +7,14 @@ const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
 const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY") || "";
 
 serve(async (req) => {
-  // Handle CORS preflight request
+  // Handle CORS preflight requests first
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+    return new Response("ok", { 
+      headers: { 
+        ...corsHeaders,
+        "Content-Type": "application/json"
+      }
+    });
   }
 
   try {
@@ -27,20 +32,14 @@ serve(async (req) => {
       publicId = requestData.publicId;
       console.log("Edge Function get-public-agent: Found publicId in request body:", publicId);
     } catch (e) {
-      // If parsing fails or no body, check URL path and query params
-      
-      // Check query params first
+      // If parsing fails, check URL paths and params
       publicId = url.searchParams.get("publicId");
       
-      if (publicId) {
-        console.log("Edge Function get-public-agent: Found publicId in query params:", publicId);
-      } else {
-        // If not in query params, try path
+      if (!publicId) {
+        // Try path parameter as fallback
         const paths = url.pathname.split("/");
-        // Try to find publicId in path - it's likely the last segment
         const potentialId = paths[paths.length - 1];
         
-        // Simple validation to ensure it looks like a UUID
         if (potentialId && potentialId.length > 8 && potentialId.includes("-")) {
           publicId = potentialId;
           console.log("Edge Function get-public-agent: Found potential publicId in path:", publicId);
@@ -158,7 +157,10 @@ serve(async (req) => {
         organization: organizationData
       }),
       { 
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { 
+          ...corsHeaders, 
+          "Content-Type": "application/json"
+        },
         status: 200 
       }
     );
@@ -167,7 +169,10 @@ serve(async (req) => {
     return new Response(
       JSON.stringify({ error: "Internal server error", details: String(error) }),
       { 
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { 
+          ...corsHeaders, 
+          "Content-Type": "application/json"
+        },
         status: 500 
       }
     );

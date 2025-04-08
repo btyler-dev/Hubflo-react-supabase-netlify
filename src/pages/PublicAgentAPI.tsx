@@ -14,7 +14,19 @@ const PublicAgentAPI = () => {
   useEffect(() => {
     const fetchAndReturnData = async () => {
       // Set proper CORS headers immediately
-      setCORSHeaders();
+      const corsHeaders = {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'GET, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type, Authorization, x-client-info, apikey'
+      };
+      
+      // Add CORS headers
+      Object.entries(corsHeaders).forEach(([header, value]) => {
+        const meta = document.createElement('meta');
+        meta.setAttribute('http-equiv', header);
+        meta.setAttribute('content', value);
+        document.head.appendChild(meta);
+      });
       
       if (!publicId) {
         sendJsonResponse({ error: "No agent ID provided" }, 400);
@@ -23,9 +35,6 @@ const PublicAgentAPI = () => {
       
       try {
         console.log("PublicAgentAPI: Fetching agent with public_id:", publicId);
-        
-        // Call the Edge Function to get agent details with additional logging
-        console.log("PublicAgentAPI: Invoking Edge Function with payload:", { publicId });
         
         const { data, error } = await supabase.functions.invoke('get-public-agent', {
           body: { publicId }
@@ -56,60 +65,29 @@ const PublicAgentAPI = () => {
     fetchAndReturnData();
   }, [publicId]);
   
-  // Helper function to set CORS headers
-  function setCORSHeaders() {
-    // Create and set meta tags for CORS headers
-    const head = document.head || document.getElementsByTagName('head')[0];
-    
-    // Remove any existing meta tags
-    const existingMetas = document.querySelectorAll('meta[http-equiv]');
-    existingMetas.forEach(meta => meta.remove());
-    
-    // Add content-type meta tag
+  function sendJsonResponse(data: any, status = 200) {
+    // Set content type header
     const contentTypeMeta = document.createElement('meta');
     contentTypeMeta.setAttribute('http-equiv', 'Content-Type');
     contentTypeMeta.setAttribute('content', 'application/json');
-    head.appendChild(contentTypeMeta);
+    document.head.appendChild(contentTypeMeta);
     
-    // Add CORS meta tags
-    const corsHeaders = {
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "GET, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type"
-    };
-    
-    Object.entries(corsHeaders).forEach(([header, value]) => {
-      if (header !== "Content-Type") { // Already added above
-        const meta = document.createElement('meta');
-        meta.setAttribute('http-equiv', header);
-        meta.setAttribute('content', value);
-        head.appendChild(meta);
-      }
-    });
-  }
-  
-  // Helper function to send JSON response with proper headers
-  function sendJsonResponse(data: any, status = 200) {
-    // Clear any existing HTML in the document
+    // Clear any existing HTML
     document.documentElement.innerHTML = '';
-    document.write('');
     
-    // Create a plain text response
+    // Write JSON response
     document.write(JSON.stringify(data, null, 2));
     
     // Set status code in window name (for debugging)
     window.name = `status-${status}`;
     
-    // Set the loaded state to prevent React from continuing to render
     setIsLoaded(true);
   }
   
-  // This component just returns JSON data, no UI needed
   if (!isLoaded) {
-    return null; // Return nothing while loading to avoid React rendering interference
+    return null;
   }
   
-  // The actual response has already been sent in the effect
   return null;
 };
 
