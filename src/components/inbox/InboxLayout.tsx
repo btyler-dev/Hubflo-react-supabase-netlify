@@ -9,8 +9,8 @@ interface InboxLayoutProps {
 
 const InboxLayout = ({ conversationList, conversationDetails, formFields }: InboxLayoutProps) => {
   return (
-    <div className="flex flex-col h-full bg-white">
-      <h1 className="text-2xl font-bold p-4 text-foreground">Inbox</h1>
+    <div className="flex flex-col h-screen overflow-hidden bg-white">
+      <h1 className="text-2xl font-bold p-4 text-[#060520]">Inbox</h1>
       <div className="flex flex-1 overflow-hidden">
         <div className="w-1/3 border-r overflow-hidden flex">
           {conversationList}
@@ -19,7 +19,7 @@ const InboxLayout = ({ conversationList, conversationDetails, formFields }: Inbo
           {conversationDetails}
         </div>
         {formFields && (
-          <div className="w-1/5 overflow-hidden">
+          <div className="w-1/5 overflow-hidden bg-[#fafbfc]">
             {formFields}
           </div>
         )}

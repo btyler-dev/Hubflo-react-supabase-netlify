@@ -70,12 +70,10 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
       {/* Chat Window */}
       {isOpen && (
         <div 
-          className="chat-bubble-modal bg-white shadow-lg mb-4 w-full flex flex-col transition-all duration-300 animate-scale-in overflow-hidden animated-border"
+          className="chat-bubble-modal bg-white shadow-lg mb-4 w-full flex flex-col transition-all duration-300 animate-scale-in overflow-hidden"
           style={{ 
             height: previewHeight, 
             maxHeight: maxPreviewHeight,
-            borderRadius: '16px', 
-            boxShadow: 'rgba(0, 0, 0, 0.16) 0px 5px 40px',
             zIndex: 9999
           }}
         >

@@ -98,7 +98,7 @@ const ConversationList = ({
   };
 
   return (
-    <div className="flex flex-col w-full">
+    <div className="flex flex-col w-full h-full">
       {/* Search bar */}
       <div className="p-3 border-b">
         <div className="relative">
@@ -106,7 +106,7 @@ const ConversationList = ({
           <Input
             type="text"
             placeholder="Search conversations..."
-            className="pl-8 pr-8"
+            className="pl-8 pr-8 bg-white"
             value={searchTerm}
             onChange={handleSearchChange}
           />

@@ -1,3 +1,4 @@
+
 /* New code for src/index.css */
 
 @tailwind base;
@@ -11,11 +12,29 @@ body {
   color: #333;
 }
 
+/* Page titles and headings */
+.modern-page-title {
+  font-size: 1.75rem;
+  font-weight: 600;
+  color: #060520;
+  margin-bottom: 0.5rem;
+}
+
+.modern-page-description {
+  font-size: 0.95rem;
+  color: #666;
+  margin-bottom: 1.5rem;
+}
+
+.modern-page-header {
+  margin-bottom: 1.5rem;
+}
+
 /* Main layout */
 .main-layout {
   display: flex;
   height: 100vh;
-  overflow: auto; /* Use overflow-auto for scrolling */
+  overflow: hidden;
 }
 
 /* Sidebar */
@@ -30,13 +49,14 @@ body {
   font-size: 1.5rem;
   font-weight: bold;
   margin-bottom: 20px;
-  color: var(--brand-color); /* Use CSS variable for brand color */
+  color: white; /* Make sidebar title white */
 }
 
 /* Content */
 .content {
   flex: 1;
   padding: 20px;
+  overflow: auto; /* Allow content to scroll */
 }
 
 /* Chat header */
@@ -90,4 +110,43 @@ body {
   100% {
     background-position: 0% 50%;
   }
+}
+
+/* Chat bubble modal with animated border */
+.chat-bubble-modal {
+  position: relative;
+  z-index: 9999;
+}
+
+.chat-bubble-modal::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: 16px;
+  background: linear-gradient(45deg, var(--brand-color), #4facfe, var(--brand-color));
+  background-size: 200% 200%;
+  animation: gradientAnimation 3s ease infinite;
+  pointer-events: none;
+}
+
+/* Fix tabs to have proper rounded borders */
+.tabs-container .tabs-list {
+  display: flex;
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.tabs-container .tab-item {
+  border-radius: 0;
+}
+
+.tabs-container .tab-item:first-child {
+  border-top-left-radius: 0.5rem;
+  border-bottom-left-radius: 0.5rem;
+}
+
+.tabs-container .tab-item:last-child {
+  border-top-right-radius: 0.5rem;
+  border-bottom-right-radius: 0.5rem;
 }
