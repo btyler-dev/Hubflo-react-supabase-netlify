@@ -1,0 +1,65 @@
+
+import { supabase } from '@/integrations/supabase/client';
+import { ChatMessage } from '@/components/agent/chat/types';
+
+export const useAIResponseHandling = (
+  setChatMessages: (messages: ChatMessage[]) => void,
+  setPreviousResponseId: (id: string | null) => void,
+) => {
+  
+  const processAIResponse = async (
+    data: any, 
+    conversationId: string,
+    userMessage: ChatMessage,
+    chatMessages: ChatMessage[]
+  ) => {
+    if (!data || !data.response) {
+      console.error("Invalid response from edge function:", data);
+      throw new Error("Received invalid response from assistant");
+    }
+    
+    console.log("Received response from edge function:", {
+      ...data,
+      response: data.response.substring(0, 100) + "..." // Truncate for logs
+    });
+    
+    // Process response
+    const markdownContent = data.response;
+    
+    // Create the agent response with the correct type definition
+    const agentResponse: ChatMessage = {
+      type: 'agent',
+      content: markdownContent,
+      timestamp: new Date().toISOString(),
+      rawContent: markdownContent
+    };
+    
+    // Update chat messages state - now we only add the agent response
+    // since the user message was already added at the beginning
+    setChatMessages([...chatMessages, userMessage, agentResponse]);
+    
+    // Insert the assistant's response into the database
+    const { data: msgData } = await supabase.from('messages').insert({
+      conversation_id: conversationId,
+      content: data.response,
+      role: 'assistant',
+      openai_message_id: data.responseId
+    }).select();
+    
+    // Store the response ID for future interactions
+    if (data.responseId) {
+      setPreviousResponseId(data.responseId);
+      console.log("Stored response ID for future interactions:", data.responseId);
+    }
+    
+    if (data.usage) {
+      console.log("OpenAI API usage:", data.usage);
+    }
+    
+    return data;
+  };
+  
+  return {
+    processAIResponse
+  };
+};

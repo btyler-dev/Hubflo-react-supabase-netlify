@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, ReactNode, useState } from "react";
 import { ChatMessage, AgentChatUser, ConversationState } from "@/components/agent/chat/types";
 import { useConversationInitialization } from "@/hooks/chat/useConversationInitialization";
@@ -57,10 +56,8 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
   userInfo = null,
   children,
 }) => {
-  // Get the actual brand color from organization if available
   const brandColor = organization?.brand_color || propBrandColor || "#060520";
-  
-  // State from hooks
+
   const {
     chatMessages,
     setChatMessages,
@@ -115,10 +112,8 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
     setPreviousResponseId
   );
   
-  // Set up auto-closing monitoring
   useConversationAutoClose(conversationId, conversationState === 'open');
   
-  // Handle conversation closing logic
   const { handleCloseConversation } = useConversationClosing(
     conversationId,
     setChatMessages,
@@ -127,16 +122,9 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
     onError
   );
 
-  // Display welcome message when chat is initialized
   const [hasDisplayedWelcome, setHasDisplayedWelcome] = useState(false);
   
   React.useEffect(() => {
-    // Only show welcome message if:
-    // 1. We haven't displayed it yet
-    // 2. We have user info (for public chats) or it's not a public chat
-    // 3. Chat is empty
-    // 4. Agent has a welcome message
-    // 5. Not loading
     if (
       !hasDisplayedWelcome && 
       ((isPublic && userInfo && agentChatUser) || !isPublic) && 
@@ -146,10 +134,8 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
     ) {
       console.log("Displaying welcome message:", agent.welcome_message);
       
-      // Mark as displayed immediately to prevent double-display
       setHasDisplayedWelcome(true);
       
-      // Add welcome message as agent message directly to chat
       setChatMessages([{
         type: 'agent',
         content: agent.welcome_message,
@@ -158,7 +144,6 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
     }
   }, [agent, chatMessages.length, isLoading, hasDisplayedWelcome, isPublic, userInfo, agentChatUser, setChatMessages]);
 
-  // Debug to help diagnose issues
   React.useEffect(() => {
     console.log("ChatContext state:", {
       isFirstInteraction,
