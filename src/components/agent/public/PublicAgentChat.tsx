@@ -6,7 +6,7 @@ import { PublicAgentError } from './PublicAgentError';
 import { PublicAgentLoading } from './PublicAgentLoading';
 import { usePublicAgentAuth } from '@/hooks/agent/usePublicAgentAuth';
 import PublicAgentAuthForm from './PublicAgentAuthForm';
-import AgentChat from '@/components/agent/chat/AgentChat';
+import AgentPreviewTab from '@/components/agent/tabs/AgentPreviewTab';
 import { useToast } from '@/hooks/use-toast';
 
 interface PublicAgentChatProps {
@@ -79,14 +79,23 @@ const PublicAgentChat: React.FC<PublicAgentChatProps> = ({
     );
   }
   
+  // Use AgentPreviewTab component instead of AgentChat
   return (
-    <AgentChat
+    <AgentPreviewTab
       agent={agentData.agent}
-      onClose={handleClose}
       organization={agentData.organization}
       isPublic={true}
-      agentChatUser={userInfo}
-      isEmbedded={isEmbedded}
+      onError={(errorMessage: string) => {
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: errorMessage || "Something went wrong. Please try again."
+        });
+      }}
+      brandColor={agentData.organization?.brand_color || "#060520"}
+      hideHeader={isEmbedded}
+      isMobile={false}
+      userInfo={userInfo}
     />
   );
 };
