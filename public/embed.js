@@ -78,6 +78,36 @@
       animation: ai-chat-widget-pulse 2s infinite;
     }
     
+    .ai-chat-widget-bubble::before {
+      content: '';
+      position: absolute;
+      inset: -5px;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg at 50% 50%, transparent 0deg, currentColor 90deg, transparent 180deg);
+      animation: ai-chat-widget-rotate 4s linear infinite;
+      opacity: 0.6;
+    }
+    
+    .ai-chat-widget-bubble::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      background: conic-gradient(from 180deg at 50% 50%, transparent 0deg, currentColor 90deg, transparent 180deg);
+      animation: ai-chat-widget-rotate 4s linear infinite reverse;
+      opacity: 0.6;
+      animation-delay: -1s;
+    }
+    
+    @keyframes ai-chat-widget-rotate {
+      from {
+        transform: rotate(0deg);
+      }
+      to {
+        transform: rotate(360deg);
+      }
+    }
+    
     .ai-chat-widget-greeting {
       background-color: white;
       color: #333;
@@ -178,6 +208,83 @@
       color: #ff3333;
     }
     
+    .ai-chat-widget-banner {
+      width: 100%;
+      height: 100px;
+      overflow: hidden;
+    }
+    
+    .ai-chat-widget-banner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    
+    .ai-chat-widget-disclaimer {
+      width: 100%;
+      padding: 8px 12px;
+      font-size: 12px;
+      color: #666;
+      background-color: rgba(0, 0, 0, 0.05);
+      text-align: center;
+    }
+    
+    .ai-chat-widget-auth-form {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      flex: 1;
+      overflow-y: auto;
+    }
+    
+    .ai-chat-widget-form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    
+    .ai-chat-widget-form-group label {
+      font-size: 14px;
+      font-weight: 500;
+      color: #333;
+    }
+    
+    .ai-chat-widget-form-group input {
+      padding: 10px 12px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    
+    .ai-chat-widget-form-group input:focus {
+      outline: none;
+      border-color: #060520;
+      box-shadow: 0 0 0 2px rgba(6, 5, 32, 0.1);
+    }
+    
+    .ai-chat-widget-submit-button {
+      padding: 10px 16px;
+      background-color: #060520;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      margin-top: 10px;
+      transition: background-color 0.2s;
+    }
+    
+    .ai-chat-widget-submit-button:hover {
+      background-color: #0d0b4a;
+    }
+    
+    .ai-chat-widget-submit-button:disabled {
+      background-color: #cccccc;
+      cursor: not-allowed;
+    }
+    
     @keyframes ai-chat-widget-pulse {
       0% {
         transform: scale(1);
@@ -253,14 +360,15 @@
   header.appendChild(headerTitle);
   header.appendChild(closeButton);
   
-  // Create iframe container
-  const iframeContainer = document.createElement('div');
-  iframeContainer.style.flex = '1';
-  iframeContainer.style.display = 'flex';
-  iframeContainer.style.flexDirection = 'column';
+  // Create content container
+  const contentContainer = document.createElement('div');
+  contentContainer.style.flex = '1';
+  contentContainer.style.display = 'flex';
+  contentContainer.style.flexDirection = 'column';
+  contentContainer.style.overflow = 'hidden';
   
   chatWindow.appendChild(header);
-  chatWindow.appendChild(iframeContainer);
+  chatWindow.appendChild(contentContainer);
   
   // Create the chat bubble
   const bubble = document.createElement('div');
@@ -296,15 +404,22 @@
   document.body.appendChild(container);
 
   let agentLoaded = false;
+  let authDone = false;
   let iframeCreated = false;
+  let agentData = null;
+  let organizationData = null;
   
   // Setup event handlers
   bubble.addEventListener('click', function() {
     chatWindow.style.display = 'flex';
     greetingEl.style.display = 'none';
     
-    if (!iframeCreated && agentLoaded) {
-      createIframe();
+    if (agentLoaded) {
+      if (!authDone) {
+        showAuthForm();
+      } else if (!iframeCreated) {
+        createIframe();
+      }
     }
   });
   
@@ -312,16 +427,131 @@
     chatWindow.style.display = 'none';
   });
   
+  function createAuthForm() {
+    const authForm = document.createElement('form');
+    authForm.className = 'ai-chat-widget-auth-form';
+    
+    const formTitle = document.createElement('h3');
+    formTitle.style.fontSize = '18px';
+    formTitle.style.fontWeight = 'bold';
+    formTitle.style.marginBottom = '4px';
+    formTitle.textContent = 'Welcome!';
+    authForm.appendChild(formTitle);
+    
+    const formDescription = document.createElement('p');
+    formDescription.style.fontSize = '14px';
+    formDescription.style.color = '#666';
+    formDescription.style.marginBottom = '16px';
+    formDescription.textContent = `Please provide your information to chat with ${agentData?.title || 'the assistant'}`;
+    authForm.appendChild(formDescription);
+    
+    // Name field
+    const nameGroup = document.createElement('div');
+    nameGroup.className = 'ai-chat-widget-form-group';
+    
+    const nameLabel = document.createElement('label');
+    nameLabel.setAttribute('for', 'ai-chat-widget-name');
+    nameLabel.textContent = 'Your Name';
+    
+    const nameInput = document.createElement('input');
+    nameInput.setAttribute('type', 'text');
+    nameInput.setAttribute('id', 'ai-chat-widget-name');
+    nameInput.setAttribute('placeholder', 'Enter your name');
+    nameInput.required = true;
+    
+    nameGroup.appendChild(nameLabel);
+    nameGroup.appendChild(nameInput);
+    authForm.appendChild(nameGroup);
+    
+    // Email field
+    const emailGroup = document.createElement('div');
+    emailGroup.className = 'ai-chat-widget-form-group';
+    
+    const emailLabel = document.createElement('label');
+    emailLabel.setAttribute('for', 'ai-chat-widget-email');
+    emailLabel.textContent = 'Your Email';
+    
+    const emailInput = document.createElement('input');
+    emailInput.setAttribute('type', 'email');
+    emailInput.setAttribute('id', 'ai-chat-widget-email');
+    emailInput.setAttribute('placeholder', 'Enter your email');
+    emailInput.required = true;
+    
+    emailGroup.appendChild(emailLabel);
+    emailGroup.appendChild(emailInput);
+    authForm.appendChild(emailGroup);
+    
+    // Submit button
+    const submitButton = document.createElement('button');
+    submitButton.className = 'ai-chat-widget-submit-button';
+    submitButton.setAttribute('type', 'submit');
+    submitButton.textContent = 'Start Chatting';
+    authForm.appendChild(submitButton);
+    
+    // Form submission handler
+    authForm.addEventListener('submit', function(e) {
+      e.preventDefault();
+      
+      const name = nameInput.value.trim();
+      const email = emailInput.value.trim();
+      
+      if (!name || !email) {
+        return;
+      }
+      
+      // Save user info to localStorage
+      const userInfo = { name, email };
+      localStorage.setItem(`agent_chat_user_${agentId}`, JSON.stringify(userInfo));
+      authDone = true;
+      
+      // Switch to chat iframe
+      createIframe();
+    });
+    
+    return authForm;
+  }
+  
+  function showAuthForm() {
+    // Clear content container
+    contentContainer.innerHTML = '';
+    
+    // Add organization banner if available
+    if (organizationData && organizationData.banner_url) {
+      const banner = document.createElement('div');
+      banner.className = 'ai-chat-widget-banner';
+      
+      const bannerImg = document.createElement('img');
+      bannerImg.src = organizationData.banner_url;
+      bannerImg.alt = `${organizationData.name || 'Organization'} banner`;
+      
+      banner.appendChild(bannerImg);
+      contentContainer.appendChild(banner);
+    }
+    
+    // Add legal disclaimer if available
+    if (organizationData && organizationData.legal_disclaimer) {
+      const disclaimer = document.createElement('div');
+      disclaimer.className = 'ai-chat-widget-disclaimer';
+      disclaimer.textContent = organizationData.legal_disclaimer;
+      contentContainer.appendChild(disclaimer);
+    }
+    
+    // Add auth form
+    const authForm = createAuthForm();
+    contentContainer.appendChild(authForm);
+  }
+  
   function createIframe() {
-    // Create iframe if agent loaded successfully
+    // Clear content container
+    contentContainer.innerHTML = '';
+    
+    // Create iframe
     const iframe = document.createElement('iframe');
     iframe.className = 'ai-chat-widget-iframe';
     iframe.src = `${origin}/chat/${agentId}?embed=true`;
     iframe.title = 'Chat';
-    iframe.style.flex = '1';
-    iframe.style.border = 'none';
-    iframeContainer.innerHTML = ''; // Clear any error messages
-    iframeContainer.appendChild(iframe);
+    
+    contentContainer.appendChild(iframe);
     iframeCreated = true;
   }
   
@@ -329,8 +559,8 @@
     const errorDiv = document.createElement('div');
     errorDiv.className = 'ai-chat-widget-error';
     errorDiv.textContent = message || 'Unable to load chat. Please try again later.';
-    iframeContainer.innerHTML = '';
-    iframeContainer.appendChild(errorDiv);
+    contentContainer.innerHTML = '';
+    contentContainer.appendChild(errorDiv);
   }
   
   // Define Supabase Edge Function URL - this is the direct approach that avoids CORS issues
@@ -368,6 +598,9 @@
       console.log('Agent data received:', data);
       if (data && data.agent) {
         agentLoaded = true;
+        agentData = data.agent;
+        organizationData = data.organization;
+        
         const agentName = data.agent.title || 'Assistant';
         const avatarUrl = data.agent.avatar_url || '';
         const brandColor = data.organization?.brand_color || '#060520';
@@ -380,6 +613,7 @@
         // Update colors
         header.style.backgroundColor = brandColor;
         bubble.style.backgroundColor = brandColor;
+        bubble.style.color = brandColor; // For the glowing effect
         pulse.style.backgroundColor = brandColor;
         
         // Handle the avatar image
@@ -410,6 +644,19 @@
 
         // Show greeting bubble
         greetingEl.style.display = 'block';
+        
+        // Check if user is already authenticated
+        const savedUserData = localStorage.getItem(`agent_chat_user_${agentId}`);
+        if (savedUserData) {
+          try {
+            const userData = JSON.parse(savedUserData);
+            if (userData && userData.name && userData.email) {
+              authDone = true;
+            }
+          } catch (e) {
+            console.warn('Failed to parse saved user data:', e);
+          }
+        }
       } else {
         console.error('Invalid response format:', data);
         throw new Error('Invalid agent data received');
