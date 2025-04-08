@@ -44,7 +44,7 @@ export const PublicAgentLayout: React.FC<PublicAgentLayoutProps> = ({
       className="min-h-screen flex flex-col"
     >
       <div 
-        className="bg-white overflow-hidden w-full h-full flex flex-col"
+        className="bg-white overflow-hidden w-full h-full flex flex-col shadow-lg rounded-lg"
       >
         {children}
       </div>

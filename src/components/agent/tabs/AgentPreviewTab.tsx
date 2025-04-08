@@ -5,6 +5,8 @@ import { useChatContext } from "@/contexts/ChatContext";
 import { ChatHeader } from "@/components/agent/chat/ChatHeader";
 import { ChatContainer } from "@/components/agent/chat/ChatContainer";
 import { ThankYouScreen } from "@/components/agent/chat/ThankYouScreen";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { DesktopChatLayout } from "@/components/agent/chat/DesktopChatLayout";
 
 type AgentPreviewTabProps = {
   agent: any;
@@ -30,7 +32,8 @@ const AgentPreviewContent = ({
     conversationState, 
     handleResetConversation, 
     brandColor,
-    textColor
+    textColor,
+    agentChatUser
   } = useChatContext();
   
   // Default thank you message
@@ -41,6 +44,23 @@ const AgentPreviewContent = ({
 
   // Check if the conversation is completed
   const isConversationCompleted = conversationState === 'completed';
+  
+  // Determine if we should use the desktop layout based on isMobile flag
+  const shouldUseDesktopLayout = !isMobile && isPublic;
+
+  if (shouldUseDesktopLayout) {
+    return (
+      <DesktopChatLayout 
+        agent={agent}
+        organization={organization}
+        brandColor={brandColor}
+        userInfo={agentChatUser}
+        isConversationCompleted={isConversationCompleted}
+        thankYouMessage={thankYouMessage}
+        onStartNew={handleResetConversation}
+      />
+    );
+  }
 
   return (
     <div className="flex flex-col h-full w-full overflow-hidden bg-white" style={{ 
@@ -85,7 +105,7 @@ const AgentPreviewTab = ({
   isMobile = false,
   userInfo = null
 }: AgentPreviewTabProps) => {
-  console.log("AgentPreviewTab rendering with userInfo:", userInfo);
+  const actualIsMobile = isMobile || useIsMobile();
   
   return (
     <ChatProvider
@@ -100,7 +120,7 @@ const AgentPreviewTab = ({
       <div className="h-full">
         <AgentPreviewContent 
           hideHeader={hideHeader} 
-          isMobile={isMobile} 
+          isMobile={actualIsMobile} 
         />
       </div>
     </ChatProvider>

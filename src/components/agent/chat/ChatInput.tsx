@@ -111,7 +111,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
           size="icon"
           onClick={onReset}
           disabled={isLoading}
-          className="h-10 w-10 flex-shrink-0"
+          className="h-10 w-10 flex-shrink-0 rounded-[7px]"
           title="Start a new conversation"
         >
           <RefreshCcwIcon size={18} />
