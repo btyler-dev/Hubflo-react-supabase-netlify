@@ -28,12 +28,6 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
   const displayName = organization?.name || agentName;
   const displayAvatar = organization?.logo_url || avatarUrl;
 
-  // Helper function to check if a URL is external
-  const isExternalUrl = (url: string | null): boolean => {
-    if (!url) return false;
-    return url.startsWith('http://') || url.startsWith('https://');
-  };
-
   useEffect(() => {
     // Hide greeting after user opens chat once
     if (isOpen) {
@@ -59,64 +53,16 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
       {/* Chat Window */}
       {isOpen && (
         <div 
-          className="bg-white rounded-lg shadow-lg mb-4 w-full max-w-[370px] flex flex-col transition-all duration-300 animate-scale-in"
-          style={{ height: '70vh', maxHeight: '600px' }}
+          className="bg-white shadow-lg mb-4 w-full max-w-[500px] flex flex-col transition-all duration-300 animate-scale-in overflow-hidden"
+          style={{ 
+            height: '70vh', 
+            maxHeight: '600px',
+            borderRadius: '16px', 
+            boxShadow: 'rgba(0, 0, 0, 0.16) 0px 5px 40px'
+          }}
         >
-          {/* Chat Header */}
-          <div 
-            className="p-4 rounded-t-lg flex items-center justify-between"
-            style={{ 
-              backgroundColor: brandColor, 
-              color: (brandColor === "#ffffff" || brandColor === "#fff") ? "#000000" : "#ffffff" 
-            }}
-          >
-            <div className="flex items-center">
-              <Avatar className="h-8 w-8 mr-2">
-                {displayAvatar && (
-                  <AvatarImage 
-                    src={displayAvatar} 
-                    alt={displayName}
-                    onLoad={handleAvatarLoad}
-                    onError={handleAvatarError}
-                  />
-                )}
-                <AvatarFallback 
-                  style={{ 
-                    backgroundColor: brandColor,
-                    color: (brandColor === "#ffffff" || brandColor === "#fff") ? "#000000" : "#ffffff"
-                  }}
-                >
-                  {displayName.substring(0, 2).toUpperCase()}
-                </AvatarFallback>
-              </Avatar>
-              <span className="font-medium">{displayName}</span>
-            </div>
-            <button 
-              onClick={toggleChat}
-              className="rounded-full p-1 hover:bg-white/20 transition-colors"
-            >
-              <X size={16} />
-            </button>
-          </div>
-          
-          {/* Banner image below header if from organization */}
-          {organization?.banner_url && (
-            <div className="w-full h-20 overflow-hidden">
-              <img 
-                src={isExternalUrl(organization.banner_url) ? organization.banner_url : organization.banner_url}
-                alt={`${organization.name || 'Organization'} banner`}
-                className="w-full h-full object-cover"
-                onError={(e) => {
-                  console.error("Failed to load banner image:", organization.banner_url);
-                  const target = e.target as HTMLImageElement;
-                  target.style.display = 'none';
-                }}
-              />
-            </div>
-          )}
-          
           {/* Chat Content - iFrame */}
-          <div className="flex-1 overflow-hidden">
+          <div className="w-full h-full overflow-hidden">
             <iframe 
               src={`${window.location.origin}/chat/${agentId}?embed=true`}
               className="w-full h-full border-none"

@@ -14,7 +14,6 @@ export const PublicAgentLayout: React.FC<PublicAgentLayoutProps> = ({
   brandColor = "#060520"
 }) => {
   const isMobile = useIsMobile();
-  const brandOpacityColor = `${brandColor}17`;
   
   const customStyles = {
     "--primary": brandColor,
@@ -40,16 +39,12 @@ export const PublicAgentLayout: React.FC<PublicAgentLayoutProps> = ({
     <div 
       style={{
         ...customStyles,
-        backgroundColor: brandOpacityColor
+        backgroundColor: `${brandColor}17`
       }}
-      className="min-h-screen flex flex-col items-center justify-center overflow-hidden"
+      className="min-h-screen flex flex-col"
     >
       <div 
-        className={`
-          bg-white overflow-hidden 
-          ${isMobile ? 'w-full h-full max-w-full rounded-none' : 'w-full max-w-4xl h-full'}
-          flex flex-col
-        `}
+        className="bg-white overflow-hidden w-full h-full flex flex-col"
       >
         {children}
       </div>
