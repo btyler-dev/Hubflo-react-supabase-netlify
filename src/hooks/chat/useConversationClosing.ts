@@ -49,14 +49,32 @@ export const useConversationClosing = (
       }
       
       // Add a system message indicating the conversation was manually closed
-      setChatMessages(prev => [
-        ...prev,
-        {
-          type: 'system',
-          content: 'Conversation completed and submitted',
-          timestamp: new Date().toISOString()
-        }
-      ]);
+      // Fix: Create the new messages array directly rather than using a function updater
+      const systemMessage: ChatMessage = {
+        type: 'system',
+        content: 'Conversation completed and submitted',
+        timestamp: new Date().toISOString()
+      };
+      
+      // Get current messages and append the new system message
+      const { data: messagesData } = await supabase
+        .from('messages')
+        .select('*')
+        .eq('conversation_id', conversationId)
+        .order('created_at', { ascending: true });
+        
+      // Transform to ChatMessage format if data exists, or use existing messages
+      let currentMessages: ChatMessage[] = [];
+      if (messagesData && messagesData.length > 0) {
+        currentMessages = messagesData.map((msg: any) => ({
+          type: msg.role === 'user' ? 'user' : msg.role === 'assistant' ? 'agent' : 'system',
+          content: msg.content,
+          timestamp: msg.created_at
+        }));
+      }
+      
+      // Add the system message to the array
+      setChatMessages([...currentMessages, systemMessage]);
       
       // Set conversation state to completed so the ThankYouScreen appears
       setConversationState('completed');
