@@ -28,8 +28,10 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false }
   // Display conversation starters
   const showConversationStarters = chatMessages.length === 1 && agent?.conversation_starters?.length > 0;
   
+  const containerStyles = isMobile ? "h-[calc(100vh-56px)]" : "h-full";
+  
   return (
-    <>
+    <div className={`flex flex-col ${containerStyles} overflow-hidden`}>
       <div className="flex-1 overflow-y-auto">
         <ChatMessages 
           chatMessages={chatMessages} 
@@ -53,7 +55,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false }
         />
       )}
 
-      <div className="border-t flex items-center">
+      <div className={`border-t ${isMobile ? "p-2" : ""}`}>
         <ChatInput
           onSendMessage={handleSendMessage}
           isLoading={isLoading}
@@ -75,6 +77,6 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false }
           brandColor={brandColor}
         />
       )}
-    </>
+    </div>
   );
 };

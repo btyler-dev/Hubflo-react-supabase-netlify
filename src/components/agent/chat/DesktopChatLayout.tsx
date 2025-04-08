@@ -48,14 +48,14 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
   // Show conversation starters if we're at the initial state
   const showConversationStarters = chatMessages.length === 1 && agent?.conversation_starters?.length > 0;
   
-  // Create lightened version of brand color for background
-  const getLightenedColor = () => {
-    // Create a light version of the brand color for background (20% opacity)
-    return `${brandColor}20`;
+  // Create gradient background based on brand color
+  const getGradientBackground = () => {
+    // Create a light version of the brand color for gradient end (white)
+    return `linear-gradient(to bottom, ${brandColor}20 0%, #ffffff 100%)`;
   };
 
   return (
-    <div className="flex h-full w-full overflow-hidden">
+    <div className="flex h-screen w-full overflow-hidden">
       {/* Left Sidebar */}
       <div 
         className="w-64 flex-shrink-0 flex flex-col h-full py-4"
@@ -111,10 +111,10 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
 
       {/* Main Chat Area */}
       <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Header/Welcome Section */}
+        {/* Header/Welcome Section with gradient background */}
         <div 
           className="flex flex-col items-center justify-center p-10 min-h-[240px]"
-          style={{ backgroundColor: getLightenedColor() }}
+          style={{ background: getGradientBackground() }}
         >
           <div className="text-center">
             <h2 className="text-4xl font-bold flex items-center justify-center gap-2 mb-2">

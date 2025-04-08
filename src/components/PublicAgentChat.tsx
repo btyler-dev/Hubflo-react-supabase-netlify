@@ -42,7 +42,6 @@ const PublicAgentChat = () => {
   }
 
   const brandColor = organization?.brand_color || "#060520";
-  console.log("Using brand color in PublicAgentChat:", brandColor);
 
   const handleError = (errorMessage: string) => {
     toast({
@@ -52,12 +51,15 @@ const PublicAgentChat = () => {
     });
   };
 
+  // Use a container class that ensures full height
+  const containerClass = isMobile || isEmbedded ? "h-screen" : "h-full";
+
   return (
     <PublicAgentLayout 
       brandColor={brandColor} 
       isEmbedded={isEmbedded}
     >
-      <div className="h-full">
+      <div className={containerClass}>
         <AgentPreviewTab 
           agent={agent} 
           organization={organization}

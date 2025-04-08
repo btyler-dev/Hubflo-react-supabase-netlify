@@ -55,8 +55,11 @@ export const ChatInput: React.FC<ChatInputProps> = ({
     }
   };
 
+  // Apply appropriate classes based on mobile view
+  const containerClass = isMobile ? "px-2 w-full" : "w-full";
+
   return (
-    <div className="flex w-full items-end gap-2">
+    <div className={`flex items-end gap-2 ${containerClass}`}>
       <div 
         className={`
           flex-1 relative rounded-[24px] overflow-hidden

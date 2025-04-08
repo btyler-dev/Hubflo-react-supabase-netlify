@@ -41,7 +41,7 @@ export const PublicAgentLayout: React.FC<PublicAgentLayoutProps> = ({
         ...customStyles,
         backgroundColor: `${brandColor}17`
       }}
-      className="min-h-screen flex flex-col"
+      className="min-h-screen h-screen flex flex-col"
     >
       <div 
         className="bg-white overflow-hidden w-full h-full flex flex-col shadow-lg rounded-lg"
