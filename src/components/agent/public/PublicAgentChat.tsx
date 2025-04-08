@@ -1,0 +1,103 @@
+
+import React, { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import PublicAgentAPI from '@/components/api/PublicAgentAPI';
+import { PublicAgentError } from './PublicAgentError';
+import { PublicAgentLoading } from './PublicAgentLoading';
+import { usePublicAgentAuth } from '@/hooks/agent/usePublicAgentAuth';
+import PublicAgentAuthForm from './PublicAgentAuthForm';
+import AgentChat from '@/components/agent/chat/AgentChat';
+import { useToast } from '@/hooks/use-toast';
+
+interface PublicAgentChatProps {
+  isEmbedded?: boolean;
+}
+
+const PublicAgentChat: React.FC<PublicAgentChatProps> = ({
+  isEmbedded = false
+}) => {
+  const { publicId } = useParams<{ publicId: string }>();
+  const navigate = useNavigate();
+  const [agentData, setAgentData] = useState<any>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+  const { toast } = useToast();
+  
+  const { userInfo, needsAuth, saveUserInfo } = usePublicAgentAuth(publicId, isEmbedded);
+  
+  const handleAgentData = (data: any) => {
+    if (data.error) {
+      setError(data.error.message || "Failed to load agent");
+    } else {
+      setAgentData(data);
+    }
+    setLoading(false);
+  };
+  
+  const handleAuthFormSubmit = (formData: { name: string; email: string }) => {
+    try {
+      const saved = saveUserInfo(formData);
+      if (!saved) {
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: "Failed to save your information. Please try again.",
+        });
+      }
+    } catch (error) {
+      console.error("Error in handleAuthFormSubmit:", error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "An unexpected error occurred. Please try again.",
+      });
+    }
+  };
+  
+  // Return to home on close (if not embedded)
+  const handleClose = () => {
+    if (!isEmbedded) {
+      navigate('/');
+    }
+  };
+  
+  if (loading) {
+    return <PublicAgentLoading />;
+  }
+  
+  if (error) {
+    return <PublicAgentError error={error} isEmbedded={isEmbedded} />;
+  }
+  
+  if (needsAuth) {
+    return (
+      <PublicAgentAuthForm 
+        onSubmit={handleAuthFormSubmit} 
+        agent={agentData?.agent}
+        isEmbedded={isEmbedded}
+      />
+    );
+  }
+  
+  return (
+    <AgentChat
+      agent={agentData.agent}
+      onClose={handleClose}
+      organization={agentData.organization}
+      isPublic={true}
+      agentChatUser={userInfo}
+      isEmbedded={isEmbedded}
+    />
+  );
+};
+
+// We need to wrap this component with PublicAgentAPI
+const PublicAgentChatWithAPI: React.FC<PublicAgentChatProps> = (props) => {
+  return (
+    <PublicAgentAPI onData={(data) => {}}>
+      <PublicAgentChat {...props} />
+    </PublicAgentAPI>
+  );
+};
+
+export default PublicAgentChatWithAPI;

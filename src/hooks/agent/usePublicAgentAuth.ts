@@ -29,5 +29,23 @@ export const usePublicAgentAuth = (publicId: string | undefined, isEmbedded: boo
   // Determine if authentication is required
   const needsAuth = !isEmbedded && !userInfo;
   
-  return { userInfo, needsAuth };
+  // Add a function to save user info
+  const saveUserInfo = (data: UserInfo) => {
+    if (!publicId) return;
+    
+    try {
+      // Save to state
+      setUserInfo(data);
+      
+      // Save to localStorage
+      localStorage.setItem(`agent_chat_user_${publicId}`, JSON.stringify(data));
+      console.log("User data saved successfully:", data);
+      return true;
+    } catch (error) {
+      console.error("Error saving user data:", error);
+      return false;
+    }
+  };
+  
+  return { userInfo, needsAuth, saveUserInfo };
 };

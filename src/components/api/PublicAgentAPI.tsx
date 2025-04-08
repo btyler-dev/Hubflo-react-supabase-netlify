@@ -6,9 +6,14 @@ import { supabase } from '@/integrations/supabase/client';
 interface PublicAgentAPIProps {
   onData: (data: any) => void;
   onError?: (error: any) => void;
+  children?: React.ReactNode;
 }
 
-const PublicAgentAPI: React.FC<PublicAgentAPIProps> = ({ onData, onError }) => {
+const PublicAgentAPI: React.FC<PublicAgentAPIProps> = ({ 
+  onData, 
+  onError,
+  children
+}) => {
   const { publicId } = useParams<{ publicId: string }>();
   
   useEffect(() => {
@@ -60,7 +65,7 @@ const PublicAgentAPI: React.FC<PublicAgentAPIProps> = ({ onData, onError }) => {
     fetchAgentDetails();
   }, [publicId, onData, onError]);
   
-  return null; // This component doesn't render anything
+  return children;
 };
 
 export default PublicAgentAPI;
