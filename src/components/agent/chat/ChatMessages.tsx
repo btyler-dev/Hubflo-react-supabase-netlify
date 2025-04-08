@@ -76,10 +76,9 @@ const ChatMessages = ({
   // Process messages to remove suggestion tags from the displayed content
   const processedMessages: ProcessedChatMessage[] = chatMessages.map(msg => {
     if (msg.type === 'agent') {
-      const { content: processedContent, suggestions } = parseFollowUpSuggestions(msg.content);
       return {
         ...msg,
-        displayContent: processedContent
+        displayContent: processMessageContent(msg.content)
       };
     }
     return msg;
@@ -137,9 +136,9 @@ const ChatMessages = ({
         )}
         
         {/* Follow-up suggestions from last agent message */}
-        {lastAgentMessage && processMessageContent(lastAgentMessage) !== lastAgentMessage.content && (
+        {lastAgentMessage && processMessageContent(lastAgentMessage.content) !== lastAgentMessage.content && (
           <FollowUpSuggestions
-            message={lastAgentMessage.content}
+            content={lastAgentMessage.content}
             onSuggestionClick={(suggestion) => onSendMessage(suggestion)}
             brandColor={brandColor}
           />
