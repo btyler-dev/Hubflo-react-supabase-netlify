@@ -55,6 +55,10 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
     ? "relative w-full" // For preview: full width within container
     : "fixed bottom-5 right-5 z-50"; // For actual bubble: fixed position
 
+  // Calculate the increased height (40% more than original)
+  const previewHeight = isPreview ? '588px' : '70vh'; // 420px * 1.4 = 588px
+  const maxPreviewHeight = isPreview ? '588px' : '840px'; // 600px * 1.4 = 840px
+
   return (
     <div className={`${containerStyles} flex flex-col items-end`}>
       {/* Chat Window */}
@@ -62,8 +66,8 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
         <div 
           className="bg-white shadow-lg mb-4 w-full max-w-[500px] flex flex-col transition-all duration-300 animate-scale-in overflow-hidden"
           style={{ 
-            height: isPreview ? '420px' : '70vh', 
-            maxHeight: isPreview ? '420px' : '600px',
+            height: previewHeight, 
+            maxHeight: maxPreviewHeight,
             borderRadius: '16px', 
             boxShadow: 'rgba(0, 0, 0, 0.16) 0px 5px 40px'
           }}
