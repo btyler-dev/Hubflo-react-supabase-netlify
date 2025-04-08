@@ -95,6 +95,24 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
     onSelect(template);
   };
 
+  // New function to view template details
+  const handleViewTemplate = async (template: DbTemplateAgent) => {
+    try {
+      console.log("Opening template for viewing:", template.title);
+      
+      // Navigate to the agent detail page
+      navigate(`/agents/${template.id}`);
+      
+    } catch (error: any) {
+      console.error("Error navigating to template:", error);
+      toast({
+        variant: "destructive",
+        title: "Failed to open template",
+        description: error.message || "An unexpected error occurred.",
+      });
+    }
+  };
+
   // Helper function to determine if a URL is external
   const isExternalUrl = (url: string | null): boolean => {
     if (!url) return false;
@@ -186,7 +204,8 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
             return (
               <Card 
                 key={template.id} 
-                className="overflow-hidden hover:shadow-md transition-shadow border-gray-200 bg-white h-full flex flex-col"
+                className="overflow-hidden hover:shadow-md transition-shadow border-gray-200 bg-white h-full flex flex-col cursor-pointer"
+                onClick={() => handleViewTemplate(template)}
               >
                 {template.banner && (
                   <div className="w-full h-48 overflow-hidden">
@@ -213,14 +232,27 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
                     {template.description || "No description available."}
                   </p>
                 </CardContent>
-                <CardFooter className="pt-2 border-t">
+                <CardFooter className="pt-2 border-t flex gap-2">
+                  <Button 
+                    variant="default" 
+                    size="sm"
+                    className="flex-1"
+                    onClick={(e) => {
+                      e.stopPropagation(); // Prevent card click
+                      handleViewTemplate(template);
+                    }}
+                  >
+                    View & Configure
+                  </Button>
                   <Button 
                     variant="outline" 
                     size="sm"
-                    className="w-full"
-                    onClick={() => handleUseTemplate(template)}
+                    className="flex-1"
+                    onClick={(e) => {
+                      e.stopPropagation(); // Prevent card click
+                      handleUseTemplate(template);
+                    }}
                   >
-                    <Plus className="h-4 w-4 mr-2" />
                     Use as template
                   </Button>
                 </CardFooter>
