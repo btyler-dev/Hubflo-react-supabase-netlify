@@ -1,3 +1,4 @@
+
 /**
  * Embeddable Chat Widget
  * Dynamically inserts a chat widget into any website
@@ -334,7 +335,7 @@
   }
   
   // CORS proxy configuration
-  const useCorsProxy = true; // Set to false to disable proxy usage
+  const useCorsProxy = true; // Always use proxy to avoid CORS issues
   const corsProxyUrl = 'https://corsproxy.io/?';
   
   // Construct the API URL - direct or through CORS proxy
@@ -368,36 +369,56 @@
         // Handle response based on content
         return response.text().then(text => {
           try {
-            // Attempt to parse as JSON regardless of content type
-            // Some servers don't set content-type correctly
-            return JSON.parse(text);
-          } catch (e) {
-            console.error('Failed to parse response as JSON:', e);
-            
-            // Log the raw text for debugging
-            console.error('Raw response text (first 500 chars):', text.substring(0, 500));
-            
-            // If the response seems to contain HTML with a pre tag (our API format)
+            // Try to clean up potential HTML response
+            // If the response is wrapped in pre tags (common in our API)
             if (text.includes('<pre>') && text.includes('</pre>')) {
-              // Extract JSON from between pre tags
               const match = text.match(/<pre>([\s\S]*?)<\/pre>/);
               if (match && match[1]) {
-                try {
-                  return JSON.parse(match[1]);
-                } catch (innerError) {
-                  console.error('Failed to parse JSON from pre tag:', innerError);
-                }
+                text = match[1].trim();
+              }
+            } 
+            // If the response is pure HTML, look for JSON-like structure
+            else if (text.startsWith('<!DOCTYPE') || text.startsWith('<html')) {
+              const jsonMatch = text.match(/(\{[\s\S]*\})/);
+              if (jsonMatch && jsonMatch[1]) {
+                text = jsonMatch[1].trim();
               }
             }
             
+            // Now try to parse as JSON
+            return JSON.parse(text);
+          } catch (e) {
+            console.error('Failed to parse response as JSON:', e);
+            console.error('Raw response text (first 500 chars):', text.substring(0, 500));
             throw new Error('Invalid JSON response format');
           }
         });
+      })
+      .catch(error => {
+        console.error('Error in fetchWithFallback:', error);
+        
+        // If we're not already using the CORS proxy, try again with it
+        if (!url.includes(corsProxyUrl)) {
+          console.log('Retrying with CORS proxy...');
+          const proxyUrl = corsProxyUrl + encodeURIComponent(url);
+          return fetch(proxyUrl, options).then(response => {
+            return response.text().then(text => {
+              try {
+                return JSON.parse(text);
+              } catch (e) {
+                console.error('Failed to parse proxy response as JSON:', e);
+                throw new Error('Invalid JSON format from proxy');
+              }
+            });
+          });
+        }
+        
+        throw error;
       });
   }
   
   // Fetch agent details using the improved fetch function
-  fetchWithFallback(`/api/public-agent/${agentId}`)
+  fetchWithFallback(`${origin}/api/public-agent/${agentId}`)
     .then(data => {
       console.log('Agent data received:', data);
       if (data && data.agent) {

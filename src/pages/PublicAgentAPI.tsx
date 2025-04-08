@@ -13,6 +13,9 @@ const PublicAgentAPI = () => {
   
   useEffect(() => {
     const fetchAndReturnData = async () => {
+      // Set proper CORS headers immediately
+      setCORSHeaders();
+      
       if (!publicId) {
         sendJsonResponse({ error: "No agent ID provided" }, 400);
         return;
@@ -53,18 +56,9 @@ const PublicAgentAPI = () => {
     fetchAndReturnData();
   }, [publicId]);
   
-  // Helper function to send JSON response with proper headers
-  function sendJsonResponse(data: any, status = 200) {
-    // Set CORS headers for browser-based API access
-    const corsHeaders = {
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "GET, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type",
-      "Content-Type": "application/json"
-    };
-
-    // Instead of trying to set document.contentType directly,
-    // we'll use meta tags to indicate the content type and CORS headers
+  // Helper function to set CORS headers
+  function setCORSHeaders() {
+    // Create and set meta tags for CORS headers
     const head = document.head || document.getElementsByTagName('head')[0];
     
     // Remove any existing meta tags
@@ -78,6 +72,12 @@ const PublicAgentAPI = () => {
     head.appendChild(contentTypeMeta);
     
     // Add CORS meta tags
+    const corsHeaders = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type"
+    };
+    
     Object.entries(corsHeaders).forEach(([header, value]) => {
       if (header !== "Content-Type") { // Already added above
         const meta = document.createElement('meta');
@@ -86,14 +86,16 @@ const PublicAgentAPI = () => {
         head.appendChild(meta);
       }
     });
+  }
+  
+  // Helper function to send JSON response with proper headers
+  function sendJsonResponse(data: any, status = 200) {
+    // Clear any existing HTML in the document
+    document.documentElement.innerHTML = '';
+    document.write('');
     
-    // Create a pre tag to hold the JSON
-    const pre = document.createElement('pre');
-    pre.textContent = JSON.stringify(data, null, 2);
-    
-    // Clear any existing content and append the pre tag
-    document.body.innerHTML = '';
-    document.body.appendChild(pre);
+    // Create a plain text response
+    document.write(JSON.stringify(data, null, 2));
     
     // Set status code in window name (for debugging)
     window.name = `status-${status}`;
