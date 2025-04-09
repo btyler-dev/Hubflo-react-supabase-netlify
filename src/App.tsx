@@ -1,4 +1,3 @@
-
 import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
@@ -27,6 +26,7 @@ import GeneralSetupPage from "@/pages/settings/GeneralSetupPage";
 import AppearanceSettingsPage from "@/pages/settings/AppearanceSettingsPage";
 import AdminDashboardPage from "@/pages/settings/AdminDashboardPage";
 import AdminTemplatesPage from "@/pages/settings/AdminTemplatesPage";
+import PreviewChatBubble from "@/components/PreviewChatBubble";
 
 export default function App() {
   const [isHydrated, setIsHydrated] = useState(false);
@@ -82,6 +82,7 @@ export default function App() {
             <Route path="/rules" element={<RulesList />} />
 
             <Route path="/debug/edge-functions" element={<EdgeFunctionDebug />} />
+            <Route path="/preview-bubble/:publicId" element={<PreviewChatBubble />} />
           </Route>
 
           <Route path="/debug/edge-functions" element={
