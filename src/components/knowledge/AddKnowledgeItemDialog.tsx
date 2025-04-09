@@ -35,7 +35,7 @@ const AddKnowledgeItemDialog = ({ open, onOpenChange, itemType, onSuccess }: Add
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[600px] bg-white">
+      <DialogContent className="sm:max-w-[600px]">
         <DialogHeader>
           <DialogTitle>Add to Knowledge Base</DialogTitle>
           <DialogDescription>

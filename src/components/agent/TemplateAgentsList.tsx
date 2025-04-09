@@ -189,7 +189,7 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
             return (
               <Card 
                 key={template.id} 
-                className="overflow-hidden hover:shadow-md transition-shadow border-gray-200 bg-white h-full flex flex-col cursor-pointer"
+                className="overflow-hidden hover:shadow-md transition-shadow border-gray-200 bg-white h-full flex flex-col cursor-pointer hover:bg-white"
                 onClick={() => handleViewTemplate(template)}
               >
                 {template.banner && (

@@ -59,7 +59,7 @@ const RuleCard = ({ rule, onEdit, onDelete }: RuleCardProps) => {
   return (
     <>
       <Card 
-        className="shadow-sm hover:bg-gray-50 transition-colors cursor-pointer w-full max-w-full"
+        className="shadow-sm hover:bg-white transition-all hover:shadow-md cursor-pointer w-full max-w-full"
         onClick={onEdit}
       >
         <CardContent className="p-4 flex items-center justify-between">

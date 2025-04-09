@@ -40,9 +40,9 @@ const OnboardingStep = ({
               <div className={`flex items-center justify-center w-12 h-12 rounded-full ${randomColor} text-white`}>
                 {icon}
               </div>
-              <div>
-                <CardTitle className="text-xs">{title}</CardTitle>
-                <CardDescription className="text-base mt-1">{description}</CardDescription>
+              <div className="text-center">
+                <h4 className="text-base font-medium text-gray-800">{title}</h4>
+                <CardDescription className="text-sm mt-1 text-gray-500">{description}</CardDescription>
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -52,7 +52,7 @@ const OnboardingStep = ({
           </CardHeader>
         </CollapsibleTrigger>
         <CollapsibleContent>
-          <CardContent className="pt-4 px-6">
+          <CardContent className="pt-4 px-6 flex flex-col items-center">
             {children}
           </CardContent>
         </CollapsibleContent>
@@ -68,17 +68,17 @@ const Onboarding = () => {
   return (
     <MainLayout>
       <div className="container max-w-4xl py-10 px-4 flex-1 overflow-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2 text-left">
+        <div className="mb-8 text-center">
+          <h1 className="text-3xl font-bold mb-2">
             Welcome to <span className="text-amber-500">FirmAgent</span>
           </h1>
-          <p className="text-sm text-gray-500 text-left">
+          <p className="text-sm text-gray-500">
             Complete these steps to configure your AI agent and start engaging with your customers.
           </p>
         </div>
 
         <OnboardingStep title="Generate Setup with AI" description="Let our AI analyze your website and suggest the best configuration." icon={<Rocket className="h-6 w-6" />} estimateMinutes={1} defaultOpen={true}>
-          <div className="space-y-6">
+          <div className="space-y-6 text-center">
             <p className="text-muted-foreground">
               Go to the general setup page to configure your AI with website information.
             </p>
@@ -89,7 +89,7 @@ const Onboarding = () => {
         </OnboardingStep>
 
         <OnboardingStep title="Setup Branding" description="Customize your agent's appearance to match your brand." icon={<Palette className="h-6 w-6" />} estimateMinutes={2}>
-          <div className="space-y-6">
+          <div className="space-y-6 text-center">
             <p className="text-muted-foreground">
               Upload your logo, banner, and set your brand colors to create a consistent experience.
             </p>
@@ -100,7 +100,7 @@ const Onboarding = () => {
         </OnboardingStep>
 
         <OnboardingStep title="Create & Test Your Agent" description="Configure your AI agent's personality and knowledge base." icon={<Users className="h-6 w-6" />} estimateMinutes={3}>
-          <div className="space-y-6">
+          <div className="space-y-6 text-center">
             <p className="text-muted-foreground">
               Define how your agent interacts with users and test its responses before going live.
             </p>
@@ -111,7 +111,7 @@ const Onboarding = () => {
         </OnboardingStep>
 
         <OnboardingStep title="Launch Your Agent" description="Add your agent to your website or share its unique link." icon={<Link className="h-6 w-6" />} estimateMinutes={2}>
-          <div className="space-y-6">
+          <div className="space-y-6 text-center">
             <p className="text-muted-foreground">
               Integrate your AI agent with your website using our embed code or share a direct link with your customers.
             </p>
@@ -119,11 +119,11 @@ const Onboarding = () => {
         </OnboardingStep>
         
         <OnboardingStep title="Fine-tune Your Agents" description="Enhance your agents with rules and knowledge base entries." icon={<BookOpen className="h-6 w-6" />} estimateMinutes={5}>
-          <div className="space-y-6">
+          <div className="space-y-6 text-center">
             <p className="text-muted-foreground">
               Add rules to control agent behavior and knowledge base entries to improve responses.
             </p>
-            <div className="flex flex-wrap gap-4">
+            <div className="flex flex-wrap gap-4 justify-center">
               <Button onClick={() => navigate("/rules")} variant="outline">
                 <BookOpen className="mr-2 h-4 w-4" /> Manage Rules
               </Button>
