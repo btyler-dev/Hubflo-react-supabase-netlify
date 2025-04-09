@@ -1,8 +1,10 @@
 
-import React from "react";
+import React, { useState } from "react";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { FormControl, FormItem, FormLabel } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 
 interface BrandColorSelectorProps {
   value: string;
@@ -22,7 +24,7 @@ const DEFAULT_COLORS = [
 
 const BrandColorSelector = ({ value, onChange, disabled = false }: BrandColorSelectorProps) => {
   const isCustomColor = !DEFAULT_COLORS.includes(value);
-  const [customColor, setCustomColor] = React.useState(isCustomColor ? value : "#3B82F6");
+  const [customColor, setCustomColor] = useState(isCustomColor ? value : "#3B82F6");
 
   // Handle color change from presets or custom input
   const handleColorChange = (selectedValue: string) => {
@@ -42,7 +44,7 @@ const BrandColorSelector = ({ value, onChange, disabled = false }: BrandColorSel
     }
   };
 
-  // Handle direct click on color box (fixed)
+  // Handle direct click on color box
   const handleColorBoxClick = (color: string) => {
     onChange(color);
   };
@@ -72,21 +74,51 @@ const BrandColorSelector = ({ value, onChange, disabled = false }: BrandColorSel
         ))}
 
         <div className="flex items-center space-x-0 space-y-0">
-          <button
-            type="button"
-            onClick={handleCustomColorClick}
-            className="h-10 w-10 rounded-md border-2 relative overflow-hidden cursor-pointer focus:ring-2 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-            style={{ 
-              borderColor: isCustomColor ? "hsl(var(--primary))" : "transparent",
-              backgroundImage: "linear-gradient(45deg, #ccc 25%, transparent 25%), linear-gradient(-45deg, #ccc 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #ccc 75%), linear-gradient(-45deg, transparent 75%, #ccc 75%)",
-              backgroundSize: "10px 10px",
-              backgroundPosition: "0 0, 0 5px, 5px -5px, -5px 0px"
-            }}
-            disabled={disabled}
-            aria-label="Select custom color"
-          >
-            <div className="absolute inset-1 rounded" style={{ backgroundColor: customColor }}></div>
-          </button>
+          <Popover>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                onClick={handleCustomColorClick}
+                className="h-10 w-10 rounded-md border-2 relative overflow-hidden cursor-pointer focus:ring-2 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                style={{ 
+                  borderColor: isCustomColor ? "hsl(var(--primary))" : "transparent",
+                  backgroundImage: "linear-gradient(45deg, #ccc 25%, transparent 25%), linear-gradient(-45deg, #ccc 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #ccc 75%), linear-gradient(-45deg, transparent 75%, #ccc 75%)",
+                  backgroundSize: "10px 10px",
+                  backgroundPosition: "0 0, 0 5px, 5px -5px, -5px 0px"
+                }}
+                disabled={disabled}
+                aria-label="Select custom color"
+              >
+                <div className="absolute inset-1 rounded" style={{ backgroundColor: customColor }}></div>
+              </button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-3">
+              <div className="space-y-2">
+                <div className="flex gap-2">
+                  <input 
+                    type="color" 
+                    value={customColor}
+                    onChange={(e) => {
+                      setCustomColor(e.target.value);
+                      onChange(e.target.value);
+                    }}
+                    className="h-8 w-8 cursor-pointer"
+                    id="color-picker"
+                  />
+                  <Input 
+                    type="text" 
+                    value={customColor} 
+                    onChange={handleCustomColorChange}
+                    placeholder="#3B82F6" 
+                    className="w-24" 
+                  />
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  Choose a custom color
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
         </div>
       </div>
 
@@ -111,23 +143,7 @@ const BrandColorSelector = ({ value, onChange, disabled = false }: BrandColorSel
         </FormItem>
       </RadioGroup>
 
-      {/* Custom color input */}
-      {(isCustomColor || value === "custom") && (
-        <div className="pt-2">
-          <FormLabel className="text-[14px]">Custom Color</FormLabel>
-          <Input 
-            type="text" 
-            value={customColor} 
-            onChange={handleCustomColorChange}
-            placeholder="#3B82F6" 
-            className="w-full max-w-xs" 
-            disabled={disabled}
-          />
-          <div className="text-xs mt-1 text-muted-foreground">
-            Enter a valid hex color code (e.g., #3B82F6)
-          </div>
-        </div>
-      )}
+      {/* We don't need to show the custom color input here anymore since it's in the popover */}
     </div>
   );
 };

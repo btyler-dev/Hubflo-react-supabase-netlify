@@ -1,28 +1,24 @@
 
-import { ReactNode } from "react";
+import React from "react";
+import { cn } from "@/lib/utils";
 
 interface InboxLayoutProps {
-  conversationList: ReactNode;
-  conversationDetails: ReactNode;
-  formFields?: ReactNode; // Add optional form fields column
+  sidebar: React.ReactNode;
+  content: React.ReactNode;
+  className?: string;
 }
 
-const InboxLayout = ({ conversationList, conversationDetails, formFields }: InboxLayoutProps) => {
+const InboxLayout = ({ sidebar, content, className }: InboxLayoutProps) => {
   return (
-    <div className="flex flex-col h-screen overflow-hidden bg-white">
-      <h1 className="text-2xl font-bold p-4 text-[#060520]">Inbox</h1>
-      <div className="flex flex-1 overflow-hidden">
-        <div className="w-1/3 border-r overflow-hidden flex">
-          {conversationList}
-        </div>
-        <div className="flex-1 overflow-hidden border-r">
-          {conversationDetails}
-        </div>
-        {formFields && (
-          <div className="w-1/5 overflow-hidden bg-[#fafbfc]">
-            {formFields}
-          </div>
-        )}
+    <div className={cn("flex h-full", className)}>
+      {/* Sidebar */}
+      <div className="w-80 flex-shrink-0 border-r bg-white overflow-y-auto">
+        {sidebar}
+      </div>
+      
+      {/* Main content */}
+      <div className="flex-1 overflow-hidden">
+        {content}
       </div>
     </div>
   );
