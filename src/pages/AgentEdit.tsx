@@ -65,7 +65,7 @@ const AgentEdit = () => {
   return (
     <MainLayout>
       <div className="container mx-auto py-8">
-        <AgentForm agent={agent} isEditMode={true} />
+        <AgentForm agent={agent} isEditMode={true} hideSubmitButton={true} />
       </div>
     </MainLayout>
   );

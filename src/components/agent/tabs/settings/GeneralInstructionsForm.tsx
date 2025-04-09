@@ -6,7 +6,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { useEffect } from "react";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import * as z from "zod";
 
 // Create a simple schema just for this form's fields
@@ -31,7 +30,7 @@ const GeneralInstructionsForm = ({ agent, updateAgent }: GeneralInstructionsForm
     },
   });
 
-  const { isSaving, setDirty, forceSave } = useAutoSave({
+  const { isSaving, setDirty } = useAutoSave({
     onSave: async () => {
       const data = form.getValues();
       const updateData = {
@@ -96,26 +95,14 @@ const GeneralInstructionsForm = ({ agent, updateAgent }: GeneralInstructionsForm
               )}
             />
 
-            <div className="flex justify-between">
-              <Button 
-                type="button" 
-                variant="outline" 
-                onClick={() => forceSave()} 
-                disabled={isSaving || !form.formState.isDirty}
-                size="sm"
-              >
-                Save Changes
-              </Button>
-              
-              {isSaving && (
-                <div className="flex items-center justify-end">
-                  <span className="text-sm text-muted-foreground flex items-center">
-                    <div className="h-3 w-3 mr-2 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                    Auto-saving...
-                  </span>
-                </div>
-              )}
-            </div>
+            {isSaving && (
+              <div className="flex items-center justify-end">
+                <span className="text-sm text-muted-foreground flex items-center">
+                  <div className="h-3 w-3 mr-2 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  Auto-saving...
+                </span>
+              </div>
+            )}
           </form>
         </Form>
       </CardContent>

@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -9,7 +8,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Form } from "@/components/ui/form";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-// Import our new components
 import FormHeader from "./form/FormHeader";
 import BasicInfoTab from "./form/BasicInfoTab";
 import InstructionsTab from "./form/InstructionsTab";
@@ -20,21 +18,20 @@ import { agentFormSchema, AgentFormValues } from "./form/AgentFormSchema";
 type AgentFormProps = {
   agent?: any;
   isEditMode?: boolean;
+  hideSubmitButton?: boolean;
 };
 
-const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
+const AgentForm = ({ agent, isEditMode = false, hideSubmitButton = false }: AgentFormProps) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { user, organization } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  // Process conversation starters from form input
   const processConversationStarters = (starters: string | undefined | null): string[] => {
     if (!starters) return [];
     return starters.split('\n').filter(s => s.trim() !== '').map(s => s.trim());
   };
 
-  // Initialize form with agent data if editing
   const form = useForm<AgentFormValues>({
     resolver: zodResolver(agentFormSchema),
     defaultValues: isEditMode && agent
@@ -49,7 +46,7 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
           thank_you_message: agent.thank_you_message || "",
           agent_name: agent.agent_name || "",
           conversation_starters: agent.conversation_starters || [],
-          banner: agent.banner || null, // Include banner field
+          banner: agent.banner || null,
         }
       : {
           title: "",
@@ -62,7 +59,7 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
           thank_you_message: "",
           agent_name: "",
           conversation_starters: [],
-          banner: null, // Include banner field with default value
+          banner: null,
         },
   });
 
@@ -80,7 +77,6 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
 
     try {
       if (isEditMode && agent) {
-        // Update existing agent
         const { error } = await supabase
           .from("agents")
           .update({
@@ -94,7 +90,7 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
             thank_you_message: values.thank_you_message || null,
             agent_name: values.agent_name || null,
             conversation_starters: values.conversation_starters || [],
-            banner: values.banner || null, // Include banner field
+            banner: values.banner || null,
             updated_at: new Date().toISOString(),
           })
           .eq("id", agent.id);
@@ -108,7 +104,6 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
         
         navigate(`/agents/${agent.id}`);
       } else {
-        // Create new agent
         const { data, error } = await supabase
           .from("agents")
           .insert({
@@ -122,7 +117,7 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
             thank_you_message: values.thank_you_message || null,
             agent_name: values.agent_name || null,
             conversation_starters: values.conversation_starters || [],
-            banner: values.banner || null, // Include banner field
+            banner: values.banner || null,
             organization_id: organization.id,
             created_by: user.id,
           })
@@ -177,7 +172,8 @@ const AgentForm = ({ agent, isEditMode = false }: AgentFormProps) => {
           
           <FormActions 
             isSubmitting={isSubmitting} 
-            isEditMode={isEditMode} 
+            isEditMode={isEditMode}
+            hideSubmitButton={hideSubmitButton}
           />
         </form>
       </Form>

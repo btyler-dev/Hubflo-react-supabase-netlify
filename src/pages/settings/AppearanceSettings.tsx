@@ -225,7 +225,7 @@ const AppearanceSettings = () => {
                   <Button
                     type="button"
                     variant="outline"
-                    className="w-full"
+                    className="w-full max-w-[200px]"
                     disabled={isLoading}
                     onClick={() => document.getElementById('logo-upload')?.click()}
                   >
@@ -271,7 +271,7 @@ const AppearanceSettings = () => {
                   <Button
                     type="button"
                     variant="outline"
-                    className="w-full"
+                    className="w-full max-w-[200px]"
                     disabled={isLoading}
                     onClick={() => document.getElementById('banner-upload')?.click()}
                   >
