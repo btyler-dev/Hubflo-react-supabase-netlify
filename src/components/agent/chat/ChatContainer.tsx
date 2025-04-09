@@ -28,10 +28,13 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false }
   // Display conversation starters
   const showConversationStarters = chatMessages.length === 1 && agent?.conversation_starters?.length > 0;
   
-  const containerStyles = isMobile ? "h-[calc(100vh-56px)]" : "h-full";
+  // Use appropriate class to ensure proper sizing on mobile
+  const containerStyles = isMobile 
+    ? "flex-1 flex flex-col overflow-hidden" 
+    : "h-full flex flex-col overflow-hidden";
   
   return (
-    <div className={`flex flex-col ${containerStyles} overflow-hidden`}>
+    <div className={containerStyles}>
       <div className="flex-1 overflow-y-auto">
         <ChatMessages 
           chatMessages={chatMessages} 
@@ -55,7 +58,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false }
         />
       )}
 
-      <div className={`border-t ${isMobile ? "p-2" : ""}`}>
+      <div className={`border-t flex-shrink-0 ${isMobile ? "p-2" : ""}`}>
         <ChatInput
           onSendMessage={handleSendMessage}
           isLoading={isLoading}

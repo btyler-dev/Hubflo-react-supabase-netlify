@@ -55,9 +55,9 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
     ? "relative w-full" // For preview: full width within container
     : "fixed bottom-5 right-5 z-50"; // For actual bubble: fixed position
 
-  // Calculate the increased height
-  const previewHeight = isPreview ? '588px' : '70vh';
-  const maxPreviewHeight = isPreview ? '588px' : '840px';
+  // Calculate height for mobile vs desktop views
+  const previewHeight = isPreview ? '588px' : '90vh';
+  const maxPreviewHeight = isPreview ? '588px' : '90vh';
   
   // Generate gradient border color based on brand color
   const cssVarStyle = {

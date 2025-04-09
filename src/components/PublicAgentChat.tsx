@@ -51,8 +51,8 @@ const PublicAgentChat = () => {
     });
   };
 
-  // Use a container class that ensures full height
-  const containerClass = isMobile || isEmbedded ? "h-screen" : "h-full";
+  // Use appropriate class to ensure proper height based on device and embed status
+  const containerClass = "h-full"; // Simplified - let child components handle responsiveness
 
   return (
     <PublicAgentLayout 

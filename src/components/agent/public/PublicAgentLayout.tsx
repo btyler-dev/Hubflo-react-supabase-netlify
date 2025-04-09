@@ -34,7 +34,28 @@ export const PublicAgentLayout: React.FC<PublicAgentLayoutProps> = ({
     );
   }
 
-  // For normal view, render with full screen modal style
+  // For mobile view, use the full viewport height
+  if (isMobile) {
+    return (
+      <div 
+        style={{
+          ...customStyles,
+          backgroundColor: `${brandColor}17`,
+          height: '100vh',
+          width: '100%',
+          display: 'flex',
+          flexDirection: 'column'
+        }}
+        className="overflow-hidden"
+      >
+        <div className="bg-white flex-1 w-full h-full flex flex-col overflow-hidden">
+          {children}
+        </div>
+      </div>
+    );
+  }
+
+  // For desktop view, render with container style
   return (
     <div 
       style={{
