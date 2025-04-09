@@ -22,6 +22,43 @@ export function useAutoSave({
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const lastSaveAttemptRef = useRef<number>(0);
   const savePromiseRef = useRef<Promise<boolean | void> | null>(null);
+  const inputActiveRef = useRef<boolean>(false);
+
+  // Track focus and blur events on input elements
+  useEffect(() => {
+    const handleFocus = (e: FocusEvent) => {
+      if (e.target instanceof HTMLInputElement || 
+          e.target instanceof HTMLTextAreaElement || 
+          e.target instanceof HTMLSelectElement) {
+        inputActiveRef.current = true;
+      }
+    };
+    
+    const handleBlur = (e: FocusEvent) => {
+      if (e.target instanceof HTMLInputElement || 
+          e.target instanceof HTMLTextAreaElement || 
+          e.target instanceof HTMLSelectElement) {
+        inputActiveRef.current = false;
+        // If form is dirty, trigger save after blur
+        if (isDirty) {
+          if (saveTimeoutRef.current) {
+            clearTimeout(saveTimeoutRef.current);
+          }
+          saveTimeoutRef.current = setTimeout(() => {
+            handleSave();
+          }, 300); // Short delay after blur before saving
+        }
+      }
+    };
+    
+    document.addEventListener('focus', handleFocus, true);
+    document.addEventListener('blur', handleBlur, true);
+    
+    return () => {
+      document.removeEventListener('focus', handleFocus, true);
+      document.removeEventListener('blur', handleBlur, true);
+    };
+  }, [isDirty]);
 
   // Mark the form as dirty
   const setDirty = () => {
@@ -108,11 +145,14 @@ export function useAutoSave({
         clearTimeout(saveTimeoutRef.current);
       }
       
-      // Set a new timeout to save after the debounce period
-      saveTimeoutRef.current = setTimeout(() => {
-        console.log("Auto-save timeout triggered");
-        handleSave();
-      }, debounceMs);
+      // Only set a timeout if no input is currently active
+      if (!inputActiveRef.current) {
+        // Set a new timeout to save after the debounce period
+        saveTimeoutRef.current = setTimeout(() => {
+          console.log("Auto-save timeout triggered");
+          handleSave();
+        }, debounceMs);
+      }
     }
     
     return () => {
