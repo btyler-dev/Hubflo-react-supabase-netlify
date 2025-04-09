@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -95,25 +94,11 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
     onSelect(template);
   };
 
-  // New function to view template details
-  const handleViewTemplate = async (template: DbTemplateAgent) => {
-    try {
-      console.log("Opening template for viewing:", template.title);
-      
-      // Navigate to the agent detail page
-      navigate(`/agents/${template.id}`);
-      
-    } catch (error: any) {
-      console.error("Error navigating to template:", error);
-      toast({
-        variant: "destructive",
-        title: "Failed to open template",
-        description: error.message || "An unexpected error occurred.",
-      });
-    }
+  const handleViewTemplate = (template: DbTemplateAgent) => {
+    console.log("Opening template for viewing:", template.title);
+    navigate(`/agents/${template.id}`);
   };
 
-  // Helper function to determine if a URL is external
   const isExternalUrl = (url: string | null): boolean => {
     if (!url) return false;
     return url.startsWith('http://') || url.startsWith('https://');
@@ -208,14 +193,14 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
                 onClick={() => handleViewTemplate(template)}
               >
                 {template.banner && (
-                  <div className="w-full h-48 overflow-hidden">
+                  <div className="relative w-full h-[100px] overflow-hidden">
+                    <div className="absolute inset-0 bg-gradient-to-t from-white to-transparent z-10"></div>
                     <img 
                       src={isExternalUrl(template.banner) ? template.banner : template.banner} 
                       alt={template.title} 
                       className="w-full h-full object-cover"
                       onError={(e) => {
                         console.error("Image failed to load:", template.banner);
-                        // Set a fallback image or hide the element
                         const target = e.target as HTMLImageElement;
                         target.style.display = 'none';
                       }} 
@@ -226,24 +211,13 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
                   <h4 className="text-xl font-semibold text-gray-900">
                     {template.title}
                   </h4>
-                </CardHeader>
-                <CardContent className="flex-grow pb-3 pt-0">
-                  <p className="text-sm text-gray-500 line-clamp-3">
+                  <p className="text-sm text-gray-500 line-clamp-3 mt-1">
                     {template.description || "No description available."}
                   </p>
+                </CardHeader>
+                <CardContent className="flex-grow pb-3 pt-0">
                 </CardContent>
                 <CardFooter className="pt-2 border-t flex gap-2">
-                  <Button 
-                    variant="default" 
-                    size="sm"
-                    className="flex-1"
-                    onClick={(e) => {
-                      e.stopPropagation(); // Prevent card click
-                      handleViewTemplate(template);
-                    }}
-                  >
-                    View & Configure
-                  </Button>
                   <Button 
                     variant="outline" 
                     size="sm"
