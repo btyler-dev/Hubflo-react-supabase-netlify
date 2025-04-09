@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { X } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
 
 interface ChatBubbleProps {
   agentId: string;
@@ -55,7 +55,7 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
     ? "relative w-full" // For preview: full width within container
     : "fixed bottom-5 right-5 z-50"; // For actual bubble: fixed position
 
-  // Calculate height for mobile vs desktop views
+  // Calculate height for mobile vs desktop views - ensure full height when opened
   const previewHeight = isPreview ? '588px' : '90vh';
   const maxPreviewHeight = isPreview ? '588px' : '90vh';
   
@@ -118,11 +118,11 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
                   color: (brandColor === "#ffffff" || brandColor === "#fff") ? "#000000" : "#ffffff" 
                 }}
               >
-                {displayName.substring(0, 2).toUpperCase()}
+                <MessageCircle size={28} />
               </AvatarFallback>
             </Avatar>
             
-            {/* New pulse animation */}
+            {/* Pulse animation */}
             <span className="absolute inset-0 rounded-full bg-white/20 z-0 animate-pulse-out"></span>
           </div>
         </button>

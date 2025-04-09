@@ -210,6 +210,11 @@
       color: #ff3333;
     }
     
+    .ai-chat-widget-chat-icon {
+      width: 28px;
+      height: 28px;
+    }
+    
     @keyframes ai-chat-widget-pulse {
       0% {
         transform: scale(0.95);
@@ -303,10 +308,28 @@
   bubbleImg.style.display = 'none'; // Hide initially until loaded
   bubble.appendChild(bubbleImg);
   
-  // Create bubble fallback (initials)
+  // Create bubble fallback (chat icon)
   const bubbleFallback = document.createElement('div');
   bubbleFallback.className = 'ai-chat-widget-bubble-fallback';
-  bubbleFallback.textContent = 'AI';
+  
+  // Message circle SVG for chat icon fallback
+  const chatSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  chatSvg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  chatSvg.setAttribute('width', '28');
+  chatSvg.setAttribute('height', '28');
+  chatSvg.setAttribute('viewBox', '0 0 24 24');
+  chatSvg.setAttribute('fill', 'none');
+  chatSvg.setAttribute('stroke', 'currentColor');
+  chatSvg.setAttribute('stroke-width', '2');
+  chatSvg.setAttribute('stroke-linecap', 'round');
+  chatSvg.setAttribute('stroke-linejoin', 'round');
+  chatSvg.classList.add('ai-chat-widget-chat-icon');
+  
+  const chatPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  chatPath.setAttribute('d', 'M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z');
+  
+  chatSvg.appendChild(chatPath);
+  bubbleFallback.appendChild(chatSvg);
   bubble.appendChild(bubbleFallback);
   
   // Create greeting
@@ -473,9 +496,9 @@
             console.warn('Failed to load logo/avatar image');
           };
         } else {
-          // Set fallback text avatar
-          bubbleFallback.textContent = displayName.substring(0, 2).toUpperCase();
-          avatar.textContent = displayName.substring(0, 2).toUpperCase();
+          // Keep chat icon visible when no logo/avatar
+          bubbleFallback.style.display = 'flex';
+          bubbleImg.style.display = 'none';
         }
         
         // If the brand color is white, adjust text color
@@ -517,3 +540,5 @@
       }, { once: true });
     });
 })();
+
+</edits_to_apply>
