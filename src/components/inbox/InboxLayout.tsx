@@ -23,7 +23,7 @@ const InboxLayout = ({
       </div>
       
       {/* Main three-column layout */}
-      <div className={cn("flex h-full", className)}>
+      <div className={cn("flex flex-grow h-[calc(100%-57px)] overflow-hidden", className)}>
         {/* Sidebar with conversations */}
         <div className="w-80 flex-shrink-0 border-r bg-white overflow-y-auto">
           {conversationList}
@@ -32,7 +32,7 @@ const InboxLayout = ({
         {/* Main content */}
         <div className="flex-1 overflow-hidden flex">
           {/* Chat area */}
-          <div className="flex-1 overflow-hidden">
+          <div className="flex-1 overflow-hidden bg-white">
             {conversationDetails}
           </div>
           
