@@ -120,22 +120,32 @@ body {
   }
 }
 
-/* New radial progress animation */
-@keyframes radial-progress {
+/* Avatar pulse animation */
+.avatar-pulse-effect {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  right: -5px;
+  bottom: -5px;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.3);
+  z-index: 1;
+  animation: avatar-pulse 2s infinite;
+}
+
+@keyframes avatar-pulse {
   0% {
-    background: conic-gradient(var(--brand-color) 0%, transparent 0%);
-  }
-  25% {
-    background: conic-gradient(var(--brand-color) 90deg, transparent 90deg);
+    transform: scale(1);
+    opacity: 0.7;
   }
   50% {
-    background: conic-gradient(var(--brand-color) 180deg, transparent 180deg);
-  }
-  75% {
-    background: conic-gradient(var(--brand-color) 270deg, transparent 270deg);
+    transform: scale(1.2);
+    opacity: 0;
   }
   100% {
-    background: conic-gradient(var(--brand-color) 360deg, transparent 360deg);
+    transform: scale(1);
+    opacity: 0;
   }
 }
 
