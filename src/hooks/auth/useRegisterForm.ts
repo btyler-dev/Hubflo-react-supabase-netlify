@@ -10,6 +10,7 @@ import { registerFormSchema, RegisterFormValues } from "@/components/auth/Regist
 
 export function useRegisterForm() {
   const [isLoading, setIsLoading] = useState(false);
+  const [showLoadingScreen, setShowLoadingScreen] = useState(false);
   const { signUp } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -33,6 +34,9 @@ export function useRegisterForm() {
         throw signUpError;
       }
 
+      // Show loading screen while organization is being set up
+      setShowLoadingScreen(true);
+
       // Step 2: Create the organization and link it to the user
       // Wait for the auth state to update
       setTimeout(async () => {
@@ -55,6 +59,7 @@ export function useRegisterForm() {
           }
 
           toast({
+            variant: "success",
             title: "Registration Successful",
             description: "Your account and organization have been created. Please check your email to verify your account.",
           });
@@ -70,6 +75,7 @@ export function useRegisterForm() {
             title: "Organization Setup Failed",
             description: error.message || "Failed to set up your organization. Please try again later.",
           });
+          setShowLoadingScreen(false);
         } finally {
           setIsLoading(false);
         }
@@ -82,12 +88,14 @@ export function useRegisterForm() {
         description: error.message || "An unexpected error occurred during registration.",
       });
       setIsLoading(false);
+      setShowLoadingScreen(false);
     }
   };
 
   return {
     form,
     isLoading,
+    showLoadingScreen,
     onSubmit: form.handleSubmit(onSubmit),
   };
 }

@@ -1,69 +1,67 @@
 
 import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { z } from "zod";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { useAuth } from "@/contexts/AuthContext";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Eye, EyeOff, LogIn } from "lucide-react";
+import { LogIn, Loader2 } from "lucide-react";
+import { z } from "zod";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Checkbox } from "@/components/ui/checkbox";
+import { PasswordField } from "@/components/auth/PasswordField";
 
-const formSchema = z.object({
+const loginSchema = z.object({
   email: z.string().email({ message: "Please enter a valid email address" }),
   password: z.string().min(6, { message: "Password must be at least 6 characters" }),
   rememberMe: z.boolean().default(true),
 });
 
-type FormValues = z.infer<typeof formSchema>;
+type LoginValues = z.infer<typeof loginSchema>;
 
 const Login = () => {
-  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const { signIn, user } = useAuth();
+  const { user, signIn } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   
-  // Get the redirect path from the location state or default to dashboard
-  const from = location.state?.from?.pathname || "/dashboard";
+  // Get the redirect path from location state, or default to "/onboarding"
+  const from = location.state?.from?.pathname || "/onboarding";
   
-  // If user is already logged in, redirect to dashboard
-  if (user) {
-    navigate(from, { replace: true });
-    return null;
-  }
-  
-  const form = useForm<FormValues>({
-    resolver: zodResolver(formSchema),
+  const form = useForm<LoginValues>({
+    resolver: zodResolver(loginSchema),
     defaultValues: {
       email: "",
       password: "",
       rememberMe: true,
     },
   });
+  
+  // If user is already logged in, redirect to where they came from
+  if (user) {
+    navigate(from, { replace: true });
+    return null;
+  }
 
-  const onSubmit = async (data: FormValues) => {
+  const onSubmit = async (values: LoginValues) => {
     setIsLoading(true);
+    
     try {
-      const { error } = await signIn(data.email, data.password, data.rememberMe);
+      const { error, redirectTo } = await signIn(values.email, values.password, values.rememberMe);
+      
       if (!error) {
-        navigate(from, { replace: true });
+        navigate(redirectTo || from, { replace: true });
       }
     } finally {
       setIsLoading(false);
     }
   };
 
-  const togglePasswordVisibility = () => {
-    setShowPassword(!showPassword);
-  };
-
   return (
-    <div className="auth-container">
-      <Card className="auth-card">
+    <div className="auth-container min-h-screen bg-background p-6 flex items-center justify-center">
+      <Card className="auth-card w-full max-w-md">
         <CardHeader className="text-center">
           <div className="mx-auto mb-4">
             <img 
@@ -72,14 +70,14 @@ const Login = () => {
               className="h-12 w-12"
             />
           </div>
-          <CardTitle className="auth-title">Welcome Back</CardTitle>
+          <CardTitle className="auth-title text-2xl font-bold">Welcome Back</CardTitle>
           <CardDescription className="auth-subtitle">
-            Sign in to continue with FirmAgent
+            Sign in to your FirmAgent account
           </CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="auth-form">
+            <form onSubmit={form.handleSubmit(onSubmit)} className="auth-form space-y-4">
               <FormField
                 control={form.control}
                 name="email"
@@ -90,7 +88,7 @@ const Login = () => {
                       <Input 
                         placeholder="you@example.com" 
                         {...field} 
-                        disabled={isLoading}
+                        disabled={isLoading} 
                         autoComplete="email"
                       />
                     </FormControl>
@@ -98,71 +96,42 @@ const Login = () => {
                   </FormItem>
                 )}
               />
-              <FormField
-                control={form.control}
-                name="password"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Password</FormLabel>
-                    <FormControl>
-                      <div className="relative">
-                        <Input
-                          type={showPassword ? "text" : "password"}
-                          placeholder="******"
-                          {...field}
+
+              <PasswordField 
+                form={form} 
+                name="password" 
+                label="Password" 
+                disabled={isLoading}
+              />
+              
+              <div className="flex items-center justify-between">
+                <FormField
+                  control={form.control}
+                  name="rememberMe"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-row items-center space-x-2 space-y-0">
+                      <FormControl>
+                        <Checkbox 
+                          checked={field.value} 
+                          onCheckedChange={field.onChange} 
                           disabled={isLoading}
-                          autoComplete="current-password"
                         />
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="absolute right-0 top-0 h-full px-3 py-2 text-muted-foreground"
-                          onClick={togglePasswordVisibility}
-                          tabIndex={-1}
-                        >
-                          {showPassword ? (
-                            <EyeOff className="h-4 w-4" />
-                          ) : (
-                            <Eye className="h-4 w-4" />
-                          )}
-                          <span className="sr-only">
-                            {showPassword ? "Hide password" : "Show password"}
-                          </span>
-                        </Button>
-                      </div>
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="rememberMe"
-                render={({ field }) => (
-                  <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md">
-                    <FormControl>
-                      <Checkbox
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                        disabled={isLoading}
-                      />
-                    </FormControl>
-                    <div className="space-y-1 leading-none">
-                      <FormLabel>Remember me</FormLabel>
-                    </div>
-                  </FormItem>
-                )}
-              />
-              <div className="text-right text-sm">
-                <Link to="/forgot-password" className="auth-link">
+                      </FormControl>
+                      <FormLabel className="text-sm font-normal cursor-pointer">
+                        Remember me
+                      </FormLabel>
+                    </FormItem>
+                  )}
+                />
+                <Link to="/forgot-password" className="auth-link text-sm text-primary hover:underline">
                   Forgot password?
                 </Link>
               </div>
+              
               <Button type="submit" className="w-full" disabled={isLoading}>
                 {isLoading ? (
                   <span className="flex items-center gap-1">
-                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                    <Loader2 className="h-4 w-4 animate-spin" />
                     Signing in...
                   </span>
                 ) : (
@@ -178,7 +147,7 @@ const Login = () => {
         <CardFooter className="flex flex-col space-y-2">
           <div className="text-center text-sm">
             Don't have an account?{" "}
-            <Link to="/register" className="auth-link">
+            <Link to="/register" className="auth-link text-primary hover:underline">
               Sign up
             </Link>
           </div>

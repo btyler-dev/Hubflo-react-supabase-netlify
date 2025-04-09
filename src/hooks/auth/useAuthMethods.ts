@@ -31,11 +31,12 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
       }
 
       toast({
+        variant: "success",
         title: "Welcome back!",
         description: "You have successfully signed in.",
       });
       
-      return { error: null };
+      return { error: null, redirectTo: "/onboarding" };
     } catch (error) {
       toast({
         variant: "destructive",
@@ -66,6 +67,7 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
       }
       
       toast({
+        variant: "success",
         title: "Account created",
         description: "Please check your email to confirm your account.",
       });
