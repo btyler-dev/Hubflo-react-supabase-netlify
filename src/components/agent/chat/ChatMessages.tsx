@@ -91,7 +91,7 @@ const ChatMessages = ({
     <div className="flex flex-col h-full relative bg-white">
       <div 
         ref={chatContainerRef}
-        className={`flex-1 overflow-y-auto ${paddingClass} space-y-4 bg-gray-50`}
+        className={`flex-1 overflow-y-auto ${paddingClass} space-y-4`}
         style={{ minHeight: 0 }} // This is crucial for flex child to shrink properly
       >
         {processedMessages.length === 0 && !isLoading ? (
