@@ -40,7 +40,7 @@ const OnboardingStep = ({
               <div className={`flex items-center justify-center w-12 h-12 rounded-full ${randomColor} text-white`}>
                 {icon}
               </div>
-              <div className="text-center">
+              <div className="text-left">
                 <h4 className="text-base font-medium text-gray-800">{title}</h4>
                 <CardDescription className="text-sm mt-1 text-gray-500">{description}</CardDescription>
               </div>
@@ -52,8 +52,10 @@ const OnboardingStep = ({
           </CardHeader>
         </CollapsibleTrigger>
         <CollapsibleContent>
-          <CardContent className="pt-4 px-6 flex flex-col items-center">
-            {children}
+          <CardContent className="pt-4 px-6">
+            <div className="text-left">
+              {children}
+            </div>
           </CardContent>
         </CollapsibleContent>
       </Card>
@@ -78,10 +80,10 @@ const Onboarding = () => {
         </div>
 
         <OnboardingStep title="Generate Setup with AI" description="Let our AI analyze your website and suggest the best configuration." icon={<Rocket className="h-6 w-6" />} estimateMinutes={1} defaultOpen={true}>
-          <div className="space-y-6 text-center">
-            <p className="text-muted-foreground">
-              Go to the general setup page to configure your AI with website information.
-            </p>
+          <p className="text-muted-foreground">
+            Go to the general setup page to configure your AI with website information.
+          </p>
+          <div className="mt-6 flex justify-center">
             <Button onClick={() => navigate("/settings/general")} size="lg">
               <Rocket className="mr-2 h-4 w-4" /> Go to General Setup
             </Button>
@@ -89,10 +91,10 @@ const Onboarding = () => {
         </OnboardingStep>
 
         <OnboardingStep title="Setup Branding" description="Customize your agent's appearance to match your brand." icon={<Palette className="h-6 w-6" />} estimateMinutes={2}>
-          <div className="space-y-6 text-center">
-            <p className="text-muted-foreground">
-              Upload your logo, banner, and set your brand colors to create a consistent experience.
-            </p>
+          <p className="text-muted-foreground">
+            Upload your logo, banner, and set your brand colors to create a consistent experience.
+          </p>
+          <div className="mt-6 flex justify-center">
             <Button onClick={() => navigate("/settings/appearance")} variant="outline">
               <Palette className="mr-2 h-4 w-4" /> Customize Appearance
             </Button>
@@ -100,10 +102,10 @@ const Onboarding = () => {
         </OnboardingStep>
 
         <OnboardingStep title="Create & Test Your Agent" description="Configure your AI agent's personality and knowledge base." icon={<Users className="h-6 w-6" />} estimateMinutes={3}>
-          <div className="space-y-6 text-center">
-            <p className="text-muted-foreground">
-              Define how your agent interacts with users and test its responses before going live.
-            </p>
+          <p className="text-muted-foreground">
+            Define how your agent interacts with users and test its responses before going live.
+          </p>
+          <div className="mt-6 flex justify-center">
             <Button onClick={() => navigate("/agents")} variant="outline">
               <Users className="mr-2 h-4 w-4" /> Go to Agents
             </Button>
@@ -111,26 +113,22 @@ const Onboarding = () => {
         </OnboardingStep>
 
         <OnboardingStep title="Launch Your Agent" description="Add your agent to your website or share its unique link." icon={<Link className="h-6 w-6" />} estimateMinutes={2}>
-          <div className="space-y-6 text-center">
-            <p className="text-muted-foreground">
-              Integrate your AI agent with your website using our embed code or share a direct link with your customers.
-            </p>
-          </div>
+          <p className="text-muted-foreground">
+            Integrate your AI agent with your website using our embed code or share a direct link with your customers.
+          </p>
         </OnboardingStep>
         
         <OnboardingStep title="Fine-tune Your Agents" description="Enhance your agents with rules and knowledge base entries." icon={<BookOpen className="h-6 w-6" />} estimateMinutes={5}>
-          <div className="space-y-6 text-center">
-            <p className="text-muted-foreground">
-              Add rules to control agent behavior and knowledge base entries to improve responses.
-            </p>
-            <div className="flex flex-wrap gap-4 justify-center">
-              <Button onClick={() => navigate("/rules")} variant="outline">
-                <BookOpen className="mr-2 h-4 w-4" /> Manage Rules
-              </Button>
-              <Button onClick={() => navigate("/knowledge")} variant="outline">
-                <BookOpen className="mr-2 h-4 w-4" /> Knowledge Base
-              </Button>
-            </div>
+          <p className="text-muted-foreground">
+            Add rules to control agent behavior and knowledge base entries to improve responses.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-4 justify-center">
+            <Button onClick={() => navigate("/rules")} variant="outline">
+              <BookOpen className="mr-2 h-4 w-4" /> Manage Rules
+            </Button>
+            <Button onClick={() => navigate("/knowledge")} variant="outline">
+              <BookOpen className="mr-2 h-4 w-4" /> Knowledge Base
+            </Button>
           </div>
         </OnboardingStep>
 
