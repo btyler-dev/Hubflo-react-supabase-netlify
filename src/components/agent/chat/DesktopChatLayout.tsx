@@ -117,21 +117,14 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
           className="flex flex-col items-center justify-center p-10 min-h-[240px]"
           style={{ background: getGradientBackground() }}
         >
-          {/* Banner - show if organization has a banner image */}
+          {/* Banner - show if organization has a banner image with max height */}
           {organization?.banner_url && (
             <div className="max-w-[770px] w-full mb-6">
               <img 
                 src={organization.banner_url} 
                 alt="Organization Banner" 
-                className="w-full rounded-[7px] h-auto object-cover"
+                className="w-full rounded-[7px] h-auto object-cover max-h-[140px]"
               />
-            </div>
-          )}
-          
-          {/* Legal disclaimer - as a notice */}
-          {organization?.legal_disclaimer && (
-            <div className="bg-gray-100 p-3 text-sm text-gray-700 mb-6 rounded-[7px] max-w-[770px] w-full">
-              {organization.legal_disclaimer}
             </div>
           )}
           
@@ -142,6 +135,13 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
               <span className="text-3xl">👋</span>
             </h2>
             <p className="text-xl text-gray-600">How can I help you today?</p>
+            
+            {/* Legal disclaimer - moved here from below the banner */}
+            {organization?.legal_disclaimer && (
+              <div className="bg-gray-100 p-3 mt-4 text-sm text-gray-700 rounded-[7px] max-w-[770px] w-full">
+                {organization.legal_disclaimer}
+              </div>
+            )}
           </div>
         </div>
 
