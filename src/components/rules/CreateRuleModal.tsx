@@ -133,7 +133,7 @@ const CreateRuleModal = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className="sm:max-w-[500px] bg-white">
         <DialogHeader>
           <DialogTitle>{isEditing ? "Edit Rule" : "Create Rule"}</DialogTitle>
           <DialogDescription>
