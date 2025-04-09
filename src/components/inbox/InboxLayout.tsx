@@ -23,9 +23,9 @@ const InboxLayout = ({
       </div>
       
       {/* Main three-column layout */}
-      <div className={cn("flex flex-grow h-[calc(100%-57px)] overflow-hidden", className)}>
+      <div className={cn("flex flex-1 overflow-hidden", className)}>
         {/* Sidebar with conversations */}
-        <div className="w-80 flex-shrink-0 border-r bg-white overflow-y-auto">
+        <div className="w-80 flex-shrink-0 border-r overflow-y-auto">
           {conversationList}
         </div>
         
