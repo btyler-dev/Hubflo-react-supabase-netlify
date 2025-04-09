@@ -16,22 +16,30 @@ const InboxLayout = ({
   className 
 }: InboxLayoutProps) => {
   return (
-    <div className={cn("flex h-full", className)}>
-      {/* Sidebar with conversations */}
-      <div className="w-80 flex-shrink-0 border-r bg-white overflow-y-auto">
-        {conversationList}
+    <div className="flex flex-col h-full">
+      {/* Header with border-bottom */}
+      <div className="p-4 border-b">
+        <h1 className="text-xl font-semibold">Inbox</h1>
       </div>
       
-      {/* Main content */}
-      <div className="flex-1 overflow-hidden flex">
-        {/* Chat area */}
-        <div className="flex-1 overflow-hidden">
-          {conversationDetails}
+      {/* Main three-column layout */}
+      <div className={cn("flex h-full", className)}>
+        {/* Sidebar with conversations */}
+        <div className="w-80 flex-shrink-0 border-r bg-white overflow-y-auto">
+          {conversationList}
         </div>
         
-        {/* Form fields panel */}
-        <div className="w-72 flex-shrink-0 border-l bg-white overflow-y-auto">
-          {formFields}
+        {/* Main content */}
+        <div className="flex-1 overflow-hidden flex">
+          {/* Chat area */}
+          <div className="flex-1 overflow-hidden">
+            {conversationDetails}
+          </div>
+          
+          {/* Form fields panel */}
+          <div className="w-72 flex-shrink-0 border-l bg-white overflow-y-auto">
+            {formFields}
+          </div>
         </div>
       </div>
     </div>
