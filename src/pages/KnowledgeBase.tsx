@@ -44,12 +44,17 @@ const KnowledgeBase = () => {
   return (
     <MainLayout>
       <div className="container mx-auto py-6 max-w-4xl">
-        <div className="modern-page-header flex justify-between items-center">
+        <div className="modern-page-header flex flex-col">
           <h1 className="modern-page-title">Knowledge Base</h1>
-          <Button onClick={() => setIsAddDialogOpen(true)}>
-            <Plus className="mr-2 h-4 w-4" />
-            Add {activeTab === "snippets" ? "Snippet" : "Link"}
-          </Button>
+          <p className="text-muted-foreground mb-6">
+            A central repository of information that can be accessed by all your AI agents. Add snippets or links to provide your agents with important context.
+          </p>
+          <div className="flex justify-end">
+            <Button onClick={() => setIsAddDialogOpen(true)}>
+              <Plus className="mr-2 h-4 w-4" />
+              Add {activeTab === "snippets" ? "Snippet" : "Link"}
+            </Button>
+          </div>
         </div>
 
         <Tabs defaultValue="snippets" onValueChange={handleTabChange}>

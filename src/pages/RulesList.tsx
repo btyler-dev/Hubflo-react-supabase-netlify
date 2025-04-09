@@ -123,9 +123,12 @@ const RulesList = () => {
   return (
     <MainLayout>
       <div className="container mx-auto py-6 max-w-4xl">
-        <div className="modern-page-header flex justify-between items-center">
+        <div className="modern-page-header flex flex-col">
           <h1 className="modern-page-title">Rules</h1>
-          <div className="flex gap-2">
+          <p className="text-muted-foreground mb-6">
+            Define strict behavioral guidelines for your AI agents. Rules help control how agents respond in specific situations.
+          </p>
+          <div className="flex justify-end gap-2">
             <Button 
               onClick={handleAddDefaultRules} 
               disabled={isAddingDefaults}

@@ -101,7 +101,7 @@ const AgentDetail = () => {
   return (
     <MainLayout>
       <div className="px-8 py-6 w-full flex flex-col flex-1 h-[calc(100vh-65px)]">
-        <div className="mb-6 pb-3 border-b border-border flex justify-between items-center">
+        <div className="mb-6 flex justify-between items-center">
           <AgentDetailHeader 
             agent={agent} 
             updateAgent={updateAgent}
