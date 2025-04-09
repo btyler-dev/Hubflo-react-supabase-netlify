@@ -59,18 +59,19 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
   // Get branding elements
   const brandColor = organization?.brand_color || agent?.organization?.brand_color || "#060520";
   const bannerUrl = organization?.banner_url || agent?.organization?.banner_url;
-  const agentName = agent?.title || "AI Assistant";
-
-  // Create gradient background based on brand color
-  const getGradientBackground = () => {
-    // Create a light version of the brand color for gradient end
-    return `linear-gradient(to bottom, ${brandColor}20 0%, #ffffff 100%)`;
-  };
   
+  // Get organization name for display or fallback to agent name
+  const displayName = organization?.name || agent?.title || "AI Assistant";
+
   return (
-    <div className="flex items-center justify-center min-h-screen w-full bg-gray-50 px-4">
+    <div 
+      className="flex items-center justify-center min-h-screen w-full px-4"
+      style={{ 
+        background: `linear-gradient(to bottom, ${brandColor}20 0%, #ffffff 100%)` 
+      }}
+    >
       {/* Container */}
-      <div className="w-full max-w-md mx-auto rounded-[7px] overflow-hidden shadow-lg">
+      <div className="w-full max-w-md mx-auto rounded-[7px] overflow-hidden bg-white shadow-lg">
         {/* Header with close button - only show if not hidden */}
         {!shouldHideHeader && (
           <div 
@@ -81,7 +82,7 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
             }}
           >
             <div className="flex items-center gap-3">
-              <span className="font-medium text-xl">{agentName}</span>
+              <span className="font-medium text-xl">{displayName}</span>
             </div>
             {onClose && (
               <button
@@ -99,30 +100,20 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
           <div className="w-full h-40 overflow-hidden">
             <img 
               src={bannerUrl} 
-              alt={`${agentName} banner`}
-              className="w-full h-full object-cover"
+              alt={`${displayName} banner`}
+              className="w-full h-full object-cover max-h-[140px]"
             />
           </div>
         )}
         
-        {/* Form Section with gradient background */}
-        <div 
-          className="w-full px-6 py-8"
-          style={{ background: getGradientBackground() }}
-        >
-          {/* Legal disclaimer if available */}
-          {organization?.legal_disclaimer && (
-            <div className="w-full px-4 py-2 text-xs text-center bg-gray-100 text-gray-600 mb-6 rounded-[7px]">
-              <p>{organization.legal_disclaimer}</p>
-            </div>
-          )}
-          
-          {/* Form Heading */}
-          <h3 className="text-2xl font-bold text-center mb-2" style={{ color: brandColor }}>
+        {/* Form Section with white background */}
+        <div className="w-full px-6 py-8 bg-white">          
+          {/* Form Heading - Left aligned */}
+          <h3 className="text-2xl font-bold mb-2" style={{ color: brandColor }}>
             Welcome!
           </h3>
-          <p className="text-gray-700 text-center mb-6">
-            Please provide your information to chat with {agentName}.
+          <p className="text-gray-700 mb-6">
+            Please provide your information to chat with {displayName}.
           </p>
           
           <Form {...form}>
@@ -168,7 +159,7 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
                   color: brandColor === "#ffffff" ? "#000000" : "#ffffff"
                 }}
               >
-                Start Chatting
+                Start
               </Button>
             </form>
           </Form>
