@@ -16,14 +16,14 @@ const InboxLayout = ({
   className 
 }: InboxLayoutProps) => {
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-screen">
       {/* Header with border-bottom */}
       <div className="p-4 border-b">
         <h1 className="text-xl font-semibold">Inbox</h1>
       </div>
       
       {/* Main three-column layout */}
-      <div className={cn("flex flex-grow h-[calc(100%-57px)] overflow-hidden", className)}>
+      <div className={cn("flex flex-grow overflow-hidden", className)}>
         {/* Sidebar with conversations */}
         <div className="w-80 flex-shrink-0 border-r bg-white overflow-y-auto">
           {conversationList}

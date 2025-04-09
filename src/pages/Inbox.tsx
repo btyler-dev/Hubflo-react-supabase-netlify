@@ -288,6 +288,7 @@ const Inbox = () => {
                 selectedId={selectedConversation?.id}
                 onSelect={setSelectedConversation}
                 onSearch={setSearchTerm}
+                isLoading={isLoading}
               />
             )
           }
