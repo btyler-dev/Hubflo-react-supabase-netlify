@@ -123,22 +123,23 @@ const RulesList = () => {
   return (
     <MainLayout>
       <div className="container mx-auto py-6 max-w-4xl">
-        <div className="modern-page-header flex flex-col">
-          <h1 className="modern-page-title">Rules</h1>
-          <p className="text-muted-foreground mb-6">
-            Define strict behavioral guidelines for your AI agents. Rules help control how agents respond in specific situations.
-          </p>
-          <div className="flex justify-end gap-2">
+        <div className="modern-page-header flex justify-between items-start mb-6">
+          <div>
+            <h1 className="modern-page-title">Rules</h1>
+            <p className="text-muted-foreground">
+              Define strict behavioral guidelines for your AI agents. Rules help control how agents respond in specific situations.
+            </p>
+          </div>
+          <div className="flex gap-2">
             <Button 
               onClick={handleAddDefaultRules} 
               disabled={isAddingDefaults}
               variant="outline"
-              className="flex items-center gap-1"
             >
               {isAddingDefaults ? "Adding..." : "Add Default Rules"}
             </Button>
-            <Button onClick={() => handleOpenModal()} className="flex items-center gap-1">
-              <Plus className="h-4 w-4" /> Add Rule
+            <Button onClick={() => handleOpenModal()}>
+              <Plus className="mr-2 h-4 w-4" /> Add Rule
             </Button>
           </div>
         </div>
