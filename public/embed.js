@@ -540,5 +540,3 @@
       }, { once: true });
     });
 })();
-
-</edits_to_apply>
