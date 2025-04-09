@@ -56,6 +56,8 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
+      position: relative;
+      z-index: 2;
     }
     
     .ai-chat-widget-bubble-fallback {
@@ -67,16 +69,36 @@
       color: white;
       font-weight: 500;
       font-size: 18px;
+      position: relative;
+      z-index: 2;
     }
     
     .ai-chat-widget-bubble::after {
       content: '';
       position: absolute;
-      width: 100%;
-      height: 100%;
+      width: calc(100% + 10px);
+      height: calc(100% + 10px);
+      top: -5px;
+      left: -5px;
       border-radius: 50%;
       background-color: rgba(255, 255, 255, 0.2);
-      animation: ai-chat-widget-pulse 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+      animation: ai-chat-widget-avatar-pulse 2s infinite;
+      z-index: 1;
+    }
+    
+    @keyframes ai-chat-widget-avatar-pulse {
+      0% {
+        transform: scale(1);
+        opacity: 0.7;
+      }
+      50% {
+        transform: scale(1.2);
+        opacity: 0;
+      }
+      100% {
+        transform: scale(1);
+        opacity: 0;
+      }
     }
     
     .ai-chat-widget-greeting {
@@ -214,21 +236,6 @@
     .ai-chat-widget-chat-icon {
       width: 28px;
       height: 28px;
-    }
-    
-    @keyframes ai-chat-widget-pulse {
-      0% {
-        transform: scale(0.95);
-        opacity: 0.7;
-      }
-      70% {
-        transform: scale(1.3);
-        opacity: 0;
-      }
-      100% {
-        transform: scale(0.95);
-        opacity: 0;
-      }
     }
     
     @keyframes ai-chat-widget-fade-in {
@@ -469,13 +476,13 @@
         agentData = data.agent;
         organizationData = data.organization;
         
-        // Use organization's name and logo if available, otherwise use agent's info
-        const displayName = data.organization?.name || data.agent.title || 'Assistant';
-        const displayLogo = data.organization?.logo_url || data.agent.avatar_url || '';
+        // Use agent's title and avatar first, organization info second
+        const displayName = data.agent.title || data.organization?.name || 'Assistant';
+        const displayLogo = data.agent.avatar_url || data.organization?.logo_url || '';
         const brandColor = data.organization?.brand_color || '#060520';
         const agentGreeting = data.agent.welcome_message || welcomeMessage;
         
-        // Update UI with organization/agent details
+        // Update UI with agent/organization details
         agentNameSpan.textContent = displayName;
         greetingEl.textContent = agentGreeting;
         

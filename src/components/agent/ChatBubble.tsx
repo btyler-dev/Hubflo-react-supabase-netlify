@@ -24,11 +24,12 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [isGreetingVisible, setIsGreetingVisible] = useState(true);
-  const [avatarLoaded, setAvatarLoaded] = useState(!!avatarUrl);
+  const [avatarLoaded, setAvatarLoaded] = useState(false);
   
-  // Prioritize organization info if available
+  // Get the agent's avatar first, then fall back to organization logo
+  // This is the opposite of the previous implementation
   const displayName = organization?.name || agentName;
-  const displayAvatar = organization?.logo_url || avatarUrl;
+  const displayAvatar = avatarUrl || (organization?.logo_url || null);
 
   useEffect(() => {
     // Hide greeting after user opens chat once
@@ -99,31 +100,40 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
 
         <button
           onClick={toggleChat}
-          className="relative rounded-full shadow-lg p-0 overflow-hidden"
-          style={{ backgroundColor: brandColor, width: '60px', height: '60px' }}
+          className="avatar-container relative rounded-full shadow-lg p-0 overflow-visible"
+          style={{ width: '60px', height: '60px' }}
         >
           <div className="relative h-full w-full">
-            <Avatar className="h-full w-full">
+            <Avatar className="h-full w-full relative z-10">
               {displayAvatar && (
                 <AvatarImage 
                   src={displayAvatar} 
                   alt={displayName}
                   onLoad={handleAvatarLoad}
                   onError={handleAvatarError}
+                  className="z-10"
                 />
               )}
               <AvatarFallback 
                 style={{ 
                   backgroundColor: brandColor, 
-                  color: (brandColor === "#ffffff" || brandColor === "#fff") ? "#000000" : "#ffffff" 
+                  color: (brandColor === "#ffffff" || brandColor === "#fff") ? "#000000" : "#ffffff",
+                  position: 'relative',
+                  zIndex: 10
                 }}
               >
                 <MessageCircle size={28} />
               </AvatarFallback>
             </Avatar>
             
-            {/* Pulse animation */}
-            <span className="absolute inset-0 rounded-full bg-white/20 z-0 animate-pulse-out"></span>
+            {/* New pulse animation element positioned around the avatar */}
+            <span 
+              className="absolute inset-[-5px] rounded-full z-0"
+              style={{ 
+                backgroundColor: `${brandColor}66`, // Using hex alpha for 40% opacity
+                animation: 'avatar-pulse 2s infinite'
+              }}
+            ></span>
           </div>
         </button>
       </div>
