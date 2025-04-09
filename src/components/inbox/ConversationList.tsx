@@ -54,6 +54,7 @@ const ConversationList = ({
         ) : (
           <div>
             {conversations.map((conversation) => {
+              const isNew = false; // We'll determine this based on conversation state or other factors
               const truncatedMessage = conversation.last_message?.length > 60 
                 ? `${conversation.last_message.substring(0, 60)}...` 
                 : conversation.last_message;
@@ -73,6 +74,11 @@ const ConversationList = ({
                     </span>
                   </div>
                   <p className="text-sm text-muted-foreground truncate">{truncatedMessage}</p>
+                  {conversation.state === 'open' && (
+                    <div className="mt-1">
+                      <span className="bg-blue-500 text-white text-xs px-2 py-0.5 rounded-full">New</span>
+                    </div>
+                  )}
                 </div>
               );
             })}

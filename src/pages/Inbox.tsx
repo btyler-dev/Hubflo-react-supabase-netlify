@@ -275,7 +275,7 @@ const Inbox = () => {
   
   return (
     <MainLayout>
-      <div className="h-full overflow-hidden">
+      <div className="h-full w-full overflow-hidden">
         <InboxLayout
           conversationList={
             isLoading ? (
