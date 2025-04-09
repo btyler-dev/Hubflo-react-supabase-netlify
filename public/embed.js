@@ -1,3 +1,4 @@
+
 /**
  * Embeddable Chat Widget
  * Dynamically inserts a chat widget into any website
@@ -104,9 +105,9 @@
     .ai-chat-widget-window {
       width: 500px;
       max-width: 90vw;
-      height: min(704px, 100% - 120px);
+      height: min(calc(100vh - 120px), 100% - 120px);
       min-height: 120px;
-      max-height: 704px;
+      max-height: calc(100vh - 120px);
       background: white;
       border-radius: 16px;
       box-shadow: rgba(0, 0, 0, 0.16) 0px 5px 40px;
@@ -127,8 +128,8 @@
       .ai-chat-widget-window {
         width: 100%;
         max-width: 100%;
-        height: 100%;
-        max-height: none;
+        height: 100vh;
+        max-height: 100vh;
         border-radius: 0;
         position: fixed;
         top: 0;
