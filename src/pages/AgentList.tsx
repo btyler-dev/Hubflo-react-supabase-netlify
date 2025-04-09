@@ -20,12 +20,10 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import TemplateAgentsList from "@/components/agent/TemplateAgentsList";
-
 const newAgentSchema = z.object({
   title: z.string().min(1, "Title is required"),
-  description: z.string().optional(),
+  description: z.string().optional()
 });
-
 const AgentList = () => {
   const [agents, setAgents] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -34,48 +32,48 @@ const AgentList = () => {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [organizationError, setOrganizationError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<string>("my-agents");
-  const { user, organization, userProfile } = useAuth();
+  const {
+    user,
+    organization,
+    userProfile
+  } = useAuth();
   const navigate = useNavigate();
-  const { toast } = useToast();
-
+  const {
+    toast
+  } = useToast();
   const form = useForm<z.infer<typeof newAgentSchema>>({
     resolver: zodResolver(newAgentSchema),
     defaultValues: {
       title: "",
-      description: "",
-    },
+      description: ""
+    }
   });
-
   const fetchAgents = async () => {
     if (!user) {
       console.log("No user found, cannot fetch agents");
       setIsLoading(false);
       return;
     }
-    
     setIsLoading(true);
     try {
       console.log("Fetching agents for user:", user.id);
       console.log("Organization:", organization);
-      
       if (!organization) {
         setOrganizationError("No organization found for your account. Please set up an organization first.");
         setIsLoading(false);
         return;
       }
-      
-      const { data, error } = await supabase
-        .from("agents")
-        .select("*")
-        .eq("organization_id", organization.id)
-        .eq("is_template", false) // Only fetch non-template agents
-        .order("created_at", { ascending: false });
-      
+      const {
+        data,
+        error
+      } = await supabase.from("agents").select("*").eq("organization_id", organization.id).eq("is_template", false) // Only fetch non-template agents
+      .order("created_at", {
+        ascending: false
+      });
       if (error) {
         console.error("Error fetching agents:", error);
         throw error;
       }
-      
       console.log("Agents data:", data);
       setAgents(data || []);
       setOrganizationError(null);
@@ -84,13 +82,12 @@ const AgentList = () => {
       toast({
         variant: "destructive",
         title: "Failed to load agents",
-        description: error.message || "An unexpected error occurred.",
+        description: error.message || "An unexpected error occurred."
       });
     } finally {
       setIsLoading(false);
     }
   };
-
   useEffect(() => {
     if (user) {
       if (organization) {
@@ -103,165 +100,128 @@ const AgentList = () => {
       }
     }
   }, [user, organization]);
-
   const handleDelete = async () => {
     if (!deleteAgentId) return;
-
     try {
-      const { error } = await supabase
-        .from("agents")
-        .delete()
-        .eq("id", deleteAgentId);
-
+      const {
+        error
+      } = await supabase.from("agents").delete().eq("id", deleteAgentId);
       if (error) throw error;
-
       setAgents(agents.filter(agent => agent.id !== deleteAgentId));
       toast({
         title: "Agent deleted",
-        description: "The agent has been successfully deleted.",
+        description: "The agent has been successfully deleted."
       });
     } catch (error: any) {
       toast({
         variant: "destructive",
         title: "Failed to delete agent",
-        description: error.message || "An unexpected error occurred.",
+        description: error.message || "An unexpected error occurred."
       });
     } finally {
       setDeleteAgentId(null);
       setIsDeleteDialogOpen(false);
     }
   };
-
   const handleToggleActivation = async (agentId: string, currentState: boolean) => {
     try {
-      const { error } = await supabase
-        .from("agents")
-        .update({ is_active: !currentState })
-        .eq("id", agentId);
-
+      const {
+        error
+      } = await supabase.from("agents").update({
+        is_active: !currentState
+      }).eq("id", agentId);
       if (error) throw error;
-
-      setAgents(agents.map(agent => 
-        agent.id === agentId ? { ...agent, is_active: !currentState } : agent
-      ));
-
+      setAgents(agents.map(agent => agent.id === agentId ? {
+        ...agent,
+        is_active: !currentState
+      } : agent));
       toast({
         title: `Agent ${!currentState ? 'activated' : 'deactivated'}`,
-        description: `The agent has been ${!currentState ? 'activated' : 'deactivated'} successfully.`,
+        description: `The agent has been ${!currentState ? 'activated' : 'deactivated'} successfully.`
       });
     } catch (error: any) {
       toast({
         variant: "destructive",
         title: "Failed to update agent",
-        description: error.message || "An unexpected error occurred.",
+        description: error.message || "An unexpected error occurred."
       });
     }
   };
-
   const handleCreateAgent = async (values: z.infer<typeof newAgentSchema>) => {
     if (!user) {
       toast({
         variant: "destructive",
         title: "Authentication required",
-        description: "You must be logged in to create an agent.",
+        description: "You must be logged in to create an agent."
       });
       return;
     }
-
     if (!organization) {
       toast({
         variant: "destructive",
         title: "Organization required",
-        description: "You must be part of an organization to create an agent.",
+        description: "You must be part of an organization to create an agent."
       });
       setIsCreateDialogOpen(false);
       navigate("/organization-setup");
       return;
     }
-
     try {
-      const { data, error } = await supabase
-        .from("agents")
-        .insert({
-          title: values.title,
-          description: values.description || null,
-          organization_id: organization.id,
-          created_by: user.id,
-        })
-        .select()
-        .single();
-
+      const {
+        data,
+        error
+      } = await supabase.from("agents").insert({
+        title: values.title,
+        description: values.description || null,
+        organization_id: organization.id,
+        created_by: user.id
+      }).select().single();
       if (error) throw error;
-
       toast({
         title: "Agent created",
-        description: "Your new agent has been created successfully.",
+        description: "Your new agent has been created successfully."
       });
-      
       setIsCreateDialogOpen(false);
       form.reset();
       await fetchAgents();
-      
     } catch (error: any) {
       toast({
         variant: "destructive",
         title: "Failed to create agent",
-        description: error.message || "An unexpected error occurred.",
+        description: error.message || "An unexpected error occurred."
       });
     }
   };
-
   const handleTemplateSelect = (template: any) => {
-    navigate('/agents/create', { state: { templateData: template } });
+    navigate('/agents/create', {
+      state: {
+        templateData: template
+      }
+    });
   };
-
   const openDeleteDialog = (id: string) => {
     setDeleteAgentId(id);
     setIsDeleteDialogOpen(true);
   };
-
   const handleSetupOrganization = () => {
     navigate("/organization-setup");
   };
-
   const handleNavigateToDetail = (id: string) => {
     navigate(`/agents/${id}`);
   };
-
   const getRandomColor = (id: string) => {
-    const colors = [
-      'bg-blue-500',
-      'bg-purple-500',
-      'bg-pink-500',
-      'bg-indigo-500',
-      'bg-emerald-500',
-      'bg-amber-500',
-      'bg-rose-500',
-      'bg-cyan-500',
-      'bg-fuchsia-500',
-      'bg-lime-500'
-    ];
-    
+    const colors = ['bg-blue-500', 'bg-purple-500', 'bg-pink-500', 'bg-indigo-500', 'bg-emerald-500', 'bg-amber-500', 'bg-rose-500', 'bg-cyan-500', 'bg-fuchsia-500', 'bg-lime-500'];
     const hash = id.split('').reduce((acc, char) => {
       return char.charCodeAt(0) + ((acc << 5) - acc);
     }, 0);
-    
     return colors[Math.abs(hash) % colors.length];
   };
-
   const getInitials = (name: string) => {
-    return name
-      .split(' ')
-      .map(word => word[0])
-      .join('')
-      .toUpperCase()
-      .substring(0, 2);
+    return name.split(' ').map(word => word[0]).join('').toUpperCase().substring(0, 2);
   };
-
-  return (
-    <MainLayout>
+  return <MainLayout>
       <div className="container mx-auto py-6 max-w-4xl">
-        <div className="modern-page-header mb-6 border-b pb-4">
+        <div className="modern-page-header mb-6">
           <h1 className="modern-page-title">Agents</h1>
         </div>
         
@@ -286,8 +246,7 @@ const AgentList = () => {
             </div>
             
             <TabsContent value="my-agents">
-              {organizationError && (
-                <Alert variant="destructive" className="mb-6">
+              {organizationError && <Alert variant="destructive" className="mb-6">
                   <AlertCircle className="h-4 w-4" />
                   <AlertTitle>Organization Required</AlertTitle>
                   <AlertDescription>
@@ -299,15 +258,11 @@ const AgentList = () => {
                       </Button>
                     </div>
                   </AlertDescription>
-                </Alert>
-              )}
+                </Alert>}
 
-              {isLoading ? (
-                <div className="flex justify-center py-12">
+              {isLoading ? <div className="flex justify-center py-12">
                   <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
-                </div>
-              ) : agents.length === 0 && !organizationError ? (
-                <Card className="bg-muted/50">
+                </div> : agents.length === 0 && !organizationError ? <Card className="bg-muted/50">
                   <CardContent className="py-12 flex flex-col items-center justify-center">
                     <Building className="h-12 w-12 text-muted-foreground mb-4" />
                     <h3 className="text-xl font-semibold mb-2">No agents yet</h3>
@@ -319,17 +274,10 @@ const AgentList = () => {
                       Use a Template
                     </Button>
                   </CardContent>
-                </Card>
-              ) : !organizationError && (
-                <div className="grid gap-6 grid-cols-1 sm:grid-cols-2">
-                  {agents.map((agent) => {
-                    const colorClass = getRandomColor(agent.id);
-                    return (
-                      <Card 
-                        key={agent.id} 
-                        className="overflow-hidden hover:shadow-md transition-shadow cursor-pointer bg-transparent border-gray-200"
-                        onClick={() => handleNavigateToDetail(agent.id)}
-                      >
+                </Card> : !organizationError && <div className="grid gap-6 grid-cols-1 sm:grid-cols-2">
+                  {agents.map(agent => {
+                const colorClass = getRandomColor(agent.id);
+                return <Card key={agent.id} className="overflow-hidden hover:shadow-md transition-shadow cursor-pointer bg-transparent border-gray-200" onClick={() => handleNavigateToDetail(agent.id)}>
                         <div className={`h-1 w-full ${colorClass}`}></div>
                         <CardHeader className="pb-3 flex flex-row items-center gap-4">
                           <div className={`h-12 w-12 rounded-full flex items-center justify-center text-white ${colorClass}`}>
@@ -344,11 +292,9 @@ const AgentList = () => {
                             </CardDescription>
                           </div>
                         </CardHeader>
-                      </Card>
-                    );
-                  })}
-                </div>
-              )}
+                      </Card>;
+              })}
+                </div>}
             </TabsContent>
             
             <TabsContent value="templates">
@@ -387,37 +333,25 @@ const AgentList = () => {
             
             <Form {...form}>
               <form onSubmit={form.handleSubmit(handleCreateAgent)} className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="title"
-                  render={({ field }) => (
-                    <FormItem>
+                <FormField control={form.control} name="title" render={({
+                field
+              }) => <FormItem>
                       <FormLabel>Title *</FormLabel>
                       <FormControl>
                         <Input placeholder="Customer Support Agent" {...field} />
                       </FormControl>
                       <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                    </FormItem>} />
 
-                <FormField
-                  control={form.control}
-                  name="description"
-                  render={({ field }) => (
-                    <FormItem>
+                <FormField control={form.control} name="description" render={({
+                field
+              }) => <FormItem>
                       <FormLabel>Description</FormLabel>
                       <FormControl>
-                        <Textarea 
-                          placeholder="Handles customer queries about product features and pricing" 
-                          {...field} 
-                          value={field.value || ''}
-                        />
+                        <Textarea placeholder="Handles customer queries about product features and pricing" {...field} value={field.value || ''} />
                       </FormControl>
                       <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                    </FormItem>} />
 
                 <DialogFooter>
                   <Button type="button" variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
@@ -430,8 +364,6 @@ const AgentList = () => {
           </DialogContent>
         </Dialog>
       </div>
-    </MainLayout>
-  );
+    </MainLayout>;
 };
-
 export default AgentList;
