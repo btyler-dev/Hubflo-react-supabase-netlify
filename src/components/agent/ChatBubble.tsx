@@ -121,12 +121,13 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
             </AvatarFallback>
           </Avatar>
           
-          {/* Pulse effect */}
+          {/* Replace pulse with radial clock-like animation */}
           <span 
-            className="absolute inset-0 rounded-full animate-pulse opacity-70" 
-            style={{ 
-              backgroundColor: brandColor, 
-              animationDuration: '2s' 
+            className="absolute inset-0 rounded-full overflow-hidden"
+            style={{
+              background: `conic-gradient(${brandColor} 0%, transparent 0%)`,
+              animation: 'radial-progress 3s linear infinite',
+              opacity: 0.7
             }}
           ></span>
         </button>

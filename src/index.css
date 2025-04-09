@@ -120,6 +120,25 @@ body {
   }
 }
 
+/* New radial progress animation */
+@keyframes radial-progress {
+  0% {
+    background: conic-gradient(var(--brand-color) 0%, transparent 0%);
+  }
+  25% {
+    background: conic-gradient(var(--brand-color) 90deg, transparent 90deg);
+  }
+  50% {
+    background: conic-gradient(var(--brand-color) 180deg, transparent 180deg);
+  }
+  75% {
+    background: conic-gradient(var(--brand-color) 270deg, transparent 270deg);
+  }
+  100% {
+    background: conic-gradient(var(--brand-color) 360deg, transparent 360deg);
+  }
+}
+
 /* Chat bubble modal with animated border */
 .chat-bubble-modal {
   position: relative;
