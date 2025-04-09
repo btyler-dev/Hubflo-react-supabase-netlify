@@ -1,4 +1,3 @@
-
 import { createContext, useContext, ReactNode } from "react";
 import { Session, User, AuthError } from "@supabase/supabase-js";
 import { useAuthState } from "@/hooks/auth/useAuthState";
@@ -12,6 +11,7 @@ type AuthContextType = {
   isLoading: boolean;
   signIn: (email: string, password: string, rememberMe?: boolean) => Promise<{
     error: AuthError | Error | null;
+    redirectTo: string | null;
   }>;
   signUp: (email: string, password: string) => Promise<{
     error: AuthError | Error | null;

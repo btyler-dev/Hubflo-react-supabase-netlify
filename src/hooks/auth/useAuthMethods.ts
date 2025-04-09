@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { AuthError } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
@@ -21,7 +20,7 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
           title: "Authentication failed",
           description: error.message,
         });
-        return { error };
+        return { error, redirectTo: null };
       }
 
       // If "Remember me" is not checked, we'll set the session to expire after browser close
@@ -43,7 +42,7 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
         title: "Authentication failed",
         description: "An unexpected error occurred. Please try again.",
       });
-      return { error: error as Error };
+      return { error: error as Error, redirectTo: null };
     } finally {
       setIsLoading(false);
     }
