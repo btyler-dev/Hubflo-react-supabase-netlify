@@ -64,13 +64,12 @@ export const ChatInput: React.FC<ChatInputProps> = ({
         className={`
           flex-1 relative rounded-[24px] overflow-hidden
           ${isDisabled ? 'opacity-50' : ''}
-          focus-within:ring-2 focus-within:ring-opacity-100
+          focus-within:border-[#060520] focus-within:ring-1 focus-within:ring-[#060520]
         `}
         style={{ 
           boxShadow: 'rgba(0, 0, 0, 0.2) 0px 0px 4px',
           height: '48px',
-          '--ring-color': brandColor
-        } as React.CSSProperties}
+        }}
       >
         <textarea
           ref={textareaRef}

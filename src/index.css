@@ -1,3 +1,4 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -44,6 +45,18 @@ body {
   --text-primary: #333;
 }
 
+/* Input descriptions and subtitles */
+.text-muted-foreground,
+.form-description,
+.text-sm[class*="text-muted-foreground"] {
+  color: #666;
+}
+
+/* Form field descriptions */
+.text-sm.text-muted-foreground {
+  color: #666;
+}
+
 /* Page titles and headings */
 .modern-page-title {
   font-size: 22px;
@@ -60,6 +73,15 @@ body {
 
 .modern-page-header {
   margin-bottom: 1.5rem;
+}
+
+/* Input focus styles */
+input:focus-visible, 
+textarea:focus-visible,
+select:focus-visible {
+  border-color: #060520;
+  outline: none;
+  box-shadow: 0 0 0 1px #060520;
 }
 
 /* Main layout */
@@ -204,13 +226,4 @@ body {
 .tabs-container .tab-item:last-child {
   border-top-right-radius: 7px;
   border-bottom-right-radius: 7px;
-}
-
-/* Input focus styles */
-input:focus-visible, 
-textarea:focus-visible,
-select:focus-visible {
-  border-color: var(--brand-color);
-  box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
-  outline: none;
 }

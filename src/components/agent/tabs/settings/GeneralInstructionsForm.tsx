@@ -62,16 +62,16 @@ const GeneralInstructionsForm = ({ agent, updateAgent }: GeneralInstructionsForm
               name="instructions"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-base font-medium text-gray-700">Instructions</FormLabel>
+                  <FormLabel className="text-base font-normal text-gray-700">Instructions</FormLabel>
                   <FormControl>
                     <Textarea
                       placeholder="Enter specific instructions for your agent"
-                      className="min-h-32"
+                      className="min-h-32 focus:border-[#060520] focus:ring-1 focus:ring-[#060520]"
                       {...field}
                       value={field.value || ""}
                     />
                   </FormControl>
-                  <FormMessage />
+                  <FormMessage className="text-sm text-[#666]" />
                 </FormItem>
               )}
             />
@@ -81,23 +81,23 @@ const GeneralInstructionsForm = ({ agent, updateAgent }: GeneralInstructionsForm
               name="restrictions"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-base font-medium text-gray-700">Restrictions</FormLabel>
+                  <FormLabel className="text-base font-normal text-gray-700">Restrictions</FormLabel>
                   <FormControl>
                     <Textarea
                       placeholder="Enter restrictions for your agent"
-                      className="min-h-32"
+                      className="min-h-32 focus:border-[#060520] focus:ring-1 focus:ring-[#060520]"
                       {...field}
                       value={field.value || ""}
                     />
                   </FormControl>
-                  <FormMessage />
+                  <FormMessage className="text-sm text-[#666]" />
                 </FormItem>
               )}
             />
 
             {isSaving && (
               <div className="flex items-center justify-end">
-                <span className="text-sm text-muted-foreground flex items-center">
+                <span className="text-sm text-[#666] flex items-center">
                   <div className="h-3 w-3 mr-2 animate-spin rounded-full border-2 border-current border-t-transparent" />
                   Auto-saving...
                 </span>
