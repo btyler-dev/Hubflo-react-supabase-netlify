@@ -63,7 +63,7 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
         style={{ backgroundColor: brandColor }}
       >
         {/* Organization/Agent Info */}
-        <div className="px-4 py-6 flex flex-col items-center text-center mb-6">
+        <div className="px-4 py-4 flex flex-col items-center text-center mb-3">
           <Avatar className="h-20 w-20 mb-3 bg-white/20">
             {avatarUrl ? (
               <AvatarImage src={avatarUrl} alt={displayName} className="p-1 bg-white" />
@@ -80,7 +80,7 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
         </div>
 
         {/* Contact Tabs */}
-        <div className="px-4 flex flex-col gap-2 mt-2">
+        <div className="px-4 flex flex-col gap-2 mt-1">
           {organization?.contact_info?.phone && (
             <a
               href={`tel:${organization.contact_info.phone}`}
@@ -114,12 +114,12 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Header/Welcome Section with gradient background */}
         <div 
-          className="flex flex-col items-center justify-center p-10 min-h-[240px]"
+          className="flex flex-col items-center justify-center p-8 min-h-[200px]"
           style={{ background: getGradientBackground() }}
         >
           {/* Banner - show if organization has a banner image with max height */}
           {organization?.banner_url && (
-            <div className="max-w-[770px] w-full mb-6">
+            <div className="max-w-[770px] w-full mb-5">
               <img 
                 src={organization.banner_url} 
                 alt="Organization Banner" 
@@ -129,12 +129,12 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
           )}
           
           <div className="text-center">
-            <h2 className="text-4xl font-bold flex items-center justify-center gap-2 mb-2">
+            <h2 className="text-2xl font-bold flex items-center justify-center gap-2 mb-1">
               <span className="text-gray-800">Hi, </span>
               <span style={{ color: brandColor }}>{firstName}</span>
-              <span className="text-3xl">👋</span>
+              <span className="text-xl">👋</span>
             </h2>
-            <p className="text-xl text-gray-600">How can I help you today?</p>
+            <p className="text-lg text-gray-600">How can I help you today?</p>
           </div>
         </div>
 
