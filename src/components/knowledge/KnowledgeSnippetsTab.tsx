@@ -1,4 +1,3 @@
-
 import { useKnowledgeItems, useDeleteKnowledgeItem } from "@/hooks/knowledge/useKnowledgeItems";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FileText, Plus, Trash2 } from "lucide-react";
@@ -10,15 +9,21 @@ import { format } from "date-fns";
 import { Card, CardContent } from "@/components/ui/card";
 import KnowledgeItemDetailDialog from "./KnowledgeItemDetailDialog";
 import { useToast } from "@/hooks/use-toast";
-
 const KnowledgeSnippetsTab = () => {
-  const { items, isLoading, refetch } = useKnowledgeItems("snippet");
-  const { deleteItem } = useDeleteKnowledgeItem();
+  const {
+    items,
+    isLoading,
+    refetch
+  } = useKnowledgeItems("snippet");
+  const {
+    deleteItem
+  } = useDeleteKnowledgeItem();
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<any | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
-  const { toast } = useToast();
-
+  const {
+    toast
+  } = useToast();
   const handleDelete = async (id: string) => {
     const success = await deleteItem(id, "snippet");
     if (success) {
@@ -26,74 +31,36 @@ const KnowledgeSnippetsTab = () => {
     }
     return success;
   };
-
   const handleItemClick = (item: any) => {
     setSelectedItem(item);
     setIsDetailOpen(true);
   };
-  
   const handleItemCreated = async () => {
     setIsAddDialogOpen(false);
     await refetch();
     toast({
       title: "Snippet added",
-      description: "Your knowledge snippet has been added successfully",
+      description: "Your knowledge snippet has been added successfully"
     });
   };
-
   if (isLoading) {
-    return (
-      <div className="space-y-4">
-        {[...Array(3)].map((_, i) => (
-          <Skeleton key={i} className="h-16 w-full" />
-        ))}
-      </div>
-    );
+    return <div className="space-y-4">
+        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-16 w-full" />)}
+      </div>;
   }
-
   if (items.length === 0) {
-    return (
-      <>
-        <EmptyState
-          icon={FileText}
-          title="No snippets yet"
-          description="Create your first knowledge snippet to store important information."
-          action={
-            <Button onClick={() => setIsAddDialogOpen(true)}>
+    return <>
+        <EmptyState icon={FileText} title="No snippets yet" description="Create your first knowledge snippet to store important information." action={<Button onClick={() => setIsAddDialogOpen(true)}>
               <Plus className="mr-2 h-4 w-4" />
               Add Snippet
-            </Button>
-          }
-        />
-        <AddKnowledgeItemDialog
-          open={isAddDialogOpen}
-          onOpenChange={setIsAddDialogOpen}
-          itemType="snippets"
-          onSuccess={handleItemCreated}
-        />
-      </>
-    );
+            </Button>} />
+        <AddKnowledgeItemDialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen} itemType="snippets" onSuccess={handleItemCreated} />
+      </>;
   }
-
-  return (
-    <>
-      <div className="flex justify-between items-center mb-4">
-        <h2 className="text-lg font-medium">Snippets</h2>
-        <Button 
-          size="sm" 
-          onClick={() => setIsAddDialogOpen(true)}
-        >
-          <Plus className="mr-2 h-4 w-4" />
-          Add Snippet
-        </Button>
-      </div>
+  return <>
+      
       <div className="space-y-3">
-        {items.map((item) => (
-          <Card 
-            key={item.id} 
-            className="hover:bg-muted/50 transition-colors cursor-pointer"
-            onClick={() => handleItemClick(item)}
-          >
+        {items.map(item => <Card key={item.id} className="hover:bg-muted/50 transition-colors cursor-pointer" onClick={() => handleItemClick(item)}>
             <CardContent className="p-4 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <FileText className="h-5 w-5 text-muted-foreground" />
@@ -104,38 +71,19 @@ const KnowledgeSnippetsTab = () => {
                   </p>
                 </div>
               </div>
-              <Button 
-                variant="ghost" 
-                size="icon" 
-                className="text-muted-foreground hover:text-destructive"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleDelete(item.id);
-                }}
-              >
+              <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive" onClick={e => {
+            e.stopPropagation();
+            handleDelete(item.id);
+          }}>
                 <Trash2 className="h-4 w-4" />
               </Button>
             </CardContent>
-          </Card>
-        ))}
+          </Card>)}
       </div>
       
-      <AddKnowledgeItemDialog
-        open={isAddDialogOpen}
-        onOpenChange={setIsAddDialogOpen}
-        itemType="snippets"
-        onSuccess={handleItemCreated}
-      />
+      <AddKnowledgeItemDialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen} itemType="snippets" onSuccess={handleItemCreated} />
       
-      {selectedItem && (
-        <KnowledgeItemDetailDialog
-          open={isDetailOpen}
-          onOpenChange={setIsDetailOpen}
-          item={selectedItem}
-        />
-      )}
-    </>
-  );
+      {selectedItem && <KnowledgeItemDetailDialog open={isDetailOpen} onOpenChange={setIsDetailOpen} item={selectedItem} />}
+    </>;
 };
-
 export default KnowledgeSnippetsTab;
