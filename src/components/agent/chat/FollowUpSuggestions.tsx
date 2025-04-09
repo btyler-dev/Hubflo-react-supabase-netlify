@@ -1,10 +1,9 @@
 
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { ChatMessage } from './types';
 
 type FollowUpSuggestionsProps = {
-  lastAgentMessage?: ChatMessage;
+  suggestions: string[];
   onSuggestionClick: (suggestion: string) => void;
   brandColor?: string;
 };
@@ -21,16 +20,16 @@ export const parseFollowUpSuggestions = (content: string): string[] => {
   return suggestions;
 };
 
+export const processMessageContent = (content: string): string => {
+  return content.replace(/<f>.*?<\/f>/g, '');
+};
+
 export const FollowUpSuggestions: React.FC<FollowUpSuggestionsProps> = ({ 
-  lastAgentMessage, 
+  suggestions, 
   onSuggestionClick,
   brandColor = "#060520"
 }) => {
-  if (!lastAgentMessage) return null;
-  
-  const suggestions = parseFollowUpSuggestions(lastAgentMessage.content);
-  
-  if (suggestions.length === 0) return null;
+  if (!suggestions || suggestions.length === 0) return null;
   
   return (
     <div className="flex flex-wrap gap-2 p-3 justify-center">
@@ -51,9 +50,4 @@ export const FollowUpSuggestions: React.FC<FollowUpSuggestionsProps> = ({
       ))}
     </div>
   );
-};
-
-export const processMessageContent = (message: ChatMessage): string => {
-  if (message.type !== 'agent') return message.content;
-  return message.content.replace(/<f>.*?<\/f>/g, '');
 };

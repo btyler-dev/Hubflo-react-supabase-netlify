@@ -136,7 +136,7 @@ const ChatMessages = ({
         )}
         
         {/* Follow-up suggestions from last agent message */}
-        {lastAgentMessage && processMessageContent(lastAgentMessage.content) !== lastAgentMessage.content && (
+        {lastAgentMessage && lastAgentMessage.content && (
           <FollowUpSuggestions
             suggestions={parseFollowUpSuggestions(lastAgentMessage.content)}
             onSuggestionClick={(suggestion) => onSendMessage(suggestion)}
