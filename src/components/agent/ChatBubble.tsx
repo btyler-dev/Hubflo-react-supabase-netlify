@@ -102,27 +102,29 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
           className="relative rounded-full shadow-lg p-0 overflow-hidden"
           style={{ backgroundColor: brandColor, width: '60px', height: '60px' }}
         >
-          <Avatar className="h-full w-full">
-            {displayAvatar && (
-              <AvatarImage 
-                src={displayAvatar} 
-                alt={displayName}
-                onLoad={handleAvatarLoad}
-                onError={handleAvatarError}
-              />
-            )}
-            <AvatarFallback 
-              style={{ 
-                backgroundColor: brandColor, 
-                color: (brandColor === "#ffffff" || brandColor === "#fff") ? "#000000" : "#ffffff" 
-              }}
-            >
-              {displayName.substring(0, 2).toUpperCase()}
-            </AvatarFallback>
-          </Avatar>
-          
-          {/* Avatar pulse animation */}
-          <span className="avatar-pulse-effect"></span>
+          <div className="relative h-full w-full">
+            <Avatar className="h-full w-full">
+              {displayAvatar && (
+                <AvatarImage 
+                  src={displayAvatar} 
+                  alt={displayName}
+                  onLoad={handleAvatarLoad}
+                  onError={handleAvatarError}
+                />
+              )}
+              <AvatarFallback 
+                style={{ 
+                  backgroundColor: brandColor, 
+                  color: (brandColor === "#ffffff" || brandColor === "#fff") ? "#000000" : "#ffffff" 
+                }}
+              >
+                {displayName.substring(0, 2).toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+            
+            {/* New pulse animation */}
+            <span className="absolute inset-0 rounded-full bg-white/20 z-0 animate-pulse-out"></span>
+          </div>
         </button>
       </div>
     </div>

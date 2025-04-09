@@ -68,14 +68,14 @@
       font-size: 18px;
     }
     
-    .ai-chat-widget-bubble-pulse {
+    .ai-chat-widget-bubble::after {
+      content: '';
       position: absolute;
       width: 100%;
       height: 100%;
       border-radius: 50%;
-      background-color: #060520;
-      opacity: 0.7;
-      animation: ai-chat-widget-pulse 2s infinite;
+      background-color: rgba(255, 255, 255, 0.2);
+      animation: ai-chat-widget-pulse 2s cubic-bezier(0, 0, 0.2, 1) infinite;
     }
     
     .ai-chat-widget-greeting {
@@ -212,15 +212,15 @@
     
     @keyframes ai-chat-widget-pulse {
       0% {
-        transform: scale(1);
+        transform: scale(0.95);
         opacity: 0.7;
       }
       70% {
-        transform: scale(1.1);
+        transform: scale(1.3);
         opacity: 0;
       }
       100% {
-        transform: scale(1);
+        transform: scale(0.95);
         opacity: 0;
       }
     }
@@ -308,11 +308,6 @@
   bubbleFallback.className = 'ai-chat-widget-bubble-fallback';
   bubbleFallback.textContent = 'AI';
   bubble.appendChild(bubbleFallback);
-  
-  // Create the pulse effect
-  const pulse = document.createElement('div');
-  pulse.className = 'ai-chat-widget-bubble-pulse';
-  bubble.appendChild(pulse);
   
   // Create greeting
   const greetingEl = document.createElement('div');
@@ -450,45 +445,43 @@
         agentData = data.agent;
         organizationData = data.organization;
         
-        const agentName = data.agent.title || 'Assistant';
-        const avatarUrl = data.agent.avatar_url || '';
+        // Use organization's name and logo if available, otherwise use agent's info
+        const displayName = data.organization?.name || data.agent.title || 'Assistant';
+        const displayLogo = data.organization?.logo_url || data.agent.avatar_url || '';
         const brandColor = data.organization?.brand_color || '#060520';
         const agentGreeting = data.agent.welcome_message || welcomeMessage;
         
-        // Update UI with agent details
-        agentNameSpan.textContent = agentName;
+        // Update UI with organization/agent details
+        agentNameSpan.textContent = displayName;
         greetingEl.textContent = agentGreeting;
         
         // Update colors
         header.style.backgroundColor = brandColor;
         bubble.style.backgroundColor = brandColor;
-        bubble.style.color = brandColor; // For the glowing effect
-        pulse.style.backgroundColor = brandColor;
         
         // Handle the avatar image
-        if (avatarUrl) {
-          avatarImg.src = avatarUrl;
+        if (displayLogo) {
+          avatarImg.src = displayLogo;
           avatarImg.onload = function() {
             avatarImg.style.display = 'block';
-            bubbleImg.src = avatarUrl;
+            bubbleImg.src = displayLogo;
             bubbleImg.style.display = 'block';
             bubbleFallback.style.display = 'none';
           };
           avatarImg.onerror = function() {
             // If avatar fails to load, keep using the fallback
-            console.warn('Failed to load avatar image');
+            console.warn('Failed to load logo/avatar image');
           };
         } else {
           // Set fallback text avatar
-          bubbleFallback.textContent = agentName.substring(0, 2).toUpperCase();
-          avatar.textContent = agentName.substring(0, 2).toUpperCase();
+          bubbleFallback.textContent = displayName.substring(0, 2).toUpperCase();
+          avatar.textContent = displayName.substring(0, 2).toUpperCase();
         }
         
         // If the brand color is white, adjust text color
         if (brandColor === '#ffffff' || brandColor === '#fff') {
           header.style.color = '#000000';
           bubble.style.color = '#000000';
-          pulse.style.backgroundColor = '#e0e0e0';
         }
 
         // Show greeting bubble
