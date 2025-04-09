@@ -3,22 +3,36 @@ import React from "react";
 import { cn } from "@/lib/utils";
 
 interface InboxLayoutProps {
-  sidebar: React.ReactNode;
-  content: React.ReactNode;
+  conversationList: React.ReactNode;
+  conversationDetails: React.ReactNode;
+  formFields: React.ReactNode;
   className?: string;
 }
 
-const InboxLayout = ({ sidebar, content, className }: InboxLayoutProps) => {
+const InboxLayout = ({ 
+  conversationList, 
+  conversationDetails, 
+  formFields, 
+  className 
+}: InboxLayoutProps) => {
   return (
     <div className={cn("flex h-full", className)}>
-      {/* Sidebar */}
+      {/* Sidebar with conversations */}
       <div className="w-80 flex-shrink-0 border-r bg-white overflow-y-auto">
-        {sidebar}
+        {conversationList}
       </div>
       
       {/* Main content */}
-      <div className="flex-1 overflow-hidden">
-        {content}
+      <div className="flex-1 overflow-hidden flex">
+        {/* Chat area */}
+        <div className="flex-1 overflow-hidden">
+          {conversationDetails}
+        </div>
+        
+        {/* Form fields panel */}
+        <div className="w-72 flex-shrink-0 border-l bg-white overflow-y-auto">
+          {formFields}
+        </div>
       </div>
     </div>
   );
