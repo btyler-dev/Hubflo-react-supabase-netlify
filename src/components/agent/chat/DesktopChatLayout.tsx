@@ -136,7 +136,7 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
             </h2>
             <p className="text-xl text-gray-600">How can I help you today?</p>
             
-            {/* Legal disclaimer - moved here from below the banner */}
+            {/* Legal disclaimer - placed here only, removed from below */}
             {organization?.legal_disclaimer && (
               <div className="bg-gray-100 p-3 mt-4 text-sm text-gray-700 rounded-[7px] max-w-[770px] w-full">
                 {organization.legal_disclaimer}
