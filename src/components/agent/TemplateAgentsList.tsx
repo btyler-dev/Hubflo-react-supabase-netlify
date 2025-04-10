@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -189,11 +190,11 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
             return (
               <Card 
                 key={template.id} 
-                className="overflow-hidden hover:shadow-md transition-shadow border-gray-200 bg-white h-full flex flex-col cursor-pointer hover:bg-white"
+                className="overflow-hidden hover:shadow-md transition-shadow border-gray-200 bg-white cursor-pointer hover:bg-white max-h-[230px]"
                 onClick={() => handleViewTemplate(template)}
               >
                 {template.banner && (
-                  <div className="relative w-full h-[100px] overflow-hidden">
+                  <div className="relative w-full h-[80px] overflow-hidden">
                     <div className="absolute inset-0 bg-gradient-to-t from-white to-transparent z-10"></div>
                     <img 
                       src={isExternalUrl(template.banner) ? template.banner : template.banner} 
@@ -207,21 +208,21 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
                     />
                   </div>
                 )}
-                <CardHeader className="pb-0">
-                  <h4 className="text-xl font-semibold text-gray-900">
+                <CardHeader className="pb-0 pt-3 px-4">
+                  <p className="text-[14px] font-semibold text-gray-900 line-clamp-1">
                     {template.title}
-                  </h4>
-                  <p className="text-sm text-gray-500 line-clamp-3 mt-1">
+                  </p>
+                  <p className="text-sm text-gray-500 line-clamp-2 mt-1">
                     {template.description || "No description available."}
                   </p>
                 </CardHeader>
-                <CardContent className="flex-grow pb-3 pt-0">
+                <CardContent className="flex-grow pb-0 pt-1 px-4">
                 </CardContent>
-                <CardFooter className="pt-2 border-t flex gap-2">
+                <CardFooter className="pt-2 border-t flex gap-2 px-4 pb-3">
                   <Button 
                     variant="outline" 
                     size="sm"
-                    className="flex-1"
+                    className="flex-1 h-8"
                     onClick={(e) => {
                       e.stopPropagation(); // Prevent card click
                       handleUseTemplate(template);
