@@ -144,7 +144,7 @@ const AgentDetail = () => {
             </TabsContent>
             
             <TabsContent value="conversations" className="h-full w-full mt-0">
-              <AgentChatHistoryTab agentId={agent.id} />
+              <AgentChatHistoryTab agent={agent} />
             </TabsContent>
             
             <TabsContent value="publish" className="h-full w-full mt-0">
