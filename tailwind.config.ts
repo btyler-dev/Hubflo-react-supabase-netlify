@@ -61,7 +61,7 @@ export default {
 					foreground: '#ffffff',
 					primary: 'hsl(var(--sidebar-primary))',
 					'primary-foreground': 'hsl(var(--sidebar-primary-foreground))',
-					accent: '#0c0c37', /* Slightly lighter than #060520 for hover states */
+					accent: '#0c0c37', 
 					'accent-foreground': '#ffffff',
 					border: '#ffffff26',
 					ring: 'hsl(var(--sidebar-ring))'

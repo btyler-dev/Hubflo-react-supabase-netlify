@@ -43,6 +43,13 @@ body {
   --border-radius-sm: 7px;
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.05);
   --text-primary: #333;
+  
+  /* Form component variables */
+  --ring: #60a5fa;
+  --ring-offset: #fff;
+  --primary: #3b82f6;
+  --input: #eaecf0;
+  --background: #fff;
 }
 
 /* Input descriptions and subtitles */
@@ -79,9 +86,9 @@ body {
 input:focus-visible, 
 textarea:focus-visible,
 select:focus-visible {
-  border-color: #060520;
+  border-color: var(--primary);
   outline: none;
-  box-shadow: 0 0 0 1px #060520;
+  box-shadow: 0 0 0 1px var(--ring);
 }
 
 input, 
@@ -207,7 +214,7 @@ select {
   inset: -1px;
   z-index: -1;
   border-radius: 16px;
-  background: linear-gradient(45deg, var(--brand-color), rgba(255, 246, 158, 0.15), var(--brand-color)); /* Made yellow much more transparent */
+  background: linear-gradient(45deg, var(--brand-color), rgba(255, 246, 158, 0.05), var(--brand-color)); /* Made yellow even more transparent */
   background-size: 200% 200%;
   animation: gradientAnimation 3s ease infinite;
   pointer-events: none;

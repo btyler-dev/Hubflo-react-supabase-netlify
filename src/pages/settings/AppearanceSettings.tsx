@@ -47,7 +47,7 @@ const AppearanceSettings = () => {
   }, [organization, form]);
 
   const onSubmit = async (data: FormValues) => {
-    if (!organization?.id) return;
+    if (!organization?.id) return false;
     
     setIsLoading(true);
     try {
@@ -70,6 +70,7 @@ const AppearanceSettings = () => {
           .getPublicUrl(fileName);
 
         logoUrl = publicUrlData.publicUrl;
+        setLogoFile(null); // Reset file after successful upload
       }
 
       // Upload the banner if provided
@@ -91,6 +92,7 @@ const AppearanceSettings = () => {
           .getPublicUrl(fileName);
 
         bannerUrl = publicUrlData.publicUrl;
+        setBannerFile(null); // Reset file after successful upload
       }
 
       // Update the organization
@@ -112,12 +114,15 @@ const AppearanceSettings = () => {
         title: "Appearance updated",
         description: "Your appearance settings have been updated successfully.",
       });
+      
+      return true;
     } catch (error: any) {
       toast({
         variant: "destructive",
         title: "Failed to update appearance",
         description: error.message || "An unexpected error occurred.",
       });
+      return false;
     } finally {
       setIsLoading(false);
     }
@@ -135,6 +140,7 @@ const AppearanceSettings = () => {
         return;
       }
       setLogoFile(file);
+      setDirty(); // Trigger auto-save when a file is selected
     }
   };
 
@@ -150,6 +156,7 @@ const AppearanceSettings = () => {
         return;
       }
       setBannerFile(file);
+      setDirty(); // Trigger auto-save when a file is selected
     }
   };
 
@@ -161,12 +168,19 @@ const AppearanceSettings = () => {
     errorMessage: "Failed to auto-save appearance settings",
   });
 
+  // Watch for form changes to trigger auto-save
   useEffect(() => {
     const subscription = form.watch(() => {
       setDirty();
     });
+    
+    // Also watch for file changes
+    if (logoFile || bannerFile) {
+      setDirty();
+    }
+    
     return () => subscription.unsubscribe();
-  }, [form, setDirty]);
+  }, [form, logoFile, bannerFile, setDirty]);
 
   return (
     <Form {...form}>
