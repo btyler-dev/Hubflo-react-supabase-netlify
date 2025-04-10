@@ -103,25 +103,29 @@ const AgentList = () => {
   
   const fetchConversationCounts = async (agentIds: string[]) => {
     try {
+      // Instead of using groupBy which doesn't exist on the type, we'll fetch all conversations
+      // and then count them manually in JavaScript
       const { data, error } = await supabase
         .from("conversations")
-        .select("agent_id, count")
-        .in("agent_id", agentIds)
-        .groupBy("agent_id");
+        .select("agent_id")
+        .in("agent_id", agentIds);
       
       if (error) throw error;
       
+      // Initialize counts object with zeros
       const counts: Record<string, number> = {};
-      
-      // Initialize all agents with zero conversations
       agentIds.forEach(id => {
         counts[id] = 0;
       });
       
-      // Update with actual counts
+      // Count conversations for each agent
       if (data) {
         data.forEach((item: any) => {
-          counts[item.agent_id] = item.count || 0;
+          if (counts[item.agent_id] !== undefined) {
+            counts[item.agent_id]++;
+          } else {
+            counts[item.agent_id] = 1;
+          }
         });
       }
       
@@ -271,6 +275,19 @@ const AgentList = () => {
   const handleNavigateToDetail = (id: string) => {
     navigate(`/agents/${id}`);
   };
+
+  useEffect(() => {
+    if (user) {
+      if (organization) {
+        fetchAgents();
+        setOrganizationError(null);
+      } else {
+        console.log("No organization found for user", userProfile);
+        setOrganizationError("No organization found for your account. Please set up an organization first.");
+        setIsLoading(false);
+      }
+    }
+  }, [user, organization]);
 
   const getRandomColor = (id: string) => {
     const colors = ['bg-blue-500', 'bg-purple-500', 'bg-pink-500', 'bg-indigo-500', 'bg-emerald-500', 'bg-amber-500', 'bg-rose-500', 'bg-cyan-500', 'bg-fuchsia-500', 'bg-lime-500'];
