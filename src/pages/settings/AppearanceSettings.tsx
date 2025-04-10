@@ -27,6 +27,7 @@ const AppearanceSettings = () => {
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [bannerFile, setBannerFile] = useState<File | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
   const { organization, refreshProfile } = useAuth();
   const { toast } = useToast();
 
@@ -51,57 +52,11 @@ const AppearanceSettings = () => {
     
     setIsLoading(true);
     try {
-      // Upload the logo if provided
-      let logoUrl = organization?.logo_url;
-      if (logoFile) {
-        const fileExt = logoFile.name.split('.').pop();
-        const fileName = `${organization.id}-logo.${fileExt}`;
-        const { data: uploadData, error: uploadError } = await supabase.storage
-          .from('organization_logos')
-          .upload(fileName, logoFile, {
-            upsert: true,
-          });
-
-        if (uploadError) throw uploadError;
-
-        // Get the public URL
-        const { data: publicUrlData } = supabase.storage
-          .from('organization_logos')
-          .getPublicUrl(fileName);
-
-        logoUrl = publicUrlData.publicUrl;
-        setLogoFile(null); // Reset file after successful upload
-      }
-
-      // Upload the banner if provided
-      let bannerUrl = organization?.banner_url;
-      if (bannerFile) {
-        const fileExt = bannerFile.name.split('.').pop();
-        const fileName = `${organization.id}-banner.${fileExt}`;
-        const { data: uploadData, error: uploadError } = await supabase.storage
-          .from('organization_logos')
-          .upload(fileName, bannerFile, {
-            upsert: true,
-          });
-
-        if (uploadError) throw uploadError;
-
-        // Get the public URL
-        const { data: publicUrlData } = supabase.storage
-          .from('organization_logos')
-          .getPublicUrl(fileName);
-
-        bannerUrl = publicUrlData.publicUrl;
-        setBannerFile(null); // Reset file after successful upload
-      }
-
-      // Update the organization
+      // Only update the brand color, not the logo/banner files here
       const { error: updateError } = await supabase
         .from("organizations")
         .update({ 
           brand_color: data.brand_color || null,
-          logo_url: logoUrl,
-          banner_url: bannerUrl,
         })
         .eq("id", organization.id);
 
@@ -109,11 +64,6 @@ const AppearanceSettings = () => {
 
       // Refresh the profile to get the updated organization data
       await refreshProfile();
-
-      toast({
-        title: "Appearance updated",
-        description: "Your appearance settings have been updated successfully.",
-      });
       
       return true;
     } catch (error: any) {
@@ -125,6 +75,72 @@ const AppearanceSettings = () => {
       return false;
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  // Separate function to handle file uploads
+  const handleFileUpload = async (fileType: 'logo' | 'banner') => {
+    if (!organization?.id) return false;
+    
+    const fileToUpload = fileType === 'logo' ? logoFile : bannerFile;
+    if (!fileToUpload) return true; // No file to upload is not an error
+    
+    setIsUploading(true);
+    try {
+      const fileExt = fileToUpload.name.split('.').pop();
+      const fileName = `${organization.id}-${fileType}.${fileExt}`;
+      const { data: uploadData, error: uploadError } = await supabase.storage
+        .from('organization_logos')
+        .upload(fileName, fileToUpload, {
+          upsert: true,
+        });
+
+      if (uploadError) throw uploadError;
+
+      // Get the public URL
+      const { data: publicUrlData } = supabase.storage
+        .from('organization_logos')
+        .getPublicUrl(fileName);
+
+      const fileUrl = publicUrlData.publicUrl;
+      
+      // Update the organization with the new URL
+      const updateData = fileType === 'logo' 
+        ? { logo_url: fileUrl } 
+        : { banner_url: fileUrl };
+        
+      const { error: updateError } = await supabase
+        .from("organizations")
+        .update(updateData)
+        .eq("id", organization.id);
+
+      if (updateError) throw updateError;
+
+      // Reset file state after successful upload
+      if (fileType === 'logo') {
+        setLogoFile(null);
+      } else {
+        setBannerFile(null);
+      }
+      
+      // Refresh the profile to get the updated organization data
+      await refreshProfile();
+      
+      toast({
+        title: `${fileType.charAt(0).toUpperCase() + fileType.slice(1)} updated`,
+        description: `Your ${fileType} has been uploaded successfully.`,
+      });
+      
+      return true;
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: `Failed to upload ${fileType}`,
+        description: error.message || "An unexpected error occurred.",
+      });
+      return false;
+    } finally {
+      setIsUploading(false);
     }
   };
 
@@ -140,7 +156,9 @@ const AppearanceSettings = () => {
         return;
       }
       setLogoFile(file);
-      setDirty(); // Trigger auto-save when a file is selected
+      
+      // Upload logo immediately after selection
+      handleFileUpload('logo');
     }
   };
 
@@ -156,10 +174,13 @@ const AppearanceSettings = () => {
         return;
       }
       setBannerFile(file);
-      setDirty(); // Trigger auto-save when a file is selected
+      
+      // Upload banner immediately after selection
+      handleFileUpload('banner');
     }
   };
 
+  // Use auto-save only for the form fields, not for file uploads
   const { isSaving, setDirty } = useAutoSave({
     onSave: async () => {
       return form.handleSubmit(onSubmit)();
@@ -174,13 +195,8 @@ const AppearanceSettings = () => {
       setDirty();
     });
     
-    // Also watch for file changes
-    if (logoFile || bannerFile) {
-      setDirty();
-    }
-    
     return () => subscription.unsubscribe();
-  }, [form, logoFile, bannerFile, setDirty]);
+  }, [form, setDirty]);
 
   return (
     <Form {...form}>
@@ -240,7 +256,7 @@ const AppearanceSettings = () => {
                     type="button"
                     variant="outline"
                     className="w-full max-w-[200px]"
-                    disabled={isLoading}
+                    disabled={isLoading || isUploading}
                     onClick={() => document.getElementById('logo-upload')?.click()}
                   >
                     <Upload className="mr-2 h-4 w-4" />
@@ -252,7 +268,7 @@ const AppearanceSettings = () => {
                     accept="image/*"
                     className="hidden"
                     onChange={handleLogoChange}
-                    disabled={isLoading}
+                    disabled={isLoading || isUploading}
                   />
                   <p className="mt-2 text-xs text-muted-foreground">
                     Recommended: Square image, max 2MB. PNG or JPG.
@@ -286,7 +302,7 @@ const AppearanceSettings = () => {
                     type="button"
                     variant="outline"
                     className="w-full max-w-[200px]"
-                    disabled={isLoading}
+                    disabled={isLoading || isUploading}
                     onClick={() => document.getElementById('banner-upload')?.click()}
                   >
                     <Upload className="mr-2 h-4 w-4" />
@@ -298,7 +314,7 @@ const AppearanceSettings = () => {
                     accept="image/*"
                     className="hidden"
                     onChange={handleBannerChange}
-                    disabled={isLoading}
+                    disabled={isLoading || isUploading}
                   />
                   <p className="mt-2 text-xs text-muted-foreground">
                     Recommended: Wide image (1200×300px), max 5MB. PNG or JPG.
@@ -313,6 +329,14 @@ const AppearanceSettings = () => {
           <div className="flex justify-end">
             <span className="text-sm text-muted-foreground">
               Auto-saving...
+            </span>
+          </div>
+        )}
+        
+        {isUploading && (
+          <div className="flex justify-end">
+            <span className="text-sm text-muted-foreground">
+              Uploading...
             </span>
           </div>
         )}
