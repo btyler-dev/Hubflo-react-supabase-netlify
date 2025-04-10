@@ -26,8 +26,7 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
   const [isGreetingVisible, setIsGreetingVisible] = useState(true);
   const [avatarLoaded, setAvatarLoaded] = useState(false);
   
-  // Get the agent's avatar first, then fall back to organization logo
-  // This is the opposite of the previous implementation
+  // Always prioritize the agent's avatar first, then fall back to organization logo
   const displayName = organization?.name || agentName;
   const displayAvatar = avatarUrl || (organization?.logo_url || null);
 

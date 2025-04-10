@@ -70,7 +70,7 @@ const Onboarding = () => {
   return (
     <MainLayout>
       <div className="container max-w-4xl py-10 px-4 flex-1 overflow-auto">
-        <div className="mb-8 text-center">
+        <div className="mb-8 text-left">
           <h1 className="text-3xl font-bold mb-2">
             Welcome to <span className="text-amber-500">FirmAgent</span>
           </h1>
@@ -83,8 +83,8 @@ const Onboarding = () => {
           <p className="text-muted-foreground">
             Go to the general setup page to configure your AI with website information.
           </p>
-          <div className="mt-6 flex justify-center">
-            <Button onClick={() => navigate("/settings/general")} size="lg">
+          <div className="mt-6">
+            <Button onClick={() => navigate("/settings/general")} size="lg" className="justify-start">
               <Rocket className="mr-2 h-4 w-4" /> Go to General Setup
             </Button>
           </div>
@@ -94,8 +94,8 @@ const Onboarding = () => {
           <p className="text-muted-foreground">
             Upload your logo, banner, and set your brand colors to create a consistent experience.
           </p>
-          <div className="mt-6 flex justify-center">
-            <Button onClick={() => navigate("/settings/appearance")} variant="outline">
+          <div className="mt-6">
+            <Button onClick={() => navigate("/settings/appearance")} variant="outline" className="justify-start">
               <Palette className="mr-2 h-4 w-4" /> Customize Appearance
             </Button>
           </div>
@@ -105,8 +105,8 @@ const Onboarding = () => {
           <p className="text-muted-foreground">
             Define how your agent interacts with users and test its responses before going live.
           </p>
-          <div className="mt-6 flex justify-center">
-            <Button onClick={() => navigate("/agents")} variant="outline">
+          <div className="mt-6">
+            <Button onClick={() => navigate("/agents")} variant="outline" className="justify-start">
               <Users className="mr-2 h-4 w-4" /> Go to Agents
             </Button>
           </div>
@@ -122,18 +122,18 @@ const Onboarding = () => {
           <p className="text-muted-foreground">
             Add rules to control agent behavior and knowledge base entries to improve responses.
           </p>
-          <div className="mt-6 flex flex-wrap gap-4 justify-center">
-            <Button onClick={() => navigate("/rules")} variant="outline">
+          <div className="mt-6 flex flex-wrap gap-4">
+            <Button onClick={() => navigate("/rules")} variant="outline" className="justify-start">
               <BookOpen className="mr-2 h-4 w-4" /> Manage Rules
             </Button>
-            <Button onClick={() => navigate("/knowledge")} variant="outline">
+            <Button onClick={() => navigate("/knowledge")} variant="outline" className="justify-start">
               <BookOpen className="mr-2 h-4 w-4" /> Knowledge Base
             </Button>
           </div>
         </OnboardingStep>
 
-        <div className="text-center mt-12 mb-6">
-          <Button onClick={() => navigate("/agents")} size="lg">
+        <div className="text-left mt-12 mb-6">
+          <Button onClick={() => navigate("/agents")} size="lg" className="justify-start">
             Skip Onboarding
           </Button>
         </div>
