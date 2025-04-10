@@ -1,43 +1,72 @@
 
-import { TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Settings, Eye, FormInput, Share } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Settings, Eye, FormInput, Share, MessageSquare } from "lucide-react";
 
 type AgentDetailTabsProps = {
   activeTab: string;
+  onTabChange?: (tab: string) => void;
 };
 
-const AgentDetailTabs = ({ activeTab }: AgentDetailTabsProps) => {
+const AgentDetailTabs = ({ activeTab, onTabChange }: AgentDetailTabsProps) => {
+  const handleTabClick = (tab: string) => {
+    if (onTabChange) {
+      onTabChange(tab);
+    }
+  };
+
   return (
-    <TabsList className="w-full h-auto flex-wrap justify-start border-b rounded-none p-0 mb-4 bg-transparent">
-      <TabsTrigger
-        value="settings"
-        className="px-4 py-2 hover:bg-[#2f2f2f] data-[state=active]:bg-[#2f2f2f]"
+    <>
+      <div
+        className={`app-header-tab ${activeTab === "settings" ? "active" : ""}`}
+        onClick={() => handleTabClick("settings")}
       >
-        <Settings className="w-4 h-4 mr-2" />
-        Settings
-      </TabsTrigger>
-      <TabsTrigger
-        value="preview"
-        className="px-4 py-2 hover:bg-[#2f2f2f] data-[state=active]:bg-[#2f2f2f]"
+        <span className="flex items-center">
+          <Settings className="w-4 h-4 mr-1.5" />
+          Settings
+        </span>
+      </div>
+      
+      <div
+        className={`app-header-tab ${activeTab === "preview" ? "active" : ""}`}
+        onClick={() => handleTabClick("preview")}
       >
-        <Eye className="w-4 h-4 mr-2" />
-        Preview
-      </TabsTrigger>
-      <TabsTrigger
-        value="form"
-        className="px-4 py-2 hover:bg-[#2f2f2f] data-[state=active]:bg-[#2f2f2f]"
+        <span className="flex items-center">
+          <Eye className="w-4 h-4 mr-1.5" />
+          Preview
+        </span>
+      </div>
+      
+      <div
+        className={`app-header-tab ${activeTab === "form" ? "active" : ""}`}
+        onClick={() => handleTabClick("form")}
       >
-        <FormInput className="w-4 h-4 mr-2" />
-        Form Fields
-      </TabsTrigger>
-      <TabsTrigger
-        value="publish"
-        className="px-4 py-2 hover:bg-[#2f2f2f] data-[state=active]:bg-[#2f2f2f]"
+        <span className="flex items-center">
+          <FormInput className="w-4 h-4 mr-1.5" />
+          Form Fields
+        </span>
+      </div>
+      
+      <div
+        className={`app-header-tab ${activeTab === "conversations" ? "active" : ""}`}
+        onClick={() => handleTabClick("conversations")}
       >
-        <Share className="w-4 h-4 mr-2" />
-        Publish
-      </TabsTrigger>
-    </TabsList>
+        <span className="flex items-center">
+          <MessageSquare className="w-4 h-4 mr-1.5" />
+          Conversations
+          <span className="app-header-tab-badge">12</span>
+        </span>
+      </div>
+      
+      <div
+        className={`app-header-tab ${activeTab === "publish" ? "active" : ""}`}
+        onClick={() => handleTabClick("publish")}
+      >
+        <span className="flex items-center">
+          <Share className="w-4 h-4 mr-1.5" />
+          Publish
+        </span>
+      </div>
+    </>
   );
 };
 

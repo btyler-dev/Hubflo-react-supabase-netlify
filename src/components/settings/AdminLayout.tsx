@@ -6,14 +6,32 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Shield } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import ModernPageHeader from "../layout/ModernPageHeader";
 
 interface AdminLayoutProps {
   children: React.ReactNode;
   title: string;
   description?: string;
+  actions?: React.ReactNode;
+  tabs?: Array<{
+    id: string;
+    label: string;
+    icon?: React.ReactNode;
+    badge?: number;
+  }>;
+  activeTab?: string;
+  onTabChange?: (tabId: string) => void;
 }
 
-const AdminLayout = ({ children, title, description }: AdminLayoutProps) => {
+const AdminLayout = ({ 
+  children, 
+  title, 
+  description,
+  actions,
+  tabs,
+  activeTab,
+  onTabChange
+}: AdminLayoutProps) => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [isAdmin, setIsAdmin] = React.useState<boolean | null>(null);
@@ -89,21 +107,33 @@ const AdminLayout = ({ children, title, description }: AdminLayoutProps) => {
     return null; // Will redirect from the useEffect
   }
 
+  // Add the Shield icon to the title
+  const headerTitle = (
+    <div className="flex items-center">
+      <Shield className="h-5 w-5 text-primary mr-2" />
+      {title}
+    </div>
+  );
+
   return (
-    <div className="container mx-auto p-3 md:p-4 lg:p-6 max-w-4xl h-full flex flex-col">
-      <div className="modern-page-header">
-        <div className="flex items-center space-x-2">
-          <Shield className="h-5 w-5 text-primary" />
-          <h1 className="modern-page-title">{title}</h1>
-        </div>
-        {description && (
-          <p className="modern-page-description">{description}</p>
-        )}
-      </div>
+    <div className="container mx-auto max-w-4xl bg-white h-full flex flex-col">
+      <ModernPageHeader
+        title={title}
+        tabs={tabs}
+        activeTab={activeTab}
+        onTabChange={onTabChange}
+        actions={actions}
+      />
       
-      <ScrollArea className="flex-1 overflow-y-auto pb-6">
+      {description && (
+        <div className="px-8 pt-2 pb-4">
+          <p className="text-sm text-muted-foreground">{description}</p>
+        </div>
+      )}
+      
+      <div className="px-8 pb-8 flex-1 overflow-auto">
         {children}
-      </ScrollArea>
+      </div>
     </div>
   );
 };

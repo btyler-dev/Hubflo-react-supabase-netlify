@@ -9,9 +9,11 @@ type AgentDetailHeaderProps = {
   agent: any;
   error?: string | null;
   updateAgent?: (data: Partial<any>) => Promise<boolean>;
+  children?: React.ReactNode;
+  actions?: React.ReactNode;
 };
 
-const AgentDetailHeader = ({ agent, error, updateAgent }: AgentDetailHeaderProps) => {
+const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: AgentDetailHeaderProps) => {
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [title, setTitle] = useState(agent?.title || "");
   const navigate = useNavigate();
@@ -40,40 +42,58 @@ const AgentDetailHeader = ({ agent, error, updateAgent }: AgentDetailHeaderProps
   };
 
   return (
-    <div className="flex items-center">
-      <Button 
-        variant="ghost" 
-        size="sm" 
-        className="p-0 mr-2" 
-        onClick={() => navigate('/agents')}
-      >
-        <ArrowLeft className="h-4 w-4" />
-      </Button>
-      
-      {isEditingTitle ? (
+    <header className="app-header">
+      <div className="flex items-center justify-between">
         <div className="flex items-center">
-          <Input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            className="text-xl font-semibold h-auto py-1 mr-2"
-            autoFocus
-            onBlur={handleTitleSave}
-            onKeyDown={(e) => e.key === 'Enter' && handleTitleSave()}
-          />
-          <Button size="sm" onClick={handleTitleSave}>
-            <Check className="h-4 w-4" />
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            className="p-0 mr-2" 
+            onClick={() => navigate('/agents')}
+          >
+            <ArrowLeft className="h-4 w-4" />
           </Button>
+          
+          {isEditingTitle ? (
+            <div className="flex items-center">
+              <Input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                className="text-xl font-semibold h-auto py-1 mr-2"
+                autoFocus
+                onBlur={handleTitleSave}
+                onKeyDown={(e) => e.key === 'Enter' && handleTitleSave()}
+              />
+              <Button size="sm" onClick={handleTitleSave}>
+                <Check className="h-4 w-4" />
+              </Button>
+            </div>
+          ) : (
+            <h1 
+              className="app-header-title flex items-center group cursor-pointer"
+              onClick={handleTitleEdit}
+            >
+              {agent.title}
+              <Edit className="h-4 w-4 ml-2 opacity-0 group-hover:opacity-100 transition-opacity" />
+            </h1>
+          )}
         </div>
-      ) : (
-        <h2 
-          className="modern-page-title flex items-center group cursor-pointer"
-          onClick={handleTitleEdit}
-        >
-          {agent.title}
-          <Edit className="h-4 w-4 ml-2 opacity-0 group-hover:opacity-100 transition-opacity" />
-        </h2>
+        
+        {actions && (
+          <div className="app-header-actions">
+            {actions}
+          </div>
+        )}
+      </div>
+      
+      {children && (
+        <div className="app-header-tabs">
+          {children}
+        </div>
       )}
-    </div>
+      
+      <div className="app-header-divider"></div>
+    </header>
   );
 };
 

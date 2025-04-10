@@ -14,7 +14,9 @@ import AgentPublishTab from "@/components/agent/tabs/AgentPublishTab";
 import AgentActivationToggle from "@/components/agent/detail/AgentActivationToggle";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import AgentDetailTabs from "@/components/agent/detail/AgentDetailTabs";
-import { Separator } from "@/components/ui/separator";
+import AgentChatHistoryTab from "@/components/agent/tabs/AgentChatHistoryTab";
+import { Button } from "@/components/ui/button";
+import { Share2 } from "lucide-react";
 
 const AgentDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -98,45 +100,58 @@ const AgentDetail = () => {
     );
   }
 
+  const handleTabChange = (tab: string) => {
+    setActiveTab(tab);
+  };
+
+  const renderActionButtons = () => (
+    <>
+      <AgentActivationToggle
+        agent={agent}
+        updateAgent={updateAgent}
+      />
+      <Button variant="outline" size="sm" leftIcon={<Share2 className="h-4 w-4" />}>
+        Share
+      </Button>
+    </>
+  );
+
   return (
     <MainLayout>
-      <div className="px-8 py-6 w-full flex flex-col flex-1 h-[calc(100vh-65px)]">
-        <div className="mb-6 flex justify-between items-center">
-          <AgentDetailHeader 
-            agent={agent} 
-            updateAgent={updateAgent}
-          />
-          <div className="flex items-center gap-2">
-            <AgentActivationToggle
-              agent={agent}
-              updateAgent={updateAgent}
-            />
-          </div>
-        </div>
+      <div className="w-full flex flex-col flex-1 h-[calc(100vh-65px)] bg-white">
+        <AgentDetailHeader 
+          agent={agent} 
+          updateAgent={updateAgent}
+          actions={renderActionButtons()}
+        >
+          <AgentDetailTabs activeTab={activeTab} onTabChange={handleTabChange} />
+        </AgentDetailHeader>
 
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex-1 flex flex-col">
-          <AgentDetailTabs activeTab={activeTab} />
-          
-          <div className="flex-1 overflow-auto">
-            <TabsContent value="settings" className="h-full w-full">
+        <div className="flex-1 overflow-auto px-8 py-4">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex-1 flex flex-col">
+            <TabsContent value="settings" className="h-full w-full mt-0">
               <AgentSettingsTab agent={agent} updateAgent={updateAgent} />
             </TabsContent>
             
-            <TabsContent value="preview" className="h-full w-full">
-              <div className="bg-white rounded-lg h-full w-full">
+            <TabsContent value="preview" className="h-full w-full mt-0">
+              <div className="rounded-lg h-full w-full">
                 <AgentPreviewTab agent={agent} organization={organization} />
               </div>
             </TabsContent>
             
-            <TabsContent value="form" className="h-full w-full">
+            <TabsContent value="form" className="h-full w-full mt-0">
               <AgentFormFieldsTab agent={agent} />
             </TabsContent>
             
-            <TabsContent value="publish" className="h-full w-full">
+            <TabsContent value="conversations" className="h-full w-full mt-0">
+              <AgentChatHistoryTab agentId={agent.id} />
+            </TabsContent>
+            
+            <TabsContent value="publish" className="h-full w-full mt-0">
               <AgentPublishTab agent={agent} updateAgent={updateAgent} />
             </TabsContent>
-          </div>
-        </Tabs>
+          </Tabs>
+        </div>
       </div>
     </MainLayout>
   );
