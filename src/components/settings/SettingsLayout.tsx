@@ -28,7 +28,7 @@ const SettingsLayout = ({
   onTabChange
 }: SettingsLayoutProps) => {
   return (
-    <div className="container mx-auto max-w-4xl mt-8 bg-white h-full flex flex-col">
+    <div className="container mx-auto max-w-4xl mt-8 bg-white h-full flex flex-col rounded-[9px]">
       <ModernPageHeader
         title={title}
         tabs={tabs}

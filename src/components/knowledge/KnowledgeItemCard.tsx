@@ -1,6 +1,5 @@
-
 import { useState } from "react";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { FileText, Link as LinkIcon, Trash, ExternalLink, Download, Eye } from "lucide-react";
 import { KnowledgeItem } from "@/hooks/knowledge/useKnowledgeItems";
@@ -78,6 +77,12 @@ const KnowledgeItemCard = ({ item, onDelete }: KnowledgeItemCardProps) => {
     }
   };
 
+  const handleCardClick = () => {
+    if (item.type === "snippet" || item.type === "link") {
+      setIsDetailOpen(true);
+    }
+  };
+
   const renderCardContent = () => {
     switch (item.type) {
       case "snippet":
@@ -108,93 +113,139 @@ const KnowledgeItemCard = ({ item, onDelete }: KnowledgeItemCardProps) => {
   };
 
   const renderCardActions = () => {
-    const viewButton = (
-      <Button variant="outline" size="sm" onClick={() => setIsDetailOpen(true)}>
-        <Eye className="h-4 w-4 mr-1" />
-        View
-      </Button>
-    );
-
-    const typeSpecificButton = () => {
-      switch (item.type) {
-        case "file":
-          return (
-            <Button variant="outline" size="sm" onClick={downloadFile}>
-              <Download className="h-4 w-4 mr-1" />
-              Download
-            </Button>
-          );
-        case "link":
-          return (
-            <Button variant="outline" size="sm" asChild>
-              <a href={item.url || "#"} target="_blank" rel="noopener noreferrer">
-                <ExternalLink className="h-4 w-4 mr-1" />
-                Visit
-              </a>
-            </Button>
-          );
-        default:
-          return null;
-      }
-    };
+    if (item.type === "file") {
+      return (
+        <div className="flex space-x-2">
+          <Button variant="outline" size="sm" onClick={() => setIsDetailOpen(true)}>
+            <Eye className="h-4 w-4 mr-1" />
+            View
+          </Button>
+          <Button variant="outline" size="sm" onClick={downloadFile}>
+            <Download className="h-4 w-4 mr-1" />
+            Download
+          </Button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="destructive" size="sm">
+                <Trash className="h-4 w-4 mr-1" />
+                Delete
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  This action cannot be undone. This will permanently delete the
+                  knowledge item.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={handleDelete} disabled={isDeleting}>
+                  {isDeleting ? (
+                    <>
+                      <span className="h-4 w-4 mr-1 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                      Deleting...
+                    </>
+                  ) : (
+                    "Delete"
+                  )}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
+      );
+    }
 
     return (
-      <div className="flex space-x-2">
-        {viewButton}
-        {typeSpecificButton()}
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button variant="destructive" size="sm">
-              <Trash className="h-4 w-4 mr-1" />
-              Delete
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-              <AlertDialogDescription>
-                This action cannot be undone. This will permanently delete the
-                knowledge item.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={handleDelete} disabled={isDeleting}>
-                {isDeleting ? (
-                  <>
-                    <span className="h-4 w-4 mr-1 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                    Deleting...
-                  </>
-                ) : (
-                  "Delete"
-                )}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      </div>
+      <Button 
+        variant="ghost" 
+        size="icon" 
+        className="text-muted-foreground hover:text-destructive shrink-0 ml-2"
+        onClick={(e) => {
+          e.stopPropagation();
+          const dialog = document.querySelector(`#delete-dialog-${item.id}`);
+          if (dialog instanceof HTMLDialogElement) {
+            dialog.showModal();
+          }
+        }}
+      >
+        <Trash className="h-4 w-4" />
+      </Button>
     );
   };
 
   return (
     <>
-      <Card>
-        <CardHeader className="pb-2">
-          <div className="flex items-center">
-            {renderIcon()}
-            <h4 className="ml-2 text-lg truncate font-medium">{item.title}</h4>
-          </div>
-        </CardHeader>
-        <CardContent>{renderCardContent()}</CardContent>
-        <CardFooter className="flex justify-between pt-1">
-          <div className="text-xs text-muted-foreground">
-            Added {formatDate(item.created_at)}
-          </div>
-          <div className="flex space-x-2">
+      {item.type === "file" && (
+        <Card>
+          <CardHeader className="pb-2">
+            <div className="flex items-center">
+              {renderIcon()}
+              <h4 className="ml-2 text-lg truncate font-medium">{item.title}</h4>
+            </div>
+          </CardHeader>
+          <CardContent>{renderCardContent()}</CardContent>
+          <CardFooter className="flex justify-between pt-1">
+            <div className="text-xs text-muted-foreground">
+              Added {formatDate(item.created_at)}
+            </div>
+            <div className="flex space-x-2">
+              {renderCardActions()}
+            </div>
+          </CardFooter>
+        </Card>
+      )}
+
+      {(item.type === "snippet" || item.type === "link") && (
+        <Card 
+          className="shadow-sm hover:bg-white transition-all hover:shadow-md cursor-pointer w-full max-w-full"
+          onClick={handleCardClick}
+        >
+          <CardContent className="p-4 flex items-center justify-between">
+            <div className="flex-1 min-w-0 mr-2 overflow-hidden">
+              <div className="mb-1 flex items-center">
+                {renderIcon()}
+                <h4 className="font-medium text-ellipsis overflow-hidden whitespace-nowrap block ml-2">
+                  {item.title}
+                </h4>
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground text-ellipsis overflow-hidden whitespace-nowrap block">
+                  {item.type === "link" ? item.url : (item.description || "No description")}
+                </p>
+              </div>
+              <div className="text-xs text-muted-foreground mt-1">
+                Added {formatDate(item.created_at)}
+              </div>
+            </div>
             {renderCardActions()}
-          </div>
-        </CardFooter>
-      </Card>
+          </CardContent>
+        </Card>
+      )}
+
+      <AlertDialog>
+        <AlertDialogContent id={`delete-dialog-${item.id}`}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the
+              knowledge item.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={handleDelete} 
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={isDeleting}
+            >
+              {isDeleting ? "Deleting..." : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <KnowledgeItemDetailDialog
         open={isDetailOpen}
