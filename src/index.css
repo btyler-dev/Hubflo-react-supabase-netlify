@@ -256,7 +256,7 @@ select {
 .app-header-tabs {
   display: flex;
   gap: 2rem;
-  margin-bottom: 1rem;
+  margin-bottom: 0;
 }
 
 .app-header-tab {
@@ -309,7 +309,7 @@ select {
   width: 100%;
   height: 1px;
   background-color: #e5e7eb;
-  margin-bottom: 1.5rem;
+  margin-bottom: 0;
 }
 
 .app-header-actions {

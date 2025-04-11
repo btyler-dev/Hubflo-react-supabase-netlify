@@ -42,18 +42,21 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
   };
 
   return (
-    <header className="app-header">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center">
-          <Button 
-            variant="ghost" 
-            size="sm" 
-            className="p-0 mr-2" 
-            onClick={() => navigate('/agents')}
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          
+    <header className="app-header pb-0">
+      <div className="flex flex-col gap-3">
+        {/* Back button with label */}
+        <Button 
+          variant="ghost" 
+          size="sm" 
+          className="p-0 text-[#8E9196] w-fit flex items-center gap-1.5 mb-1" 
+          onClick={() => navigate('/agents')}
+        >
+          <ArrowLeft className="h-4 w-4" />
+          <span className="text-sm font-normal">Back</span>
+        </Button>
+        
+        {/* Title and actions row */}
+        <div className="flex items-center justify-between">
           {isEditingTitle ? (
             <div className="flex items-center">
               <Input
@@ -70,29 +73,30 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
             </div>
           ) : (
             <h1 
-              className="app-header-title flex items-center group cursor-pointer"
+              className="app-header-title flex items-center group cursor-pointer mb-0"
               onClick={handleTitleEdit}
             >
               {agent.title}
               <Edit className="h-4 w-4 ml-2 opacity-0 group-hover:opacity-100 transition-opacity" />
             </h1>
           )}
+          
+          {actions && (
+            <div className="app-header-actions">
+              {actions}
+            </div>
+          )}
         </div>
-        
-        {actions && (
-          <div className="app-header-actions">
-            {actions}
-          </div>
-        )}
       </div>
       
+      {/* Tabs with proper spacing */}
       {children && (
-        <div className="app-header-tabs">
+        <div className="app-header-tabs mt-6 mb-0">
           {children}
         </div>
       )}
       
-      <div className="app-header-divider"></div>
+      <div className="app-header-divider mt-2 mb-0"></div>
     </header>
   );
 };
