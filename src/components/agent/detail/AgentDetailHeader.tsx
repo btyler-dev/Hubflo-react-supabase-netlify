@@ -1,4 +1,3 @@
-
 import { Button } from "@/components/ui/button";
 import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
@@ -52,7 +51,6 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
     setIsEditingTitle(false);
   };
 
-  // Get initial letter for avatar fallback
   const getInitials = (name: string) => {
     return name.charAt(0).toUpperCase();
   };
@@ -61,7 +59,6 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
     const file = e.target.files?.[0];
     if (!file || !updateAgent) return;
 
-    // Check file type
     const fileExt = file.name.split('.').pop();
     const allowedTypes = ['jpg', 'jpeg', 'png', 'gif'];
     if (!allowedTypes.includes(fileExt?.toLowerCase() || '')) {
@@ -73,7 +70,6 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
       return;
     }
 
-    // Check file size (max 2MB)
     if (file.size > 2 * 1024 * 1024) {
       toast({
         variant: "destructive",
@@ -86,10 +82,8 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
     setIsUploadingAvatar(true);
 
     try {
-      // Generate a unique filename to avoid collisions
       const fileName = `agent-${agent.id}-${Date.now()}.${fileExt}`;
       
-      // Upload directly to the agent_files bucket
       const { data, error } = await supabase.storage
         .from('agent_files')
         .upload(fileName, file, {
@@ -99,12 +93,10 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
 
       if (error) throw error;
 
-      // Get public URL
       const { data: publicUrlData } = supabase.storage
         .from('agent_files')
         .getPublicUrl(fileName);
 
-      // Update agent with new avatar URL
       const newAvatarUrl = publicUrlData.publicUrl;
       await updateAgent({ avatar_url: newAvatarUrl });
       
@@ -147,7 +139,6 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
   return (
     <header className="app-header pb-0">
       <div className="flex flex-col gap-3">
-        {/* Back button with label */}
         <Button 
           variant="ghost" 
           size="sm" 
@@ -158,10 +149,8 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
           <span className="text-sm font-normal">Back</span>
         </Button>
         
-        {/* Title and actions row with avatar */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            {/* Avatar with popover menu */}
             <Popover>
               <PopoverTrigger asChild>
                 <div className="cursor-pointer relative">
@@ -213,9 +202,8 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
               </PopoverContent>
             </Popover>
             
-            {/* Title */}
             {isEditingTitle ? (
-              <div className="flex items-center">
+              <div className="flex items-center my-auto">
                 <Input
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
@@ -230,7 +218,7 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
               </div>
             ) : (
               <h1 
-                className="app-header-title flex items-center group cursor-pointer mb-0"
+                className="app-header-title flex items-center group cursor-pointer mb-0 my-auto"
                 onClick={handleTitleEdit}
               >
                 {agent.title}
@@ -247,7 +235,6 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
         </div>
       </div>
       
-      {/* Tabs with proper spacing */}
       {children && (
         <div className="app-header-tabs mt-6 mb-0 pb-0">
           {children}
