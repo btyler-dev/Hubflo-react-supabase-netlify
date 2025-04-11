@@ -13,7 +13,6 @@ import { Button } from "@/components/ui/button";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import { Upload, Image } from "lucide-react";
 import BrandColorSelector from "@/components/settings/BrandColorSelector";
-import { validateImageFile } from "@/utils/imageUploadUtils";
 
 // Appearance settings schema
 const appearanceSchema = z.object({
@@ -25,8 +24,6 @@ const appearanceSchema = z.object({
 type FormValues = z.infer<typeof appearanceSchema>;
 
 const AppearanceSettings = () => {
-  const [logoPreview, setLogoPreview] = useState<string | null>(null);
-  const [bannerPreview, setBannerPreview] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isUploading, setIsUploading] = useState<'logo' | 'banner' | null>(null);
   const { organization, refreshProfile } = useAuth();
@@ -95,17 +92,19 @@ const AppearanceSettings = () => {
     try {
       // Validate the file
       const maxSize = fileType === 'logo' ? 2 : 5; // 2MB for logo, 5MB for banner
-      const validation = validateImageFile(file, { maxSizeMB: maxSize });
       
-      if (!validation.valid) {
-        throw new Error(validation.error);
+      if (!file.type.startsWith('image/')) {
+        throw new Error('Please upload an image file (JPG, PNG, etc.)');
+      }
+      
+      if (file.size > maxSize * 1024 * 1024) {
+        throw new Error(`File size exceeds ${maxSize}MB limit.`);
       }
       
       // Upload the file to storage
       const fileExt = file.name.split('.').pop();
       const fileName = `${organization.id}-${fileType}-${Date.now()}.${fileExt}`;
       
-      // Make sure the bucket exists and we have permissions (using service role or admin permissions)
       const { data: uploadData, error: uploadError } = await supabase.storage
         .from('organization_logos')
         .upload(fileName, file, {
@@ -142,13 +141,6 @@ const AppearanceSettings = () => {
       if (updateError) {
         console.error("Organization update error:", updateError);
         throw new Error(`Error updating organization: ${updateError.message}`);
-      }
-      
-      // Clear the preview since we've successfully uploaded and refresh
-      if (fileType === 'logo') {
-        setLogoPreview(null);
-      } else {
-        setBannerPreview(null);
       }
       
       // Refresh the profile to get the updated organization data
