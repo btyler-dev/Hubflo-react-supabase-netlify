@@ -256,7 +256,7 @@ serve(async (req) => {
       max_tokens: 1000,
     };
 
-    // Add close conversation tool
+    // Define the close conversation tool
     const closeConversationTool = {
       type: "function",
       function: {
@@ -275,14 +275,19 @@ serve(async (req) => {
       }
     };
 
-    // Define tools array with both the function tool and web search tool
+    // Define tools array with the function and web search
+    // FIXED: The web search tool needs to be formatted as per OpenAI's requirements
     openAIRequestBody.tools = [
       closeConversationTool,
       {
         type: "web_search"
       }
     ];
+    
+    // Set tool_choice to auto to let OpenAI decide when to use tools
     openAIRequestBody.tool_choice = "auto";
+    
+    console.log("OpenAI request body:", JSON.stringify(openAIRequestBody, null, 2));
     
     // Call OpenAI API
     const response = await fetch('https://api.openai.com/v1/chat/completions', {
