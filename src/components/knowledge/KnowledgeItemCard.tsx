@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Card, CardContent, CardFooter } from "@/components/ui/card";
+import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { FileText, Link as LinkIcon, Trash, ExternalLink, Download, Eye } from "lucide-react";
 import { KnowledgeItem } from "@/hooks/knowledge/useKnowledgeItems";
