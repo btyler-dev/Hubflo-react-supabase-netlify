@@ -248,14 +248,6 @@ serve(async (req) => {
 
     console.log(`Sending request to OpenAI API with ${formattedMessages.length} messages`);
     
-    // Call OpenAI API
-    const openAIRequestBody: any = {
-      model: 'gpt-4o-mini',
-      messages: formattedMessages,
-      temperature: 0.7,
-      max_tokens: 1000,
-    };
-
     // Define the close conversation tool
     const closeConversationTool = {
       type: "function",
@@ -275,17 +267,20 @@ serve(async (req) => {
       }
     };
 
-    // Define tools array with the function and web search
-    // FIXED: The web search tool needs to be formatted as per OpenAI's requirements
-    openAIRequestBody.tools = [
-      closeConversationTool,
-      {
-        type: "web_search"
-      }
-    ];
-    
-    // Set tool_choice to auto to let OpenAI decide when to use tools
-    openAIRequestBody.tool_choice = "auto";
+    // Set up OpenAI API request
+    const openAIRequestBody = {
+      model: 'gpt-4o-mini',
+      messages: formattedMessages,
+      temperature: 0.7,
+      max_tokens: 1000,
+      tools: [
+        closeConversationTool,
+        {
+          type: "web_search"
+        }
+      ],
+      tool_choice: "auto"
+    };
     
     console.log("OpenAI request body:", JSON.stringify(openAIRequestBody, null, 2));
     
