@@ -275,8 +275,14 @@ serve(async (req) => {
       }
     };
 
-    // Add tool for conversation closing
-    openAIRequestBody.tools = [closeConversationTool];
+    // Add web search tool
+    const webSearchTool = {
+      type: "web_search",
+      search_context_size: "medium"
+    };
+
+    // Add tools for conversation closing and web search
+    openAIRequestBody.tools = [closeConversationTool, webSearchTool];
     openAIRequestBody.tool_choice = "auto";
     
     // Call OpenAI API
