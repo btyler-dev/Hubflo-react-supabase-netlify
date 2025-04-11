@@ -66,7 +66,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
           ${isDisabled ? 'opacity-50' : ''}
         `}
         style={{ 
-          boxShadow: 'rgba(0, 0, 0, 0.2) 0px 0px 4px',
+          boxShadow: '0px 1px 2px rgba(0, 0, 0, 0.05)',
           height: '48px',
           border: '1px solid var(--input-border-default)',
         }}

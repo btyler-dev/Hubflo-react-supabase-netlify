@@ -1,4 +1,3 @@
-
 import * as React from "react"
 import * as SelectPrimitive from "@radix-ui/react-select"
 import { Check, ChevronDown, ChevronUp } from "lucide-react"
@@ -18,7 +17,8 @@ const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      "flex h-10 w-full items-center justify-between rounded-md border border-input bg-white px-3 py-2 text-sm text-[#060520] ring-offset-background placeholder:text-gray-400 focus:outline-none focus:border-[#0c111d] focus:ring-1 focus:ring-ring focus:shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] disabled:cursor-not-allowed disabled:opacity-50 shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] [&>span]:line-clamp-1",
+      "flex h-10 w-full items-center justify-between rounded-md border border-input bg-white px-3 py-2 text-sm text-[#060520] ring-offset-background placeholder:text-gray-400 focus:outline-none focus:border-[#0c111d] focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] [&>span]:line-clamp-1",
+      "transition-all duration-150 ease-in-out",
       className
     )}
     {...props}
