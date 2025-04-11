@@ -51,8 +51,8 @@ const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
         <div 
           className="px-4 py-3 rounded-[7px] max-w-[80%]"
           style={{
-            backgroundColor: brandColor,
-            color: textColor || '#FFFFFF'
+            backgroundColor: "#8aa3d9",
+            color: "#FFFFFF"
           }}
         >
           {content}
@@ -83,7 +83,7 @@ const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
           </AvatarFallback>
         )}
       </Avatar>
-      <div className="bg-[#f2f2f2] p-3 rounded-[7px] max-w-[80%] text-black prose prose-sm">
+      <div className="bg-[#f2f2f2] p-3 rounded-[7px] max-w-[80%] text-black prose prose-sm border-none">
         <ReactMarkdown>
           {displayContent}
         </ReactMarkdown>

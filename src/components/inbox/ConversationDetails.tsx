@@ -1,3 +1,4 @@
+
 import { useState, useEffect, useRef } from "react";
 import { SendHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -224,27 +225,27 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
         <div 
           className={`rounded-lg px-4 py-2 max-w-[80%] ${
             message.sender === "user" 
-              ? "bg-muted text-foreground" 
-              : "bg-transparent border border-border text-foreground"
+              ? "bg-[#8aa3d9] text-white" 
+              : "bg-[#f2f2f2] border-none text-foreground"
           }`}
         >
           {message.sender === "agent" ? (
             <div className="prose prose-sm max-w-none dark:prose-invert">
               <ReactMarkdown components={{
-                p: ({node, ...props}) => <p className="mb-2 last:mb-0 text-foreground" {...props}/>,
-                ul: ({node, ...props}) => <ul className="list-disc pl-5 mb-2 space-y-1 text-foreground" {...props}/>,
-                ol: ({node, ...props}) => <ol className="list-decimal pl-5 mb-2 space-y-1 text-foreground" {...props}/>,
-                li: ({node, ...props}) => <li className="mb-1 text-foreground" {...props}/>,
-                h1: ({node, ...props}) => <h1 className="text-lg font-bold mb-2 text-foreground" {...props}/>,
-                h2: ({node, ...props}) => <h2 className="text-md font-bold mb-2 text-foreground" {...props}/>,
-                h3: ({node, ...props}) => <h3 className="text-sm font-bold mb-2 text-foreground" {...props}/>,
-                blockquote: ({node, ...props}) => <blockquote className="border-l-4 border-gray-300 pl-2 italic my-2 text-foreground" {...props}/>
+                p: ({node, ...props}) => <p className="mb-2 last:mb-0 text-[#060520]" {...props}/>,
+                ul: ({node, ...props}) => <ul className="list-disc pl-5 mb-2 space-y-1 text-[#060520]" {...props}/>,
+                ol: ({node, ...props}) => <ol className="list-decimal pl-5 mb-2 space-y-1 text-[#060520]" {...props}/>,
+                li: ({node, ...props}) => <li className="mb-1 text-[#060520]" {...props}/>,
+                h1: ({node, ...props}) => <h1 className="text-lg font-bold mb-2 text-[#060520]" {...props}/>,
+                h2: ({node, ...props}) => <h2 className="text-md font-bold mb-2 text-[#060520]" {...props}/>,
+                h3: ({node, ...props}) => <h3 className="text-sm font-bold mb-2 text-[#060520]" {...props}/>,
+                blockquote: ({node, ...props}) => <blockquote className="border-l-4 border-gray-300 pl-2 italic my-2 text-[#060520]" {...props}/>
               }}>
                 {message.content}
               </ReactMarkdown>
             </div>
           ) : (
-            <p className="break-words text-foreground">{message.content}</p>
+            <p className="break-words text-white">{message.content}</p>
           )}
           <p className="text-xs opacity-70 mt-1">
             {new Date(message.timestamp).toLocaleTimeString()}
