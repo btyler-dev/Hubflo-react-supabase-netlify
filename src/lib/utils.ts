@@ -27,3 +27,4 @@ export const getConsistentColor = (id: string) => {
   }, 0);
   return colors[Math.abs(hash) % colors.length];
 };
+

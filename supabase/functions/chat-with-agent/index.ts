@@ -248,7 +248,15 @@ serve(async (req) => {
 
     console.log(`Sending request to OpenAI API with ${formattedMessages.length} messages`);
     
-    // Define the close conversation tool
+    // Call OpenAI API
+    const openAIRequestBody: any = {
+      model: 'gpt-4o-mini',
+      messages: formattedMessages,
+      temperature: 0.7,
+      max_tokens: 1000,
+    };
+
+    // Add close conversation tool
     const closeConversationTool = {
       type: "function",
       function: {
@@ -267,24 +275,11 @@ serve(async (req) => {
       }
     };
 
-    // Set up OpenAI API request - Using the chat/completions endpoint for standard chat functionality
-    const openAIRequestBody = {
-      model: 'gpt-4o-mini',
-      messages: formattedMessages,
-      temperature: 0.7,
-      max_tokens: 1000,
-      tools: [
-        closeConversationTool,
-        {
-          type: "web_search"
-        }
-      ],
-      tool_choice: "auto"
-    };
+    // Add tool for conversation closing
+    openAIRequestBody.tools = [closeConversationTool];
+    openAIRequestBody.tool_choice = "auto";
     
-    console.log("OpenAI request body:", JSON.stringify(openAIRequestBody, null, 2));
-    
-    // Call OpenAI API using the /v1/chat/completions endpoint for chat functionality
+    // Call OpenAI API
     const response = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: {
