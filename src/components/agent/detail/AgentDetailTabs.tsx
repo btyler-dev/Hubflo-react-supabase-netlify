@@ -42,7 +42,7 @@ const AgentDetailTabs = ({ activeTab, onTabChange }: AgentDetailTabsProps) => {
       >
         <span className="flex items-center">
           <FormInput className="w-4 h-4 mr-1.5" />
-          Form Fields
+          Questions
         </span>
       </div>
       

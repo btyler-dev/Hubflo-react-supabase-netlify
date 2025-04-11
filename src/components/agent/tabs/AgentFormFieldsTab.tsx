@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
+import { ChevronUp, ChevronDown } from "lucide-react";
 
 const formFieldSchema = z.object({
   label: z.string().min(1, "Label is required"),
@@ -84,13 +85,46 @@ const AgentFormFieldsTab = ({ agent, updateAgent }: AgentFormFieldsTabProps) => 
         await updateAgent({ form_fields: updatedFields });
         toast({
           title: "Field deleted",
-          description: "The form field was deleted successfully.",
+          description: "The question was deleted successfully.",
         });
       } catch (error) {
         toast({
           variant: "destructive",
           title: "Error",
-          description: "Failed to delete the form field.",
+          description: "Failed to delete the question.",
+        });
+      }
+    }
+  };
+
+  const handleMoveField = async (index: number, direction: 'up' | 'down') => {
+    if (
+      (direction === 'up' && index === 0) || 
+      (direction === 'down' && index === formFields.length - 1)
+    ) {
+      return; // Can't move further
+    }
+    
+    const updatedFields = [...formFields];
+    const newIndex = direction === 'up' ? index - 1 : index + 1;
+    
+    // Swap the fields
+    [updatedFields[index], updatedFields[newIndex]] = [updatedFields[newIndex], updatedFields[index]];
+    
+    setFormFields(updatedFields);
+    
+    if (updateAgent) {
+      try {
+        await updateAgent({ form_fields: updatedFields });
+        toast({
+          title: "Field moved",
+          description: `The question was moved ${direction}.`,
+        });
+      } catch (error) {
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: `Failed to move the question ${direction}.`,
         });
       }
     }
@@ -126,14 +160,14 @@ const AgentFormFieldsTab = ({ agent, updateAgent }: AgentFormFieldsTabProps) => 
         toast({
           title: currentFieldIndex !== null ? "Field updated" : "Field added",
           description: currentFieldIndex !== null 
-            ? "The form field was updated successfully." 
-            : "A new form field was added successfully.",
+            ? "The question was updated successfully." 
+            : "A new question was added successfully.",
         });
       } catch (error) {
         toast({
           variant: "destructive",
           title: "Error",
-          description: "Failed to save form field changes.",
+          description: "Failed to save question changes.",
         });
       }
     }
@@ -142,7 +176,7 @@ const AgentFormFieldsTab = ({ agent, updateAgent }: AgentFormFieldsTabProps) => 
   return (
     <div className="w-full">
       <p className="text-sm text-muted-foreground mb-4">
-        Configure the form fields that will be displayed to users before they can start a conversation with this agent.
+        Configure the questions that will be displayed to users before they can start a conversation with this agent.
       </p>
       
       {!isEditing ? (
@@ -157,6 +191,22 @@ const AgentFormFieldsTab = ({ agent, updateAgent }: AgentFormFieldsTabProps) => 
                     {field.required && <span className="text-xs text-red-500">Required</span>}
                   </div>
                   <div className="flex gap-2">
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => handleMoveField(index, 'up')}
+                      disabled={index === 0}
+                    >
+                      <ChevronUp className="h-4 w-4" />
+                    </Button>
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => handleMoveField(index, 'down')}
+                      disabled={index === formFields.length - 1}
+                    >
+                      <ChevronDown className="h-4 w-4" />
+                    </Button>
                     <Button 
                       variant="outline" 
                       size="sm" 
@@ -177,21 +227,21 @@ const AgentFormFieldsTab = ({ agent, updateAgent }: AgentFormFieldsTabProps) => 
             </div>
           ) : (
             <div className="py-10 text-center text-muted-foreground w-full border-2 border-dashed rounded-md">
-              <p>No form fields have been created yet.</p>
-              <p className="text-sm">Add form fields to collect information from users.</p>
+              <p>No questions have been created yet.</p>
+              <p className="text-sm">Add questions to collect information from users.</p>
             </div>
           )}
           
           <div className="mt-6">
             <Button onClick={handleAddField}>
-              Add Form Field
+              Add Question
             </Button>
           </div>
         </div>
       ) : (
         <div className="border rounded-md p-6 bg-white">
           <h3 className="text-lg font-medium mb-4">
-            {currentFieldIndex !== null ? "Edit Form Field" : "Add Form Field"}
+            {currentFieldIndex !== null ? "Edit Question" : "Add Question"}
           </h3>
           
           <Form {...form}>
@@ -201,9 +251,9 @@ const AgentFormFieldsTab = ({ agent, updateAgent }: AgentFormFieldsTabProps) => 
                 name="label"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Field Label</FormLabel>
+                    <FormLabel>Question Label</FormLabel>
                     <FormControl>
-                      <Input placeholder="Enter field label" {...field} />
+                      <Input placeholder="Enter question label" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -215,14 +265,14 @@ const AgentFormFieldsTab = ({ agent, updateAgent }: AgentFormFieldsTabProps) => 
                 name="type"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Field Type</FormLabel>
+                    <FormLabel>Answer Type</FormLabel>
                     <Select
                       onValueChange={field.onChange}
                       defaultValue={field.value}
                     >
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="Select field type" />
+                          <SelectValue placeholder="Select answer type" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
@@ -246,7 +296,7 @@ const AgentFormFieldsTab = ({ agent, updateAgent }: AgentFormFieldsTabProps) => 
                   <FormItem>
                     <FormLabel>Instructions</FormLabel>
                     <FormControl>
-                      <Input placeholder="Enter instructions for this field" {...field} />
+                      <Input placeholder="Enter instructions for this question" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -284,7 +334,7 @@ const AgentFormFieldsTab = ({ agent, updateAgent }: AgentFormFieldsTabProps) => 
                         onChange={field.onChange}
                       />
                     </FormControl>
-                    <FormLabel>Required field</FormLabel>
+                    <FormLabel>Required question</FormLabel>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -292,7 +342,7 @@ const AgentFormFieldsTab = ({ agent, updateAgent }: AgentFormFieldsTabProps) => 
               
               <div className="flex gap-2 pt-4">
                 <Button type="submit">
-                  {currentFieldIndex !== null ? "Update Field" : "Add Field"}
+                  {currentFieldIndex !== null ? "Update Question" : "Add Question"}
                 </Button>
                 <Button 
                   type="button" 
