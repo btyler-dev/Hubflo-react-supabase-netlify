@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import { Upload, Image } from "lucide-react";
 import BrandColorSelector from "@/components/settings/BrandColorSelector";
+import { uploadImageToStorage, validateImageFile } from "@/utils/imageUploadUtils";
 
 // Appearance settings schema
 const appearanceSchema = z.object({
@@ -24,10 +25,10 @@ const appearanceSchema = z.object({
 type FormValues = z.infer<typeof appearanceSchema>;
 
 const AppearanceSettings = () => {
-  const [logoFile, setLogoFile] = useState<File | null>(null);
-  const [bannerFile, setBannerFile] = useState<File | null>(null);
+  const [logoPreview, setLogoPreview] = useState<string | null>(null);
+  const [bannerPreview, setBannerPreview] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
+  const [isUploading, setIsUploading] = useState<'logo' | 'banner' | null>(null);
   const { organization, refreshProfile } = useAuth();
   const { toast } = useToast();
 
@@ -44,6 +45,10 @@ const AppearanceSettings = () => {
       form.reset({
         brand_color: organization.brand_color || "#3B82F6",
       });
+      
+      // Reset previews when organization data changes
+      setLogoPreview(null);
+      setBannerPreview(null);
     }
   }, [organization, form]);
 
@@ -78,20 +83,28 @@ const AppearanceSettings = () => {
     }
   };
 
-  // Separate function to handle file uploads
-  const handleFileUpload = async (fileType: 'logo' | 'banner') => {
-    if (!organization?.id) return false;
+  // Handle file uploads for logo and banner
+  const handleFileUpload = async (fileType: 'logo' | 'banner', file: File) => {
+    if (!organization?.id) return;
     
-    const fileToUpload = fileType === 'logo' ? logoFile : bannerFile;
-    if (!fileToUpload) return true; // No file to upload is not an error
+    setIsUploading(fileType);
     
-    setIsUploading(true);
     try {
-      const fileExt = fileToUpload.name.split('.').pop();
+      // Validate the file
+      const maxSize = fileType === 'logo' ? 2 : 5; // 2MB for logo, 5MB for banner
+      const validation = validateImageFile(file, { maxSizeMB: maxSize });
+      
+      if (!validation.valid) {
+        throw new Error(validation.error);
+      }
+      
+      // Upload the file to storage
+      const fileExt = file.name.split('.').pop();
       const fileName = `${organization.id}-${fileType}.${fileExt}`;
+      
       const { data: uploadData, error: uploadError } = await supabase.storage
         .from('organization_logos')
-        .upload(fileName, fileToUpload, {
+        .upload(fileName, file, {
           upsert: true,
         });
 
@@ -115,12 +128,12 @@ const AppearanceSettings = () => {
         .eq("id", organization.id);
 
       if (updateError) throw updateError;
-
-      // Reset file state after successful upload
+      
+      // Clear the preview since we've successfully uploaded
       if (fileType === 'logo') {
-        setLogoFile(null);
+        setLogoPreview(null);
       } else {
-        setBannerFile(null);
+        setBannerPreview(null);
       }
       
       // Refresh the profile to get the updated organization data
@@ -130,53 +143,38 @@ const AppearanceSettings = () => {
         title: `${fileType.charAt(0).toUpperCase() + fileType.slice(1)} updated`,
         description: `Your ${fileType} has been uploaded successfully.`,
       });
-      
-      return true;
     } catch (error: any) {
       toast({
         variant: "destructive",
         title: `Failed to upload ${fileType}`,
         description: error.message || "An unexpected error occurred.",
       });
-      return false;
     } finally {
-      setIsUploading(false);
+      setIsUploading(null);
     }
   };
 
   const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
-      if (file.size > 1024 * 1024 * 2) { // 2MB max
-        toast({
-          variant: "destructive",
-          title: "File too large",
-          description: "Logo image must be less than 2MB.",
-        });
-        return;
-      }
-      setLogoFile(file);
       
-      // Upload logo immediately after selection
-      handleFileUpload('logo');
+      // Create a preview
+      setLogoPreview(URL.createObjectURL(file));
+      
+      // Upload the file
+      handleFileUpload('logo', file);
     }
   };
 
   const handleBannerChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
-      if (file.size > 1024 * 1024 * 5) { // 5MB max
-        toast({
-          variant: "destructive",
-          title: "File too large",
-          description: "Banner image must be less than 5MB.",
-        });
-        return;
-      }
-      setBannerFile(file);
       
-      // Upload banner immediately after selection
-      handleFileUpload('banner');
+      // Create a preview
+      setBannerPreview(URL.createObjectURL(file));
+      
+      // Upload the file
+      handleFileUpload('banner', file);
     }
   };
 
@@ -233,9 +231,9 @@ const AppearanceSettings = () => {
               <FormLabel>Organization Logo</FormLabel>
               <div className="flex items-center gap-4">
                 <div className="h-24 w-24 rounded-md border border-input flex items-center justify-center bg-muted">
-                  {logoFile ? (
+                  {logoPreview ? (
                     <img 
-                      src={URL.createObjectURL(logoFile)} 
+                      src={logoPreview} 
                       alt="Logo preview" 
                       className="max-h-full max-w-full object-contain"
                     />
@@ -256,11 +254,20 @@ const AppearanceSettings = () => {
                     type="button"
                     variant="outline"
                     className="w-full max-w-[200px]"
-                    disabled={isLoading || isUploading}
+                    disabled={isUploading !== null}
                     onClick={() => document.getElementById('logo-upload')?.click()}
                   >
-                    <Upload className="mr-2 h-4 w-4" />
-                    Upload Logo
+                    {isUploading === 'logo' ? (
+                      <>
+                        <span className="h-4 w-4 mr-2 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                        Uploading...
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="mr-2 h-4 w-4" />
+                        Upload Logo
+                      </>
+                    )}
                   </Button>
                   <Input
                     id="logo-upload"
@@ -268,7 +275,9 @@ const AppearanceSettings = () => {
                     accept="image/*"
                     className="hidden"
                     onChange={handleLogoChange}
-                    disabled={isLoading || isUploading}
+                    disabled={isUploading !== null}
+                    // Clear the input value after selection to allow reselecting the same file
+                    onClick={(e) => (e.target as HTMLInputElement).value = ''}
                   />
                   <p className="mt-2 text-xs text-muted-foreground">
                     Recommended: Square image, max 2MB. PNG or JPG.
@@ -281,9 +290,9 @@ const AppearanceSettings = () => {
               <FormLabel>Chat Banner</FormLabel>
               <div className="flex flex-col gap-4">
                 <div className="h-32 w-full rounded-md border border-input flex items-center justify-center bg-muted overflow-hidden">
-                  {bannerFile ? (
+                  {bannerPreview ? (
                     <img 
-                      src={URL.createObjectURL(bannerFile)} 
+                      src={bannerPreview} 
                       alt="Banner preview" 
                       className="w-full h-full object-cover"
                     />
@@ -302,11 +311,20 @@ const AppearanceSettings = () => {
                     type="button"
                     variant="outline"
                     className="w-full max-w-[200px]"
-                    disabled={isLoading || isUploading}
+                    disabled={isUploading !== null}
                     onClick={() => document.getElementById('banner-upload')?.click()}
                   >
-                    <Upload className="mr-2 h-4 w-4" />
-                    Upload Banner
+                    {isUploading === 'banner' ? (
+                      <>
+                        <span className="h-4 w-4 mr-2 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                        Uploading...
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="mr-2 h-4 w-4" />
+                        Upload Banner
+                      </>
+                    )}
                   </Button>
                   <Input
                     id="banner-upload"
@@ -314,7 +332,9 @@ const AppearanceSettings = () => {
                     accept="image/*"
                     className="hidden"
                     onChange={handleBannerChange}
-                    disabled={isLoading || isUploading}
+                    disabled={isUploading !== null}
+                    // Clear the input value after selection to allow reselecting the same file
+                    onClick={(e) => (e.target as HTMLInputElement).value = ''}
                   />
                   <p className="mt-2 text-xs text-muted-foreground">
                     Recommended: Wide image (1200×300px), max 5MB. PNG or JPG.
@@ -325,18 +345,11 @@ const AppearanceSettings = () => {
           </CardContent>
         </Card>
         
-        {isSaving && (
+        {(isSaving || isUploading) && (
           <div className="flex justify-end">
             <span className="text-sm text-muted-foreground">
-              Auto-saving...
-            </span>
-          </div>
-        )}
-        
-        {isUploading && (
-          <div className="flex justify-end">
-            <span className="text-sm text-muted-foreground">
-              Uploading...
+              {isSaving ? "Auto-saving..." : 
+               isUploading ? `Uploading ${isUploading}...` : ""}
             </span>
           </div>
         )}
