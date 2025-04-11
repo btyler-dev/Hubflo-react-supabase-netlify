@@ -51,7 +51,7 @@ const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
         <div 
           className="px-4 py-3 rounded-[7px] max-w-[80%]"
           style={{
-            backgroundColor: "#8aa3d9",
+            backgroundColor: brandColor || "#060520",
             color: "#FFFFFF"
           }}
         >
@@ -61,8 +61,8 @@ const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
     );
   }
 
-  // Use the agent avatar for agent messages, not organization logo
-  const avatarUrl = agent?.avatar_url;
+  // Use the agent avatar for agent messages, or organization logo as fallback
+  const avatarUrl = agent?.avatar_url || organization?.logo_url;
   
   // Check if content contains the special "<b>Submit & Close</b>" marker
   const hasSubmitCloseButton = content.includes("<b>Submit & Close</b>");
