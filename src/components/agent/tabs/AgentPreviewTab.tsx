@@ -118,7 +118,7 @@ const AgentPreviewTab = ({
       textColor={textColor}
       userInfo={userInfo}
     >
-      <div className="h-full w-full">
+      <div className="h-[calc(100vh-230px)] w-full">
         <AgentPreviewContent 
           hideHeader={hideHeader} 
           isMobile={actualIsMobile} 

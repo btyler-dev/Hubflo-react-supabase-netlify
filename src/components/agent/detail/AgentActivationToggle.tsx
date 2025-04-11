@@ -35,7 +35,7 @@ const AgentActivationToggle = ({ agent, updateAgent }: AgentActivationToggleProp
                 checked={isActive}
                 onCheckedChange={handleToggleActive}
                 disabled={isToggling}
-                className="bg-input data-[state=checked]:bg-[#060520]"
+                className="data-[state=checked]:bg-primary"
               />
             )}
             <Label htmlFor="agent-active" className="text-sm">

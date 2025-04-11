@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -86,12 +87,17 @@ const AgentDetail = () => {
   const handleCopyShareLink = () => {
     if (agent && agent.public_id) {
       const shareLink = `${window.location.origin}/chat/${agent.public_id}`;
-      copyToClipboard(shareLink, "Agent share link copied to clipboard");
+      copyToClipboard(shareLink);
+      
+      toast({
+        title: "Link copied",
+        description: "Agent share link copied to clipboard",
+      });
     } else {
       toast({
         variant: "destructive",
         title: "Cannot share",
-        description: "This agent doesn't have a public ID yet.",
+        description: "This agent doesn't have a public ID yet. Publish it first.",
       });
     }
   };
