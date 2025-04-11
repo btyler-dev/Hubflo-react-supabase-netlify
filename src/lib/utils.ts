@@ -14,3 +14,17 @@ export const copyToClipboard = (text: string, successMessage: string = "Copied t
     description: successMessage,
   });
 }
+
+/**
+ * Generates a consistent color based on a string identifier
+ * @param id A string identifier (like agent ID or title)
+ * @returns A color class from the predefined color palette
+ */
+export const getConsistentColor = (id: string) => {
+  const colors = ['bg-blue-500', 'bg-purple-500', 'bg-pink-500', 'bg-indigo-500', 'bg-emerald-500', 'bg-amber-500', 'bg-rose-500', 'bg-cyan-500', 'bg-fuchsia-500', 'bg-lime-500'];
+  const hash = id.split('').reduce((acc, char) => {
+    return char.charCodeAt(0) + ((acc << 5) - acc);
+  }, 0);
+  return colors[Math.abs(hash) % colors.length];
+};
+

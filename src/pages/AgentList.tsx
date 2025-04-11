@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -22,6 +21,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import TemplateAgentsList from "@/components/agent/TemplateAgentsList";
 import { Badge } from "@/components/ui/badge";
+import { getConsistentColor } from "@/lib/utils";
 
 const newAgentSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -289,14 +289,6 @@ const AgentList = () => {
     }
   }, [user, organization]);
 
-  const getRandomColor = (id: string) => {
-    const colors = ['bg-blue-500', 'bg-purple-500', 'bg-pink-500', 'bg-indigo-500', 'bg-emerald-500', 'bg-amber-500', 'bg-rose-500', 'bg-cyan-500', 'bg-fuchsia-500', 'bg-lime-500'];
-    const hash = id.split('').reduce((acc, char) => {
-      return char.charCodeAt(0) + ((acc << 5) - acc);
-    }, 0);
-    return colors[Math.abs(hash) % colors.length];
-  };
-
   const getInitials = (name: string) => {
     return name.split(' ').map(word => word[0]).join('').toUpperCase().substring(0, 2);
   };
@@ -381,7 +373,7 @@ const AgentList = () => {
               ) : !organizationError && (
                 <div className="space-y-4">
                   {agents.map(agent => {
-                    const colorClass = getRandomColor(agent.id);
+                    const colorClass = getConsistentColor(agent.id);
                     const conversationCount = conversationCounts[agent.id] || 0;
                     
                     return (

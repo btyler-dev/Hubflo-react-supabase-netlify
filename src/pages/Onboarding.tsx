@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ChevronDown, Rocket, Palette, Users, Link, BookOpen } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { getConsistentColor } from "@/lib/utils";
 
 const OnboardingStep = ({
   title,
@@ -26,10 +27,9 @@ const OnboardingStep = ({
   iconColor?: string;
 }) => {
   const [isOpen, setIsOpen] = useState(defaultOpen);
-
-  // Generate a random color for the icon background
-  const iconColors = ["bg-blue-500", "bg-green-500", "bg-purple-500", "bg-pink-500", "bg-indigo-500", "bg-rose-500", "bg-amber-500", "bg-emerald-500"];
-  const randomColor = iconColors[Math.floor(Math.random() * iconColors.length)];
+  
+  // Generate a consistent color based on the title
+  const colorClass = getConsistentColor(title);
   
   return (
     <Collapsible open={isOpen} onOpenChange={setIsOpen} className="mb-6">
@@ -37,7 +37,7 @@ const OnboardingStep = ({
         <CollapsibleTrigger asChild>
           <CardHeader className="flex flex-row items-center justify-between cursor-pointer hover:bg-muted/50 transition-colors">
             <div className="flex items-center gap-4">
-              <div className={`flex items-center justify-center w-12 h-12 rounded-full ${randomColor} text-white`}>
+              <div className={`flex items-center justify-center w-12 h-12 rounded-full ${colorClass} text-white`}>
                 {icon}
               </div>
               <div className="text-left">

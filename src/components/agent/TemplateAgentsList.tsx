@@ -8,6 +8,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { fetchTemplateAgents, updateTemplateAgentBanners } from "@/services/templateService";
 import { useToast } from "@/hooks/use-toast";
 import { Json } from "@/integrations/supabase/types";
+import { getConsistentColor } from "@/lib/utils";
+
 type DbTemplateAgent = {
   id: string;
   title: string;
@@ -19,10 +21,12 @@ type DbTemplateAgent = {
   banner: string | null;
   [key: string]: any;
 };
+
 interface TemplateAgentsListProps {
   onSelect: (agent: any) => void;
   useDbTemplates?: boolean;
 }
+
 const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({
   onSelect,
   useDbTemplates = true
@@ -37,9 +41,11 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({
     toast
   } = useToast();
   const navigate = useNavigate();
+
   useEffect(() => {
     fetchTemplates();
   }, []);
+
   const fetchTemplates = async () => {
     try {
       setIsLoading(true);
@@ -83,30 +89,31 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({
       setIsLoading(false);
     }
   };
+
   const handleUseTemplate = (template: DbTemplateAgent) => {
     console.log("Selected template:", template);
     console.log("Passing template to onSelect handler");
     onSelect(template);
   };
+
   const handleViewTemplate = (template: DbTemplateAgent) => {
     console.log("Opening template for viewing:", template.title);
     navigate(`/agents/${template.id}`);
   };
+
   const isExternalUrl = (url: string | null): boolean => {
     if (!url) return false;
     return url.startsWith('http://') || url.startsWith('https://');
   };
+
   if (isLoading) {
     return <div className="flex justify-center py-12">
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
       </div>;
   }
+
   const getCategoryIcon = (category: string) => {
-    const colors = ['bg-blue-500', 'bg-purple-500', 'bg-pink-500', 'bg-indigo-500', 'bg-emerald-500', 'bg-amber-500', 'bg-rose-500', 'bg-cyan-500', 'bg-fuchsia-500', 'bg-lime-500'];
-    const hash = category.split('').reduce((acc, char) => {
-      return char.charCodeAt(0) + ((acc << 5) - acc);
-    }, 0);
-    const colorClass = colors[Math.abs(hash) % colors.length];
+    const colorClass = getConsistentColor(category);
     let icon;
     switch (category.toLowerCase()) {
       case 'legal':
@@ -131,6 +138,7 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({
         {icon}
       </div>;
   };
+
   const renderDbTemplates = () => {
     if (dbTemplates.length === 0) {
       return <div className="text-center py-8">
@@ -183,8 +191,10 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({
         </div>
       </div>);
   };
+
   return <div className="space-y-12">
       {renderDbTemplates()}
     </div>;
 };
+
 export default TemplateAgentsList;
