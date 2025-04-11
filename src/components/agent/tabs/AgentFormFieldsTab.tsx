@@ -20,7 +20,7 @@ import { useToast } from "@/hooks/use-toast";
 const formFieldSchema = z.object({
   label: z.string().min(1, "Label is required"),
   type: z.string().min(1, "Field type is required"),
-  placeholder: z.string().optional(),
+  instructions: z.string().optional(),
   required: z.boolean().default(false),
   options: z.string().optional(),
 });
@@ -43,7 +43,7 @@ const AgentFormFieldsTab = ({ agent, updateAgent }: AgentFormFieldsTabProps) => 
     defaultValues: {
       label: "",
       type: "text",
-      placeholder: "",
+      instructions: "",
       required: false,
       options: "",
     },
@@ -55,7 +55,7 @@ const AgentFormFieldsTab = ({ agent, updateAgent }: AgentFormFieldsTabProps) => 
     form.reset({
       label: "",
       type: "text",
-      placeholder: "",
+      instructions: "",
       required: false,
       options: "",
     });
@@ -68,7 +68,7 @@ const AgentFormFieldsTab = ({ agent, updateAgent }: AgentFormFieldsTabProps) => 
     form.reset({
       label: field.label,
       type: field.type,
-      placeholder: field.placeholder || "",
+      instructions: field.instructions || "",
       required: field.required || false,
       options: field.options ? field.options.join("\n") : "",
     });
@@ -241,12 +241,12 @@ const AgentFormFieldsTab = ({ agent, updateAgent }: AgentFormFieldsTabProps) => 
               
               <FormField
                 control={form.control}
-                name="placeholder"
+                name="instructions"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Placeholder</FormLabel>
+                    <FormLabel>Instructions</FormLabel>
                     <FormControl>
-                      <Input placeholder="Enter placeholder text" {...field} />
+                      <Input placeholder="Enter instructions for this field" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

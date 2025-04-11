@@ -255,7 +255,7 @@ textarea::placeholder {
   font-size: 1.35rem;
   font-weight: 600;
   color: #060520;
-  margin: auto 0;
+  margin: auto 0; /* Changed to auto 0 for vertical centering */
 }
 
 .app-header-tabs {

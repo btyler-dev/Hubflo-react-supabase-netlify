@@ -303,6 +303,7 @@ export type Database = {
           description: string | null
           field_key: string
           id: string
+          instructions: string | null
           is_required: boolean | null
           options: string[] | null
           position: number | null
@@ -315,6 +316,7 @@ export type Database = {
           description?: string | null
           field_key: string
           id?: string
+          instructions?: string | null
           is_required?: boolean | null
           options?: string[] | null
           position?: number | null
@@ -327,6 +329,7 @@ export type Database = {
           description?: string | null
           field_key?: string
           id?: string
+          instructions?: string | null
           is_required?: boolean | null
           options?: string[] | null
           position?: number | null
