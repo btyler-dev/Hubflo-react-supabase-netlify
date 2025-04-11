@@ -275,13 +275,13 @@ serve(async (req) => {
       }
     };
 
-    // Correctly define the web search tool
-    const webSearchTool = {
-      type: "web_search"
-    };
-
-    // Add tools for conversation closing and web search
-    openAIRequestBody.tools = [closeConversationTool, webSearchTool];
+    // Define tools array with both the function tool and web search tool
+    openAIRequestBody.tools = [
+      closeConversationTool,
+      {
+        type: "web_search"
+      }
+    ];
     openAIRequestBody.tool_choice = "auto";
     
     // Call OpenAI API
