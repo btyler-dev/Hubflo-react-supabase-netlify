@@ -267,7 +267,7 @@ serve(async (req) => {
       }
     };
 
-    // Set up OpenAI API request
+    // Set up OpenAI API request - Using the chat/completions endpoint for standard chat functionality
     const openAIRequestBody = {
       model: 'gpt-4o-mini',
       messages: formattedMessages,
@@ -284,7 +284,7 @@ serve(async (req) => {
     
     console.log("OpenAI request body:", JSON.stringify(openAIRequestBody, null, 2));
     
-    // Call OpenAI API
+    // Call OpenAI API using the /v1/chat/completions endpoint for chat functionality
     const response = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: {
