@@ -70,7 +70,7 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
               )}
             </div>
             
-            <div className="border-t pt-6">
+            <div className="pt-6">
               <GeneralInstructionsForm 
                 agent={agent} 
                 updateAgent={updateAgent} 

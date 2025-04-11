@@ -5,7 +5,6 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Textarea } from "@/components/ui/textarea";
 import { useEffect } from "react";
 import { useAutoSave } from "@/hooks/useAutoSave";
-import { Card, CardContent } from "@/components/ui/card";
 import * as z from "zod";
 
 // Create a simple schema just for this form's fields
@@ -53,60 +52,56 @@ const GeneralInstructionsForm = ({ agent, updateAgent }: GeneralInstructionsForm
   }, [form, setDirty]);
 
   return (
-    <Card className="mb-6">
-      <CardContent className="pt-6">
-        <Form {...form}>
-          <form className="space-y-6">
-            <FormField
-              control={form.control}
-              name="instructions"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-base font-normal text-gray-700">Instructions</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder="Enter specific instructions for your agent"
-                      className="min-h-32 focus:border-[#060520] focus:ring-1 focus:ring-[#060520]"
-                      {...field}
-                      value={field.value || ""}
-                    />
-                  </FormControl>
-                  <FormMessage className="text-sm text-[#666]" />
-                </FormItem>
-              )}
-            />
+    <Form {...form}>
+      <form className="space-y-6">
+        <FormField
+          control={form.control}
+          name="instructions"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className="text-base font-normal text-gray-700">Instructions</FormLabel>
+              <FormControl>
+                <Textarea
+                  placeholder="Enter specific instructions for your agent"
+                  className="min-h-32 focus:border-[#060520] focus:ring-1 focus:ring-[#060520]"
+                  {...field}
+                  value={field.value || ""}
+                />
+              </FormControl>
+              <FormMessage className="text-sm text-[#666]" />
+            </FormItem>
+          )}
+        />
 
-            <FormField
-              control={form.control}
-              name="restrictions"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-base font-normal text-gray-700">Restrictions</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder="Enter restrictions for your agent"
-                      className="min-h-32 focus:border-[#060520] focus:ring-1 focus:ring-[#060520]"
-                      {...field}
-                      value={field.value || ""}
-                    />
-                  </FormControl>
-                  <FormMessage className="text-sm text-[#666]" />
-                </FormItem>
-              )}
-            />
+        <FormField
+          control={form.control}
+          name="restrictions"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className="text-base font-normal text-gray-700">Restrictions</FormLabel>
+              <FormControl>
+                <Textarea
+                  placeholder="Enter restrictions for your agent"
+                  className="min-h-32 focus:border-[#060520] focus:ring-1 focus:ring-[#060520]"
+                  {...field}
+                  value={field.value || ""}
+                />
+              </FormControl>
+              <FormMessage className="text-sm text-[#666]" />
+            </FormItem>
+          )}
+        />
 
-            {isSaving && (
-              <div className="flex items-center justify-end">
-                <span className="text-sm text-[#666] flex items-center">
-                  <div className="h-3 w-3 mr-2 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                  Auto-saving...
-                </span>
-              </div>
-            )}
-          </form>
-        </Form>
-      </CardContent>
-    </Card>
+        {isSaving && (
+          <div className="flex items-center justify-end">
+            <span className="text-sm text-[#666] flex items-center">
+              <div className="h-3 w-3 mr-2 animate-spin rounded-full border-2 border-current border-t-transparent" />
+              Auto-saving...
+            </span>
+          </div>
+        )}
+      </form>
+    </Form>
   );
 };
 
