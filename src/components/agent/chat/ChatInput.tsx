@@ -79,7 +79,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
           onFocus={onFocus}
           disabled={isLoading || isDisabled}
           placeholder={placeholder}
-          className="w-full px-4 py-[14px] pr-[72px] focus:outline-none resize-none min-h-[48px] max-h-[120px] text-gray-800 bg-white focus:border-[#060520] focus:ring-1 focus:ring-[#060520]"
+          className="w-full px-4 py-[14px] pr-[72px] focus:outline-none resize-none min-h-[48px] max-h-[120px] text-[#060520] bg-white focus:border-[#0c111d] focus:ring-1 focus:shadow-[0_1px_2px_0_rgba(0,0,0,0.05)]"
           rows={1}
           style={{
             borderRadius: '24px',
