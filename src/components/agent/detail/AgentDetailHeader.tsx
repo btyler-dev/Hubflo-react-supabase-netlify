@@ -91,12 +91,12 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
       
       {/* Tabs with proper spacing */}
       {children && (
-        <div className="app-header-tabs mt-6 mb-0">
+        <div className="app-header-tabs mt-6 mb-0 pb-0">
           {children}
         </div>
       )}
       
-      <div className="app-header-divider mt-2 mb-0"></div>
+      <div className="app-header-divider mt-0 mb-0"></div>
     </header>
   );
 };
