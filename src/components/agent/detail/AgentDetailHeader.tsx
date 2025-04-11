@@ -158,9 +158,9 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
           <span className="text-sm font-normal">Back</span>
         </Button>
         
-        {/* Title and actions row with avatar - modified to center title */}
+        {/* Title and actions row with avatar */}
         <div className="flex items-center justify-between">
-          <div className="flex-1 flex items-center">
+          <div className="flex items-center gap-3">
             {/* Avatar with popover menu */}
             <Popover>
               <PopoverTrigger asChild>
@@ -212,16 +212,14 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
                 </div>
               </PopoverContent>
             </Popover>
-          </div>
-          
-          {/* Title - centered with flex-grow and text-center */}
-          <div className="flex-grow text-center">
+            
+            {/* Title */}
             {isEditingTitle ? (
-              <div className="flex items-center justify-center">
+              <div className="flex items-center">
                 <Input
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="text-xl font-semibold h-auto py-1 mr-2 max-w-xs"
+                  className="text-xl font-semibold h-auto py-1 mr-2"
                   autoFocus
                   onBlur={handleTitleSave}
                   onKeyDown={(e) => e.key === 'Enter' && handleTitleSave()}
@@ -232,7 +230,7 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
               </div>
             ) : (
               <h1 
-                className="app-header-title flex items-center justify-center group cursor-pointer mb-0"
+                className="app-header-title flex items-center group cursor-pointer mb-0"
                 onClick={handleTitleEdit}
               >
                 {agent.title}
@@ -241,14 +239,11 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
             )}
           </div>
           
-          {/* Actions - right aligned */}
-          <div className="flex-1 flex justify-end">
-            {actions && (
-              <div className="app-header-actions">
-                {actions}
-              </div>
-            )}
-          </div>
+          {actions && (
+            <div className="app-header-actions">
+              {actions}
+            </div>
+          )}
         </div>
       </div>
       
