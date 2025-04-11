@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { Plus, Trash, ChevronUp, ChevronDown } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -55,7 +54,6 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
 
       if (error) throw error;
       
-      // Cast the response data to FormField[] since TypeScript doesn't know about our new table
       setFormFields(data as unknown as FormField[]);
     } catch (error: any) {
       toast({
@@ -70,7 +68,6 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
 
   const handleAddField = async (field: Omit<FormField, "id" | "position">) => {
     try {
-      // Find the highest position value
       const highestPosition = formFields.length > 0
         ? Math.max(...formFields.map(field => field.position || 0))
         : 0;
@@ -88,7 +85,6 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
 
       if (error) throw error;
       
-      // Cast the response to FormField
       const newField = data?.[0] as unknown as FormField;
       
       if (newField) {
@@ -182,19 +178,16 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
     const newFormFields = [...formFields];
     const swapIndex = direction === "up" ? fieldIndex - 1 : fieldIndex + 1;
     
-    // Swap positions
     const tempPosition = newFormFields[fieldIndex].position;
     newFormFields[fieldIndex].position = newFormFields[swapIndex].position;
     newFormFields[swapIndex].position = tempPosition;
     
-    // Swap items in array
     [newFormFields[fieldIndex], newFormFields[swapIndex]] = 
       [newFormFields[swapIndex], newFormFields[fieldIndex]];
     
     setFormFields(newFormFields);
     
     try {
-      // Update positions in database for both fields
       const updates = [
         { id: newFormFields[fieldIndex].id, position: newFormFields[fieldIndex].position },
         { id: newFormFields[swapIndex].id, position: newFormFields[swapIndex].position }
@@ -209,7 +202,6 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
         if (error) throw error;
       }
     } catch (error: any) {
-      // Revert the optimistic update
       fetchFormFields();
       
       toast({
@@ -221,7 +213,7 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
   };
 
   return (
-    <Card className="max-w-4xl">
+    <Card className="w-full">
       <CardContent className="py-6">
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-xl font-semibold">Form Fields</h2>
@@ -248,19 +240,15 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
             <TableHeader>
               <TableRow>
                 <TableHead>Title</TableHead>
-                <TableHead>Field Key</TableHead>
                 <TableHead className="w-[80px]">Required</TableHead>
                 <TableHead className="w-[120px]">Order</TableHead>
-                <TableHead className="w-[80px]">Actions</TableHead>
+                <TableHead className="w-[120px]">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {formFields.map((field) => (
                 <TableRow key={field.id}>
                   <TableCell>{field.title}</TableCell>
-                  <TableCell className="font-mono text-sm">
-                    {field.field_key}
-                  </TableCell>
                   <TableCell>
                     <Checkbox checked={field.is_required} disabled />
                   </TableCell>
@@ -314,7 +302,6 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
           </Table>
         )}
 
-        {/* Add Field Dialog */}
         <FormFieldDialog 
           isOpen={isAddFieldOpen}
           onClose={() => setIsAddFieldOpen(false)}
@@ -322,7 +309,6 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
           title="Add Form Field"
         />
 
-        {/* Edit Field Dialog */}
         {selectedField && (
           <FormFieldDialog
             isOpen={isEditFieldOpen}
@@ -336,7 +322,6 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
           />
         )}
 
-        {/* Delete Confirmation Dialog */}
         <DeleteConfirmationDialog
           isOpen={isDeleteFieldOpen}
           onClose={() => {

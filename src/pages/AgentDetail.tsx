@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -17,6 +16,7 @@ import AgentDetailTabs from "@/components/agent/detail/AgentDetailTabs";
 import AgentChatHistoryTab from "@/components/agent/tabs/AgentChatHistoryTab";
 import { Button } from "@/components/ui/button";
 import { Share2 } from "lucide-react";
+import { copyToClipboard } from "@/lib/utils";
 
 const AgentDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -83,6 +83,19 @@ const AgentDetail = () => {
     }
   };
 
+  const handleCopyShareLink = () => {
+    if (agent && agent.public_id) {
+      const shareLink = `${window.location.origin}/chat/${agent.public_id}`;
+      copyToClipboard(shareLink, "Agent share link copied to clipboard");
+    } else {
+      toast({
+        variant: "destructive",
+        title: "Cannot share",
+        description: "This agent doesn't have a public ID yet.",
+      });
+    }
+  };
+
   if (loading) {
     return <AgentDetailSkeleton />;
   }
@@ -110,7 +123,12 @@ const AgentDetail = () => {
         agent={agent}
         updateAgent={updateAgent}
       />
-      <Button variant="outline" size="sm" leftIcon={<Share2 className="h-4 w-4" />}>
+      <Button 
+        variant="outline" 
+        size="sm" 
+        onClick={handleCopyShareLink}
+      >
+        <Share2 className="h-4 w-4 mr-2" />
         Share
       </Button>
     </>
@@ -128,7 +146,7 @@ const AgentDetail = () => {
         </AgentDetailHeader>
 
         <div className="flex-1 overflow-auto px-8 py-4">
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex-1 flex flex-col">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex-1 flex flex-col h-full">
             <TabsContent value="settings" className="h-full w-full mt-0">
               <AgentSettingsTab agent={agent} updateAgent={updateAgent} />
             </TabsContent>
