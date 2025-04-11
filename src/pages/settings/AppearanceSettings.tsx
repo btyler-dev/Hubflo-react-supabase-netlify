@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import { Upload, Image } from "lucide-react";
 import BrandColorSelector from "@/components/settings/BrandColorSelector";
-import { uploadImageToStorage, validateImageFile } from "@/utils/imageUploadUtils";
+import { validateImageFile } from "@/utils/imageUploadUtils";
 
 // Appearance settings schema
 const appearanceSchema = z.object({
@@ -45,10 +45,6 @@ const AppearanceSettings = () => {
       form.reset({
         brand_color: organization.brand_color || "#3B82F6",
       });
-      
-      // Reset previews when organization data changes
-      setLogoPreview(null);
-      setBannerPreview(null);
     }
   }, [organization, form]);
 
@@ -85,7 +81,14 @@ const AppearanceSettings = () => {
 
   // Handle file uploads for logo and banner
   const handleFileUpload = async (fileType: 'logo' | 'banner', file: File) => {
-    if (!organization?.id) return;
+    if (!organization?.id) {
+      toast({
+        variant: "destructive",
+        title: "Upload failed",
+        description: "Organization ID not found. Please refresh the page and try again.",
+      });
+      return;
+    }
     
     setIsUploading(fileType);
     
@@ -100,20 +103,29 @@ const AppearanceSettings = () => {
       
       // Upload the file to storage
       const fileExt = file.name.split('.').pop();
-      const fileName = `${organization.id}-${fileType}.${fileExt}`;
+      const fileName = `${organization.id}-${fileType}-${Date.now()}.${fileExt}`;
       
+      // Make sure the bucket exists and we have permissions (using service role or admin permissions)
       const { data: uploadData, error: uploadError } = await supabase.storage
         .from('organization_logos')
         .upload(fileName, file, {
           upsert: true,
+          contentType: file.type,
         });
 
-      if (uploadError) throw uploadError;
+      if (uploadError) {
+        console.error("Storage upload error:", uploadError);
+        throw new Error(`Error uploading image: ${uploadError.message}`);
+      }
 
       // Get the public URL
       const { data: publicUrlData } = supabase.storage
         .from('organization_logos')
         .getPublicUrl(fileName);
+
+      if (!publicUrlData || !publicUrlData.publicUrl) {
+        throw new Error("Failed to get public URL for uploaded file");
+      }
 
       const fileUrl = publicUrlData.publicUrl;
       
@@ -127,9 +139,12 @@ const AppearanceSettings = () => {
         .update(updateData)
         .eq("id", organization.id);
 
-      if (updateError) throw updateError;
+      if (updateError) {
+        console.error("Organization update error:", updateError);
+        throw new Error(`Error updating organization: ${updateError.message}`);
+      }
       
-      // Clear the preview since we've successfully uploaded
+      // Clear the preview since we've successfully uploaded and refresh
       if (fileType === 'logo') {
         setLogoPreview(null);
       } else {
@@ -144,6 +159,7 @@ const AppearanceSettings = () => {
         description: `Your ${fileType} has been uploaded successfully.`,
       });
     } catch (error: any) {
+      console.error(`${fileType} upload error:`, error);
       toast({
         variant: "destructive",
         title: `Failed to upload ${fileType}`,
@@ -157,11 +173,6 @@ const AppearanceSettings = () => {
   const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
-      
-      // Create a preview
-      setLogoPreview(URL.createObjectURL(file));
-      
-      // Upload the file
       handleFileUpload('logo', file);
     }
   };
@@ -169,11 +180,6 @@ const AppearanceSettings = () => {
   const handleBannerChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
-      
-      // Create a preview
-      setBannerPreview(URL.createObjectURL(file));
-      
-      // Upload the file
       handleFileUpload('banner', file);
     }
   };
@@ -231,13 +237,7 @@ const AppearanceSettings = () => {
               <FormLabel>Organization Logo</FormLabel>
               <div className="flex items-center gap-4">
                 <div className="h-24 w-24 rounded-md border border-input flex items-center justify-center bg-muted">
-                  {logoPreview ? (
-                    <img 
-                      src={logoPreview} 
-                      alt="Logo preview" 
-                      className="max-h-full max-w-full object-contain"
-                    />
-                  ) : organization?.logo_url ? (
+                  {organization?.logo_url ? (
                     <img 
                       src={organization.logo_url} 
                       alt="Organization logo" 
@@ -290,13 +290,7 @@ const AppearanceSettings = () => {
               <FormLabel>Chat Banner</FormLabel>
               <div className="flex flex-col gap-4">
                 <div className="h-32 w-full rounded-md border border-input flex items-center justify-center bg-muted overflow-hidden">
-                  {bannerPreview ? (
-                    <img 
-                      src={bannerPreview} 
-                      alt="Banner preview" 
-                      className="w-full h-full object-cover"
-                    />
-                  ) : organization?.banner_url ? (
+                  {organization?.banner_url ? (
                     <img 
                       src={organization.banner_url} 
                       alt="Organization banner" 
