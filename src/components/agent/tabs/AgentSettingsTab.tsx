@@ -1,7 +1,6 @@
 
 import { useState } from "react";
 import { Textarea } from "@/components/ui/textarea";
-import AgentAvatarUpload from "./settings/AgentAvatarUpload";
 import AgentBasicSettingsForm from "./settings/AgentBasicSettingsForm";
 import GeneralInstructionsForm from "./settings/GeneralInstructionsForm";
 import { Card, CardContent } from "@/components/ui/card";
@@ -13,7 +12,6 @@ type AgentSettingsTabProps = {
 };
 
 const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(agent.avatar_url || null);
   const [thankYouMessage, setThankYouMessage] = useState(agent.thank_you_message || "");
   
   const { isSaving: isSavingThankYou, setDirty: setThankYouDirty } = useAutoSave({
@@ -34,14 +32,7 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
       <Card className="w-full">
         <CardContent className="pt-6">
           <div className="space-y-6 w-full">
-            <AgentAvatarUpload 
-              agent={agent} 
-              avatarUrl={avatarUrl} 
-              setAvatarUrl={setAvatarUrl} 
-              updateAgent={updateAgent} 
-            />
-            
-            <div className="border-t pt-6">
+            <div>
               <AgentBasicSettingsForm 
                 agent={agent} 
                 updateAgent={updateAgent} 

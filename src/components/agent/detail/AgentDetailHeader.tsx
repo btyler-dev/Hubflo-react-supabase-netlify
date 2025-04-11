@@ -181,7 +181,7 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
                   )}
                 </div>
               </PopoverTrigger>
-              <PopoverContent className="w-56" align="start">
+              <PopoverContent className="w-56 bg-white" align="start">
                 <div className="flex flex-col gap-2">
                   <h4 className="text-sm font-medium">Agent Image</h4>
                   <div className="flex flex-col gap-2">
