@@ -203,7 +203,7 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
             </Popover>
             
             {isEditingTitle ? (
-              <div className="flex items-center my-auto">
+              <div className="flex items-center">
                 <Input
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
@@ -218,7 +218,7 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
               </div>
             ) : (
               <h1 
-                className="app-header-title flex items-center group cursor-pointer mb-0 my-auto"
+                className="app-header-title flex items-center group cursor-pointer mb-0"
                 onClick={handleTitleEdit}
               >
                 {agent.title}
