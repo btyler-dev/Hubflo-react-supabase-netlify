@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -9,7 +8,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { fetchTemplateAgents, updateTemplateAgentBanners } from "@/services/templateService";
 import { useToast } from "@/hooks/use-toast";
 import { Json } from "@/integrations/supabase/types";
-
 type DbTemplateAgent = {
   id: string;
   title: string;
@@ -21,118 +19,94 @@ type DbTemplateAgent = {
   banner: string | null;
   [key: string]: any;
 };
-
 interface TemplateAgentsListProps {
   onSelect: (agent: any) => void;
   useDbTemplates?: boolean;
 }
-
-const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDbTemplates = true }) => {
+const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({
+  onSelect,
+  useDbTemplates = true
+}) => {
   const [dbTemplates, setDbTemplates] = useState<DbTemplateAgent[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const { user, organization } = useAuth();
-  const { toast } = useToast();
+  const {
+    user,
+    organization
+  } = useAuth();
+  const {
+    toast
+  } = useToast();
   const navigate = useNavigate();
-  
   useEffect(() => {
     fetchTemplates();
   }, []);
-
   const fetchTemplates = async () => {
     try {
       setIsLoading(true);
-      
       await updateTemplateAgentBanners();
-      
-      const { data, error } = await fetchTemplateAgents();
-        
+      const {
+        data,
+        error
+      } = await fetchTemplateAgents();
       if (error) throw error;
-      
       if (!data) {
         setDbTemplates([]);
         setIsLoading(false);
         return;
       }
-      
       const templatesWithDefaults = data.map(template => ({
         ...template,
         category: template.category || "unknown",
         banner: template.banner || null
       })) as unknown as DbTemplateAgent[];
-      
       setDbTemplates(templatesWithDefaults);
       console.log("Templates fetched:", templatesWithDefaults);
-      
       if (data.length) {
         for (const template of data) {
-          const { data: formFields } = await supabase
-            .from("form_fields")
-            .select("*")
-            .eq("agent_id", template.id);
-            
+          const {
+            data: formFields
+          } = await supabase.from("form_fields").select("*").eq("agent_id", template.id);
           console.log(`Template ${template.id} (${template.title}) has ${formFields?.length || 0} form fields`);
           if (formFields?.length) {
             console.log("Form fields:", formFields);
           }
         }
       }
-      
     } catch (error: any) {
       console.error("Error fetching templates:", error);
       toast({
         variant: "destructive",
         title: "Failed to load templates",
-        description: error.message || "An unexpected error occurred.",
+        description: error.message || "An unexpected error occurred."
       });
     } finally {
       setIsLoading(false);
     }
   };
-
   const handleUseTemplate = (template: DbTemplateAgent) => {
     console.log("Selected template:", template);
     console.log("Passing template to onSelect handler");
     onSelect(template);
   };
-
   const handleViewTemplate = (template: DbTemplateAgent) => {
     console.log("Opening template for viewing:", template.title);
     navigate(`/agents/${template.id}`);
   };
-
   const isExternalUrl = (url: string | null): boolean => {
     if (!url) return false;
     return url.startsWith('http://') || url.startsWith('https://');
   };
-
   if (isLoading) {
-    return (
-      <div className="flex justify-center py-12">
+    return <div className="flex justify-center py-12">
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
-      </div>
-    );
+      </div>;
   }
-
   const getCategoryIcon = (category: string) => {
-    const colors = [
-      'bg-blue-500',
-      'bg-purple-500',
-      'bg-pink-500',
-      'bg-indigo-500',
-      'bg-emerald-500',
-      'bg-amber-500',
-      'bg-rose-500',
-      'bg-cyan-500',
-      'bg-fuchsia-500',
-      'bg-lime-500'
-    ];
-    
+    const colors = ['bg-blue-500', 'bg-purple-500', 'bg-pink-500', 'bg-indigo-500', 'bg-emerald-500', 'bg-amber-500', 'bg-rose-500', 'bg-cyan-500', 'bg-fuchsia-500', 'bg-lime-500'];
     const hash = category.split('').reduce((acc, char) => {
       return char.charCodeAt(0) + ((acc << 5) - acc);
     }, 0);
-    
     const colorClass = colors[Math.abs(hash) % colors.length];
-    
     let icon;
     switch (category.toLowerCase()) {
       case 'legal':
@@ -153,23 +127,16 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
       default:
         icon = <Building className="h-4 w-4" />;
     }
-    
-    return (
-      <div className={`${colorClass} w-8 h-8 rounded-full flex items-center justify-center text-white`}>
+    return <div className={`${colorClass} w-8 h-8 rounded-full flex items-center justify-center text-white`}>
         {icon}
-      </div>
-    );
+      </div>;
   };
-
   const renderDbTemplates = () => {
     if (dbTemplates.length === 0) {
-      return (
-        <div className="text-center py-8">
+      return <div className="text-center py-8">
           <p className="text-muted-foreground">No templates available.</p>
-        </div>
-      );
+        </div>;
     }
-
     const grouped: Record<string, DbTemplateAgent[]> = {};
     dbTemplates.forEach(template => {
       const category = template.category || "General";
@@ -178,36 +145,22 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
       }
       grouped[category].push(template);
     });
-
-    return Object.entries(grouped).map(([category, templates]) => (
-      <div key={category} className="space-y-4 mb-8">
+    return Object.entries(grouped).map(([category, templates]) => <div key={category} className="space-y-4 mb-8">
         <div className="flex items-center gap-2">
           {getCategoryIcon(category)}
           <h2 className="text-2xl font-semibold text-gray-800">{category}</h2>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {templates.map((template) => {
-            return (
-              <Card 
-                key={template.id} 
-                className="overflow-hidden hover:shadow-md transition-shadow border-gray-200 bg-white cursor-pointer hover:bg-white max-h-[230px]"
-                onClick={() => handleViewTemplate(template)}
-              >
-                {template.banner && (
-                  <div className="relative w-full h-[80px] overflow-hidden">
+          {templates.map(template => {
+          return <Card key={template.id} className="overflow-hidden hover:shadow-md transition-shadow border-gray-200 bg-white cursor-pointer hover:bg-white max-h-[230px]" onClick={() => handleViewTemplate(template)}>
+                {template.banner && <div className="relative w-full h-[80px] overflow-hidden">
                     <div className="absolute inset-0 bg-gradient-to-t from-white to-transparent z-10"></div>
-                    <img 
-                      src={isExternalUrl(template.banner) ? template.banner : template.banner} 
-                      alt={template.title} 
-                      className="w-full h-full object-cover"
-                      onError={(e) => {
-                        console.error("Image failed to load:", template.banner);
-                        const target = e.target as HTMLImageElement;
-                        target.style.display = 'none';
-                      }} 
-                    />
-                  </div>
-                )}
+                    <img src={isExternalUrl(template.banner) ? template.banner : template.banner} alt={template.title} className="w-full h-full object-cover" onError={e => {
+                console.error("Image failed to load:", template.banner);
+                const target = e.target as HTMLImageElement;
+                target.style.display = 'none';
+              }} />
+                  </div>}
                 <CardHeader className="pb-0 pt-3 px-4">
                   <p className="text-[14px] font-semibold text-gray-900 line-clamp-1">
                     {template.title}
@@ -216,34 +169,22 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({ onSelect, useDb
                     {template.description || "No description available."}
                   </p>
                 </CardHeader>
-                <CardContent className="flex-grow pb-0 pt-1 px-4">
-                </CardContent>
+                
                 <CardFooter className="pt-2 border-t flex gap-2 px-4 pb-3">
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    className="flex-1 h-8"
-                    onClick={(e) => {
-                      e.stopPropagation(); // Prevent card click
-                      handleUseTemplate(template);
-                    }}
-                  >
+                  <Button variant="outline" size="sm" className="flex-1 h-8" onClick={e => {
+                e.stopPropagation(); // Prevent card click
+                handleUseTemplate(template);
+              }}>
                     Use as template
                   </Button>
                 </CardFooter>
-              </Card>
-            );
-          })}
+              </Card>;
+        })}
         </div>
-      </div>
-    ));
+      </div>);
   };
-
-  return (
-    <div className="space-y-12">
+  return <div className="space-y-12">
       {renderDbTemplates()}
-    </div>
-  );
+    </div>;
 };
-
 export default TemplateAgentsList;
