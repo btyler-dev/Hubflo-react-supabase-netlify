@@ -275,10 +275,9 @@ serve(async (req) => {
       }
     };
 
-    // Add web search tool
+    // Correctly define the web search tool
     const webSearchTool = {
-      type: "web_search",
-      search_context_size: "medium"
+      type: "web_search"
     };
 
     // Add tools for conversation closing and web search
