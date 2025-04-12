@@ -8,9 +8,9 @@ import { useAIResponseHandling } from './useAIResponseHandling';
 import { supabase } from '@/integrations/supabase/client';
 
 // Define the edge function name as a constant for easy switching
-// TODO: Deploy chat-with-agent-v2 function and then change this back
-// Run ./deploy-edge-function.sh when Docker is available
-const EDGE_FUNCTION_NAME = 'chat-with-agent'; // Temporarily using old function
+// TODO: Switch to new edge function once it's properly deployed
+// The chat-with-agent-v2 endpoint is not available yet, using the original one for now
+const EDGE_FUNCTION_NAME = 'chat-with-agent';
 
 export const useMessageHandling = (
   agent: any,
