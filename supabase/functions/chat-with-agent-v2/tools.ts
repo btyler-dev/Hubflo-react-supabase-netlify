@@ -53,13 +53,13 @@ export function checkIfConversationClosed(data) {
           textContent += item.content + ' ';
         } else if (Array.isArray(item.content)) {
           item.content.forEach(part => {
-            if (part.type === 'text') {
-              textContent += part.text + ' ';
+            if (part.type === 'text' || part.type === 'output_text') {
+              textContent += (part.text || part.value || '') + ' ';
             }
           });
         }
       } else if (item.type === 'text') {
-        textContent += item.text + ' ';
+        textContent += (item.text || item.value || '') + ' ';
       }
     });
   }
