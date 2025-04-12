@@ -3,6 +3,7 @@
 // -------------------------------------------
 // This file combines all modules from the modular implementation
 // to make deployment easier through the Supabase dashboard.
+// Uses only the OpenAI Responses API (deprecated Chat Completions API is no longer used)
 // Just copy and paste this entire file into the Supabase Edge Function editor.
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
@@ -294,6 +295,11 @@ async function fetchFormFields(agentId) {
 function buildTools() {
   const tools: any[] = [];
   
+  // Add web search capability
+  tools.push({
+    type: "web_search_preview"
+  });
+  
   // Add close conversation tool
   tools.push({
     type: "function",
@@ -380,7 +386,28 @@ function parseAssistantResponse(data) {
     content.type === 'output_text'
   );
   
-  const assistantContent = textContent?.text || '';
+  let assistantContent = textContent?.text || '';
+  
+  // Extract web search results if present
+  const webSearchResults = data.output?.filter(item => 
+    item.type === 'web_search_call'
+  );
+  
+  // If web search results exist, add citations to the content
+  if (webSearchResults && webSearchResults.length > 0) {
+    const searchResultsText = webSearchResults.map((searchCall, index) => {
+      if (!searchCall.results || searchCall.results.length === 0) return '';
+      
+      return `\n\n**Web Search References:**\n${searchCall.results.map((result, resultIndex) => 
+        `${resultIndex + 1}. [${result.title}](${result.url}) - ${result.snippet.substring(0, 100)}...`
+      ).join('\n')}`;
+    }).join('');
+    
+    // Add search results at the end of assistant content
+    if (searchResultsText) {
+      assistantContent += searchResultsText;
+    }
+  }
   
   // Check if conversation was closed by function call
   const functionCalls = assistantMessage.content?.filter(content => 

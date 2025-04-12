@@ -1,6 +1,15 @@
-# Edge Function Deployment Instructions
+# Edge Function Deployment
 
 This project uses Supabase Edge Functions to handle chat requests with the OpenAI Responses API. The deployment has been simplified so you don't need Docker!
+
+## Recent Updates
+
+✨ **New Feature: Web Search Integration**
+- The agent now has web search capabilities via OpenAI web_search_preview tool
+- Search results will be included in responses with proper citations
+- No additional configuration needed - works automatically!
+
+🔄 **API Update**: We've completely transitioned to the Responses API and deprecated the Chat Completions API.
 
 ## Automated Deployment (Recommended)
 
@@ -39,7 +48,7 @@ If you prefer to deploy manually:
 3. Navigate to Edge Functions
 4. Click "Create a new function"
 5. Name it "chat-with-agent-v2"
-6. Copy-paste the contents of `combined-edge-function.ts` into the editor
+6. Copy-paste the contents of `combined-edge-function-updated.ts` into the editor
 7. Click "Deploy"
 
 ### Option 2: Using Supabase CLI (Requires Docker)

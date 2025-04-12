@@ -17,17 +17,18 @@ SUPABASE_SERVICE_ROLE_KEY=your_service_role_key_here
 3. Navigate to the "Environment Variables" tab
 4. Add each variable and its value
 5. Click "Save"
-6. Re-deploy the function using the new code from `combined-edge-function-updated.ts` which uses the correct OpenAI Responses API format with Input Item List
+6. Re-deploy the function using the new code from `combined-edge-function-updated.ts` which uses the correct OpenAI Responses API format with Input Item List and web search capability
 
 Get your service role key from [API Settings](https://supabase.com/dashboard/project/gvaimfxjrywshlnkxrbi/settings/api).
 
 ## Important Note About OpenAI Responses API
 
-The edge function has been updated to use the correct format for the OpenAI Responses API. It now:
+The edge function has been updated to use the OpenAI Responses API with web search capability. It now:
 
-1. Uses Input Item List format instead of a simple string input
+1. Uses Input Item List format for consistent conversation handling
 2. Properly includes a developer role message for system instructions
 3. Maps all messages to the appropriate format
-4. Maintains compatibility with the existing client code
+4. Provides web search capability with proper citations
+5. Maintains compatibility with the existing client code
 
-This update addresses the previous 500 error by ensuring the request structure matches what the OpenAI Responses API expects.
+This update fully replaces the previous Chat Completions API implementation and adds web search functionality to enhance responses with real-time information.
