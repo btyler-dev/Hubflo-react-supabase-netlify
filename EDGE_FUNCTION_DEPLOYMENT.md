@@ -1,54 +1,38 @@
 # Edge Function Deployment Instructions
 
-This project uses Supabase Edge Functions to handle chat requests with the OpenAI Responses API. Follow these instructions to deploy the edge function.
+This project uses Supabase Edge Functions to handle chat requests with the OpenAI Responses API. The deployment has been simplified so you don't need Docker!
 
 ## Automated Deployment (Recommended)
 
-The easiest way to deploy the edge function is using the provided script, which automates the entire process:
+### Option 1: Use the Node.js Script (No Docker Required)
+
+This is the easiest method that doesn't require Docker to be installed:
+
+```bash
+# Simply run the Node.js script
+./deploy-edge-function.js
+```
+
+This script:
+1. Reads the combined edge function code
+2. Creates a zip package
+3. Uses the Supabase Management API to deploy the function
+4. Verifies the deployment
+5. Updates your client code
+
+### Option 2: Use the Shell Script (Requires Docker)
+
+If you have Docker installed:
 
 ```bash
 ./deploy-edge-function.sh
 ```
 
-This script will:
-1. Create a temporary directory for deployment
-2. Copy the combined edge function code
-3. Deploy to Supabase using `npx` (no Docker needed)
-4. Test the function to verify deployment
-5. Update your client code to use the new function
-6. Clean up temporary files
-
-**Note**: The script does not require Docker to be installed, as it uses `npx` to run the Supabase CLI directly.
-
 ## Manual Deployment Options
 
-If you prefer to deploy manually, you have several options:
+If you prefer to deploy manually:
 
-### Option 1: Using Supabase CLI via npx (No Docker required)
-
-```bash
-# Step 1: Create a temporary directory
-TEMP_DIR=$(mktemp -d)
-
-# Step 2: Copy the combined file
-cp combined-edge-function.ts "$TEMP_DIR/index.ts"
-
-# Step 3: Create deno.json for imports
-echo '{
-  "imports": {
-    "https://deno.land/std@0.168.0/http/server.ts": "https://deno.land/std@0.168.0/http/server.ts"
-  }
-}' > "$TEMP_DIR/deno.json"
-
-# Step 4: Deploy the function
-cd "$TEMP_DIR"
-SUPABASE_ACCESS_TOKEN=sbp_a8c5f0efb493f92de47f801e69678826f95146ba npx supabase@latest functions deploy chat-with-agent-v2 --project-ref gvaimfxjrywshlnkxrbi --no-verify-jwt
-
-# Step 5: Clean up
-rm -rf "$TEMP_DIR"
-```
-
-### Option 2: Using Supabase Dashboard
+### Option 1: Supabase Dashboard
 
 1. Go to the [Supabase Dashboard](https://supabase.com/dashboard)
 2. Select your project (AI AGENT)
@@ -58,6 +42,13 @@ rm -rf "$TEMP_DIR"
 6. Copy-paste the contents of `combined-edge-function.ts` into the editor
 7. Click "Deploy"
 
+### Option 2: Using Supabase CLI (Requires Docker)
+
+```bash
+export SUPABASE_ACCESS_TOKEN=sbp_a8c5f0efb493f92de47f801e69678826f95146ba
+npx supabase functions deploy chat-with-agent-v2 --project-ref gvaimfxjrywshlnkxrbi
+```
+
 ## Testing
 
 After deployment, you can test the edge function:
@@ -65,11 +56,6 @@ After deployment, you can test the edge function:
 ```bash
 # Test with OPTIONS request (should return 200 OK)
 curl -i -X OPTIONS "https://gvaimfxjrywshlnkxrbi.supabase.co/functions/v1/chat-with-agent-v2"
-
-# Test with a POST request (replace with your test data)
-curl -X POST "https://gvaimfxjrywshlnkxrbi.supabase.co/functions/v1/chat-with-agent-v2" \
-  -H "Content-Type: application/json" \
-  -d '{"agent":{"id":"test-agent"}, "messages":[{"type":"user","content":"Hello"}]}'
 ```
 
 ## Environment Variables
@@ -80,15 +66,15 @@ The edge function requires these environment variables:
 - `SUPABASE_URL`: Your Supabase project URL
 - `SUPABASE_SERVICE_ROLE_KEY`: Your Supabase service role key
 
-These are automatically set up when deploying with the CLI, but may need to be configured manually in the Supabase Dashboard.
+These will be automatically set when using the Supabase CLI or dashboard.
 
 ## Updating Client Code
 
-After deploying the edge function, update your client code to use it:
+After deploying the edge function, make sure your client code is set to use it:
 
 ```typescript
 // src/hooks/chat/useMessageHandling.ts
 const EDGE_FUNCTION_NAME = 'chat-with-agent-v2';
 ```
 
-The automated script handles this for you, but you may need to update it manually if you deploy through the dashboard. 
+Our deployment scripts handle this automatically. 
