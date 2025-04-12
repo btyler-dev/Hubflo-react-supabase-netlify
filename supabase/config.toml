@@ -7,9 +7,7 @@ port = 54321
 schemas = ["public", "storage"]
 
 [functions]
-# chat-with-agent is deprecated and removed
-# [functions.chat-with-agent]
-# verify_jwt = false 
+# chat-with-agent is deprecated and removed 
 
 [functions.chat-with-agent-v2]
 verify_jwt = false # Allow public access; internal JWT check needed inside function

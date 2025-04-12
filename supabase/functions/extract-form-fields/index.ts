@@ -1,4 +1,3 @@
-
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 
@@ -9,7 +8,6 @@ const corsHeaders = {
 };
 
 serve(async (req) => {
-  // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
@@ -21,7 +19,6 @@ serve(async (req) => {
       throw new Error('OpenAI API key is not configured');
     }
 
-    // Parse request body
     const { conversationId, agentId } = await req.json();
     
     if (!conversationId) {
@@ -37,7 +34,6 @@ serve(async (req) => {
 
     console.log(`Processing form field extraction for conversation: ${conversationId}`);
     
-    // First, fetch information about the agent if agentId was not provided
     let targetAgentId = agentId;
     if (!targetAgentId) {
       console.log("No agent ID provided, fetching from conversation");
@@ -65,7 +61,6 @@ serve(async (req) => {
       console.log(`Fetched agent ID from conversation: ${targetAgentId}`);
     }
 
-    // Fetch form fields for the agent
     const formFieldsResponse = await fetch(
       `${supabaseUrl}/rest/v1/form_fields?agent_id=eq.${targetAgentId}&order=position.asc`,
       {
@@ -83,7 +78,6 @@ serve(async (req) => {
     const formFields = await formFieldsResponse.json();
     console.log(`Found ${formFields.length} form fields for agent ${targetAgentId}`);
 
-    // Fetch all messages from the conversation
     const messagesResponse = await fetch(
       `${supabaseUrl}/rest/v1/messages?conversation_id=eq.${conversationId}&order=created_at.asc`,
       {
@@ -105,7 +99,6 @@ serve(async (req) => {
       throw new Error('No messages found in the conversation');
     }
 
-    // Format conversation for the AI to analyze
     const formattedConversation = messages.map(msg => {
       return {
         role: msg.role === 'assistant' ? 'assistant' : 'user',
@@ -113,7 +106,6 @@ serve(async (req) => {
       };
     });
 
-    // Create a formatted list of form fields for the prompt
     const formattedFields = formFields.map(field => {
       return {
         field_id: field.id,
@@ -123,12 +115,10 @@ serve(async (req) => {
       };
     });
 
-    // First, extract field values from the conversation
     let extractedFields = {};
     let fieldValues = [];
     
     if (formFields.length > 0) {
-      // Create detailed system message that explains what to extract
       const requiredFields = formFields.filter(f => f.is_required).map(f => f.title).join(", ");
       const systemMessage = `
 You are a form field extraction assistant. Your task is to extract specific information from a conversation between a user and an AI assistant.
@@ -143,7 +133,6 @@ The following fields are REQUIRED: ${requiredFields || "None"}
 If any required fields are missing, note that the conversation may not have completed properly.
       `;
 
-      // Call OpenAI API to extract field values from the conversation
       const openAIResponse = await fetch('https://api.openai.com/v1/responses', {
         method: 'POST',
         headers: {
@@ -166,7 +155,7 @@ If any required fields are missing, note that the conversation may not have comp
           ],
           text: {
             format: {
-              type: "json_object"  // Fixed: Use 'json_object' instead of 'json'
+              type: "json_object"
             }
           }
         }),
@@ -179,7 +168,6 @@ If any required fields are missing, note that the conversation may not have comp
 
       const aiData = await openAIResponse.json();
       
-      // Extract content from the Responses API format
       const assistantMessage = aiData.output?.find(item => 
         item.type === 'message' && item.role === 'assistant'
       );
@@ -196,19 +184,15 @@ If any required fields are missing, note that the conversation may not have comp
       
       console.log("AI response received with extracted fields");
 
-      // Parse the JSON response from the AI
       try {
         extractedFields = JSON.parse(extractedContent);
       } catch (e) {
         console.error("Failed to parse AI response as JSON:", e);
         console.log("Raw AI response:", extractedContent);
-        extractedFields = {}; // Fallback to empty object
+        extractedFields = {};
       }
 
       console.log("Extracted field values:", extractedFields);
-
-      // Store the extracted values in the database
-      fieldValues = [];
 
       for (const field of formFields) {
         const extractedValue = extractedFields[field.field_key];
@@ -216,7 +200,6 @@ If any required fields are missing, note that the conversation may not have comp
         if (extractedValue && extractedValue !== "Not provided") {
           console.log(`Storing value for field ${field.field_key}: ${extractedValue}`);
           
-          // Create or update field value
           const fieldValueResponse = await fetch(
             `${supabaseUrl}/rest/v1/conversation_field_values`,
             {
@@ -247,7 +230,6 @@ If any required fields are missing, note that the conversation may not have comp
       }
     }
 
-    // Generate a summary of the conversation
     const summarySystemMessage = `
 You are a conversation summarizer. Your task is to create a concise summary of the following conversation between a user and an AI assistant.
 
@@ -293,7 +275,6 @@ Make the summary brief but comprehensive, capturing the essence of the conversat
 
     const summaryData = await summaryResponse.json();
     
-    // Extract content from the Responses API format
     const summaryAssistantMessage = summaryData.output?.find(item => 
       item.type === 'message' && item.role === 'assistant'
     );
@@ -310,7 +291,6 @@ Make the summary brief but comprehensive, capturing the essence of the conversat
     
     console.log("Generated conversation summary:", conversationSummary);
     
-    // Store the summary in the conversations table
     const updateSummaryResponse = await fetch(
       `${supabaseUrl}/rest/v1/conversations?id=eq.${conversationId}`,
       {
