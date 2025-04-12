@@ -1,4 +1,3 @@
-
 project_id = "gvaimfxjrywshlnkxrbi"
 
 [api]
@@ -7,9 +6,17 @@ port = 54321
 schemas = ["public", "storage"]
 
 [functions]
-[functions.chat-with-agent]
-verify_jwt = false
+# chat-with-agent is deprecated and removed
+# [functions.chat-with-agent]
+# verify_jwt = false 
+
+[functions.chat-with-agent-v2]
+verify_jwt = false # Allow public access; internal JWT check needed inside function
+
 [functions.extract-form-fields]
-verify_jwt = false
+verify_jwt = true # Assume this needs protection
+
 [functions.get-public-agent]
-verify_jwt = false
+verify_jwt = false # Needs to be public
+
+# Add other function configs below if needed

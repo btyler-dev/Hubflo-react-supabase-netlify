@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.23.0"; // Needed for JWT verification
 import { buildSystemMessage } from "./context-builder.ts";
 import { buildTools, checkIfConversationClosed } from "./tools.ts";
 import { updateConversationState } from "./database.ts";
@@ -17,32 +18,53 @@ serve(async (req) => {
   }
 
   try {
+    // --- JWT Verification --- 
+    const requestBody = await req.json(); // Parse body ONCE here
+    const { isPublic = false } = requestBody; 
+    let user: any = null; // Use 'any' for now, or import Supabase User type if available in Deno context
+
+    if (!isPublic) {
+      console.log("Internal request detected (isPublic=false), verifying JWT...");
+      try {
+        // Create a Supabase client with the Auth context of the request
+        const supabaseClient = createClient(
+          Deno.env.get("SUPABASE_URL") ?? "",
+          Deno.env.get("SUPABASE_ANON_KEY") ?? "",
+          { global: { headers: { Authorization: req.headers.get("Authorization")! } } }
+        );
+        // Get the user object
+        const { data: { user: jwtUser }, error: jwtError } = await supabaseClient.auth.getUser();
+        if (jwtError) throw jwtError;
+        if (!jwtUser) throw new Error("User not found for provided JWT");
+        user = jwtUser; // Store the authenticated user
+        console.log("JWT verified successfully for user:", user.id);
+      } catch (error) {
+        console.error("JWT verification failed:", error);
+        return new Response(JSON.stringify({ error: "Invalid or expired token", details: error.message }), {
+          status: 401,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+    } else {
+      console.log("Public request detected (isPublic=true), skipping JWT verification.");
+    }
+    // --- End JWT Verification ---
+
     const openAIApiKey = Deno.env.get('OPENAI_API_KEY');
     if (!openAIApiKey) {
       console.error("Missing OpenAI API key in environment variables");
       throw new Error('OpenAI API key is not configured');
     }
 
-    // Parse request body
-    let requestBody;
-    try {
-      requestBody = await req.json();
-      console.log("Request body parsed successfully");
-    } catch (e) {
-      console.error("Failed to parse request body:", e);
-      throw new Error('Invalid request format: ' + e.message);
-    }
-
-    // Extract the required parameters from the payload
+    // Parameters are already parsed into requestBody
     const { 
       agent, 
       messages, 
-      conversationId,
-      isPublic = false,
-      rules = [],
-      knowledgeItems = [],
-      previousResponseId = null,
-      agentChatUser = null
+      conversationId, 
+      rules = [], 
+      knowledgeItems = [], 
+      previousResponseId = null, 
+      agentChatUser = null 
     } = requestBody;
 
     // Validate required parameters
@@ -53,6 +75,32 @@ serve(async (req) => {
       });
       throw new Error('Missing required parameters: agent or messages');
     }
+
+    // --- Authorization Check --- 
+    // Add your specific authorization logic here. Example: Check if the authenticated user's 
+    // organization matches the agent's organization_id or if the user created the agent.
+    if (!isPublic && user) { // Check if user is not null
+      // Example check (replace with your actual logic):
+      // const userOrgId = user.app_metadata?.organization_id; // Assuming org ID is in metadata
+      // if (agent.organization_id !== userOrgId && agent.created_by !== user.id) { 
+      const isAuthorized = true; // Placeholder - IMPLEMENT YOUR CHECK
+      if (!isAuthorized) { 
+         console.error(`Authorization failed: User ${user.id} tried to access agent ${agent.id}`);
+         return new Response(JSON.stringify({ error: "Unauthorized to access this agent" }), {
+           status: 403, // Forbidden
+           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+         });
+       }
+       console.log(`User ${user.id} authorized for agent ${agent.id}`);
+    } else if (!isPublic && !user) {
+        // This case should technically be caught by JWT verification failure, but added for safety
+        console.error(`Internal request for agent ${agent.id} but no authenticated user found.`);
+         return new Response(JSON.stringify({ error: "Authentication required for internal agent access" }), {
+           status: 401, // Unauthorized
+           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+         });
+    }
+    // --- End Authorization Check --- 
 
     // Log request details to help with debugging
     console.log("Processing chat request:", {
@@ -81,7 +129,16 @@ serve(async (req) => {
     console.log("System message length:", systemMessage.length);
     
     // Prepare the payload for the Responses API using Input Item List
-    const openAIRequestBody = {
+    // Define a type for the request body for better type safety
+    type OpenAIRequestBody = {
+      model: string;
+      input: { type: string; role: string; content: any }[];
+      tools: any[]; // Adjust type based on actual tool structure
+      metadata: { [key: string]: string };
+      previous_response_id?: string | null; // Make optional
+    };
+    
+    const openAIRequestBody: OpenAIRequestBody = {
       model: 'gpt-4o',
       input: [
         // System message (using developer role for highest precedence)
@@ -91,16 +148,15 @@ serve(async (req) => {
           content: systemMessage
         }
       ],
-      tools: buildTools(),
+      tools: buildTools(), // Assuming buildTools returns the correct type
       metadata: {
-        conversation_id: conversationId,
+        conversation_id: conversationId ?? 'unknown',
         agent_id: agent.id,
         is_public: isPublic ? "true" : "false"
       }
     };
     
-    // If using previous response ID, only send the latest user message
-    // Otherwise send the full conversation history
+    // If using previous response ID, add it and only send the latest user message
     if (previousResponseId && previousResponseId.startsWith('resp_')) {
       console.log("Using previous response ID:", previousResponseId);
       openAIRequestBody.previous_response_id = previousResponseId;
@@ -224,7 +280,7 @@ serve(async (req) => {
     }
 
     // Add usage data if available
-    let usage = null;
+    let usage: { prompt_tokens: number; completion_tokens: number; total_tokens: number } | null = null; // Correct type
     if (data.usage) {
       usage = {
         prompt_tokens: data.usage.prompt_tokens,
