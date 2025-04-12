@@ -1,4 +1,3 @@
-
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { buildSystemMessage } from "./context-builder.ts";
 import { buildTools, checkIfConversationClosed } from "./tools.ts";
@@ -62,7 +61,8 @@ serve(async (req) => {
       message_count: messages.length,
       organization: agent.organization_id ? "provided" : "not provided",
       rules_count: rules.length,
-      knowledge_items_count: knowledgeItems.length
+      knowledge_items_count: knowledgeItems.length,
+      previousResponseId: previousResponseId || "not provided"
     });
 
     // Extract the latest user message
@@ -71,7 +71,7 @@ serve(async (req) => {
       throw new Error('No user message found in the conversation');
     }
 
-    // Build system message with all context (same as current implementation)
+    // Build system message with all context
     const systemMessage = await buildSystemMessage(agent, rules, knowledgeItems);
     
     // Prepare the payload for the Responses API using Input Item List
@@ -83,13 +83,7 @@ serve(async (req) => {
           type: "message",
           role: "developer",
           content: systemMessage
-        },
-        // Add all previous messages
-        ...messages.map(msg => ({
-          type: "message",
-          role: msg.type === 'user' ? 'user' : 'assistant',
-          content: msg.content
-        }))
+        }
       ],
       tools: buildTools(),
       metadata: {
@@ -98,13 +92,38 @@ serve(async (req) => {
         is_public: isPublic ? "true" : "false"
       }
     };
-
-    // If there's a previous response ID, add it
-    if (previousResponseId?.startsWith('resp_')) {
+    
+    // If using previous response ID, only send the latest user message
+    // Otherwise send the full conversation history
+    if (previousResponseId && previousResponseId.startsWith('resp_')) {
+      console.log("Using previous response ID:", previousResponseId);
       openAIRequestBody.previous_response_id = previousResponseId;
+      
+      // Just add the latest user message when using previous_response_id
+      openAIRequestBody.input.push({
+        type: "message",
+        role: "user",
+        content: lastUserMessage.content
+      });
+    } else {
+      console.log("No valid previous response ID, sending full message history");
+      // Add all previous messages when not using previous_response_id
+      messages.forEach(msg => {
+        openAIRequestBody.input.push({
+          type: "message", 
+          role: msg.type === 'user' ? 'user' : 'assistant',
+          content: msg.content
+        });
+      });
     }
 
     console.log(`Sending request to OpenAI Responses API for agent ${agent.id}`);
+    console.log("Request payload structure:", {
+      model: openAIRequestBody.model,
+      input_items_count: openAIRequestBody.input.length,
+      has_previous_response_id: !!openAIRequestBody.previous_response_id,
+      tools_count: openAIRequestBody.tools.length
+    });
     
     // Call OpenAI Responses API
     const response = await fetch('https://api.openai.com/v1/responses', {
@@ -140,8 +159,16 @@ serve(async (req) => {
       console.log("OpenAI API response received:", {
         id: data.id,
         model: data.model,
+        output_type: typeof data.output,
         output_length: data.output ? data.output.length : 0
       });
+      
+      // Log the first few output items for debugging
+      if (data.output && data.output.length > 0) {
+        data.output.slice(0, 3).forEach((item, index) => {
+          console.log(`Output item ${index} type: ${item.type}`);
+        });
+      }
     } catch (e) {
       console.error("Failed to parse OpenAI response:", e);
       throw new Error('Failed to parse OpenAI response: ' + e.message);
@@ -149,6 +176,12 @@ serve(async (req) => {
     
     // Parse the response
     const { assistantContent, conversationClosed } = parseAssistantResponse(data);
+    
+    // Make sure we actually got some content
+    if (!assistantContent) {
+      console.error("No assistant content extracted from response");
+      throw new Error("Failed to extract content from the assistant's response");
+    }
     
     // Update conversation state if needed
     if (conversationClosed && conversationId) {
@@ -165,15 +198,24 @@ serve(async (req) => {
       };
     }
 
+    // Format the final response for the client
+    const clientResponse = {
+      response: assistantContent,
+      conversation_id: conversationId,
+      responseId: data.id,
+      usage: usage,
+      conversationState: conversationClosed ? 'completed' : 'open'
+    };
+    
+    console.log("Returning response to client:", {
+      content_length: clientResponse.response.length,
+      response_id: clientResponse.responseId,
+      conversation_state: clientResponse.conversationState
+    });
+
     // Return formatted response
     return new Response(
-      JSON.stringify({ 
-        response: assistantContent,
-        conversation_id: conversationId,
-        responseId: data.id,
-        usage: usage,
-        conversationState: conversationClosed ? 'completed' : 'open'
-      }),
+      JSON.stringify(clientResponse),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (error) {
@@ -195,4 +237,4 @@ serve(async (req) => {
       }
     );
   }
-}); 
+});

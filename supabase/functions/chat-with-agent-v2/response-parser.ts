@@ -1,38 +1,96 @@
 
 // Parse OpenAI response from the Responses API
 export function parseAssistantResponse(data) {
+  // Detailed logging to understand the response structure
+  console.log("Parsing OpenAI Responses API data:", {
+    id: data.id,
+    model: data.model,
+    output_type: data.output ? typeof data.output : 'undefined',
+    output_length: data.output ? data.output.length : 0
+  });
+  
   // Initialize the content variable
   let assistantContent = '';
   
-  // Check if there's text content in the response
+  // Determine if we have function calls
+  let hasFunctionCalls = false;
+  let functionCallData = null;
+  
+  // Check for function calls in the response
   if (data.output) {
-    // For text/message type responses
-    const textItem = data.output.find(item => 
-      item.type === 'message' && item.role === 'assistant'
-    );
+    // Log all output items to better understand the structure
+    data.output.forEach((item, index) => {
+      console.log(`Output item ${index} type:`, item.type);
+    });
     
-    if (textItem && textItem.content) {
-      // If it's a structured content array with text entries
-      if (Array.isArray(textItem.content)) {
-        assistantContent = textItem.content
-          .filter(part => part.type === 'text')
-          .map(part => part.text)
-          .join('');
-      } else {
-        // Direct text content
-        assistantContent = textItem.content;
-      }
+    // Look for function calls
+    const functionCalls = data.output.filter(item => item.type === 'function_call');
+    if (functionCalls.length > 0) {
+      hasFunctionCalls = true;
+      functionCallData = functionCalls[0]; // Just log the first one for now
+      console.log("Found function call:", functionCallData.name);
     }
     
-    // For simpler string content (backward compatibility)
-    if (typeof data.output.content === 'string') {
+    // For text/message type responses
+    const textItems = data.output.filter(item => 
+      (item.type === 'message' && item.role === 'assistant') || 
+      (item.type === 'text')
+    );
+    
+    if (textItems.length > 0) {
+      console.log(`Found ${textItems.length} text items in the response`);
+      
+      textItems.forEach(item => {
+        if (item.type === 'message' && item.content) {
+          // If it's a structured content array with text entries
+          if (Array.isArray(item.content)) {
+            const textContent = item.content
+              .filter(part => part.type === 'text')
+              .map(part => part.text)
+              .join('');
+            
+            assistantContent += textContent;
+            console.log("Parsed array content:", textContent.substring(0, 50) + "...");
+          } else {
+            // Direct text content
+            assistantContent += item.content;
+            console.log("Parsed direct content:", item.content.substring(0, 50) + "...");
+          }
+        } else if (item.type === 'text' && item.value) {
+          assistantContent += item.value;
+          console.log("Parsed text value:", item.value.substring(0, 50) + "...");
+        }
+      });
+    } else {
+      console.log("No text items found in the response");
+    }
+    
+    // If no content was found, and there's a default 'content' at the top level
+    if (!assistantContent && data.output.content) {
+      console.log("Using fallback top-level content");
       assistantContent = data.output.content;
+    }
+  } else {
+    console.log("No output array found in the response");
+    
+    // Fallback: Check direct text property
+    if (data.text && typeof data.text === 'object' && data.text.value) {
+      assistantContent = data.text.value;
+      console.log("Using text.value as content");
     }
   }
   
-  // Handle empty content case
-  if (!assistantContent && data.text && typeof data.text === 'object') {
-    assistantContent = data.text.value || '';
+  // If the response is from the function call without any text content,
+  // create a default message
+  if (!assistantContent && hasFunctionCalls) {
+    assistantContent = `I processed your request using the ${functionCallData.name} function.`;
+    console.log("Using function call default message");
+  }
+  
+  // If after all attempts we still don't have content
+  if (!assistantContent) {
+    console.error("Failed to extract any assistant content from the response");
+    assistantContent = "I'm sorry, I was unable to generate a proper response. Please try again.";
   }
   
   // Extract web search results if present
@@ -41,6 +99,8 @@ export function parseAssistantResponse(data) {
     if (webSearchItems && webSearchItems.length > 0) {
       // Process all web search calls and their results
       webSearchItems.forEach(searchItem => {
+        console.log(`Processing web search results: ${searchItem.results?.length || 0} items`);
+        
         if (searchItem.results && searchItem.results.length > 0) {
           const searchResultsText = '\n\n**Web Search References:**\n' + 
             searchItem.results.map((result, index) => 
@@ -54,22 +114,24 @@ export function parseAssistantResponse(data) {
     }
   }
   
-  // Check for function calls (tool calls in the new API)
+  // Check for conversation closing
   const conversationClosed = checkIfConversationClosed(data);
+  console.log("Conversation closed:", conversationClosed);
   
   return { assistantContent, conversationClosed };
 }
 
 // Helper function to check if conversation was closed
 function checkIfConversationClosed(data) {
-  // Check for tool calls (function calls) in the response
+  // Check for function calls that close the conversation
   if (data.output) {
     // Find function calls of type "function_call" with name "close_conversation"
-    const functionCalls = data.output.filter(item => 
+    const closeFunctionCalls = data.output.filter(item => 
       item.type === 'function_call' && item.name === 'close_conversation'
     );
     
-    if (functionCalls && functionCalls.length > 0) {
+    if (closeFunctionCalls && closeFunctionCalls.length > 0) {
+      console.log("Found close_conversation function call");
       return true;
     }
   }
@@ -79,14 +141,9 @@ function checkIfConversationClosed(data) {
   
   // Get content from any text output
   if (data.output) {
-    // Check for message items with text content
-    const textItems = data.output.filter(item => 
-      (item.type === 'message' && item.role === 'assistant') || 
-      (item.type === 'text')
-    );
-    
-    if (textItems && textItems.length > 0) {
-      textItems.forEach(item => {
+    // Process all the output items to get text content
+    data.output.forEach(item => {
+      if (item.type === 'message' && item.role === 'assistant') {
         if (item.content) {
           if (typeof item.content === 'string') {
             textToCheck += item.content + ' ';
@@ -98,13 +155,10 @@ function checkIfConversationClosed(data) {
             });
           }
         }
-      });
-    }
-    
-    // Direct content check (backward compatibility)
-    if (typeof data.output.content === 'string') {
-      textToCheck += data.output.content;
-    }
+      } else if (item.type === 'text' && item.value) {
+        textToCheck += item.value + ' ';
+      }
+    });
   }
   
   // Check for farewell phrases
@@ -122,7 +176,14 @@ function checkIfConversationClosed(data) {
     "I'll now close our conversation"
   ];
   
-  return textToCheck && farewellPhrases.some(phrase => 
+  const containsFarewell = textToCheck && farewellPhrases.some(phrase => 
     textToCheck.toLowerCase().includes(phrase.toLowerCase())
   );
+  
+  if (containsFarewell) {
+    console.log("Found farewell phrase in text");
+    return true;
+  }
+  
+  return false;
 }

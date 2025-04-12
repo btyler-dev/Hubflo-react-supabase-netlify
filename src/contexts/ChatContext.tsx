@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, ReactNode, useState } from "react";
 import { ChatMessage, AgentChatUser, ConversationState } from "@/components/agent/chat/types";
 import { useConversationInitialization } from "@/hooks/chat/useConversationInitialization";
@@ -24,6 +23,7 @@ type ChatContextType = {
   handleCloseConversation: () => void;
   brandColor: string;
   textColor: string;
+  debugMode: boolean;
 };
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
@@ -47,17 +47,17 @@ interface ChatProviderProps {
   children: ReactNode;
 }
 
-export const ChatProvider: React.FC<ChatProviderProps> = ({
+export const ChatProvider = ({
   agent,
   organization,
   isPublic = false,
   onError,
-  brandColor: propBrandColor,
-  textColor = "#FFFFFF",
+  brandColor = "#060520",
+  textColor = "#ffffff",
   userInfo = null,
   children,
-}) => {
-  const brandColor = organization?.brand_color || propBrandColor || "#060520";
+}: ChatProviderProps) => {
+  const brandColor = organization?.brand_color || brandColor || "#060520";
 
   const {
     chatMessages,
@@ -163,19 +163,22 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({
     agent,
     organization,
     isPublic,
-    chatMessages,
-    isLoading,
-    conversationId,
-    conversationState,
     agentChatUser,
-    previousResponseId,
-    isFirstInteraction,
-    canResetConversation,
+    setAgentChatUser,
+    chatMessages,
+    setChatMessages,
+    isLoading,
     handleSendMessage,
+    conversationId,
+    setConversationId,
+    conversationState,
+    setConversationState,
     handleResetConversation,
-    handleCloseConversation,
+    isFirstInteraction,
+    setIsFirstInteraction,
     brandColor,
-    textColor
+    textColor,
+    debugMode: import.meta.env.DEV && localStorage.getItem('debug') === 'true',
   };
 
   return (

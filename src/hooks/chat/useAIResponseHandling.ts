@@ -13,21 +13,24 @@ export const useAIResponseHandling = (
     userMessage: ChatMessage,
     chatMessages: ChatMessage[]
   ) => {
+    // More detailed logging to help debug the response structure
+    console.log("Full response data from edge function:", data);
+    
     if (!data) {
-      console.error("Invalid response from edge function:", data);
+      console.error("Invalid response from edge function: No data received");
       throw new Error("Received invalid response from assistant");
     }
     
-    console.log("Received response from edge function:", {
-      ...data,
-      response: data.response?.substring(0, 100) + "..." // Truncate for logs
-    });
+    // Check what type of content we got back
+    console.log("Response data type:", typeof data);
+    console.log("Response has property 'response':", data.hasOwnProperty('response'));
+    console.log("Response has property 'output':", data.hasOwnProperty('output'));
     
     // Process response
     const markdownContent = data.response;
     
     if (!markdownContent) {
-      console.error("No response content in the data:", data);
+      console.error("No response content in the data. Full data:", data);
       throw new Error("Received invalid response from assistant");
     }
     
