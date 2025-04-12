@@ -20,7 +20,8 @@ export const useAIResponseHandling = (
       responseLength: data.response ? data.response.length : 0,
       responseId: data.responseId || 'none',
       hasConversationState: 'conversationState' in data,
-      conversationState: data.conversationState || 'unknown'
+      conversationState: data.conversationState || 'unknown',
+      fullData: JSON.stringify(data)  // Log the entire response for debugging
     });
     
     if (!data) {
@@ -32,7 +33,7 @@ export const useAIResponseHandling = (
     const markdownContent = data.response;
     
     if (!markdownContent) {
-      console.error("No response content in the data. Full data:", data);
+      console.error("No response content in the data. Full data:", JSON.stringify(data));
       throw new Error("Received invalid response from assistant");
     }
     

@@ -125,12 +125,11 @@ serve(async (req) => {
     }
 
     console.log(`Sending request to OpenAI Responses API for agent ${agent.id}`);
-    console.log("Request payload structure:", {
-      model: openAIRequestBody.model,
-      input_items_count: openAIRequestBody.input.length,
-      has_previous_response_id: !!openAIRequestBody.previous_response_id,
-      tools_count: openAIRequestBody.tools.length
-    });
+    
+    // DETAILED REQUEST LOGGING - Add this to see the full request payload
+    console.log("=================== FULL OPENAI REQUEST ===================");
+    console.log(JSON.stringify(openAIRequestBody, null, 2));
+    console.log("===========================================================");
     
     // Call OpenAI Responses API
     const startTime = Date.now();
@@ -168,7 +167,12 @@ serve(async (req) => {
     let data;
     try {
       const responseText = await response.text();
-      console.log("OpenAI API raw response:", responseText.substring(0, 100) + "...");
+      console.log("OpenAI API raw response (first 500 chars):", responseText.substring(0, 500) + "...");
+      
+      // DETAILED RESPONSE LOGGING - Add this to see the full response
+      console.log("=================== FULL OPENAI RESPONSE ===================");
+      console.log(responseText);
+      console.log("=============================================================");
       
       data = JSON.parse(responseText);
       console.log("OpenAI API response parsed:", {
@@ -179,11 +183,22 @@ serve(async (req) => {
         output_length: data.output ? data.output.length : 0
       });
       
-      // Log the first few output items for debugging
-      if (data.output && data.output.length > 0) {
-        data.output.slice(0, 3).forEach((item, index) => {
-          console.log(`Output item ${index} type: ${item.type}`);
+      // Log the structure of the output for better debugging
+      if (data.output && Array.isArray(data.output)) {
+        console.log("Output structure (items):");
+        data.output.forEach((item, index) => {
+          console.log(`[${index}] Type: ${item.type}, Content type: ${typeof item.content}, Role: ${item.role || 'n/a'}`);
+          
+          // For deeper debugging of complex content structures
+          if (item.content && Array.isArray(item.content)) {
+            console.log(`    Content items (${item.content.length}):`);
+            item.content.forEach((contentItem, cIdx) => {
+              console.log(`    [${cIdx}] Type: ${contentItem.type}, Value: ${typeof contentItem.text || contentItem.value || 'unknown'}`);
+            });
+          }
         });
+      } else if (data.output && typeof data.output === 'object') {
+        console.log("Output is an object with keys:", Object.keys(data.output));
       }
     } catch (e) {
       console.error("Failed to parse OpenAI response:", e);
