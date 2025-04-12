@@ -1,0 +1,177 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { buildSystemMessage } from "./context-builder.ts";
+import { buildTools, checkIfConversationClosed } from "./tools.ts";
+import { updateConversationState } from "./database.ts";
+import { parseAssistantResponse } from "./response-parser.ts";
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+};
+
+serve(async (req) => {
+  // Handle CORS preflight requests
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const openAIApiKey = Deno.env.get('OPENAI_API_KEY');
+    if (!openAIApiKey) {
+      console.error("Missing OpenAI API key in environment variables");
+      throw new Error('OpenAI API key is not configured');
+    }
+
+    // Parse request body
+    let requestBody;
+    try {
+      requestBody = await req.json();
+    } catch (e) {
+      console.error("Failed to parse request body:", e);
+      throw new Error('Invalid request format: ' + e.message);
+    }
+
+    // Extract the required parameters from the payload
+    const { 
+      agent, 
+      messages, 
+      conversationId,
+      isPublic = false,
+      rules = [],
+      knowledgeItems = [],
+      previousResponseId = null,
+      agentChatUser = null
+    } = requestBody;
+
+    // Validate required parameters
+    if (!agent || !agent.id || !messages || !messages.length) {
+      console.error("Missing required parameters:", { 
+        agent_id: agent?.id, 
+        messages_provided: !!messages && messages.length > 0 
+      });
+      throw new Error('Missing required parameters: agent or messages');
+    }
+
+    // Log request details to help with debugging
+    console.log("Processing chat request:", {
+      agent_id: agent.id,
+      conversation_id: conversationId,
+      is_public: isPublic,
+      message_count: messages.length,
+      organization: agent.organization_id ? "provided" : "not provided",
+      rules_count: rules.length,
+      knowledge_items_count: knowledgeItems.length
+    });
+
+    // Extract the latest user message
+    const lastUserMessage = messages.filter(m => m.type === 'user').pop();
+    if (!lastUserMessage) {
+      throw new Error('No user message found in the conversation');
+    }
+
+    // Build system message with all context (same as current implementation)
+    const systemMessage = await buildSystemMessage(agent, rules, knowledgeItems);
+    
+    // Prepare the payload for the Responses API
+    const openAIRequestBody = {
+      model: 'gpt-4o',
+      instructions: systemMessage,
+      input: lastUserMessage.content,
+      previous_response_id: previousResponseId?.startsWith('resp_') ? previousResponseId : null,
+      tools: buildTools(),
+      metadata: {
+        conversation_id: conversationId,
+        agent_id: agent.id,
+        is_public: isPublic ? "true" : "false"
+      }
+    };
+
+    console.log(`Sending request to OpenAI Responses API for agent ${agent.id}`);
+    
+    // Call OpenAI Responses API
+    const response = await fetch('https://api.openai.com/v1/responses', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${openAIApiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(openAIRequestBody),
+    });
+
+    // Check for HTTP errors in OpenAI response
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error("OpenAI API HTTP error:", response.status, response.statusText);
+      console.error("OpenAI API error response:", errorText);
+      
+      let errorData;
+      try {
+        errorData = JSON.parse(errorText);
+        console.error("Parsed OpenAI error:", errorData);
+      } catch (e) {
+        console.error("Could not parse OpenAI error as JSON");
+      }
+
+      throw new Error(`OpenAI API error (${response.status}): ${errorData?.error?.message || response.statusText || 'Unknown error'}`);
+    }
+
+    // Parse OpenAI response data
+    let data;
+    try {
+      data = await response.json();
+      console.log("OpenAI API response received successfully");
+    } catch (e) {
+      console.error("Failed to parse OpenAI response:", e);
+      throw new Error('Failed to parse OpenAI response: ' + e.message);
+    }
+    
+    // Parse the response
+    const { assistantContent, conversationClosed } = parseAssistantResponse(data);
+    
+    // Update conversation state if needed
+    if (conversationClosed && conversationId) {
+      await updateConversationState(conversationId, 'completed');
+    }
+
+    // Add usage data if available
+    let usage = null;
+    if (data.usage) {
+      usage = {
+        prompt_tokens: data.usage.prompt_tokens,
+        completion_tokens: data.usage.completion_tokens,
+        total_tokens: data.usage.total_tokens
+      };
+    }
+
+    // Return formatted response
+    return new Response(
+      JSON.stringify({ 
+        response: assistantContent,
+        conversation_id: conversationId,
+        responseId: data.id,
+        usage: usage,
+        conversationState: conversationClosed ? 'completed' : 'open'
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  } catch (error) {
+    console.error("Error in chat-with-agent function:", error);
+    
+    // Create detailed error response
+    return new Response(
+      JSON.stringify({ 
+        error: error.message || 'An unexpected error occurred',
+        timestamp: new Date().toISOString(),
+        details: error.stack || 'No stack trace available'
+      }),
+      { 
+        status: 500,
+        headers: { 
+          ...corsHeaders,
+          'Content-Type': 'application/json' 
+        } 
+      }
+    );
+  }
+}); 

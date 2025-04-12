@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { ChatMessage, AgentChatUser } from '@/components/agent/chat/types';
@@ -7,6 +6,9 @@ import { useDataFetching } from './useDataFetching';
 import { useConversationState } from './useConversationState';
 import { useAIResponseHandling } from './useAIResponseHandling';
 import { supabase } from '@/integrations/supabase/client';
+
+// Define the edge function name as a constant for easy switching
+const EDGE_FUNCTION_NAME = 'chat-with-agent-v2';
 
 export const useMessageHandling = (
   agent: any,
@@ -130,8 +132,8 @@ export const useMessageHandling = (
         messages: `[${payload.messages.length} messages]` // To avoid huge logs
       });
       
-      // Call the edge function
-      const { data, error } = await supabase.functions.invoke('chat-with-agent', {
+      // Call the edge function with the new name
+      const { data, error } = await supabase.functions.invoke(EDGE_FUNCTION_NAME, {
         body: payload
       });
       
