@@ -1,4 +1,3 @@
-
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { buildSystemMessage } from "./context-builder.ts";
 import { buildTools, checkIfConversationClosed } from "./tools.ts";
