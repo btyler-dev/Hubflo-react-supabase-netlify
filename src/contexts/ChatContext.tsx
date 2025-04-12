@@ -45,12 +45,12 @@ export const ChatProvider = ({
   const [hasDisplayedWelcome, setHasDisplayedWelcome] = useState(false);
   
   const { 
-    conversationId: initialConversationId, 
+    conversationId: initialConversationId,
     initialMessages, 
     previousResponseId: initialPrevResponseId, 
     isLoading: isFetchLoading,
     error: fetchError 
-  } = useFetchConversation(agent, user, agentChatUser, isPublic);
+  } = useFetchConversation(null, agent?.id);
 
   const [conversationId, setConversationId] = useState<string | null>(initialConversationId);
   
@@ -76,7 +76,7 @@ export const ChatProvider = ({
   
   useEffect(() => {
     if (fetchError && onError) {
-      onError("Failed to load conversation: " + fetchError.message);
+      onError(fetchError);
     }
   }, [fetchError, onError]);
 
