@@ -1,4 +1,3 @@
-
 import * as React from "react"
 import { Slot } from "@radix-ui/react-slot"
 import { cva, type VariantProps } from "class-variance-authority"
@@ -14,7 +13,7 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90",
         outline:
-          "border border-input bg-white hover:bg-accent hover:text-accent-foreground text-[#060520] shadow-[0_1px_2px_0_rgba(0,0,0,0.05)]",
+          "border border-[#eaecf0] bg-white hover:bg-accent hover:text-accent-foreground text-[#060520] shadow-[0_1px_2px_0_rgba(0,0,0,0.05)]",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground text-[#060520]",
