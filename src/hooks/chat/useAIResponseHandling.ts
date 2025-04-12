@@ -20,7 +20,8 @@ export const useAIResponseHandling = (
       responseLength: data.response ? data.response.length : 0,
       responseId: data.responseId || 'none',
       hasConversationState: 'conversationState' in data,
-      conversationState: data.conversationState || 'unknown'
+      conversationState: data.conversationState || 'unknown',
+      rawData: data // Log the entire response for debugging
     });
     
     if (!data) {
@@ -36,7 +37,7 @@ export const useAIResponseHandling = (
       throw new Error("Received invalid response from assistant");
     }
     
-    console.log("Received markdown content:", markdownContent.substring(0, 50) + "...");
+    console.log("Received markdown content:", markdownContent.substring(0, 100) + "...");
     
     // Create the agent response with the correct type definition
     const agentResponse: ChatMessage = {

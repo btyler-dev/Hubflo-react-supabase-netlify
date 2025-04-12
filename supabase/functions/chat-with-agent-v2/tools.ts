@@ -5,23 +5,25 @@ export function buildTools() {
   
   // Add web search tool
   tools.push({
-    type: "web_search_preview"
+    type: "web_search"
   });
   
   // Add close conversation tool - using correct structure for the Responses API
   tools.push({
     type: "function",
-    name: "close_conversation",
-    description: "Close the current conversation with a farewell message when the conversation has reached its natural conclusion",
-    parameters: {
-      type: "object",
-      properties: {
-        farewell_message: {
-          type: "string",
-          description: "A friendly farewell message to end the conversation"
-        }
-      },
-      required: ["farewell_message"]
+    function: {
+      name: "close_conversation",
+      description: "Close the current conversation with a farewell message when the conversation has reached its natural conclusion",
+      parameters: {
+        type: "object",
+        properties: {
+          farewell_message: {
+            type: "string",
+            description: "A friendly farewell message to end the conversation"
+          }
+        },
+        required: ["farewell_message"]
+      }
     }
   });
   

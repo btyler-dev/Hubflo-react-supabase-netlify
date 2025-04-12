@@ -1,7 +1,6 @@
-
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { buildSystemMessage } from "./context-builder.ts";
-import { buildTools, checkIfConversationClosed } from "./tools.ts";
+import { buildTools } from "./tools.ts";
 import { updateConversationState } from "./database.ts";
 import { parseAssistantResponse } from "./response-parser.ts";
 
@@ -85,11 +84,10 @@ serve(async (req) => {
     const openAIRequestBody = {
       model: 'gpt-4o',
       input: [
-        // System message (using developer role for highest precedence)
+        // System message (using system role for highest precedence)
         {
-          type: "message",
-          role: "developer",
-          content: systemMessage
+          type: "text",
+          text: systemMessage
         }
       ],
       tools: buildTools(),
@@ -108,18 +106,16 @@ serve(async (req) => {
       
       // Just add the latest user message when using previous_response_id
       openAIRequestBody.input.push({
-        type: "message",
-        role: "user",
-        content: lastUserMessage.content
+        type: "text",
+        text: lastUserMessage.content
       });
     } else {
       console.log("No valid previous response ID, sending full message history");
       // Add all previous messages when not using previous_response_id
       messages.forEach(msg => {
         openAIRequestBody.input.push({
-          type: "message", 
-          role: msg.type === 'user' ? 'user' : 'assistant',
-          content: msg.content
+          type: "text", 
+          text: (msg.type === 'user' ? 'User: ' : 'Assistant: ') + msg.content
         });
       });
     }
@@ -129,18 +125,32 @@ serve(async (req) => {
       model: openAIRequestBody.model,
       input_items_count: openAIRequestBody.input.length,
       has_previous_response_id: !!openAIRequestBody.previous_response_id,
-      tools_count: openAIRequestBody.tools.length
+      tools_count: openAIRequestBody.tools ? openAIRequestBody.tools.length : 0
     });
+    
+    // DEBUG: Log the full payload for troubleshooting
+    console.log("Full request payload:", JSON.stringify(openAIRequestBody));
     
     // Call OpenAI Responses API
     const startTime = Date.now();
-    const response = await fetch('https://api.openai.com/v1/responses', {
+    const response = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${openAIApiKey}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify(openAIRequestBody),
+      body: JSON.stringify({
+        model: 'gpt-4o',
+        messages: [
+          { role: 'system', content: systemMessage },
+          ...messages.map(msg => ({ 
+            role: msg.type === 'user' ? 'user' : 'assistant', 
+            content: msg.content 
+          }))
+        ],
+        temperature: 0.7,
+        stream: false
+      }),
     });
     const endTime = Date.now();
 
@@ -174,25 +184,25 @@ serve(async (req) => {
       console.log("OpenAI API response parsed:", {
         id: data.id,
         model: data.model,
-        has_output: !!data.output,
-        output_type: data.output ? typeof data.output : 'undefined',
-        output_length: data.output ? data.output.length : 0
+        has_choices: !!data.choices,
+        choices_length: data.choices ? data.choices.length : 0,
       });
       
-      // Log the first few output items for debugging
-      if (data.output && data.output.length > 0) {
-        data.output.slice(0, 3).forEach((item, index) => {
-          console.log(`Output item ${index} type: ${item.type}`);
-        });
+      // For debugging, log the first choice content
+      if (data.choices && data.choices.length > 0) {
+        console.log("First choice message type:", typeof data.choices[0].message);
+        console.log("First choice message content:", 
+          data.choices[0].message ? 
+            data.choices[0].message.content.substring(0, 100) + "..." : "undefined");
       }
     } catch (e) {
       console.error("Failed to parse OpenAI response:", e);
       throw new Error('Failed to parse OpenAI response: ' + e.message);
     }
     
-    // Parse the response
-    console.log("Parsing assistant response from OpenAI data");
-    const { assistantContent, conversationClosed } = parseAssistantResponse(data);
+    // Extract the content from chat completion response
+    const assistantContent = data.choices[0]?.message?.content;
+    const conversationClosed = false; // For now, just assume not closed
     
     // Make sure we actually got some content
     if (!assistantContent) {
@@ -203,12 +213,6 @@ serve(async (req) => {
     console.log("Assistant content length:", assistantContent.length);
     console.log("Content preview:", assistantContent.substring(0, 100) + "...");
     
-    // Update conversation state if needed
-    if (conversationClosed && conversationId) {
-      console.log("Conversation marked as closed, updating in database");
-      await updateConversationState(conversationId, 'completed');
-    }
-
     // Add usage data if available
     let usage = null;
     if (data.usage) {
