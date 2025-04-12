@@ -1,4 +1,3 @@
-
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 
@@ -144,19 +143,31 @@ If any required fields are missing, note that the conversation may not have comp
       `;
 
       // Call OpenAI API to extract field values from the conversation
-      const openAIResponse = await fetch('https://api.openai.com/v1/chat/completions', {
+      const openAIResponse = await fetch('https://api.openai.com/v1/responses', {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${openAIApiKey}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          model: 'gpt-4o-mini',
-          messages: [
-            { role: 'system', content: systemMessage },
-            ...formattedConversation
+          model: 'gpt-4o',
+          input: [
+            {
+              type: "message",
+              role: "developer",
+              content: systemMessage
+            },
+            ...formattedConversation.map(msg => ({
+              type: "message",
+              role: msg.role,
+              content: msg.content
+            }))
           ],
-          response_format: { type: "json_object" }
+          text: {
+            format: {
+              type: "json"
+            }
+          }
         }),
       });
 
@@ -166,7 +177,21 @@ If any required fields are missing, note that the conversation may not have comp
       }
 
       const aiData = await openAIResponse.json();
-      const extractedContent = aiData.choices[0].message.content;
+      
+      // Extract content from the Responses API format
+      const assistantMessage = aiData.output?.find(item => 
+        item.type === 'message' && item.role === 'assistant'
+      );
+      
+      if (!assistantMessage) {
+        throw new Error("No assistant message in OpenAI response");
+      }
+      
+      const textContent = assistantMessage.content?.find(content => 
+        content.type === 'output_text'
+      );
+      
+      const extractedContent = textContent?.text || '';
       
       console.log("AI response received with extracted fields");
 
@@ -236,17 +261,25 @@ Make the summary brief but comprehensive, capturing the essence of the conversat
 
     console.log("Generating conversation summary...");
     
-    const summaryResponse = await fetch('https://api.openai.com/v1/chat/completions', {
+    const summaryResponse = await fetch('https://api.openai.com/v1/responses', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${openAIApiKey}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'gpt-4o-mini',
-        messages: [
-          { role: 'system', content: summarySystemMessage },
-          ...formattedConversation
+        model: 'gpt-4o',
+        input: [
+          {
+            type: "message",
+            role: "developer",
+            content: summarySystemMessage
+          },
+          ...formattedConversation.map(msg => ({
+            type: "message",
+            role: msg.role,
+            content: msg.content
+          }))
         ]
       }),
     });
@@ -258,7 +291,21 @@ Make the summary brief but comprehensive, capturing the essence of the conversat
     }
 
     const summaryData = await summaryResponse.json();
-    const conversationSummary = summaryData.choices[0].message.content;
+    
+    // Extract content from the Responses API format
+    const summaryAssistantMessage = summaryData.output?.find(item => 
+      item.type === 'message' && item.role === 'assistant'
+    );
+    
+    if (!summaryAssistantMessage) {
+      throw new Error("No assistant message in summary response");
+    }
+    
+    const summaryTextContent = summaryAssistantMessage.content?.find(content => 
+      content.type === 'output_text'
+    );
+    
+    const conversationSummary = summaryTextContent?.text || '';
     
     console.log("Generated conversation summary:", conversationSummary);
     

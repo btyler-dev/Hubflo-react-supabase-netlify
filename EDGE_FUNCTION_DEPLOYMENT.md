@@ -4,6 +4,8 @@ This project uses Supabase Edge Functions to handle chat requests with the OpenA
 
 ## Recent Updates
 
+⚠️ **IMPORTANT:** The old edge function `chat-with-agent` using chat completions API has been **completely removed**. Only use `chat-with-agent-v2` with the Responses API going forward.
+
 ✨ **New Feature: Web Search Integration**
 - The agent now has web search capabilities via OpenAI web_search_preview tool
 - Search results will be included in responses with proper citations

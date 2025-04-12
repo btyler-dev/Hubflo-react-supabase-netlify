@@ -1,4 +1,3 @@
-
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 const corsHeaders = {
@@ -304,8 +303,8 @@ serve(async (req) => {
     console.log("Making request to OpenAI API with model: gpt-4o");
     
     try {
-      // Make request to OpenAI API
-      const openaiResponse = await fetch("https://api.openai.com/v1/chat/completions", {
+      // Make request to OpenAI API using the Responses API instead of Chat Completions
+      const openaiResponse = await fetch("https://api.openai.com/v1/responses", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -313,14 +312,13 @@ serve(async (req) => {
         },
         body: JSON.stringify({
           model: "gpt-4o",
-          messages: [
-            { 
-              role: "system", 
-              content: "You are an AI that generates organization profiles based on website content or organization names. Always return only raw JSON without any markdown formatting." 
-            },
-            { role: "user", content: prompt }
-          ],
-          temperature: 0.7,
+          input: prompt,
+          text: {
+            format: {
+              type: "json"
+            }
+          },
+          temperature: 0.7
         }),
       });
       
@@ -364,7 +362,32 @@ serve(async (req) => {
         );
       }
       
-      const aiContent = jsonResponse.choices[0]?.message?.content;
+      // Extract content from the Responses API format
+      const assistantMessage = jsonResponse.output?.find(item => 
+        item.type === 'message' && item.role === 'assistant'
+      );
+      
+      if (!assistantMessage) {
+        console.error("No assistant message in OpenAI response");
+        return new Response(
+          JSON.stringify({ 
+            success: false, 
+            error: "No assistant message in OpenAI response",
+            raw_response: JSON.stringify(jsonResponse)
+          }),
+          { 
+            status: 500, 
+            headers: { ...corsHeaders, "Content-Type": "application/json" } 
+          }
+        );
+      }
+      
+      const textContent = assistantMessage.content?.find(content => 
+        content.type === 'output_text'
+      );
+      
+      const aiContent = textContent?.text || '';
+      
       if (!aiContent) {
         console.error("No content in OpenAI response");
         return new Response(
