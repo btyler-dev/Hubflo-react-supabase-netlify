@@ -8,8 +8,8 @@ import { useAIResponseHandling } from './useAIResponseHandling';
 import { supabase } from '@/integrations/supabase/client';
 
 // Define the edge function name as a constant for easy switching
-// TODO: Switch to new edge function once it's properly deployed
-// The chat-with-agent-v2 endpoint is not available yet, using the original one for now
+// TODO: The new chat-with-agent-v2 function is returning 500 errors
+// Temporarily using the original function until we fix the environment variables
 const EDGE_FUNCTION_NAME = 'chat-with-agent';
 
 export const useMessageHandling = (
