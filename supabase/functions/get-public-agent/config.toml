@@ -1,3 +1,4 @@
 
 [functions.get-public-agent]
 path = "supabase/functions/get-public-agent"
+verify_jwt = false

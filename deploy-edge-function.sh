@@ -1,3 +1,4 @@
+
 #!/bin/bash
 
 # Script to deploy edge function using Supabase CLI via npx
@@ -51,21 +52,11 @@ if [ $? -eq 0 ]; then
   echo ""
   echo -e "${GREEN}Function URL: https://$PROJECT_REF.supabase.co/functions/v1/$FUNCTION_NAME${NC}"
   
-  # Update the client code to use the new function
-  echo -e "${YELLOW}Updating client code to use the new function...${NC}"
-  sed -i '' 's/const EDGE_FUNCTION_NAME = .*/const EDGE_FUNCTION_NAME = '\''chat-with-agent-v2'\'';/' src/hooks/chat/useMessageHandling.ts
-  
-  if [ $? -eq 0 ]; then
-    echo -e "${GREEN}Client code updated successfully!${NC}"
-  else
-    echo -e "${RED}Failed to update client code. Please manually set EDGE_FUNCTION_NAME to 'chat-with-agent-v2' in src/hooks/chat/useMessageHandling.ts${NC}"
-  fi
-  
   # Clean up
   rm -rf "$TEMP_DIR"
   echo "Temporary files cleaned up"
   
-  echo -e "${GREEN}Deployment complete! You can now test your application at http://localhost:8081${NC}"
+  echo -e "${GREEN}Deployment complete!${NC}"
 else
   echo -e "${RED}Deployment failed.${NC}"
   # Clean up

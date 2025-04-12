@@ -1,105 +1,76 @@
 
-// Parse OpenAI response from the Responses API
+// Parse OpenAI response
 export function parseAssistantResponse(data) {
-  // Detailed logging to understand the response structure
-  console.log("Parsing OpenAI Responses API data:", {
-    id: data.id,
-    model: data.model,
-    has_output: !!data.output,
-    output_type: data.output ? typeof data.output : 'undefined',
-    output_length: data.output ? data.output.length : 0,
-    is_output_array: data.output ? Array.isArray(data.output) : false
-  });
-  
-  // Initialize content variable
-  let assistantContent = '';
-  let conversationClosed = false;
-  
   try {
-    if (!data || !data.output) {
-      throw new Error("Missing output field in OpenAI response");
-    }
+    // Initialize default return values
+    let assistantContent = "";
+    let conversationClosed = false;
     
-    // Log the full response for detailed debugging
-    console.log("Full response structure:", JSON.stringify(data));
-    
-    // Check if output is an array - this is the expected format for Responses API
-    if (Array.isArray(data.output)) {
-      // Find the assistant message in the output array
+    // Find assistant message in the output array
+    if (data.output && Array.isArray(data.output)) {
       const assistantMessage = data.output.find(item => 
         item.type === 'message' && item.role === 'assistant'
       );
       
       if (assistantMessage) {
-        console.log("Found assistant message:", JSON.stringify(assistantMessage));
-        
+        // Extract text content from the message's content array
         if (Array.isArray(assistantMessage.content)) {
-          // Extract text from all text/content parts
-          for (const part of assistantMessage.content) {
-            if (part.type === 'text' && typeof part.text === 'string') {
-              console.log("Found text part:", part.text.substring(0, 50) + "...");
-              assistantContent += part.text;
-            } else if (part.type === 'output_text' && typeof part.text === 'string') {
-              console.log("Found output_text part:", part.text.substring(0, 50) + "...");
-              assistantContent += part.text;
-            }
+          const textContent = assistantMessage.content.find(content => 
+            content.type === 'output_text'
+          );
+          
+          if (textContent && textContent.text) {
+            assistantContent = textContent.text;
+          } else {
+            // Fallback: Try to extract text from all content parts
+            assistantContent = assistantMessage.content
+              .filter(item => item.type === 'output_text' || item.type === 'text')
+              .map(item => item.text || '')
+              .join('\n')
+              .trim();
+          }
+          
+          // Check for function calls to close the conversation
+          const closeFunctionCalls = assistantMessage.content.filter(content => 
+            content.type === 'function_call' && content.name === 'close_conversation'
+          );
+          
+          if (closeFunctionCalls && closeFunctionCalls.length > 0) {
+            console.log("Found close_conversation function call");
+            conversationClosed = true;
           }
         } else if (typeof assistantMessage.content === 'string') {
-          // Direct string content
-          console.log("Found direct string content");
+          // Legacy format support
           assistantContent = assistantMessage.content;
         }
-        
-        // Check for function calls in the message content
-        const functionCalls = assistantMessage.content?.filter(part => 
-          part.type === 'function_call' && part.name === 'close_conversation'
-        );
-        
-        if (functionCalls && functionCalls.length > 0) {
-          console.log("Found close_conversation function call");
-          conversationClosed = true;
-        }
       }
-    } 
-    // Check for non-array output format
-    else if (typeof data.output === 'object') {
-      console.log("Output is an object, checking for content field");
+    } else if (typeof data.output === 'string') {
+      // Simplest case - direct string output
+      assistantContent = data.output;
+    }
+    
+    // If no content was found through specific paths, but we have data
+    if (!assistantContent && data) {
+      console.log("Using fallback content extraction method");
       
-      // Try to extract content from different locations
-      if (data.output.content && typeof data.output.content === 'string') {
-        assistantContent = data.output.content;
-        console.log("Found content in output.content");
-      } else if (data.output.text && typeof data.output.text === 'string') {
-        assistantContent = data.output.text;
-        console.log("Found content in output.text");
-      } else if (data.output.message && data.output.message.content && typeof data.output.message.content === 'string') {
-        assistantContent = data.output.message.content;
-        console.log("Found content in output.message.content");
-      }
-    }
-    
-    // If we still don't have content, try alternate locations
-    if (!assistantContent) {
-      if (data.content && typeof data.content === 'string') {
+      // Try to extract from other possible paths
+      if (data.choices && data.choices[0]?.message?.content) {
+        assistantContent = data.choices[0].message.content;
+      } else if (data.content) {
         assistantContent = data.content;
-        console.log("Using top-level content field");
-      } else if (data.text && typeof data.text === 'string') {
+      } else if (data.text) {
         assistantContent = data.text;
-        console.log("Using top-level text field");
       }
     }
     
-    // Final fallback - if all extraction methods fail, return a default message
-    if (!assistantContent || typeof assistantContent !== 'string') {
-      console.log("Could not extract valid string content, using default message");
-      assistantContent = "I apologize, but I was unable to generate a proper response. Please try again.";
+    // Ensure assistantContent is a string
+    if (typeof assistantContent !== 'string') {
+      console.error("assistantContent is not a string:", typeof assistantContent);
+      assistantContent = String(assistantContent || "");
     }
     
-    // Ensure assistantContent is definitely a string
-    assistantContent = String(assistantContent);
-    
-    // Check for farewell phrases to determine if conversation is closed
-    if (!conversationClosed) {
+    // If no conversation close was detected via function, check for farewell phrases
+    if (!conversationClosed && assistantContent.length > 0) {
       const farewellPhrases = [
         "thank you for chatting",
         "have a great day",
@@ -119,20 +90,17 @@ export function parseAssistantResponse(data) {
       );
       
       if (conversationClosed) {
-        console.log("Found farewell phrase in text");
+        console.log("Found farewell phrase in text content");
       }
     }
     
     return { assistantContent, conversationClosed };
-    
   } catch (error) {
     console.error("Error parsing assistant response:", error);
-    console.error("Full response data:", JSON.stringify(data));
-    
-    // Return fallback content
-    return {
-      assistantContent: "I'm sorry, I was unable to generate a proper response. Please try again.",
-      conversationClosed: false
+    // Return empty but valid response on error
+    return { 
+      assistantContent: "Sorry, there was an error processing the response.", 
+      conversationClosed: false 
     };
   }
 }
