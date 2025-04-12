@@ -7,6 +7,7 @@ import { ChatContainer } from "@/components/agent/chat/ChatContainer";
 import { ThankYouScreen } from "@/components/agent/chat/ThankYouScreen";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { DesktopChatLayout } from "@/components/agent/chat/DesktopChatLayout";
+import EdgeFunctionDebugView from "@/components/agent/debug/EdgeFunctionDebugView";
 
 type AgentPreviewTabProps = {
   agent: any;
@@ -33,7 +34,8 @@ const AgentPreviewContent = ({
     handleResetConversation, 
     brandColor,
     textColor,
-    agentChatUser
+    agentChatUser,
+    debugMode
   } = useChatContext();
   
   // Default thank you message
@@ -50,15 +52,18 @@ const AgentPreviewContent = ({
 
   if (shouldUseDesktopLayout) {
     return (
-      <DesktopChatLayout 
-        agent={agent}
-        organization={organization}
-        brandColor={brandColor}
-        userInfo={agentChatUser}
-        isConversationCompleted={isConversationCompleted}
-        thankYouMessage={thankYouMessage}
-        onStartNew={handleResetConversation}
-      />
+      <>
+        <DesktopChatLayout 
+          agent={agent}
+          organization={organization}
+          brandColor={brandColor}
+          userInfo={agentChatUser}
+          isConversationCompleted={isConversationCompleted}
+          thankYouMessage={thankYouMessage}
+          onStartNew={handleResetConversation}
+        />
+        {debugMode && <EdgeFunctionDebugView agentId={agent.id} show={debugMode} />}
+      </>
     );
   }
 
@@ -91,6 +96,8 @@ const AgentPreviewContent = ({
       ) : (
         <ChatContainer isMobile={isMobile} />
       )}
+      
+      {debugMode && <EdgeFunctionDebugView agentId={agent.id} show={debugMode} />}
     </div>
   );
 };
@@ -107,6 +114,14 @@ const AgentPreviewTab = ({
   userInfo = null
 }: AgentPreviewTabProps) => {
   const actualIsMobile = isMobile || useIsMobile();
+  
+  // Enable debug mode for development
+  React.useEffect(() => {
+    if (import.meta.env.DEV) {
+      console.log("Agent Preview Tab mounted for agent:", agent?.id);
+      console.log("To enable debug mode, run localStorage.setItem('debug', 'true') in browser console");
+    }
+  }, [agent]);
   
   return (
     <ChatProvider

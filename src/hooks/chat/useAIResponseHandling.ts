@@ -14,17 +14,19 @@ export const useAIResponseHandling = (
     chatMessages: ChatMessage[]
   ) => {
     // More detailed logging to help debug the response structure
-    console.log("Full response data from edge function:", data);
+    console.log("Processing AI response data:", {
+      hasResponse: !!data.response,
+      responseType: typeof data.response,
+      responseLength: data.response ? data.response.length : 0,
+      responseId: data.responseId || 'none',
+      hasConversationState: 'conversationState' in data,
+      conversationState: data.conversationState || 'unknown'
+    });
     
     if (!data) {
       console.error("Invalid response from edge function: No data received");
       throw new Error("Received invalid response from assistant");
     }
-    
-    // Check what type of content we got back
-    console.log("Response data type:", typeof data);
-    console.log("Response has property 'response':", data.hasOwnProperty('response'));
-    console.log("Response has property 'output':", data.hasOwnProperty('output'));
     
     // Process response
     const markdownContent = data.response;
@@ -34,6 +36,8 @@ export const useAIResponseHandling = (
       throw new Error("Received invalid response from assistant");
     }
     
+    console.log("Received markdown content:", markdownContent.substring(0, 50) + "...");
+    
     // Create the agent response with the correct type definition
     const agentResponse: ChatMessage = {
       type: 'agent',
@@ -42,11 +46,14 @@ export const useAIResponseHandling = (
       rawContent: markdownContent
     };
     
+    console.log("Created agent response object, updating chat messages");
+    
     // Update chat messages state - now we only add the agent response
     // since the user message was already added at the beginning
     setChatMessages([...chatMessages, userMessage, agentResponse]);
     
     // Insert the assistant's response into the database
+    console.log("Saving assistant response to database");
     const { data: msgData, error } = await supabase.from('messages').insert({
       conversation_id: conversationId,
       content: data.response,
@@ -56,6 +63,8 @@ export const useAIResponseHandling = (
     
     if (error) {
       console.error("Error saving assistant message to database:", error);
+    } else {
+      console.log("Assistant message saved successfully:", msgData);
     }
     
     // Store the response ID for future interactions

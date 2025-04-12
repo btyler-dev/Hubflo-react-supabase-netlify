@@ -1,3 +1,4 @@
+
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { buildSystemMessage } from "./context-builder.ts";
 import { buildTools, checkIfConversationClosed } from "./tools.ts";
@@ -27,6 +28,7 @@ serve(async (req) => {
     let requestBody;
     try {
       requestBody = await req.json();
+      console.log("Request body parsed successfully");
     } catch (e) {
       console.error("Failed to parse request body:", e);
       throw new Error('Invalid request format: ' + e.message);
@@ -56,10 +58,11 @@ serve(async (req) => {
     // Log request details to help with debugging
     console.log("Processing chat request:", {
       agent_id: agent.id,
+      agent_name: agent.name || agent.title || "unnamed",
       conversation_id: conversationId,
       is_public: isPublic,
       message_count: messages.length,
-      organization: agent.organization_id ? "provided" : "not provided",
+      organization_id: agent.organization_id,
       rules_count: rules.length,
       knowledge_items_count: knowledgeItems.length,
       previousResponseId: previousResponseId || "not provided"
@@ -71,8 +74,12 @@ serve(async (req) => {
       throw new Error('No user message found in the conversation');
     }
 
+    console.log("Latest user message:", lastUserMessage.content);
+
     // Build system message with all context
+    console.log("Building system message with context");
     const systemMessage = await buildSystemMessage(agent, rules, knowledgeItems);
+    console.log("System message length:", systemMessage.length);
     
     // Prepare the payload for the Responses API using Input Item List
     const openAIRequestBody = {
@@ -126,6 +133,7 @@ serve(async (req) => {
     });
     
     // Call OpenAI Responses API
+    const startTime = Date.now();
     const response = await fetch('https://api.openai.com/v1/responses', {
       method: 'POST',
       headers: {
@@ -134,6 +142,10 @@ serve(async (req) => {
       },
       body: JSON.stringify(openAIRequestBody),
     });
+    const endTime = Date.now();
+
+    console.log(`OpenAI API response received in ${endTime - startTime}ms with status: ${response.status}`);
+    console.log("Response headers:", Object.fromEntries(response.headers));
 
     // Check for HTTP errors in OpenAI response
     if (!response.ok) {
@@ -155,11 +167,15 @@ serve(async (req) => {
     // Parse OpenAI response data
     let data;
     try {
-      data = await response.json();
-      console.log("OpenAI API response received:", {
+      const responseText = await response.text();
+      console.log("OpenAI API raw response:", responseText.substring(0, 100) + "...");
+      
+      data = JSON.parse(responseText);
+      console.log("OpenAI API response parsed:", {
         id: data.id,
         model: data.model,
-        output_type: typeof data.output,
+        has_output: !!data.output,
+        output_type: data.output ? typeof data.output : 'undefined',
         output_length: data.output ? data.output.length : 0
       });
       
@@ -175,6 +191,7 @@ serve(async (req) => {
     }
     
     // Parse the response
+    console.log("Parsing assistant response from OpenAI data");
     const { assistantContent, conversationClosed } = parseAssistantResponse(data);
     
     // Make sure we actually got some content
@@ -183,8 +200,12 @@ serve(async (req) => {
       throw new Error("Failed to extract content from the assistant's response");
     }
     
+    console.log("Assistant content length:", assistantContent.length);
+    console.log("Content preview:", assistantContent.substring(0, 100) + "...");
+    
     // Update conversation state if needed
     if (conversationClosed && conversationId) {
+      console.log("Conversation marked as closed, updating in database");
       await updateConversationState(conversationId, 'completed');
     }
 
@@ -196,6 +217,7 @@ serve(async (req) => {
         completion_tokens: data.usage.completion_tokens,
         total_tokens: data.usage.total_tokens
       };
+      console.log("OpenAI API usage recorded:", usage);
     }
 
     // Format the final response for the client

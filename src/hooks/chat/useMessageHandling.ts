@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { ChatMessage, AgentChatUser } from '@/components/agent/chat/types';
@@ -48,6 +49,8 @@ export const useMessageHandling = (
   const handleSendMessage = async (messageText: string) => {
     if (!messageText.trim() || isLoading) return;
     
+    console.log("Starting to process message:", messageText);
+    
     // Create user message object
     const userMessage: ChatMessage = {
       type: 'user', 
@@ -64,15 +67,24 @@ export const useMessageHandling = (
     let currentConversationId = conversationId;
     
     try {
+      console.log("Current conversation state:", { 
+        conversationId: currentConversationId, 
+        isPublic, 
+        agentChatUser: agentChatUser?.id 
+      });
+      
       // Create conversation if needed
       if (!currentConversationId) {
         try {
+          console.log("No conversation ID, creating new conversation");
           currentConversationId = await createConversationIfNeeded();
           
           // If we still don't have a valid conversation ID, something went wrong
           if (!currentConversationId) {
             throw new Error("Failed to create conversation");
           }
+          
+          console.log("Created new conversation with ID:", currentConversationId);
         } catch (error: any) {
           console.error("Error creating conversation:", error);
           handleError(error.message || "Failed to create conversation. Please try again.");
@@ -82,15 +94,23 @@ export const useMessageHandling = (
       
       // If we still don't have a chat user for public chat, we can't proceed
       if (isPublic && !agentChatUser) {
+        console.error("Public chat requires user info but none provided");
         handleError("Please provide your contact information before starting the chat.");
         return;
       }
       
       // Save user message to database
+      console.log("Saving user message to database for conversation:", currentConversationId);
       await saveUserMessage(currentConversationId, messageText);
       
       // Fetch organization data (rules and knowledge items)
+      console.log("Fetching organization data for:", organization?.id);
       const { rules, knowledgeItems } = await fetchOrganizationData(organization?.id);
+      
+      console.log("Fetched organization data:", {
+        rulesCount: rules?.length || 0,
+        knowledgeItemsCount: knowledgeItems?.length || 0
+      });
       
       // Get the agent with organization data if not already included
       let agentWithOrg = agent;
@@ -124,30 +144,59 @@ export const useMessageHandling = (
       // Only add previousResponseId if it's a valid OpenAI response ID
       if (previousResponseId && previousResponseId.startsWith('resp_')) {
         payload.previousResponseId = previousResponseId;
+        console.log("Using previous response ID:", previousResponseId);
       } else if (previousResponseId) {
         console.log('Not using previous response ID as it is not a valid OpenAI response ID:', previousResponseId);
       }
       
-      console.log(`Sending chat request with payload:`, {
-        ...payload,
-        messages: `[${payload.messages.length} messages]` // To avoid huge logs
+      console.log(`Sending chat request to edge function '${EDGE_FUNCTION_NAME}'`);
+      console.log("Request payload:", {
+        agentId: payload.agent.id,
+        messageCount: payload.messages.length,
+        conversationId: payload.conversationId,
+        isPublic: payload.isPublic,
+        hasPreviousResponseId: !!payload.previousResponseId
       });
       
-      // Call the edge function with the new name
+      // Call the edge function
+      const startTime = Date.now();
       const { data, error } = await supabase.functions.invoke(EDGE_FUNCTION_NAME, {
         body: payload
       });
+      const endTime = Date.now();
+      
+      console.log(`Edge function response received in ${endTime - startTime}ms`);
       
       if (error) {
         console.error("Edge function error:", error);
-        throw error;
+        console.error("Error details:", {
+          message: error.message,
+          name: error.name,
+          context: error.context
+        });
+        throw new Error(`Edge function error: ${error.message}`);
+      }
+      
+      console.log("Edge function response data:", {
+        hasData: !!data,
+        responseLength: data?.response?.length || 0,
+        responseId: data?.responseId || 'none',
+        conversationState: data?.conversationState || 'unknown',
+        usage: data?.usage ? 'present' : 'not present'
+      });
+      
+      if (!data || !data.response) {
+        console.error("Invalid response from edge function:", data);
+        throw new Error("Received empty or invalid response from assistant");
       }
       
       // Process AI response
+      console.log("Processing AI response...");
       const responseData = await processAIResponse(data, currentConversationId, userMessage, chatMessages);
       
       // Handle conversation state changes
       if (responseData.conversationState === 'completed') {
+        console.log("Conversation marked as completed, updating state");
         await handleConversationCompletion(currentConversationId);
       }
       
@@ -157,8 +206,10 @@ export const useMessageHandling = (
         setIsFirstInteraction(false);
       }
       
+      console.log("Message handling complete, response added to chat");
+      
     } catch (error: any) {
-      console.error("Error calling OpenAI:", error);
+      console.error("Error in message handling:", error);
       handleError(error.message || "Failed to get a response from the AI service.");
       
       // Still provide feedback to the user in the chat
@@ -173,6 +224,7 @@ export const useMessageHandling = (
   };
   
   const handleError = (errorMessage: string) => {
+    console.error("Error in chat:", errorMessage);
     if (onError) {
       onError(errorMessage);
     } else {

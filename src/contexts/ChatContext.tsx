@@ -1,3 +1,4 @@
+
 import React, { createContext, useContext, ReactNode, useState } from "react";
 import { ChatMessage, AgentChatUser, ConversationState } from "@/components/agent/chat/types";
 import { useConversationInitialization } from "@/hooks/chat/useConversationInitialization";
@@ -153,16 +154,29 @@ export const ChatProvider = ({
   React.useEffect(() => {
     console.log("ChatContext state:", {
       isFirstInteraction,
-      userInfo,
-      agentChatUser,
+      userInfo: userInfo ? 'provided' : 'not provided',
+      agentChatUser: agentChatUser ? agentChatUser.id : 'not set',
       conversationId,
-      effectiveBrandColor,
       messageCount: chatMessages.length,
       hasDisplayedWelcome,
-      agentWelcomeMessage: agent?.welcome_message,
+      agentWelcomeMessage: agent?.welcome_message ? 'set' : 'not set',
       conversationState
     });
-  }, [isFirstInteraction, userInfo, agentChatUser, conversationId, effectiveBrandColor, chatMessages.length, hasDisplayedWelcome, agent, conversationState]);
+  }, [isFirstInteraction, userInfo, agentChatUser, conversationId, chatMessages.length, hasDisplayedWelcome, agent, conversationState]);
+
+  // Determine if debug mode should be enabled
+  const debugMode = import.meta.env.DEV && localStorage.getItem('debug') === 'true';
+  
+  if (debugMode) {
+    console.log("[DEBUG] ChatProvider rendering with state:", {
+      agentId: agent?.id,
+      orgId: organization?.id,
+      isPublic,
+      conversationId,
+      messageCount: chatMessages.length,
+      conversationState
+    });
+  }
 
   const contextValue: ChatContextType = {
     agent,
@@ -185,7 +199,7 @@ export const ChatProvider = ({
     canResetConversation,
     brandColor: effectiveBrandColor,
     textColor,
-    debugMode: import.meta.env.DEV && localStorage.getItem('debug') === 'true',
+    debugMode
   };
 
   return (
