@@ -1,6 +1,7 @@
+
 import React, { ReactNode, useState, useEffect, useCallback } from "react";
 import { ChatMessage, AgentChatUser, ConversationState } from "@/components/agent/chat/types";
-import { useFetchConversation } from "@/hooks/chat/useFetchConversation";
+import useFetchConversation from "@/hooks/chat/useFetchConversation";
 import { useSendMessage } from "@/hooks/chat/useSendMessage";
 import { useAgentChatUser } from "@/hooks/chat/useAgentChatUser";
 import { useAuth } from "@/contexts/AuthContext";

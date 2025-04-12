@@ -1,6 +1,27 @@
+
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Conversation } from "@/types";
+import { ChatMessage, ConversationState } from "@/components/agent/chat/types";
+
+interface Conversation {
+  id: string;
+  agent_id: string;
+  created_at: string;
+  updated_at: string;
+  state: ConversationState;
+  summary: string | null;
+  user_id: string | null;
+  agent_chat_user_id: string | null;
+  messages: Array<{
+    id: string;
+    role: string;
+    content: string;
+    created_at: string;
+    metadata?: { responseId?: string } | null;
+  }>;
+  agent: any;
+  responseId?: string | null;
+}
 
 interface UseFetchConversationResult {
   conversation: Conversation | null;
@@ -46,20 +67,26 @@ const useFetchConversation = (
       }
 
       // Extract the response ID from the last assistant message if available
-      const lastAssistantMessage = conversationData.messages
-        ?.filter((m) => m.role === "assistant")
-        .pop();
-
-      // Add responseId property if it's missing
-      if (lastAssistantMessage?.metadata?.responseId) {
-        conversationData.responseId = lastAssistantMessage.metadata.responseId;
-      } else {
-        conversationData.responseId = null;
+      let responseId = null;
+      if (conversationData.messages && Array.isArray(conversationData.messages)) {
+        const lastAssistantMessage = [...conversationData.messages]
+          .filter(m => m.role === "assistant")
+          .pop();
+          
+        if (lastAssistantMessage?.metadata?.responseId) {
+          responseId = lastAssistantMessage.metadata.responseId;
+        }
       }
 
-      setConversation(conversationData);
+      // Add responseId to the conversation data
+      const enrichedConversation = {
+        ...conversationData,
+        responseId
+      };
+
+      setConversation(enrichedConversation);
       setIsLoading(false);
-      return conversationData;
+      return enrichedConversation;
     } catch (error) {
       console.error("Error fetching conversation:", error);
       setError("Failed to load conversation");
