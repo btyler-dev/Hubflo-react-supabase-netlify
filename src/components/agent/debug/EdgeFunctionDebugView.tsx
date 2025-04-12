@@ -58,7 +58,7 @@ const EdgeFunctionDebugView = ({ agentId, show }: EdgeFunctionDebugProps) => {
         <CardTitle className="text-sm font-medium">Edge Function Debug View</CardTitle>
       </CardHeader>
       <CardContent>
-        <Alert variant="warning" className="mb-4">
+        <Alert variant="destructive" className="mb-4">
           <AlertCircle className="h-4 w-4" />
           <AlertDescription>
             This is a debug view for troubleshooting the edge function connection.

@@ -1,3 +1,4 @@
+
 import React, { createContext, useContext, ReactNode, useState } from "react";
 import { ChatMessage, AgentChatUser, ConversationState } from "@/components/agent/chat/types";
 import { useConversationInitialization } from "@/hooks/chat/useConversationInitialization";
@@ -57,7 +58,8 @@ export const ChatProvider = ({
   userInfo = null,
   children,
 }: ChatProviderProps) => {
-  const brandColor = organization?.brand_color || brandColor || "#060520";
+  // Use either the organization's brand color, the provided brandColor, or default
+  const effectiveBrandColor = organization?.brand_color || brandColor || "#060520";
 
   const {
     chatMessages,
@@ -151,20 +153,19 @@ export const ChatProvider = ({
       userInfo,
       agentChatUser,
       conversationId,
-      brandColor,
+      effectiveBrandColor,
       messageCount: chatMessages.length,
       hasDisplayedWelcome,
       agentWelcomeMessage: agent?.welcome_message,
       conversationState
     });
-  }, [isFirstInteraction, userInfo, agentChatUser, conversationId, brandColor, chatMessages.length, hasDisplayedWelcome, agent, conversationState]);
+  }, [isFirstInteraction, userInfo, agentChatUser, conversationId, effectiveBrandColor, chatMessages.length, hasDisplayedWelcome, agent, conversationState]);
 
-  const contextValue = {
+  const contextValue: ChatContextType = {
     agent,
     organization,
     isPublic,
     agentChatUser,
-    setAgentChatUser,
     chatMessages,
     setChatMessages,
     isLoading,
@@ -174,9 +175,12 @@ export const ChatProvider = ({
     conversationState,
     setConversationState,
     handleResetConversation,
+    handleCloseConversation,
     isFirstInteraction,
     setIsFirstInteraction,
-    brandColor,
+    previousResponseId,
+    canResetConversation,
+    brandColor: effectiveBrandColor,
     textColor,
     debugMode: import.meta.env.DEV && localStorage.getItem('debug') === 'true',
   };
