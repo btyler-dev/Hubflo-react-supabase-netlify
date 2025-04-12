@@ -1,23 +1,27 @@
+
 // Define tools for the OpenAI API
 export function buildTools() {
   const tools = [];
   
-  // Add close conversation tool
+  // Add web search tool (this is correctly formatted)
+  tools.push({
+    type: "web_search_preview"
+  });
+  
+  // Add close conversation tool - fixing structure to match OpenAI's spec
   tools.push({
     type: "function",
-    function: {
-      name: "close_conversation",
-      description: "Close the current conversation with a farewell message when the conversation has reached its natural conclusion",
-      parameters: {
-        type: "object",
-        properties: {
-          farewell_message: {
-            type: "string",
-            description: "A friendly farewell message to end the conversation"
-          }
-        },
-        required: ["farewell_message"]
-      }
+    name: "close_conversation",
+    description: "Close the current conversation with a farewell message when the conversation has reached its natural conclusion",
+    parameters: {
+      type: "object",
+      properties: {
+        farewell_message: {
+          type: "string",
+          description: "A friendly farewell message to end the conversation"
+        }
+      },
+      required: ["farewell_message"]
     }
   });
   
@@ -26,29 +30,21 @@ export function buildTools() {
 
 // Check if conversation was closed via function call or farewell message
 export function checkIfConversationClosed(data) {
-  // Check for function calls in the response
-  const assistantMessage = data.output.find(item => 
-    item.type === 'message' && item.role === 'assistant'
-  );
-  
-  if (!assistantMessage) {
-    return false;
+  // Check for tool calls in the response
+  if (data.output?.tool_calls) {
+    const closeFunctionCalls = data.output.tool_calls.filter(call => 
+      call.name === 'close_conversation'
+    );
+    
+    if (closeFunctionCalls && closeFunctionCalls.length > 0) {
+      return true;
+    }
   }
   
-  // Check for function calls first
-  const functionCalls = assistantMessage.content.filter(content => 
-    content.type === 'function_call' && content.name === 'close_conversation'
-  );
-  
-  if (functionCalls && functionCalls.length > 0) {
-    return true;
-  }
+  // Check for content in response
+  const assistantContent = data.output?.content || '';
   
   // Then check for farewell phrases
-  const textContent = assistantMessage.content.find(content => 
-    content.type === 'output_text'
-  )?.text || '';
-  
   const farewellPhrases = [
     "thank you for chatting",
     "have a great day",
@@ -64,6 +60,6 @@ export function checkIfConversationClosed(data) {
   ];
   
   return farewellPhrases.some(phrase => 
-    textContent.toLowerCase().includes(phrase.toLowerCase())
+    assistantContent.toLowerCase().includes(phrase.toLowerCase())
   );
-} 
+}

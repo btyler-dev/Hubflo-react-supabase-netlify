@@ -1,32 +1,43 @@
-// Parse OpenAI response
+
+// Parse OpenAI response from the Responses API
 export function parseAssistantResponse(data) {
-  // Find assistant message
-  const assistantMessage = data.output.find(item => 
-    item.type === 'message' && item.role === 'assistant'
-  );
+  // Extract text content from the response
+  let assistantContent = data.output?.content || '';
   
-  if (!assistantMessage) {
-    return { assistantContent: "", conversationClosed: false };
+  // Extract web search results if present
+  if (data.output?.web_search_results && data.output.web_search_results.length > 0) {
+    const searchResultsText = '\n\n**Web Search References:**\n' + 
+      data.output.web_search_results.map((result, index) => 
+        `${index + 1}. [${result.title}](${result.url}) - ${result.snippet.substring(0, 100)}...`
+      ).join('\n');
+    
+    // Add search results at the end of assistant content
+    assistantContent += searchResultsText;
   }
   
-  // Extract text content
-  const textContent = assistantMessage.content.find(content => 
-    content.type === 'output_text'
-  );
+  // Check for function calls
+  const conversationClosed = checkIfConversationClosed(data);
   
-  const assistantContent = textContent?.text || '';
-  
-  // Check if conversation was closed by function call
-  const functionCalls = assistantMessage.content.filter(content => 
-    content.type === 'function_call' && content.name === 'close_conversation'
-  );
-  
-  // If we have a function call to close, it's definitely closed
-  if (functionCalls && functionCalls.length > 0) {
-    return { assistantContent, conversationClosed: true };
+  return { assistantContent, conversationClosed };
+}
+
+// Helper function to check if conversation was closed
+function checkIfConversationClosed(data) {
+  // Check for tool calls in the response
+  if (data.output?.tool_calls) {
+    const closeFunctionCalls = data.output.tool_calls.filter(call => 
+      call.name === 'close_conversation'
+    );
+    
+    if (closeFunctionCalls && closeFunctionCalls.length > 0) {
+      return true;
+    }
   }
   
-  // Otherwise check for farewell phrases
+  // Check for content in response
+  const assistantContent = data.output?.content || '';
+  
+  // Check for farewell phrases
   const farewellPhrases = [
     "thank you for chatting",
     "have a great day",
@@ -41,9 +52,7 @@ export function parseAssistantResponse(data) {
     "I'll now close our conversation"
   ];
   
-  const conversationClosed = farewellPhrases.some(phrase => 
+  return farewellPhrases.some(phrase => 
     assistantContent.toLowerCase().includes(phrase.toLowerCase())
   );
-  
-  return { assistantContent, conversationClosed };
-} 
+}
