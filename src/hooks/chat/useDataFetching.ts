@@ -62,7 +62,8 @@ export const useDataFetching = () => {
       const { data, error } = await supabase.functions.invoke('extract-form-fields', {
         body: {
           conversationId,
-          agentId
+          agentId,
+          format: 'json_object' // Updated to use correct format parameter
         }
       });
       

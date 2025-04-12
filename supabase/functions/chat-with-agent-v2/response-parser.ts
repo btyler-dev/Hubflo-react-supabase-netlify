@@ -36,7 +36,10 @@ export function parseAssistantResponse(data) {
         if (Array.isArray(assistantMessage.content)) {
           // Extract text from all text/content parts
           for (const part of assistantMessage.content) {
-            if (part.type === 'output_text' && part.text) {
+            if (part.type === 'text' && typeof part.text === 'string') {
+              console.log("Found text part:", part.text.substring(0, 50) + "...");
+              assistantContent += part.text;
+            } else if (part.type === 'output_text' && typeof part.text === 'string') {
               console.log("Found output_text part:", part.text.substring(0, 50) + "...");
               assistantContent += part.text;
             }
@@ -63,13 +66,13 @@ export function parseAssistantResponse(data) {
       console.log("Output is an object, checking for content field");
       
       // Try to extract content from different locations
-      if (data.output.content) {
+      if (data.output.content && typeof data.output.content === 'string') {
         assistantContent = data.output.content;
         console.log("Found content in output.content");
-      } else if (data.output.text) {
+      } else if (data.output.text && typeof data.output.text === 'string') {
         assistantContent = data.output.text;
         console.log("Found content in output.text");
-      } else if (data.output.message && data.output.message.content) {
+      } else if (data.output.message && data.output.message.content && typeof data.output.message.content === 'string') {
         assistantContent = data.output.message.content;
         console.log("Found content in output.message.content");
       }
@@ -77,19 +80,23 @@ export function parseAssistantResponse(data) {
     
     // If we still don't have content, try alternate locations
     if (!assistantContent) {
-      if (data.content) {
+      if (data.content && typeof data.content === 'string') {
         assistantContent = data.content;
         console.log("Using top-level content field");
-      } else if (data.text) {
+      } else if (data.text && typeof data.text === 'string') {
         assistantContent = data.text;
         console.log("Using top-level text field");
       }
     }
     
-    // Check if all content extraction methods failed
-    if (!assistantContent) {
-      throw new Error("Could not extract any content from the response");
+    // Final fallback - if all extraction methods fail, return a default message
+    if (!assistantContent || typeof assistantContent !== 'string') {
+      console.log("Could not extract valid string content, using default message");
+      assistantContent = "I apologize, but I was unable to generate a proper response. Please try again.";
     }
+    
+    // Ensure assistantContent is definitely a string
+    assistantContent = String(assistantContent);
     
     // Check for farewell phrases to determine if conversation is closed
     if (!conversationClosed) {
