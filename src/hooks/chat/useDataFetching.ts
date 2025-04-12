@@ -59,10 +59,12 @@ export const useDataFetching = () => {
     try {
       console.log("Calling extract-form-fields function for conversation:", conversationId);
       
+      // Fix: Changed the format parameter from 'json' to 'json_object' to match OpenAI's API requirements
       const { data, error } = await supabase.functions.invoke('extract-form-fields', {
         body: {
           conversationId,
-          agentId
+          agentId,
+          format: 'json_object' // Changed from 'json' to 'json_object'
         }
       });
       

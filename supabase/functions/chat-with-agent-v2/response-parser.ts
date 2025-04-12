@@ -36,8 +36,8 @@ export function parseAssistantResponse(data) {
         if (Array.isArray(assistantMessage.content)) {
           // Extract text from all text/content parts
           for (const part of assistantMessage.content) {
-            if (part.type === 'output_text' && part.text) {
-              console.log("Found output_text part:", part.text.substring(0, 50) + "...");
+            if (part.type === 'text') {
+              console.log("Found text part:", part.text.substring(0, 50) + "...");
               assistantContent += part.text;
             }
           }
@@ -46,16 +46,16 @@ export function parseAssistantResponse(data) {
           console.log("Found direct string content");
           assistantContent = assistantMessage.content;
         }
-        
-        // Check for function calls in the message content
-        const functionCalls = assistantMessage.content?.filter(part => 
-          part.type === 'function_call' && part.name === 'close_conversation'
-        );
-        
-        if (functionCalls && functionCalls.length > 0) {
-          console.log("Found close_conversation function call");
-          conversationClosed = true;
-        }
+      }
+      
+      // Check for function calls in the output array
+      const functionCallItems = data.output.filter(item => 
+        item.type === 'function_call' && item.name === 'close_conversation'
+      );
+      
+      if (functionCallItems && functionCallItems.length > 0) {
+        console.log("Found close_conversation function call in output array");
+        conversationClosed = true;
       }
     } 
     // Check for non-array output format
@@ -89,31 +89,6 @@ export function parseAssistantResponse(data) {
     // Check if all content extraction methods failed
     if (!assistantContent) {
       throw new Error("Could not extract any content from the response");
-    }
-    
-    // Check for farewell phrases to determine if conversation is closed
-    if (!conversationClosed) {
-      const farewellPhrases = [
-        "thank you for chatting",
-        "have a great day",
-        "have a nice day",
-        "have a good day",
-        "farewell",
-        "goodbye",
-        "best of luck",
-        "all the best",
-        "take care",
-        "best wishes",
-        "I'll now close our conversation"
-      ];
-      
-      conversationClosed = farewellPhrases.some(phrase => 
-        assistantContent.toLowerCase().includes(phrase.toLowerCase())
-      );
-      
-      if (conversationClosed) {
-        console.log("Found farewell phrase in text");
-      }
     }
     
     return { assistantContent, conversationClosed };

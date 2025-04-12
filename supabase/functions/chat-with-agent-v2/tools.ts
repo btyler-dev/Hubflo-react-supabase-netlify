@@ -5,7 +5,7 @@ export function buildTools() {
   
   // Add web search tool
   tools.push({
-    type: "web_search_preview"
+    type: "web_search"
   });
   
   // Add close conversation tool - using correct structure for the Responses API
@@ -38,53 +38,14 @@ export function checkIfConversationClosed(data) {
     );
     
     if (closeFunctionCalls && closeFunctionCalls.length > 0) {
+      console.log("Found explicit close_conversation function call");
       return true;
     }
   }
   
-  // Check for farewell phrases in text content
-  let textContent = '';
-  
-  // Extract text content from different possible formats
-  if (data.output) {
-    data.output.forEach(item => {
-      if (item.type === 'message' && item.role === 'assistant') {
-        if (typeof item.content === 'string') {
-          textContent += item.content + ' ';
-        } else if (Array.isArray(item.content)) {
-          item.content.forEach(part => {
-            if (part.type === 'text' || part.type === 'output_text') {
-              textContent += (part.text || part.value || '') + ' ';
-            }
-          });
-        }
-      } else if (item.type === 'text') {
-        textContent += (item.text || item.value || '') + ' ';
-      }
-    });
-  }
-  
-  // Legacy format support
-  if (typeof data.output?.content === 'string') {
-    textContent += data.output.content;
-  }
-  
-  // Check for farewell phrases
-  const farewellPhrases = [
-    "thank you for chatting",
-    "have a great day",
-    "have a nice day",
-    "have a good day",
-    "farewell",
-    "goodbye",
-    "best of luck",
-    "all the best",
-    "take care",
-    "best wishes",
-    "I'll now close our conversation"
-  ];
-  
-  return farewellPhrases.some(phrase => 
-    textContent.toLowerCase().includes(phrase.toLowerCase())
-  );
+  // Don't auto-close conversations based on text content alone
+  // This prevents premature closing when the last form field is submitted
+  // Only explicit function calls should close the conversation
+  return false;
 }
+
