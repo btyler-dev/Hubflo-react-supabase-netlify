@@ -1,4 +1,3 @@
-
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import AgentPreviewTab from "@/components/agent/tabs/AgentPreviewTab";
 import { useToast } from "@/hooks/use-toast";
@@ -8,6 +7,10 @@ import { usePublicAgentAuth } from "@/hooks/agent/usePublicAgentAuth";
 import { PublicAgentLayout } from "@/components/agent/public/PublicAgentLayout";
 import { PublicAgentError } from "@/components/agent/public/PublicAgentError";
 import { PublicAgentLoading } from "@/components/agent/public/PublicAgentLoading";
+
+// Directly read env vars here - this component is part of the main bundle
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 const PublicAgentChat = () => {
   const { publicId } = useParams<{ publicId: string }>();
@@ -53,6 +56,17 @@ const PublicAgentChat = () => {
 
   // Use appropriate class to ensure proper height based on device and embed status
   const containerClass = "h-full"; // Simplified - let child components handle responsiveness
+
+  // Check if keys are loaded
+  if (!supabaseUrl || !supabaseAnonKey) {
+    console.error("PublicAgentChat: Supabase URL or Anon Key is missing!");
+    // Display an error or loading state, as the app cannot function
+    return <PublicAgentError error="Application configuration error." isEmbedded={isEmbedded} />;
+  }
+
+  // Pass config down if necessary, although ideally hooks should import the initialized client.
+  // For now, let's just ensure the component loads the vars. The hooks *should* work if this component loads them.
+  console.log("PublicAgentChat: Supabase config loaded successfully.");
 
   return (
     <PublicAgentLayout 

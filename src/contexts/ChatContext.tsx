@@ -1,15 +1,17 @@
-import React, { ReactNode, useState, useEffect } from "react";
+import React, { ReactNode, useState, useEffect, useCallback } from "react";
 import { ChatMessage, AgentChatUser, ConversationState } from "@/components/agent/chat/types";
-import { useMessageHandling } from "@/hooks/chat/useMessageHandling";
+import { useFetchConversation } from "@/hooks/chat/useFetchConversation";
+import { useSendMessage } from "@/hooks/chat/useSendMessage";
+import { useAgentChatUser } from "@/hooks/chat/useAgentChatUser";
+import { useAuth } from "@/contexts/AuthContext";
+import { ChatContext as ImportedChatContext, ChatContextType } from '@/hooks/useChatContext';
+import { useToast } from "@/hooks/use-toast";
 import { useConversationReset } from "@/hooks/chat/useConversationReset";
 import { useConversationAutoClose } from "@/hooks/chat/useConversationAutoClose";
 import { useConversationClosing } from "@/hooks/chat/useConversationClosing";
-import { ChatContext as ImportedChatContext, ChatContextType } from '@/hooks/useChatContext';
-import { useFetchConversation } from "@/hooks/chat/useFetchConversation";
-import { useAgentChatUser } from "@/hooks/chat/useAgentChatUser";
-import { useAuth } from "@/contexts/AuthContext";
+import { useConversationState } from "@/hooks/chat/useConversationState";
+import { useMessageSending } from "@/hooks/chat/useMessageSending";
 
-// Define the props for the provider
 interface ChatProviderProps {
   agent: any;
   organization?: any;
@@ -21,7 +23,6 @@ interface ChatProviderProps {
   children: ReactNode;
 }
 
-// Export only the ChatProvider component
 export const ChatProvider = ({
   agent,
   organization,
@@ -32,15 +33,16 @@ export const ChatProvider = ({
   userInfo = null,
   children,
 }: ChatProviderProps) => {
+  
   const { user } = useAuth();
   const { agentChatUser, setAgentChatUser } = useAgentChatUser(isPublic, userInfo);
-
+  const { toast } = useToast();
+  
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
-  const [conversationId, setConversationId] = useState<string | null>(null);
   const [previousResponseId, setPreviousResponseId] = useState<string | null>(null);
   const [isFirstInteraction, setIsFirstInteraction] = useState(true);
   const [hasDisplayedWelcome, setHasDisplayedWelcome] = useState(false);
-
+  
   const { 
     conversationId: initialConversationId, 
     initialMessages, 
@@ -49,42 +51,94 @@ export const ChatProvider = ({
     error: fetchError 
   } = useFetchConversation(agent, user, agentChatUser, isPublic);
 
+  const [conversationId, setConversationId] = useState<string | null>(initialConversationId);
+  
+  const { createConversationIfNeeded } = useMessageSending(
+    agent, organization, conversationId, setConversationId,
+    agentChatUser, setAgentChatUser, isPublic
+  );
+  
+  const { conversationState, setConversationState, handleConversationCompletion } = useConversationState(
+    agent,
+    chatMessages, 
+    setChatMessages
+  );
+
+  const { mutate: sendMessageMutate, isPending: isSendLoading } = useSendMessage();
+
   useEffect(() => {
     if (initialConversationId) setConversationId(initialConversationId);
     if (initialMessages.length > 0) setChatMessages(initialMessages);
     if (initialPrevResponseId) setPreviousResponseId(initialPrevResponseId);
     if (initialMessages.length > 0) setIsFirstInteraction(false);
   }, [initialConversationId, initialMessages, initialPrevResponseId]);
-
+  
   useEffect(() => {
     if (fetchError && onError) {
       onError("Failed to load conversation: " + fetchError.message);
     }
   }, [fetchError, onError]);
 
-  const { 
-    isLoading: isSendLoading, 
-    handleSendMessage, 
-    conversationState, 
-    setConversationState 
-  } = useMessageHandling(
-    agent, organization, isPublic, chatMessages, setChatMessages,
-    conversationId, setConversationId, previousResponseId, setPreviousResponseId,
-    agentChatUser, setAgentChatUser, setIsFirstInteraction, onError
-  );
+  const handleSendMessage = useCallback(async (messageText: string) => {
+    if (!messageText.trim() || isSendLoading) return;
 
-  const { 
-    canResetConversation, 
-    handleResetConversation 
-  } = useConversationReset(
-    agent,
-    isPublic,
-    isFetchLoading,
-    chatMessages,
-    setChatMessages,
-    conversationId,
-    setConversationId,
-    setPreviousResponseId
+    let currentConversationId = conversationId;
+
+    if (!currentConversationId) {
+      try {
+        currentConversationId = await createConversationIfNeeded();
+        if (!currentConversationId) throw new Error("Failed to init conversation.");
+        setConversationId(currentConversationId);
+      } catch (err: any) { 
+        toast({ variant: "destructive", title: "Error", description: err.message });
+        return; 
+      }
+    }
+
+    const userMessage: ChatMessage = {
+      type: 'user',
+      content: messageText,
+      timestamp: new Date().toISOString()
+    };
+    setChatMessages(prev => [...prev, userMessage]);
+
+    sendMessageMutate({
+      agent,
+      organization,
+      isPublic,
+      chatMessages,
+      newMessageText: messageText,
+      conversationId: currentConversationId,
+      previousResponseId,
+      agentChatUser
+    }, {
+      onSuccess: (data) => {
+        const assistantMessage: ChatMessage = {
+          type: 'agent',
+          content: data.response,
+          timestamp: new Date().toISOString(),
+        };
+        setChatMessages(prev => [...prev, assistantMessage]);
+        setPreviousResponseId(data.responseId);
+        if (data.conversationState === 'completed') {
+           handleConversationCompletion(currentConversationId ?? '');
+        }
+        if (setIsFirstInteraction) setIsFirstInteraction(false);
+      },
+      onError: (err) => {
+        setChatMessages(prev => prev.slice(0, -1)); 
+        toast({ variant: "destructive", title: "Error", description: err.message });
+      }
+    });
+  }, [
+    agent, organization, isPublic, chatMessages, conversationId, previousResponseId, 
+    agentChatUser, isSendLoading, createConversationIfNeeded, sendMessageMutate, 
+    setPreviousResponseId, setIsFirstInteraction, handleConversationCompletion, setChatMessages, toast, setConversationId
+  ]);
+
+  const { canResetConversation, handleResetConversation } = useConversationReset(
+    agent, isPublic, isSendLoading || isFetchLoading, chatMessages, setChatMessages,
+    conversationId, setConversationId, setPreviousResponseId
   );
   
   useConversationAutoClose(conversationId, conversationState === 'open');
@@ -107,13 +161,13 @@ export const ChatProvider = ({
       agent?.welcome_message &&
       ((isPublic && agentChatUser) || !isPublic)
     ) {
-      console.log("Displaying welcome message:", agent.welcome_message);
       setHasDisplayedWelcome(true);
-      setChatMessages([{
+      const welcomeMsg: ChatMessage = {
         type: 'agent',
         content: agent.welcome_message,
         timestamp: new Date().toISOString()
-      }]);
+      };
+      setChatMessages([welcomeMsg]);
       setIsFirstInteraction(false);
     }
   }, [
