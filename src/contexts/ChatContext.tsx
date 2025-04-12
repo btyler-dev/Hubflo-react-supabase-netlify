@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, ReactNode, useState } from "react";
 import { ChatMessage, AgentChatUser, ConversationState } from "@/components/agent/chat/types";
 import { useConversationInitialization } from "@/hooks/chat/useConversationInitialization";
@@ -25,6 +24,10 @@ type ChatContextType = {
   brandColor: string;
   textColor: string;
   debugMode: boolean;
+  setChatMessages: (messages: ChatMessage[]) => void;
+  setConversationId: (id: string | null) => void;
+  setConversationState: (state: ConversationState) => void;
+  setIsFirstInteraction: (value: boolean) => void;
 };
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
