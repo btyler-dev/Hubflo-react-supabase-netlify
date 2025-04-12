@@ -1,4 +1,3 @@
-
 interface CrawlResponse {
   success: boolean;
   status?: string;
@@ -22,11 +21,18 @@ export class FirecrawlService {
       }
       
       // Call the edge function to initiate the crawl
+      // Ensure the Authorization header uses an environment variable for the key
+      const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+      if (!supabaseAnonKey) {
+        console.error("Missing environment variable: VITE_SUPABASE_ANON_KEY");
+        return { success: false, error: "Supabase anonymous key not configured" };
+      }
+      
       const response = await fetch('https://gvaimfxjrywshlnkxrbi.supabase.co/functions/v1/firecrawl-crawl', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd2YWltZnhqcnl3c2hsbmt4cmJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDMxOTYzODksImV4cCI6MjA1ODc3MjM4OX0.FU12ibgIIk0uG3u3oXDFl43Rn4nuzV1xWEozT7CQcNg`
+          'Authorization': `Bearer ${supabaseAnonKey}`
         },
         body: JSON.stringify({ url, limit: 10 })
       });
@@ -84,11 +90,18 @@ export class FirecrawlService {
     
     while (!isCompleted && attempts < maxAttempts) {
       try {
+        // Use environment variable for the key in poll requests too
+        const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+        if (!supabaseAnonKey) {
+          console.error("Missing environment variable: VITE_SUPABASE_ANON_KEY");
+          return { success: false, error: "Supabase anonymous key not configured" };
+        }
+        
         const response = await fetch(`https://gvaimfxjrywshlnkxrbi.supabase.co/functions/v1/firecrawl-status/${id}`, {
           method: 'GET',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd2YWltZnhqcnl3c2hsbmt4cmJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDMxOTYzODksImV4cCI6MjA1ODc3MjM4OX0.FU12ibgIIk0uG3u3oXDFl43Rn4nuzV1xWEozT7CQcNg`
+            'Authorization': `Bearer ${supabaseAnonKey}`
           }
         });
         

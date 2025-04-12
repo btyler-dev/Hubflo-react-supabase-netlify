@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import MainLayout from "@/components/layout/MainLayout";
 import { FirecrawlService } from "@/utils/FirecrawlService";
@@ -53,11 +52,18 @@ const FirecrawlDebug = () => {
       
       // Make the API request
       addLog('Calling Firecrawl API via Edge Function...');
+      
+      // Use environment variable for the key
+      const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+      if (!supabaseAnonKey) {
+        throw new Error("Missing environment variable: VITE_SUPABASE_ANON_KEY");
+      }
+      
       const response = await fetch('https://gvaimfxjrywshlnkxrbi.supabase.co/functions/v1/firecrawl-crawl', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd2YWltZnhqcnl3c2hsbmt4cmJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDMxOTYzODksImV4cCI6MjA1ODc3MjM4OX0.FU12ibgIIk0uG3u3oXDFl43Rn4nuzV1xWEozT7CQcNg`
+          'Authorization': `Bearer ${supabaseAnonKey}`
         },
         body: JSON.stringify({ url: formattedUrl, limit: 10 })
       });
@@ -103,7 +109,7 @@ const FirecrawlDebug = () => {
             method: 'GET',
             headers: {
               'Content-Type': 'application/json',
-              'Authorization': `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd2YWltZnhqcnl3c2hsbmt4cmJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDMxOTYzODksImV4cCI6MjA1ODc3MjM4OX0.FU12ibgIIk0uG3u3oXDFl43Rn4nuzV1xWEozT7CQcNg`
+              'Authorization': `Bearer ${supabaseAnonKey}`
             }
           });
           

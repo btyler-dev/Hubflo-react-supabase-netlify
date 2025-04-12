@@ -1,8 +1,8 @@
-
 import React, { useEffect, useRef, useState } from 'react';
 import { ChatMessage } from './types';
 import { Button } from '@/components/ui/button';
-import { FollowUpSuggestions, parseFollowUpSuggestions, processMessageContent } from './FollowUpSuggestions';
+import { FollowUpSuggestions } from './FollowUpSuggestions';
+import { parseFollowUpSuggestions, processMessageContent } from '@/utils/followUpSuggestions';
 import ChatMessageBubble from './ChatMessageBubble';
 import { ChevronDown } from 'lucide-react';
 

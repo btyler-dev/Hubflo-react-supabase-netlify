@@ -1,16 +1,18 @@
-
 import React from "react";
 import { ChatProvider } from "@/contexts/ChatContext";
-import { useChatContext } from "@/contexts/ChatContext";
+import { useChatContext } from "@/hooks/useChatContext";
 import { ChatHeader } from "@/components/agent/chat/ChatHeader";
 import { ChatContainer } from "@/components/agent/chat/ChatContainer";
 import { ThankYouScreen } from "@/components/agent/chat/ThankYouScreen";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { DesktopChatLayout } from "@/components/agent/chat/DesktopChatLayout";
 import EdgeFunctionDebugView from "@/components/agent/debug/EdgeFunctionDebugView";
+import { Database } from "@/integrations/supabase/types";
+
+type Agent = Database['public']['Tables']['agents']['Row'];
 
 type AgentPreviewTabProps = {
-  agent: any;
+  agent: Agent;
   organization?: any;
   isPublic?: boolean;
   onError?: (message: string) => void;

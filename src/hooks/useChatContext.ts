@@ -1,0 +1,39 @@
+import { createContext, useContext } from "react";
+import { ChatMessage, AgentChatUser, ConversationState } from "@/components/agent/chat/types";
+
+// Define the context type and export it
+export type ChatContextType = {
+  agent: any;
+  organization?: any;
+  isPublic: boolean;
+  chatMessages: ChatMessage[];
+  isLoading: boolean;
+  conversationId: string | null;
+  conversationState: ConversationState;
+  agentChatUser: AgentChatUser | null;
+  previousResponseId: string | null;
+  isFirstInteraction: boolean;
+  canResetConversation: boolean;
+  handleSendMessage: (messageText: string) => void;
+  handleResetConversation: () => void;
+  handleCloseConversation: () => void;
+  brandColor: string;
+  textColor: string;
+  debugMode: boolean;
+  setChatMessages: (messages: ChatMessage[]) => void;
+  setConversationId: (id: string | null) => void;
+  setConversationState: (state: ConversationState) => void;
+  setIsFirstInteraction: (value: boolean) => void;
+};
+
+// Create the context
+export const ChatContext = createContext<ChatContextType | undefined>(undefined);
+
+// Export a hook to use the context
+export const useChatContext = () => {
+  const context = useContext(ChatContext);
+  if (context === undefined) {
+    throw new Error("useChatContext must be used within a ChatProvider");
+  }
+  return context;
+}; 

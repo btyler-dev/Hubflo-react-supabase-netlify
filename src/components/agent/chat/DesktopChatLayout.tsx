@@ -1,9 +1,8 @@
-
 import React from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Phone, Mail } from "lucide-react";
 import { ChatInput } from "@/components/agent/chat/ChatInput";
-import { useChatContext } from "@/contexts/ChatContext";
+import { useChatContext } from "@/hooks/useChatContext";
 import { ThankYouScreen } from "@/components/agent/chat/ThankYouScreen";
 import { ChatMessages } from "@/components/agent/chat/ChatMessages";
 import { ConversationStarters } from "@/components/agent/chat/ConversationStarters";
@@ -34,7 +33,8 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
     handleResetConversation,
     canResetConversation,
     handleCloseConversation,
-    textColor
+    textColor,
+    conversationState
   } = useChatContext();
   
   // Get the first name of the user

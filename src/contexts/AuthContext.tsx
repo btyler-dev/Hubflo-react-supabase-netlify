@@ -1,7 +1,7 @@
 import { createContext, useContext, ReactNode } from "react";
 import { Session, User, AuthError } from "@supabase/supabase-js";
 import { useAuthState } from "@/hooks/auth/useAuthState";
-import { useUserProfile } from "@/hooks/auth/useUserProfile";
+import { useFetchUserProfile } from "@/hooks/auth/useFetchUserProfile";
 import { useAuthMethods } from "@/hooks/auth/useAuthMethods";
 import { useAdminStatus } from "@/hooks/auth/useAdminStatus";
 
@@ -25,7 +25,8 @@ type AuthContextType = {
   }>;
   userProfile: any | null;
   organization: any | null;
-  refreshProfile: () => Promise<void>;
+  isProfileLoading: boolean;
+  refreshProfile: () => void;
   updateOrganization?: (data: any) => Promise<void>;
   isAdmin?: boolean;
   isAdminLoading?: boolean;
@@ -34,10 +35,18 @@ type AuthContextType = {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const { user, session, isLoading, setIsLoading } = useAuthState();
-  const { userProfile, organization, refreshProfile } = useUserProfile(user);
+  const { user, session, isLoading: isAuthLoading, setIsLoading } = useAuthState();
+  const { 
+    userProfile, 
+    organization, 
+    isLoading: isProfileLoading,
+    refreshProfile
+  } = useFetchUserProfile(user);
+  
   const { signIn, signUp, signOut, resetPassword, updatePassword } = useAuthMethods(setIsLoading);
   const { isAdmin, isLoading: isAdminLoading } = useAdminStatus();
+
+  const isLoading = isAuthLoading;
 
   return (
     <AuthContext.Provider
@@ -52,6 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         updatePassword,
         userProfile,
         organization,
+        isProfileLoading,
         refreshProfile,
         isAdmin,
         isAdminLoading,

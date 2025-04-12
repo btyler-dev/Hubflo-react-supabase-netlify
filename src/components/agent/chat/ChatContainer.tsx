@@ -1,6 +1,5 @@
-
 import React from "react";
-import { useChatContext } from "@/contexts/ChatContext";
+import { useChatContext } from "@/hooks/useChatContext";
 import { ChatMessages } from "@/components/agent/chat/ChatMessages";
 import { ChatInput } from "@/components/agent/chat/ChatInput";
 import { ResetButton } from "@/components/agent/chat/ResetButton";
@@ -22,7 +21,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false }
     handleResetConversation,
     handleCloseConversation,
     brandColor,
-    textColor
+    textColor,
   } = useChatContext();
   
   // Display conversation starters

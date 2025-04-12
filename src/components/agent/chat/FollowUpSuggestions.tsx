@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Button } from '@/components/ui/button';
 
@@ -8,22 +7,9 @@ type FollowUpSuggestionsProps = {
   brandColor?: string;
 };
 
-export const parseFollowUpSuggestions = (content: string): string[] => {
-  const suggestions: string[] = [];
-  const regex = /<f>(.*?)<\/f>/g;
-  let match;
-  
-  while ((match = regex.exec(content)) !== null) {
-    suggestions.push(match[1]);
-  }
-  
-  return suggestions;
-};
+// Utility functions moved to src/utils/followUpSuggestions.ts
 
-export const processMessageContent = (content: string): string => {
-  return content.replace(/<f>.*?<\/f>/g, '');
-};
-
+// Export only the component
 export const FollowUpSuggestions: React.FC<FollowUpSuggestionsProps> = ({ 
   suggestions, 
   onSuggestionClick,

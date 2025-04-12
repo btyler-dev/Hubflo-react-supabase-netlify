@@ -258,6 +258,7 @@ export type Database = {
           summary: string | null
           updated_at: string
           user_id: string | null
+          previous_response_id: string | null
         }
         Insert: {
           agent_chat_user_id?: string | null
@@ -268,6 +269,7 @@ export type Database = {
           summary?: string | null
           updated_at?: string
           user_id?: string | null
+          previous_response_id?: string | null
         }
         Update: {
           agent_chat_user_id?: string | null
@@ -278,6 +280,7 @@ export type Database = {
           summary?: string | null
           updated_at?: string
           user_id?: string | null
+          previous_response_id?: string | null
         }
         Relationships: [
           {
