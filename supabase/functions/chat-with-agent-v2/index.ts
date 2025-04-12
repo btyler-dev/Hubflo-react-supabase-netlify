@@ -1,3 +1,4 @@
+
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { buildSystemMessage } from "./context-builder.ts";
 import { buildTools, checkIfConversationClosed } from "./tools.ts";
@@ -73,12 +74,23 @@ serve(async (req) => {
     // Build system message with all context (same as current implementation)
     const systemMessage = await buildSystemMessage(agent, rules, knowledgeItems);
     
-    // Prepare the payload for the Responses API
+    // Prepare the payload for the Responses API using Input Item List
     const openAIRequestBody = {
       model: 'gpt-4o',
-      instructions: systemMessage,
-      input: lastUserMessage.content,
-      previous_response_id: previousResponseId?.startsWith('resp_') ? previousResponseId : null,
+      input: [
+        // System message (using developer role for highest precedence)
+        {
+          type: "message",
+          role: "developer",
+          content: systemMessage
+        },
+        // Add all previous messages
+        ...messages.map(msg => ({
+          type: "message",
+          role: msg.type === 'user' ? 'user' : 'assistant',
+          content: msg.content
+        }))
+      ],
       tools: buildTools(),
       metadata: {
         conversation_id: conversationId,
@@ -86,6 +98,11 @@ serve(async (req) => {
         is_public: isPublic ? "true" : "false"
       }
     };
+
+    // If there's a previous response ID, add it
+    if (previousResponseId?.startsWith('resp_')) {
+      openAIRequestBody.previous_response_id = previousResponseId;
+    }
 
     console.log(`Sending request to OpenAI Responses API for agent ${agent.id}`);
     
@@ -120,7 +137,11 @@ serve(async (req) => {
     let data;
     try {
       data = await response.json();
-      console.log("OpenAI API response received successfully");
+      console.log("OpenAI API response received:", {
+        id: data.id,
+        model: data.model,
+        output_length: data.output ? data.output.length : 0
+      });
     } catch (e) {
       console.error("Failed to parse OpenAI response:", e);
       throw new Error('Failed to parse OpenAI response: ' + e.message);

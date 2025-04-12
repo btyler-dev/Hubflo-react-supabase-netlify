@@ -13,18 +13,23 @@ export const useAIResponseHandling = (
     userMessage: ChatMessage,
     chatMessages: ChatMessage[]
   ) => {
-    if (!data || !data.response) {
+    if (!data) {
       console.error("Invalid response from edge function:", data);
       throw new Error("Received invalid response from assistant");
     }
     
     console.log("Received response from edge function:", {
       ...data,
-      response: data.response.substring(0, 100) + "..." // Truncate for logs
+      response: data.response?.substring(0, 100) + "..." // Truncate for logs
     });
     
     // Process response
     const markdownContent = data.response;
+    
+    if (!markdownContent) {
+      console.error("No response content in the data:", data);
+      throw new Error("Received invalid response from assistant");
+    }
     
     // Create the agent response with the correct type definition
     const agentResponse: ChatMessage = {
@@ -39,12 +44,16 @@ export const useAIResponseHandling = (
     setChatMessages([...chatMessages, userMessage, agentResponse]);
     
     // Insert the assistant's response into the database
-    const { data: msgData } = await supabase.from('messages').insert({
+    const { data: msgData, error } = await supabase.from('messages').insert({
       conversation_id: conversationId,
       content: data.response,
       role: 'assistant',
       openai_message_id: data.responseId
     }).select();
+    
+    if (error) {
+      console.error("Error saving assistant message to database:", error);
+    }
     
     // Store the response ID for future interactions
     if (data.responseId) {

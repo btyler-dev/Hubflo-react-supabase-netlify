@@ -3,12 +3,12 @@
 export function buildTools() {
   const tools = [];
   
-  // Add web search tool (this is correctly formatted)
+  // Add web search tool
   tools.push({
     type: "web_search_preview"
   });
   
-  // Add close conversation tool - fixing structure to match OpenAI's spec
+  // Add close conversation tool - using correct structure for the Responses API
   tools.push({
     type: "function",
     name: "close_conversation",
@@ -30,10 +30,11 @@ export function buildTools() {
 
 // Check if conversation was closed via function call or farewell message
 export function checkIfConversationClosed(data) {
-  // Check for tool calls in the response
-  if (data.output?.tool_calls) {
-    const closeFunctionCalls = data.output.tool_calls.filter(call => 
-      call.name === 'close_conversation'
+  // Check for function calls in the response
+  if (data.output) {
+    // Look for function_call items with name 'close_conversation'
+    const closeFunctionCalls = data.output.filter(item => 
+      item.type === 'function_call' && item.name === 'close_conversation'
     );
     
     if (closeFunctionCalls && closeFunctionCalls.length > 0) {
@@ -41,10 +42,34 @@ export function checkIfConversationClosed(data) {
     }
   }
   
-  // Check for content in response
-  const assistantContent = data.output?.content || '';
+  // Check for farewell phrases in text content
+  let textContent = '';
   
-  // Then check for farewell phrases
+  // Extract text content from different possible formats
+  if (data.output) {
+    data.output.forEach(item => {
+      if (item.type === 'message' && item.role === 'assistant') {
+        if (typeof item.content === 'string') {
+          textContent += item.content + ' ';
+        } else if (Array.isArray(item.content)) {
+          item.content.forEach(part => {
+            if (part.type === 'text') {
+              textContent += part.text + ' ';
+            }
+          });
+        }
+      } else if (item.type === 'text') {
+        textContent += item.text + ' ';
+      }
+    });
+  }
+  
+  // Legacy format support
+  if (typeof data.output?.content === 'string') {
+    textContent += data.output.content;
+  }
+  
+  // Check for farewell phrases
   const farewellPhrases = [
     "thank you for chatting",
     "have a great day",
@@ -60,6 +85,6 @@ export function checkIfConversationClosed(data) {
   ];
   
   return farewellPhrases.some(phrase => 
-    assistantContent.toLowerCase().includes(phrase.toLowerCase())
+    textContent.toLowerCase().includes(phrase.toLowerCase())
   );
 }
