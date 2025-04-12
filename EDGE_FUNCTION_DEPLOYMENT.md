@@ -10,7 +10,7 @@ This is the easiest method that doesn't require Docker to be installed:
 
 ```bash
 # Simply run the Node.js script
-./deploy-edge-function.js
+./deploy-edge-function.cjs
 ```
 
 This script:
