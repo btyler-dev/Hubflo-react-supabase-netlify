@@ -1,6 +1,6 @@
 # Project Specification: FirmAgent AI Builder
 
-**Version:** 1.0 (Initial Draft)
+**Version:** 1.1 (Updated with DB Schema Details)
 **Date:** 2024-07-27
 
 ## 1. Project Overview
@@ -34,48 +34,69 @@ The project involves developing an AI agent builder application named FirmAgent.
 
 ### 4.1. User Interface & Agent Management
 
-- **Dashboard:** Central hub for creating and managing AI agents.
-- **Agent Customization:**
-  - Settings: Name, description, instructions (prompts), welcome messages.
-  - Knowledge Base: Ability to add specific knowledge items.
-  - Rules: Define conditional behavior (e.g., "If user asks X, then do Y").
-  - Form Fields: Define fields to collect during conversations.
-- **Agent Sharing:** Deploy agents via shareable links or embeddable chat bubbles.
+- **Dashboard:** Central hub for creating and managing AI agents (linked to `agents` table).
+- \*\*Agent Customization (stored in `agents` table):
+  - Settings: `title`, `agent_name`, `description`, `avatar_url`, `banner`, `welcome_message`, `conversation_starters`, `goal`, `category`, `notification_email`, `thank_you_message`, `is_active`, `is_public`.
+  - Core AI Behavior: `instructions`, `restrictions`.
+- **Organization Settings (stored in `organizations` table):**
+  - Branding: `name`, `logo_url`, `banner_url`, `brand_color`, `website`.
+  - Business Context: `business_overview`, `services_overview`, `contact_info` (JSON), `legal_disclaimer`.
+  - Default AI Behavior: `general_instructions`, `general_restrictions`, `tone_of_voice`, `response_length` (with corresponding descriptions).
+- \*\*Knowledge Base (linked to `organizations` via `knowledge_items` table):
+  - Manage text content, URLs, or uploaded files (`file_path`, `file_type`, etc.) with `title`, `content`, `type`, `is_active` status.
+- \*\*Rules (linked to `organizations` via `rules` table):
+  - Define conditional behavior with `when_condition` and `then_action` fields.
+- \*\*Form Fields (linked to `agents` via `form_fields` table):
+  - Define fields to collect during conversations with `title`, `instructions`, `is_required` status, and `position` for ordering.
+- **Agent Sharing:** Deploy agents via shareable links (using `agents.public_id`) or embeddable chat bubbles.
 - **Preview:** Ability to test/preview agent behavior.
 
 ### 4.2. AI & Data Integration
 
-- **OpenAI:** Generate conversational responses based on user input, agent instructions, knowledge base, rules, and conversation history.
-- **Firecrawl:** Extract content from user-provided website URLs to supplement the agent's knowledge base.
-- **Supabase DB:** Store user accounts, organization details, agent configurations (instructions, settings, rules, knowledge, form fields), conversation history, and potentially scraped data.
+- **OpenAI:** Generate conversational responses based on user input and context assembled from `agents`, `organizations`, `knowledge_items`, `rules`, `form_fields`, and `messages` tables.
+- **Firecrawl:** Extract content from `organizations.website` or other URLs to populate/update `knowledge_items` (potentially storing raw content in `organizations.website_content` or `knowledge_items.content`).
+- **Supabase DB - Key Tables:**
+  - `profiles`: Stores registered user data (linked to Supabase Auth users), including `full_name`, `email`, `avatar_url`, and relationship to `organizations`.
+  - `organizations`: Stores details about the user's company/firm, including branding, default instructions/restrictions, tone, rules, and knowledge.
+  - `agents`: Defines individual AI agents, their specific instructions, settings, and links to an `organization`.
+  - `knowledge_items`: Stores chunks of knowledge (text, file references, URLs) linked to an `organization`.
+  - `rules`: Stores conditional logic rules linked to an `organization`.
+  - `form_fields`: Defines data points to be collected by an `agent`.
+  - `conversations`: Tracks individual chat sessions, linked to an `agent` and potentially a `profiles` user or an anonymous `agent_chat_users`.
+  - `messages`: Stores individual messages within a `conversation`, including `content`, `sender_type` (ai, user, agent_chat_user), and `openai_message_id`.
+  - `conversation_field_values`: Stores the actual data collected for specific `form_fields` during a `conversation`.
+  - `agent_chat_users`: Represents end-users interacting with public agents (can be anonymous or identified).
+  - `agent_usage_stats`: Tracks metrics like message counts and tokens per agent per day.
 
 ### 4.3. User & Conversation Management
 
-- **Authentication:** User registration, login, password management via Supabase Auth.
-- **Conversation Handling:**
-  - Initiate and manage chat sessions between end-users and AI agents.
-  - Conversation state management (open, completed).
-  - Auto-closure based on inactivity or agent/user action.
-  - Dynamic collection of pre-defined form fields during the conversation flow.
+- **Authentication (`profiles`, Supabase Auth):** User registration, login, password management. Profiles are linked to `organizations`.
+- **End-User Representation (`agent_chat_users`):** Manages users interacting with public agents, storing email/name if provided.
+- \*\*Conversation Handling (`conversations`, `messages`, `conversation_field_values`):
+  - Initiate chat sessions (`conversations` table linked to `agents` and `agent_chat_users`).
+  - Store messages (`messages` table with `sender_type` enum).
+  - Manage conversation `state` (e.g., 'open', 'completed').
+  - Auto-closure based on inactivity or AI/user action (updates `conversations.state`).
+  - Dynamic collection of pre-defined `form_fields`, storing results in `conversation_field_values`.
 
 ### 4.4. Deployment & Environment
 
-- **Supabase CLI:** Used for managing migrations and potentially function deployments.
+- **Supabase CLI:** Used for managing database `migrations` and potentially deploying edge functions or DB functions (`create_organization`, `get_organization_by_id`, etc.).
 - **Branching:** Use of Supabase branches for development/testing vs. production environments.
 - **Edge Functions:** Deployed via Supabase dashboard (currently using a combined file approach).
 
 ### 4.5. Basic Tracking & Security
 
-- **Tracking:** Basic implementation for tracking user interactions (details TBC).
-- **Security:** Basic measures assumed (details TBC), leveraging Supabase's built-in features. JWT verification for protected edge functions.
+- **Tracking (`agent_usage_stats`):** Captures daily conversation counts, message counts, and token usage per agent.
+- **Security:** Leverage Supabase Auth and Row Level Security (RLS) policies on tables (e.g., ensuring users can only access data for their `organization_id`). JWT verification for protected edge functions.
 
 ## 5. Future Enhancements / Roadmap Considerations
 
 - **Robust Backend:** Develop a more structured backend approach, potentially moving away from the combined edge function for better maintainability and testing.
-- **Template Management:** Create and manage master prompts and agent templates.
+- **Template Management:** Could involve leveraging the `agents.is_template` flag and potentially the `template_categories` table.
 - **Staging Environment:** Establish a dedicated staging environment mirroring production for pre-release testing.
 - **UI/UX Improvements:** Enhance responsiveness and overall user experience based on feedback.
-- **Analytics:** Implement more detailed tracking and analytics for agent usage and user interactions.
+- **Analytics:** Expand on `agent_usage_stats` or create new tables/views for more detailed analytics.
 - **Role-Based Access Control (RBAC):** Allow multiple users within an organization with different permission levels.
 - **Testing Framework:** Implement a comprehensive testing strategy (unit, integration, E2E).
 
