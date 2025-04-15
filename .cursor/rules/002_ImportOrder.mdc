@@ -1,0 +1,122 @@
+---
+description: 
+globs: 
+alwaysApply: false
+---
+# 002: Import Order
+
+**Category:** Core Standards
+**Scope:** `*.ts`, `*.tsx` files
+**Enforcement:** Automated (ESLint plugin)
+
+## Description
+
+A consistent import order makes files easier to scan and prevents merge conflicts caused by differing import orders.
+
+## Rule
+
+Imports should be grouped and ordered as follows:
+
+1.  **React imports:** (`import React from 'react';`)
+2.  **External library imports:** (e.g., `import { ... } from 'lodash';`, `import { ... } from '@supabase/supabase-js';`)
+3.  **Internal alias imports:** (`import { ... } from '@/components/ui/Button';`, `import { ... } from '@/hooks/useAuth';`)
+4.  **Relative path imports (parent directories):** (`import { ... } from '../utils';`)
+5.  **Relative path imports (sibling directories):** (`import { ... } from './constants';`)
+6.  **Type imports:** (`import type { ... } from '...';`)
+7.  **Side effect imports:** (`import './styles.css';`)
+
+Within each group, imports should be sorted alphabetically by the module path.
+
+## Implementation
+
+Use an ESLint plugin like `eslint-plugin-import` or `eslint-plugin-simple-import-sort`.
+
+**Example Configuration (using `eslint-plugin-simple-import-sort`):**
+
+```javascript
+// eslint.config.js
+import simpleImportSort from 'eslint-plugin-simple-import-sort';
+
+export default tseslint.config(
+  // ... other configs
+  {
+    plugins: {
+      // ... other plugins
+      'simple-import-sort': simpleImportSort,
+    },
+    rules: {
+      // ... other rules
+      'simple-import-sort/imports': 'warn', // Use 'error' to enforce strictly
+      'simple-import-sort/exports': 'warn',
+    },
+  }
+);
+```
+
+**Example Configuration (using `eslint-plugin-import`):**
+
+```javascript
+// eslint.config.js
+import importPlugin from 'eslint-plugin-import';
+
+export default tseslint.config(
+  // ... other configs
+  {
+    plugins: {
+      // ... other plugins
+      'import': importPlugin,
+    },
+    settings: {
+      'import/resolver': {
+        typescript: true,
+        node: true,
+      },
+    },
+    rules: {
+      // ... other rules
+      'import/order': [
+        'warn', // Use 'error' to enforce strictly
+        {
+          groups: [
+            'builtin', // Node.js built-ins
+            'external', // npm packages
+            'internal', // Aliased imports (@/)
+            'parent',
+            'sibling',
+            'index',
+            'type',
+            'object',
+            'unknown',
+          ],
+          pathGroups: [
+            {
+              pattern: 'react',
+              group: 'external',
+              position: 'before',
+            },
+            {
+              pattern: '@/**',
+              group: 'internal',
+            },
+          ],
+          pathGroupsExcludedImportTypes: ['react'],
+          'newlines-between': 'always',
+          alphabetize: {
+            order: 'asc',
+            caseInsensitive: true,
+          },
+        },
+      ],
+      'import/first': 'error',
+      'import/newline-after-import': 'warn',
+      'import/no-duplicates': 'error',
+    },
+  }
+);
+```
+
+Choose *one* plugin for consistency.
+
+## Rationale
+
+Automated sorting reduces developer effort and ensures consistency across the codebase, making code navigation predictable. 

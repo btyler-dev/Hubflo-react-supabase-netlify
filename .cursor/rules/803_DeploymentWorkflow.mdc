@@ -1,0 +1,78 @@
+# 803: Deployment Workflow
+
+**Category:** Workflows
+**Scope:** Deployment Process (Frontend & Backend)
+**Enforcement:** Manual Process Adherence, CI/CD (Future)
+
+## Description
+
+This rule outlines the process for deploying updates to the FirmAgent application, including both the frontend (Vite/React) and backend (Supabase Edge Functions & Database Migrations). It incorporates the temporary measures and the future goal of using Supabase MCP.
+
+## Current Deployment Process (Manual / CLI)
+
+### 1. Frontend Deployment (Hosting Options: Lovable, Netlify, Vercel, etc.)
+
+*   Ensure all code changes are merged into the main branch (`main` or `master`).
+*   **Option A (Lovable Platform):**
+    *   Use the Lovable dashboard ([Project Link](https://lovable.dev/projects/894b1027-1b66-42b9-8c16-3c87184b290f)) via Share -> Publish.
+    *   Commits pushed to the linked Git repository are also reflected in Lovable.
+*   **Option B (Static Host - e.g., Netlify, Vercel, Cloudflare Pages):**
+    *   Build the production-ready frontend assets:
+        ```bash
+        npm run build
+        ```
+    *   Deploy the contents of the `dist/` directory to the chosen hosting provider (e.g., Netlify is recommended in the README for custom domains).
+    *   Configure the provider to handle routing correctly for a single-page application (SPA).
+    *   Ensure necessary environment variables (e.g., `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`) are configured in the hosting provider's environment.
+
+### 2. Backend Deployment (Supabase)
+
+*   **Database Migrations:**
+    *   Ensure local Supabase instance is running (if applicable via Docker).
+    *   Link to the target remote project branch: `npx supabase link --project-ref <project_id>`
+    *   Apply local migrations to the remote database: `npx supabase db push` (Use with caution, ensure correct branch is targeted).
+    *   Alternatively, manage migrations through the Supabase Dashboard or a dedicated CI/CD process if set up.
+*   **Edge Functions (`chat-with-agent-v2`):**
+    *   **Method A (Supabase CLI):**
+        *   Ensure Supabase CLI is installed and configured (`SUPABASE_ACCESS_TOKEN`).
+        *   Deploy the function:
+            ```bash
+            npx supabase functions deploy chat-with-agent-v2 --project-ref <project_id>
+            ```
+    *   **Method B (Supabase Dashboard):**
+        *   Zip the contents of `supabase/functions/chat-with-agent-v2/`.
+        *   Manually upload the ZIP file via the Supabase Dashboard interface for the target project.
+    *   **Method C (Combined File - CURRENTLY USED IN CODE):**
+        *   Manually copy the entire content of `combined-edge-function.ts`.
+        *   Paste it into the Supabase Edge Function editor in the dashboard for the `chat-with-agent` function (or whichever function is currently configured in `useMessageHandling.ts`). *(This method is less ideal due to its manual nature and lack of versioning)*.
+
+## Target Deployment Process (with Supabase MCP)
+
+*(Reference: `.cursor/specs/MCP_DEPLOYMENT_INSTRUCTIONS.md`)*
+
+### 1. Frontend Deployment
+*   No change from the current process (build and deploy static assets).
+
+### 2. Backend Deployment (Supabase)
+*   **Database Migrations:** Likely managed via Supabase CLI or CI/CD integrated with MCP.
+*   **Edge Functions:**
+    *   Utilize the Supabase MCP API or associated tooling to deploy edge functions directly from the source code in `supabase/functions/`.
+    *   Example (pseudo-code):
+        ```javascript
+        mcp_supabase_deploy_edge_function({
+          project_id: "<project_id>",
+          function_name: "chat-with-agent-v2",
+          function_path: "supabase/functions/chat-with-agent-v2"
+        });
+        ```
+    *   **Action Required When MCP Ready:** Update `src/hooks/chat/useMessageHandling.ts` (or relevant API call points) to use the correct function name (`chat-with-agent-v2`) deployed via MCP.
+
+## Workflow Guidelines
+
+*   **Branching:** Always test changes on a development Supabase branch before deploying to production.
+*   **Testing:** Perform thorough testing after each deployment (both frontend and backend components) as outlined in `MCP_DEPLOYMENT_INSTRUCTIONS.md` testing section.
+*   **CI/CD (Future):** Aim to automate these deployment steps using a CI/CD platform (e.g., GitHub Actions) that integrates with the hosting provider and Supabase (including MCP when available).
+
+## Rationale
+
+Defining the deployment workflow ensures updates are applied consistently and correctly. Documenting both current and target processes provides clarity during the transition period and sets the direction for future automation (MCP, CI/CD). 

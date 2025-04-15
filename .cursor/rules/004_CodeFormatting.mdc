@@ -1,0 +1,82 @@
+---
+description: 
+globs: 
+alwaysApply: false
+---
+# 004: Code Formatting
+
+**Category:** Core Standards
+**Scope:** Codebase-wide (`.ts`, `.tsx`, `.js`, `.jsx`, `.json`, `.md`, etc.)
+**Enforcement:** Automated (Prettier + ESLint integration)
+
+## Description
+
+Consistent code formatting is crucial for readability and prevents stylistic debates. We use Prettier as the primary code formatter.
+
+## Rule
+
+*   All code committed to the repository MUST be formatted according to the project's Prettier configuration.
+*   Prettier should be integrated with ESLint to avoid conflicts (using `eslint-config-prettier`).
+*   Developers should configure their editors to format on save using the project's Prettier configuration.
+*   A pre-commit hook (e.g., using Husky and lint-staged) should be set up to automatically format staged files before committing.
+
+## Implementation
+
+1.  **Install Dependencies:**
+    ```bash
+    npm install --save-dev prettier eslint-config-prettier eslint-plugin-prettier
+    # Optional, for pre-commit hooks:
+    # npm install --save-dev husky lint-staged
+    ```
+2.  **Configure Prettier:** Create or update `.prettierrc.json` (or `.prettierrc.js`, etc.) in the project root with desired options. Example:
+    ```json
+    {
+      "semi": true,
+      "trailingComma": "es5",
+      "singleQuote": false,
+      "printWidth": 80,
+      "tabWidth": 2,
+      "useTabs": false,
+      "jsxSingleQuote": false,
+      "bracketSpacing": true,
+      "bracketSameLine": false,
+      "arrowParens": "always"
+      // Add overrides for specific file types if needed
+    }
+    ```
+    *(Adjust options based on team preference)*
+
+3.  **Configure ESLint Integration:** Update `eslint.config.js` to include `eslint-config-prettier`. This turns off ESLint rules that might conflict with Prettier.
+    ```javascript
+    // eslint.config.js
+    import prettierConfig from 'eslint-config-prettier';
+
+    export default tseslint.config(
+      // ... other configs (js.configs.recommended, tseslint.configs.recommended, etc.)
+      prettierConfig, // Add this LAST
+      // ... any custom rules that don't conflict
+    );
+    ```
+    *Note: `eslint-plugin-prettier` runs Prettier as an ESLint rule, which can be slower. The recommended approach is usually editor integration and pre-commit hooks.* Consider if you want ESLint to *report* Prettier issues (`eslint-plugin-prettier`) or just *not conflict* (`eslint-config-prettier`). Stick to `eslint-config-prettier` for better performance if using editor/hooks.
+
+4.  **Editor Integration:** Install the Prettier extension for your editor (e.g., VS Code) and configure it to format on save.
+
+5.  **(Optional) Pre-commit Hook:**
+    *   Configure Husky: `npx husky init`
+    *   Add lint-staged config to `package.json`:
+        ```json
+        "lint-staged": {
+          "*.{js,jsx,ts,tsx,json,css,md}": "prettier --write"
+        }
+        ```
+    *   Create/update `.husky/pre-commit` hook:
+        ```sh
+        #!/bin/sh
+        . "$(dirname "$0")/_/husky.sh"
+
+        npx lint-staged
+        ```
+
+## Rationale
+
+Automated formatting ensures universal style consistency without manual effort, improves code review efficiency by focusing on logic rather than style, and simplifies the developer workflow. 

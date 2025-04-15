@@ -1,0 +1,45 @@
+# 105: Development Environment Setup
+
+**Category:** Tool Configurations / Workflows
+**Scope:** Local Development Environment
+**Enforcement:** Recommendation, Team Consistency
+
+## Description
+
+Ensuring all developers use a consistent and correctly configured local environment prevents "works on my machine" issues and streamlines onboarding.
+
+## Requirements & Recommendations
+
+1.  **Node.js & npm:** Required for installing dependencies and running project scripts.
+2.  **Node Version Management (nvm):** **Recommended.** Use `nvm` (Node Version Manager) to install and manage Node.js versions. This helps ensure everyone uses the same Node version as intended for the project (check `package.json` "engines" field if specified, or agree on an LTS version).
+    *   Installation: [nvm-sh/nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+    *   Usage: `nvm install <version>`, `nvm use <version>`, `nvm alias default <version>`
+    *   Consider adding a `.nvmrc` file to the project root specifying the required Node version, allowing `nvm use` to automatically pick it up.
+3.  **Git:** Required for version control.
+4.  **IDE/Editor:** Use a modern code editor with support for TypeScript, ESLint, and Prettier integration (e.g., VS Code).
+5.  **Supabase CLI (Optional but Recommended):** For local development involving database migrations or interacting with the Supabase backend locally. Install via instructions on [supabase.com](https://supabase.com/docs/guides/cli).
+6.  **Docker Desktop (Optional):** Required if running Supabase services locally using the Supabase CLI (`supabase start`).
+
+## Standard Setup Steps (After Cloning)
+
+```bash
+# 1. Navigate to the project directory
+cd firmagent
+
+# 2. Use nvm to switch to the correct Node.js version (if using nvm)
+nvm use # Reads .nvmrc if it exists, otherwise use specified version
+
+# 3. Install dependencies
+npm install
+
+# 4. Set up environment variables (if needed)
+#    - Copy .env.example to .env (if applicable)
+#    - Fill in required Supabase keys etc. (See env-variables.md)
+
+# 5. Start the development server
+npm run dev
+```
+
+## Rationale
+
+Standardizing the development environment, particularly Node.js versions via `nvm`, minimizes setup friction and potential runtime inconsistencies. Clear setup steps improve the developer experience. 

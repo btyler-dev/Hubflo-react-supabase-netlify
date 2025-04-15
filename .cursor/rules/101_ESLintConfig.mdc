@@ -1,0 +1,66 @@
+---
+description: 
+globs: 
+alwaysApply: false
+---
+# 101: ESLint Configuration
+
+**Category:** Tool Configurations
+**Scope:** `*.ts`, `*.tsx`, `*.js`, `*.jsx` files
+**Enforcement:** Automated (ESLint CLI, Editor Integration, Pre-commit Hook)
+
+## Description
+
+ESLint helps identify and fix problems in JavaScript/TypeScript code, enforce style guidelines, and prevent common errors. This rule outlines the baseline ESLint configuration and suggests key rules to enable.
+
+## Base Configuration
+
+The current `eslint.config.js` uses:
+*   `@eslint/js`: Base JavaScript rules (`js.configs.recommended`).
+*   `typescript-eslint`: TypeScript specific rules (`tseslint.configs.recommended`).
+*   `eslint-plugin-react-hooks`: Enforces rules of Hooks.
+*   `eslint-plugin-react-refresh`: For Fast Refresh integration with Vite.
+*   Globals configuration for browser environment.
+
+## Recommended Enhancements & Rules
+
+1.  **Stricter Base Rules:** Consider using stricter recommended sets for more thorough checks:
+    *   `tseslint.configs.recommended-type-checked` or `tseslint.configs.strict-type-checked` (Requires configuring `languageOptions.parserOptions.project`). This enables rules that require type information.
+
+2.  **Enable/Configure Key Rules (in `rules` section of `eslint.config.js`):**
+    *   `@typescript-eslint/no-unused-vars`: Currently `'off'`. Change to `'warn'` or `'error'` (potentially with `argsIgnorePattern: "^_"` to allow unused variables prefixed with underscore).
+    *   `@typescript-eslint/no-explicit-any`: Add `"warn"` or `"error"` to discourage the use of `any`.
+    *   `@typescript-eslint/no-floating-promises`: Add `"error"` (requires type information) to ensure Promises are handled (e.g., with `await` or `.catch()`).
+    *   `complexity`: Add `["warn", { "max": 10 }]` (adjust max complexity as needed) to flag overly complex functions/methods.
+    *   `no-console`: Add `"warn"` during development, potentially `"error"` for production builds, to avoid leaving `console.log` statements.
+    *   `eqeqeq`: Add `"error"` to enforce the use of `===` and `!==` over `==` and `!=`.
+
+3.  **Import Plugin:** Integrate `eslint-plugin-import` or `eslint-plugin-simple-import-sort` as defined in `002_ImportOrder.mdc`.
+
+4.  **Accessibility:** Consider adding `eslint-plugin-jsx-a11y` to catch accessibility issues in JSX.
+    ```bash
+    npm install --save-dev eslint-plugin-jsx-a11y
+    ```
+    ```javascript
+    // eslint.config.js
+    import jsxA11y from 'eslint-plugin-jsx-a11y';
+
+    export default tseslint.config(
+      // ... other configs
+      { // Apply to JSX/TSX files
+        files: ['**/*.{jsx,tsx}'],
+        plugins: { 'jsx-a11y': jsxA11y },
+        rules: jsxA11y.configs.recommended.rules,
+      }
+    );
+    ```
+
+## Implementation Notes
+
+*   Apply changes incrementally to avoid overwhelming refactoring.
+*   Ensure ESLint is integrated into the development workflow (editor integration, pre-commit hooks as mentioned in `004_CodeFormatting.mdc`).
+*   Run `npx eslint . --fix` periodically to automatically fix violations where possible.
+
+## Rationale
+
+A robust ESLint configuration catches potential bugs early, enforces consistency, improves code quality, and reduces the cognitive load required during code reviews. 

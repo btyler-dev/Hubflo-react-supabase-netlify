@@ -1,0 +1,43 @@
+---
+description: 
+globs: 
+alwaysApply: false
+---
+# 003: File & Directory Structure
+
+**Category:** Core Standards
+**Scope:** Project-wide
+**Enforcement:** Manual Review, Code Standards Discussion
+
+## Description
+
+A well-defined file and directory structure makes the codebase easier to navigate, understand, and maintain. This rule documents the agreed-upon structure for the `src/` directory.
+
+## Structure (`src/`)
+
+*   **`App.tsx`**: Main application component, sets up routing and global providers.
+*   **`main.tsx`**: Application entry point, renders the root component (`App.tsx`).
+*   **`index.css`**: Global styles and Tailwind base/component/utility layers.
+*   **`components/`**: Reusable UI components.
+    *   **`ui/`**: Low-level, generic UI elements (often wrappers around Shadcn components or base HTML elements like Button, Input, Card). Should be application-agnostic.
+    *   **`shared/`**: Components composed of `ui/` elements or other `shared/` components, potentially with some application-specific logic but designed for reuse across different features/pages (e.g., `UserAvatar`, `DataTable`).
+    *   **`[feature]/`**: Components specific to a particular feature or domain (e.g., `agent/AgentForm.tsx`, `inbox/ConversationList.tsx`). These are less likely to be reused outside their feature area.
+*   **`pages/`**: Top-level components representing distinct application views/routes (e.g., `AgentList.tsx`, `SettingsPage.tsx`). These typically orchestrate data fetching and compose components from `components/`.
+*   **`hooks/`**: Custom React hooks for reusable stateful logic (e.g., `useAuth.ts`, `useFormValidation.ts`).
+*   **`contexts/`**: React Context providers for managing global or shared state (e.g., `AuthContext.tsx`). Use sparingly; prefer TanStack Query for server state.
+*   **`services/`**: Modules responsible for external interactions, primarily API calls (e.g., `supabaseClient.ts`, `agentService.ts`, `openaiService.ts`). Should encapsulate data fetching/mutation logic.
+*   **`lib/`**: Utility functions or modules specific to the application domain but not tied to React components or external services (e.g., business logic calculations, specific data transformations). Can be seen as application-specific utils.
+*   **`utils/`**: General-purpose, framework-agnostic utility functions (e.g., `formatDate.ts`, `validationUtils.ts`). Highly reusable, no application-specific logic.
+*   **`assets/`**: Static assets like images, fonts (if not handled elsewhere).
+*   **`types/` or `interfaces/`**: (Optional) Centralized location for shared TypeScript types/interfaces if they become numerous. Alternatively, co-locate types with the modules that use them.
+
+## Guidelines
+
+*   **Co-location:** Keep files closely related to each other together (e.g., a component and its specific types or styles).
+*   **Modularity:** Aim for modules with high cohesion (related things together) and low coupling (minimize dependencies between unrelated modules).
+*   **Clarity:** Structure should be intuitive. Avoid overly nested directories.
+*   **Consistency:** Adhere to the established structure.
+
+## Rationale
+
+This structure provides clear separation of concerns, making it easier to locate code, understand its purpose, and manage dependencies. It aligns with common practices in React development. 

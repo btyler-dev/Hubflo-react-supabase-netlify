@@ -1,0 +1,55 @@
+# 103: Tailwind CSS Configuration & Usage
+
+**Category:** Tool Configurations
+**Scope:** `tailwind.config.ts`, `index.css`, `*.tsx`, `*.jsx` files
+**Enforcement:** Manual Review, Linting (potential future plugins)
+
+## Description
+
+Tailwind CSS is used for utility-first styling. This rule provides guidelines for its configuration and usage to maintain consistency and leverage its features effectively.
+
+## Configuration (`tailwind.config.ts`)
+
+*   **Content:** Ensure the `content` array correctly includes all paths where Tailwind classes are used (`./src/**/*.{ts,tsx}`, etc.).
+*   **Theme Extension:**
+    *   **Colors:** Use CSS variables (`hsl(var(--...))`) for defining colors, as is the current practice based on Shadcn UI. Define semantic color names (e.g., `primary`, `secondary`, `destructive`, `accent`) within the `theme.extend.colors` block.
+    *   **Fonts:** Define project fonts under `theme.extend.fontFamily`.
+    *   **Spacing, BorderRadius, etc.:** Extend the default theme for custom spacing, border radii, breakpoints, etc., rather than using arbitrary values in classes (e.g., prefer `rounded-lg` over `rounded-[10px]` if `10px` is a common radius).
+    *   Define custom values in the theme if they are used repeatedly.
+*   **Plugins:** Use plugins like `tailwindcss-animate` (already included) for common animation patterns.
+
+## Usage Guidelines
+
+1.  **Utility-First:** Embrace the utility-first approach. Apply utilities directly to HTML/JSX elements.
+    *   Example: `<button className="bg-primary text-primary-foreground px-4 py-2 rounded-md hover:bg-primary/90">Click Me</button>`
+
+2.  **Avoid Premature Abstraction (`@apply`):**
+    *   Use Tailwind's `@apply` directive in CSS (`index.css` or component-specific CSS modules) sparingly.
+    *   Prefer composing utilities directly in the markup or creating reusable React components over abstracting common utility patterns with `@apply`.
+    *   `@apply` can be useful for base element styles (e.g., `h1`, `p`, `a` in `index.css`) or complex, repeated UI patterns where a component isn't justified, but overuse can negate Tailwind's benefits.
+
+3.  **Component Abstraction:** For repeated combinations of styles and structure, create a React component instead of repeating lengthy `className` strings or using `@apply`.
+    *   Example: Instead of repeating card styles, create a `<Card>` component (likely already done via Shadcn).
+
+4.  **Semantic Colors & Theme Values:** Use the theme's defined semantic colors (`bg-primary`, `text-destructive`, etc.) and spacing/sizing values (`p-4`, `rounded-lg`) instead of hardcoding hex values or pixel dimensions directly in utility classes (`bg-[#FF0000]`, `mt-[13px]`).
+
+5.  **Responsiveness & States:** Use Tailwind's built-in modifiers for responsive design (`md:`, `lg:`) and states (`hover:`, `focus:`, `disabled:`).
+
+6.  **Readability:** For very long class strings, consider line breaks within the `className` prop for better readability, especially in JSX.
+    ```jsx
+    <div
+      className="
+        flex items-center justify-between p-4
+        bg-background border rounded-md
+        hover:shadow-lg transition-shadow duration-200
+      "
+    >
+      {/* ... */}
+    </div>
+    ```
+
+7.  **CSS Variables:** Leverage the CSS variables defined in `index.css` (likely populated by Shadcn for theming) via Tailwind utilities (e.g., `bg-background`, `text-foreground`).
+
+## Rationale
+
+Consistent Tailwind usage ensures maintainable styles, leverages the utility-first paradigm for rapid development, utilizes the power of the theme configuration for design consistency, and promotes the creation of reusable components over CSS abstractions. 

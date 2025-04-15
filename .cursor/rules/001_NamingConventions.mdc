@@ -1,0 +1,40 @@
+---
+description: 
+globs: 
+alwaysApply: false
+---
+# 001: Naming Conventions
+
+**Category:** Core Standards
+**Scope:** Codebase-wide
+**Enforcement:** Manual Review, potentially ESLint rules where applicable.
+
+## Description
+
+Consistent naming conventions improve code readability and maintainability. This rule defines the standard naming patterns to be used across the FirmAgent project.
+
+## Conventions
+
+1.  **Components (React):** Use **PascalCase**.
+    *   Example: `AgentCard.tsx`, `UserProfileSettings.tsx`
+2.  **Hooks (React):** Use **camelCase**, prefixed with `use`.
+    *   Example: `useAuth.ts`, `useAgentList.ts`
+3.  **Utility/Service Functions:** Use **camelCase**.
+    *   Example: `src/utils/formatDate.ts`, `src/services/apiClient.ts`
+4.  **Types/Interfaces (TypeScript):** Use **PascalCase**.
+    *   Example: `interface AgentConfig { ... }`, `type UserProfile = { ... }`
+5.  **Constants:** Use **SCREAMING_SNAKE_CASE**.
+    *   Example: `const MAX_LOGIN_ATTEMPTS = 5;`
+    *   For constants used only within a single file/component, camelCase *may* be acceptable if preferred for local scope clarity, but SCREAMING_SNAKE_CASE is preferred for exported constants.
+6.  **Files & Directories:** Use **kebab-case** for multi-word names, or **PascalCase/camelCase** if the file primarily exports a single entity matching that case (e.g., a component or hook). **kebab-case** is preferred for general files/directories (e.g., `agent-settings/`), while Component/Hook files should match their export (`AgentCard.tsx`, `useAuth.ts`).
+    *   Examples:
+        *   Directory: `src/components/ui/`, `src/pages/agent-settings/`
+        *   Component File: `src/components/AgentCard.tsx`
+        *   Hook File: `src/hooks/useAuth.ts`
+        *   Util File: `src/utils/date-formatter.ts`
+        *   Config File: `tailwind.config.ts` (existing convention)
+7.  **CSS Classes (Tailwind):** Follow Tailwind's utility-first approach. Avoid creating overly specific custom CSS classes where utilities suffice.
+
+## Rationale
+
+Adhering to these conventions reduces cognitive load when reading code and makes it easier to understand the type and purpose of identifiers at a glance. Aligning with common community practices (e.g., PascalCase for React components) improves onboarding for new developers. 
