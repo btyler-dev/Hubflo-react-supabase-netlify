@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -54,32 +53,32 @@ const AgentDetail = () => {
 
   const updateAgent = async (data: Partial<any>): Promise<boolean> => {
     if (!id) return false;
-    
+
     try {
       const { error } = await supabase
         .from("agents")
         .update(data)
         .eq("id", id);
-      
+
       if (error) throw error;
-      
+
       setAgent(prev => ({ ...prev, ...data }));
-      
+
       toast({
         title: "Success",
         description: "Agent updated successfully",
       });
-      
+
       return true;
     } catch (error: any) {
       console.error("Error updating agent:", error);
-      
+
       toast({
         variant: "destructive",
         title: "Update failed",
         description: error.message || "Failed to update agent",
       });
-      
+
       return false;
     }
   };
@@ -88,7 +87,7 @@ const AgentDetail = () => {
     if (agent && agent.public_id) {
       const shareLink = `${window.location.origin}/chat/${agent.public_id}`;
       copyToClipboard(shareLink);
-      
+
       toast({
         title: "Link copied",
         description: "Agent share link copied to clipboard",
@@ -110,9 +109,9 @@ const AgentDetail = () => {
     return (
       <MainLayout>
         <div className="px-8 py-8 w-full">
-          <AgentDetailHeader 
-            agent={{}} 
-            error={error} 
+          <AgentDetailHeader
+            agent={{}}
+            error={error}
           />
         </div>
       </MainLayout>
@@ -129,9 +128,9 @@ const AgentDetail = () => {
         agent={agent}
         updateAgent={updateAgent}
       />
-      <Button 
-        variant="outline" 
-        size="sm" 
+      <Button
+        variant="outline"
+        size="sm"
         onClick={handleCopyShareLink}
       >
         <Share2 className="h-4 w-4 mr-2" />
@@ -143,12 +142,12 @@ const AgentDetail = () => {
   return (
     <MainLayout>
       <div className="w-full flex flex-col flex-1 h-[calc(100vh-65px)] bg-white">
-        <AgentDetailHeader 
-          agent={agent} 
+        <AgentDetailHeader
+          agent={agent}
           updateAgent={updateAgent}
           actions={renderActionButtons()}
         >
-          <AgentDetailTabs activeTab={activeTab} onTabChange={handleTabChange} />
+          <AgentDetailTabs activeTab={activeTab} onTabChange={handleTabChange} agentId={agent.id} />
         </AgentDetailHeader>
 
         <div className="flex-1 overflow-auto px-8 py-4">
@@ -156,21 +155,21 @@ const AgentDetail = () => {
             <TabsContent value="settings" className="h-full w-full mt-0">
               <AgentSettingsTab agent={agent} updateAgent={updateAgent} />
             </TabsContent>
-            
+
             <TabsContent value="preview" className="h-full w-full mt-0">
               <div className="rounded-lg h-full w-full">
                 <AgentPreviewTab agent={agent} organization={organization} />
               </div>
             </TabsContent>
-            
+
             <TabsContent value="form" className="h-full w-full mt-0">
               <AgentFormFieldsTab agent={agent} />
             </TabsContent>
-            
+
             <TabsContent value="conversations" className="h-full w-full mt-0">
               <AgentChatHistoryTab agent={agent} />
             </TabsContent>
-            
+
             <TabsContent value="publish" className="h-full w-full mt-0">
               <AgentPublishTab agent={agent} updateAgent={updateAgent} />
             </TabsContent>

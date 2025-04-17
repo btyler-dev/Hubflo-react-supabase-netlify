@@ -1,8 +1,18 @@
-
 import { useState, useEffect } from "react";
+import { Tables } from "@/types/database.types";
 import { supabase } from "@/integrations/supabase/client";
 import { ChatMessage, ConversationState } from "@/components/agent/chat/types";
 
+// Define a type for messages from database
+interface DbMessage {
+  id: string;
+  role: string;
+  content: string;
+  created_at: string;
+  metadata?: { responseId?: string } | null;
+}
+
+// Conversation type with proper message array
 interface Conversation {
   id: string;
   agent_id: string;
@@ -19,7 +29,7 @@ interface Conversation {
     created_at: string;
     metadata?: { responseId?: string } | null;
   }>;
-  agent: any;
+  agent: Tables<"agents">;
   responseId?: string | null;
 }
 
@@ -40,7 +50,9 @@ const useFetchConversation = (
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [initialMessages, setInitialMessages] = useState<ChatMessage[]>([]);
-  const [previousResponseId, setPreviousResponseId] = useState<string | null>(null);
+  const [previousResponseId, setPreviousResponseId] = useState<string | null>(
+    null
+  );
 
   const fetchConversation = async () => {
     if (!conversationId) {
@@ -50,11 +62,13 @@ const useFetchConversation = (
 
     setIsLoading(true);
     setError(null);
-    
+
     try {
       const { data: conversationData, error: fetchError } = await supabase
         .from("conversations")
-        .select("*, messages(id, role, content, created_at, metadata), agent:agent_id(*)")
+        .select(
+          "*, messages(id, role, content, created_at, metadata), agent:agent_id(*)"
+        )
         .eq("id", conversationId)
         .order("created_at", { referencedTable: "messages", ascending: true })
         .single();
@@ -74,39 +88,60 @@ const useFetchConversation = (
       // Extract the response ID from the last assistant message if available
       let responseId = null;
       const messages: ChatMessage[] = [];
-      
-      if (conversationData.messages && Array.isArray(conversationData.messages)) {
+
+      if (
+        conversationData.messages &&
+        Array.isArray(conversationData.messages)
+      ) {
         // Convert database messages to ChatMessage format
-        conversationData.messages.forEach((msg: any) => {
-          if (msg.role && typeof msg.content === 'string') {
+        conversationData.messages.forEach((msg) => {
+          if (
+            msg &&
+            "role" in msg &&
+            "content" in msg &&
+            typeof msg.content === "string"
+          ) {
+            // Use type assertion to handle the message object
+            const typedMessage = msg as unknown as DbMessage;
+
             messages.push({
-              type: msg.role === 'user' ? 'user' : 'agent',
-              content: msg.content,
-              timestamp: msg.created_at || new Date().toISOString()
+              type: typedMessage.role === "user" ? "user" : "agent",
+              content: typedMessage.content,
+              timestamp: typedMessage.created_at || new Date().toISOString(),
             });
           }
         });
-        
+
         // Find last assistant message to get responseId
-        const lastAssistantMessage = [...conversationData.messages]
-          .filter((m: any) => m.role === "assistant")
-          .pop();
-          
-        if (lastAssistantMessage?.metadata?.responseId) {
-          responseId = lastAssistantMessage.metadata.responseId;
+        const assistantMessages = conversationData.messages.filter(
+          (m) => m && "role" in m && m.role === "assistant"
+        );
+
+        if (assistantMessages.length > 0) {
+          const lastAssistantMessage = assistantMessages[
+            assistantMessages.length - 1
+          ] as unknown as DbMessage;
+
+          if (
+            lastAssistantMessage.metadata &&
+            typeof lastAssistantMessage.metadata === "object" &&
+            "responseId" in lastAssistantMessage.metadata
+          ) {
+            responseId = lastAssistantMessage.metadata.responseId;
+          }
         }
       }
 
       // Ensure state is of type ConversationState
-      const state: ConversationState = 
-        conversationData.state === 'completed' ? 'completed' : 'open';
-      
+      const state: ConversationState =
+        conversationData.state === "completed" ? "completed" : "open";
+
       // Add responseId to the conversation data
       const enrichedConversation = {
         ...conversationData,
         state,
-        responseId
-      } as Conversation;
+        responseId,
+      } as unknown as Conversation;
 
       setConversation(enrichedConversation);
       setInitialMessages(messages);
@@ -127,13 +162,13 @@ const useFetchConversation = (
     }
   }, [conversationId]);
 
-  return { 
-    conversation, 
-    isLoading, 
-    error, 
-    conversationId, 
-    initialMessages, 
-    previousResponseId 
+  return {
+    conversation,
+    isLoading,
+    error,
+    conversationId,
+    initialMessages,
+    previousResponseId,
   };
 };
 

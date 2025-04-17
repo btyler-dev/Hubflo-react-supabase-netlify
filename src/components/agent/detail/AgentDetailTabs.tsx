@@ -1,13 +1,16 @@
-
 import { Link } from "react-router-dom";
 import { Settings, Eye, FormInput, Share, MessageSquare } from "lucide-react";
+import { useAgentConversations } from "@/hooks/chat/useAgentConversations";
 
 type AgentDetailTabsProps = {
   activeTab: string;
   onTabChange?: (tab: string) => void;
+  agentId: string;
 };
 
-const AgentDetailTabs = ({ activeTab, onTabChange }: AgentDetailTabsProps) => {
+const AgentDetailTabs = ({ activeTab, onTabChange, agentId }: AgentDetailTabsProps) => {
+  const { count, isLoading } = useAgentConversations(agentId);
+
   const handleTabClick = (tab: string) => {
     if (onTabChange) {
       onTabChange(tab);
@@ -25,7 +28,7 @@ const AgentDetailTabs = ({ activeTab, onTabChange }: AgentDetailTabsProps) => {
           Settings
         </span>
       </div>
-      
+
       <div
         className={`app-header-tab ${activeTab === "preview" ? "active" : ""}`}
         onClick={() => handleTabClick("preview")}
@@ -35,7 +38,7 @@ const AgentDetailTabs = ({ activeTab, onTabChange }: AgentDetailTabsProps) => {
           Preview
         </span>
       </div>
-      
+
       <div
         className={`app-header-tab ${activeTab === "form" ? "active" : ""}`}
         onClick={() => handleTabClick("form")}
@@ -45,7 +48,7 @@ const AgentDetailTabs = ({ activeTab, onTabChange }: AgentDetailTabsProps) => {
           Questions
         </span>
       </div>
-      
+
       <div
         className={`app-header-tab ${activeTab === "conversations" ? "active" : ""}`}
         onClick={() => handleTabClick("conversations")}
@@ -53,10 +56,12 @@ const AgentDetailTabs = ({ activeTab, onTabChange }: AgentDetailTabsProps) => {
         <span className="flex items-center">
           <MessageSquare className="w-4 h-4 mr-1.5" />
           Conversations
-          <span className="app-header-tab-badge">12</span>
+          {!isLoading && count > 0 && (
+            <span className="app-header-tab-badge">{count}</span>
+          )}
         </span>
       </div>
-      
+
       <div
         className={`app-header-tab ${activeTab === "publish" ? "active" : ""}`}
         onClick={() => handleTabClick("publish")}

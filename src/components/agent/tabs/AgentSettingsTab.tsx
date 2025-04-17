@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Textarea } from "@/components/ui/textarea";
 import AgentBasicSettingsForm from "./settings/AgentBasicSettingsForm";
@@ -13,7 +12,7 @@ type AgentSettingsTabProps = {
 
 const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
   const [thankYouMessage, setThankYouMessage] = useState(agent.thank_you_message || "");
-  
+
   const { isSaving: isSavingThankYou, setDirty: setThankYouDirty } = useAutoSave({
     onSave: async () => {
       return await updateAgent({ thank_you_message: thankYouMessage });
@@ -21,26 +20,26 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
     successMessage: "Thank you message saved automatically",
     errorMessage: "Failed to auto-save thank you message",
   });
-  
+
   const handleThankYouChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setThankYouMessage(e.target.value);
     setThankYouDirty();
   };
-  
+
   return (
     <div className="h-full w-full overflow-auto pr-4">
       <Card className="w-full">
         <CardContent className="pt-6">
           <div className="space-y-6 w-full">
             <div>
-              <AgentBasicSettingsForm 
-                agent={agent} 
-                updateAgent={updateAgent} 
+              <AgentBasicSettingsForm
+                agent={agent}
+                updateAgent={updateAgent}
                 hideTitle={true}
                 enableAutoSave={true}
               />
             </div>
-            
+
             <div className="border-t pt-6">
               <h3 className="text-lg font-medium mb-2">Thank You Message</h3>
               <p className="text-sm text-muted-foreground mb-4">
@@ -60,11 +59,11 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
                 </div>
               )}
             </div>
-            
+
             <div className="pt-6">
-              <GeneralInstructionsForm 
-                agent={agent} 
-                updateAgent={updateAgent} 
+              <GeneralInstructionsForm
+                agent={agent}
+                updateAgent={updateAgent}
               />
             </div>
           </div>
