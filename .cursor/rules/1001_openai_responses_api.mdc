@@ -1,0 +1,207 @@
+---
+description: 
+globs: 
+alwaysApply: false
+---
+# OpenAI Responses API Standard
+
+## Overview
+This rule enforces the use of OpenAI's Responses API (`/v1/responses`) instead of the older Chat Completions API (`/v1/chat/completions`) for all AI interactions. The Responses API provides a more structured format for AI interactions, better function calling support, and improved streaming capabilities.
+
+## Requirements
+
+### 1. API Endpoint
+- **ALWAYS** use the `/v1/responses` endpoint (`https://api.openai.com/v1/responses`)
+- **NEVER** use the legacy endpoints (`/v1/chat/completions`, `/v1/completions`, etc.)
+
+### 2. Request Format
+```javascript
+// Correct format for Responses API
+await fetch('https://api.openai.com/v1/responses', {
+  method: 'POST',
+  headers: {
+    'Authorization': `Bearer ${apiKey}`,
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    model: 'gpt-4o', // Prefer latest models
+    input: [
+      // System message (as developer role)
+      {
+        type: "message",
+        role: "developer", // Use 'developer' instead of 'system'
+        content: systemMessage
+      },
+      // User messages
+      ...messages.map(message => ({
+        type: "message",
+        role: message.role === 'user' ? 'user' : 'assistant',
+        content: message.content
+      }))
+    ],
+    // Optional parameters
+    tools: [...], // Use tools array for function calling
+    temperature: 0.7, // Set appropriate temperature
+    // IMPORTANT: We do NOT use max_tokens with the Responses API
+    // Do not include any token limitation parameters until further guidance
+    stream: false // Set to true for streaming responses
+  }),
+});
+```
+
+### 3. Response Parsing
+```javascript
+// Correct response parsing for Responses API
+const data = await response.json();
+
+// Extract assistant message
+const assistantMessage = data.output?.find(item => 
+  item.type === 'message' && item.role === 'assistant'
+);
+
+if (!assistantMessage) {
+  throw new Error("No assistant message in response");
+}
+
+// Extract text content
+const textContent = assistantMessage.content?.find(content => 
+  content.type === 'output_text'
+);
+
+const assistantContent = textContent?.text || '';
+```
+
+### 4. Tools Format (Function Calling)
+```javascript
+// Correct tools format for Responses API
+tools: [
+  {
+    type: "function",
+    name: "close_conversation",
+    description: "Close the current conversation with a farewell message",
+    parameters: {
+      type: "object",
+      properties: {
+        farewell_message: {
+          type: "string",
+          description: "A friendly farewell message"
+        }
+      },
+      required: ["farewell_message"]
+    }
+  }
+],
+```
+
+### 5. Handling Function Calls
+```javascript
+// Correct way to check for function calls
+const functionCalls = assistantMessage.content?.filter(content => 
+  content.type === 'function_call'
+);
+
+if (functionCalls && functionCalls.length > 0) {
+  for (const call of functionCalls) {
+    const functionName = call.name;
+    const functionArgs = call.args; // Already parsed as an object
+    
+    // Execute function...
+  }
+}
+```
+
+## Best Practices
+
+### Model Selection
+- Prefer `gpt-4o` for most use cases (best balance of capability and efficiency)
+- Use `gpt-4o-mini` for simpler tasks or where lower latency is critical
+- Only use older models if there's a specific compatibility requirement
+
+### System Messages
+- Use the `developer` role instead of `system` for system instructions
+- Keep system messages concise and well-structured
+- Separate different instruction types with clear section headers
+
+### Parameters
+- **AVOID** using `max_tokens` or token limitation parameters with the Responses API until we have clear documentation on proper usage
+- **Format**: Use `text.format.type: "json"` when expecting structured responses
+- **Seed**: Use `seed` parameter for reproducible results when needed
+- **Temperature**: 
+  - Use 0.7 for creative tasks
+  - Use 0.2-0.4 for more deterministic responses
+  - Use 0 only when absolute consistency is required
+
+### Error Handling
+- Always implement comprehensive error handling for API calls
+- Check for HTTP errors and API-level errors separately
+- Log detailed error information for debugging
+
+### Security
+- Always use environment variables for API keys
+- Validate and sanitize user inputs before including in prompts
+- Implement rate limiting for public-facing endpoints
+
+## Migration Guide
+
+### From Chat Completions
+```javascript
+// OLD: Chat Completions API
+const response = await fetch('https://api.openai.com/v1/chat/completions', {
+  method: 'POST',
+  headers: {
+    'Authorization': `Bearer ${apiKey}`,
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    model: 'gpt-4',
+    messages: [
+      { role: 'system', content: systemPrompt },
+      ...messages
+    ],
+    temperature: 0.7
+  }),
+});
+
+const data = await response.json();
+const content = data.choices[0].message.content;
+```
+
+```javascript
+// NEW: Responses API
+const response = await fetch('https://api.openai.com/v1/responses', {
+  method: 'POST',
+  headers: {
+    'Authorization': `Bearer ${apiKey}`,
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    model: 'gpt-4o',
+    input: [
+      { 
+        type: "message", 
+        role: "developer", 
+        content: systemPrompt 
+      },
+      ...messages.map(msg => ({
+        type: "message",
+        role: msg.role,
+        content: msg.content
+      }))
+    ],
+    temperature: 0.7
+    // NOTE: We do NOT include max_tokens here
+  }),
+});
+
+const data = await response.json();
+const assistantMessage = data.output?.find(item => 
+  item.type === 'message' && item.role === 'assistant'
+);
+const textContent = assistantMessage?.content?.find(content => 
+  content.type === 'output_text'
+);
+const content = textContent?.text || '';
+```
+
+## Rationale
+The Responses API provides a more structured interaction pattern with OpenAI models. It supports a wider range of input and output formats, offers improved function calling capabilities, and represents the future direction of the OpenAI API. Standardizing on this API will ensure consistency across our codebase and prepare us for future API enhancements. 

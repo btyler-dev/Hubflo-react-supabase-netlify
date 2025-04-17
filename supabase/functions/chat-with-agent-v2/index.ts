@@ -1,37 +1,37 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.23.0"; // Needed for JWT verification
 import { buildSystemMessage } from "./context-builder.ts";
-import { buildTools, checkIfConversationClosed } from "./tools.ts";
+import { buildTools } from "./tools.ts";
 import { updateConversationState } from "./database.ts";
 import { parseAssistantResponse } from "./response-parser.ts";
-
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS'
 };
-
-serve(async (req) => {
+serve(async (req)=>{
   // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders });
+    return new Response(null, {
+      headers: corsHeaders
+    });
   }
-
   try {
     // --- JWT Verification --- 
     const requestBody = await req.json(); // Parse body ONCE here
-    const { isPublic = false } = requestBody; 
-    let user: any = null; // Use 'any' for now, or import Supabase User type if available in Deno context
-
+    const { isPublic = false } = requestBody;
+    let user = null; // Use 'any' for now, or import Supabase User type if available in Deno context
     if (!isPublic) {
       console.log("Internal request detected (isPublic=false), verifying JWT...");
       try {
         // Create a Supabase client with the Auth context of the request
-        const supabaseClient = createClient(
-          Deno.env.get("SUPABASE_URL") ?? "",
-          Deno.env.get("SUPABASE_ANON_KEY") ?? "",
-          { global: { headers: { Authorization: req.headers.get("Authorization")! } } }
-        );
+        const supabaseClient = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_ANON_KEY") ?? "", {
+          global: {
+            headers: {
+              Authorization: req.headers.get("Authorization")
+            }
+          }
+        });
         // Get the user object
         const { data: { user: jwtUser }, error: jwtError } = await supabaseClient.auth.getUser();
         if (jwtError) throw jwtError;
@@ -40,68 +40,71 @@ serve(async (req) => {
         console.log("JWT verified successfully for user:", user.id);
       } catch (error) {
         console.error("JWT verification failed:", error);
-        return new Response(JSON.stringify({ error: "Invalid or expired token", details: error.message }), {
+        return new Response(JSON.stringify({
+          error: "Invalid or expired token",
+          details: error.message
+        }), {
           status: 401,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          headers: {
+            ...corsHeaders,
+            'Content-Type': 'application/json'
+          }
         });
       }
     } else {
       console.log("Public request detected (isPublic=true), skipping JWT verification.");
     }
     // --- End JWT Verification ---
-
     const openAIApiKey = Deno.env.get('OPENAI_API_KEY');
     if (!openAIApiKey) {
       console.error("Missing OpenAI API key in environment variables");
       throw new Error('OpenAI API key is not configured');
     }
-
     // Parameters are already parsed into requestBody
-    const { 
-      agent, 
-      messages, 
-      conversationId, 
-      rules = [], 
-      knowledgeItems = [], 
-      previousResponseId = null, 
-      agentChatUser = null 
-    } = requestBody;
-
+    const { agent, messages, conversationId, rules = [], knowledgeItems = [], previousResponseId = null, agentChatUser = null } = requestBody;
     // Validate required parameters
     if (!agent || !agent.id || !messages || !messages.length) {
-      console.error("Missing required parameters:", { 
-        agent_id: agent?.id, 
-        messages_provided: !!messages && messages.length > 0 
+      console.error("Missing required parameters:", {
+        agent_id: agent?.id,
+        messages_provided: !!messages && messages.length > 0
       });
       throw new Error('Missing required parameters: agent or messages');
     }
-
     // --- Authorization Check --- 
     // Add your specific authorization logic here. Example: Check if the authenticated user's 
     // organization matches the agent's organization_id or if the user created the agent.
-    if (!isPublic && user) { // Check if user is not null
+    if (!isPublic && user) {
       // Example check (replace with your actual logic):
       // const userOrgId = user.app_metadata?.organization_id; // Assuming org ID is in metadata
       // if (agent.organization_id !== userOrgId && agent.created_by !== user.id) { 
       const isAuthorized = true; // Placeholder - IMPLEMENT YOUR CHECK
-      if (!isAuthorized) { 
-         console.error(`Authorization failed: User ${user.id} tried to access agent ${agent.id}`);
-         return new Response(JSON.stringify({ error: "Unauthorized to access this agent" }), {
-           status: 403, // Forbidden
-           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-         });
-       }
-       console.log(`User ${user.id} authorized for agent ${agent.id}`);
+      if (!isAuthorized) {
+        console.error(`Authorization failed: User ${user.id} tried to access agent ${agent.id}`);
+        return new Response(JSON.stringify({
+          error: "Unauthorized to access this agent"
+        }), {
+          status: 403,
+          headers: {
+            ...corsHeaders,
+            'Content-Type': 'application/json'
+          }
+        });
+      }
+      console.log(`User ${user.id} authorized for agent ${agent.id}`);
     } else if (!isPublic && !user) {
-        // This case should technically be caught by JWT verification failure, but added for safety
-        console.error(`Internal request for agent ${agent.id} but no authenticated user found.`);
-         return new Response(JSON.stringify({ error: "Authentication required for internal agent access" }), {
-           status: 401, // Unauthorized
-           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-         });
+      // This case should technically be caught by JWT verification failure, but added for safety
+      console.error(`Internal request for agent ${agent.id} but no authenticated user found.`);
+      return new Response(JSON.stringify({
+        error: "Authentication required for internal agent access"
+      }), {
+        status: 401,
+        headers: {
+          ...corsHeaders,
+          'Content-Type': 'application/json'
+        }
+      });
     }
     // --- End Authorization Check --- 
-
     // Log request details to help with debugging
     console.log("Processing chat request:", {
       agent_id: agent.id,
@@ -114,31 +117,17 @@ serve(async (req) => {
       knowledge_items_count: knowledgeItems.length,
       previousResponseId: previousResponseId || "not provided"
     });
-
     // Extract the latest user message
-    const lastUserMessage = messages.filter(m => m.type === 'user').pop();
+    const lastUserMessage = messages.filter((m)=>m.type === 'user').pop();
     if (!lastUserMessage) {
       throw new Error('No user message found in the conversation');
     }
-
     console.log("Latest user message:", lastUserMessage.content);
-
     // Build system message with all context
     console.log("Building system message with context");
     const systemMessage = await buildSystemMessage(agent, rules, knowledgeItems);
     console.log("System message length:", systemMessage.length);
-    
-    // Prepare the payload for the Responses API using Input Item List
-    // Define a type for the request body for better type safety
-    type OpenAIRequestBody = {
-      model: string;
-      input: { type: string; role: string; content: any }[];
-      tools: any[]; // Adjust type based on actual tool structure
-      metadata: { [key: string]: string };
-      previous_response_id?: string | null; // Make optional
-    };
-    
-    const openAIRequestBody: OpenAIRequestBody = {
+    const openAIRequestBody = {
       model: 'gpt-4o',
       input: [
         // System message (using developer role for highest precedence)
@@ -148,19 +137,17 @@ serve(async (req) => {
           content: systemMessage
         }
       ],
-      tools: buildTools(), // Assuming buildTools returns the correct type
+      tools: buildTools(),
       metadata: {
         conversation_id: conversationId ?? 'unknown',
         agent_id: agent.id,
         is_public: isPublic ? "true" : "false"
       }
     };
-    
     // If using previous response ID, add it and only send the latest user message
     if (previousResponseId && previousResponseId.startsWith('resp_')) {
       console.log("Using previous response ID:", previousResponseId);
       openAIRequestBody.previous_response_id = previousResponseId;
-      
       // Just add the latest user message when using previous_response_id
       openAIRequestBody.input.push({
         type: "message",
@@ -170,43 +157,37 @@ serve(async (req) => {
     } else {
       console.log("No valid previous response ID, sending full message history");
       // Add all previous messages when not using previous_response_id
-      messages.forEach(msg => {
+      messages.forEach((msg)=>{
         openAIRequestBody.input.push({
-          type: "message", 
+          type: "message",
           role: msg.type === 'user' ? 'user' : 'assistant',
           content: msg.content
         });
       });
     }
-
     console.log(`Sending request to OpenAI Responses API for agent ${agent.id}`);
-    
     // DETAILED REQUEST LOGGING - Add this to see the full request payload
     console.log("=================== FULL OPENAI REQUEST ===================");
     console.log(JSON.stringify(openAIRequestBody, null, 2));
     console.log("===========================================================");
-    
     // Call OpenAI Responses API
     const startTime = Date.now();
     const response = await fetch('https://api.openai.com/v1/responses', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${openAIApiKey}`,
-        'Content-Type': 'application/json',
+        'Content-Type': 'application/json'
       },
-      body: JSON.stringify(openAIRequestBody),
+      body: JSON.stringify(openAIRequestBody)
     });
     const endTime = Date.now();
-
     console.log(`OpenAI API response received in ${endTime - startTime}ms with status: ${response.status}`);
     console.log("Response headers:", Object.fromEntries(response.headers));
-
     // Check for HTTP errors in OpenAI response
     if (!response.ok) {
       const errorText = await response.text();
       console.error("OpenAI API HTTP error:", response.status, response.statusText);
       console.error("OpenAI API error response:", errorText);
-      
       let errorData;
       try {
         errorData = JSON.parse(errorText);
@@ -214,21 +195,17 @@ serve(async (req) => {
       } catch (e) {
         console.error("Could not parse OpenAI error as JSON");
       }
-
       throw new Error(`OpenAI API error (${response.status}): ${errorData?.error?.message || response.statusText || 'Unknown error'}`);
     }
-
     // Parse OpenAI response data
     let data;
     try {
       const responseText = await response.text();
       console.log("OpenAI API raw response (first 500 chars):", responseText.substring(0, 500) + "...");
-      
       // DETAILED RESPONSE LOGGING - Add this to see the full response
       console.log("=================== FULL OPENAI RESPONSE ===================");
       console.log(responseText);
       console.log("=============================================================");
-      
       data = JSON.parse(responseText);
       console.log("OpenAI API response parsed:", {
         id: data.id,
@@ -237,17 +214,15 @@ serve(async (req) => {
         output_type: data.output ? typeof data.output : 'undefined',
         output_length: data.output ? data.output.length : 0
       });
-      
       // Log the structure of the output for better debugging
       if (data.output && Array.isArray(data.output)) {
         console.log("Output structure (items):");
-        data.output.forEach((item, index) => {
+        data.output.forEach((item, index)=>{
           console.log(`[${index}] Type: ${item.type}, Content type: ${typeof item.content}, Role: ${item.role || 'n/a'}`);
-          
           // For deeper debugging of complex content structures
           if (item.content && Array.isArray(item.content)) {
             console.log(`    Content items (${item.content.length}):`);
-            item.content.forEach((contentItem, cIdx) => {
+            item.content.forEach((contentItem, cIdx)=>{
               console.log(`    [${cIdx}] Type: ${contentItem.type}, Value: ${typeof contentItem.text || contentItem.value || 'unknown'}`);
             });
           }
@@ -259,28 +234,23 @@ serve(async (req) => {
       console.error("Failed to parse OpenAI response:", e);
       throw new Error('Failed to parse OpenAI response: ' + e.message);
     }
-    
     // Parse the response
     console.log("Parsing assistant response from OpenAI data");
     const { assistantContent, conversationClosed } = parseAssistantResponse(data);
-    
     // Make sure we actually got some content
     if (!assistantContent) {
       console.error("No assistant content extracted from response");
       throw new Error("Failed to extract content from the assistant's response");
     }
-    
     console.log("Assistant content length:", assistantContent.length);
     console.log("Content preview:", assistantContent.substring(0, 100) + "...");
-    
     // Update conversation state if needed
     if (conversationClosed && conversationId) {
       console.log("Conversation marked as closed, updating in database");
       await updateConversationState(conversationId, 'completed');
     }
-
     // Add usage data if available
-    let usage: { prompt_tokens: number; completion_tokens: number; total_tokens: number } | null = null; // Correct type
+    let usage = null; // Correct type
     if (data.usage) {
       usage = {
         prompt_tokens: data.usage.prompt_tokens,
@@ -289,7 +259,6 @@ serve(async (req) => {
       };
       console.log("OpenAI API usage recorded:", usage);
     }
-
     // Format the final response for the client
     const clientResponse = {
       response: assistantContent,
@@ -298,35 +267,31 @@ serve(async (req) => {
       usage: usage,
       conversationState: conversationClosed ? 'completed' : 'open'
     };
-    
     console.log("Returning response to client:", {
       content_length: clientResponse.response.length,
       response_id: clientResponse.responseId,
       conversation_state: clientResponse.conversationState
     });
-
     // Return formatted response
-    return new Response(
-      JSON.stringify(clientResponse),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
+    return new Response(JSON.stringify(clientResponse), {
+      headers: {
+        ...corsHeaders,
+        'Content-Type': 'application/json'
+      }
+    });
   } catch (error) {
     console.error("Error in chat-with-agent function:", error);
-    
     // Create detailed error response
-    return new Response(
-      JSON.stringify({ 
-        error: error.message || 'An unexpected error occurred',
-        timestamp: new Date().toISOString(),
-        details: error.stack || 'No stack trace available'
-      }),
-      { 
-        status: 500,
-        headers: { 
-          ...corsHeaders,
-          'Content-Type': 'application/json' 
-        } 
+    return new Response(JSON.stringify({
+      error: error.message || 'An unexpected error occurred',
+      timestamp: new Date().toISOString(),
+      details: error.stack || 'No stack trace available'
+    }), {
+      status: 500,
+      headers: {
+        ...corsHeaders,
+        'Content-Type': 'application/json'
       }
-    );
+    });
   }
 });
