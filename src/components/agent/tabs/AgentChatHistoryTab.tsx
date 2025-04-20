@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Spinner } from "@/components/ui/spinner";
 import ChatSessionItem from "@/components/agent/chat/ChatSessionItem";
 import { useAgentConversations } from "@/hooks/chat/useAgentConversations";
+import ConversationDetailModal from "@/components/agent/chat/ConversationDetailModal";
 
 type AgentChatHistoryTabProps = {
   agent: any;
@@ -14,6 +15,7 @@ type AgentChatHistoryTabProps = {
 const AgentChatHistoryTab = ({ agent }: AgentChatHistoryTabProps) => {
   const { conversations, isLoading, error } = useAgentConversations(agent?.id);
   const { toast } = useToast();
+  const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
 
   // Show error toast if needed
   if (error) {
@@ -25,8 +27,11 @@ const AgentChatHistoryTab = ({ agent }: AgentChatHistoryTabProps) => {
   }
 
   const handleSessionClick = (sessionId: string) => {
-    console.log(`Clicked on session ${sessionId}`);
-    // Future implementation: navigate to chat detail view
+    setSelectedConversationId(sessionId);
+  };
+
+  const handleCloseModal = () => {
+    setSelectedConversationId(null);
   };
 
   return (
@@ -59,7 +64,8 @@ const AgentChatHistoryTab = ({ agent }: AgentChatHistoryTabProps) => {
                     created_at: conversation.created_at,
                     user_id: conversation.user_id || "anonymous",
                     message_count: conversation.message_count || 0,
-                    last_message: conversation.summary || "Conversation"
+                    last_message: conversation.summary || "Conversation",
+                    form_fields: conversation.form_fields
                   }}
                   onClick={() => handleSessionClick(conversation.id)}
                 />
@@ -68,6 +74,13 @@ const AgentChatHistoryTab = ({ agent }: AgentChatHistoryTabProps) => {
           )}
         </CardContent>
       </Card>
+
+      {/* Conversation Detail Modal */}
+      <ConversationDetailModal
+        conversationId={selectedConversationId}
+        onClose={handleCloseModal}
+        agentName={agent?.name || "Agent"}
+      />
     </div>
   );
 };

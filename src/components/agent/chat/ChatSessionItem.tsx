@@ -1,7 +1,7 @@
-
-import { Calendar, Clock, User, ClipboardList } from "lucide-react";
+import { Calendar, Clock, User, ClipboardList, MessageSquare } from "lucide-react";
 import { format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 export interface ChatSession {
   id: string;
@@ -21,27 +21,29 @@ const ChatSessionItem = ({ session, onClick }: ChatSessionItemProps) => {
   // Function to render form field summary
   const renderFormFieldsSummary = () => {
     const fields = session.form_fields;
-    
+
     if (!fields || Object.keys(fields).length === 0) {
-      return <span className="text-muted-foreground text-xs">-</span>;
+      return <span className="text-muted-foreground text-xs">No data collected</span>;
     }
-    
-    const firstFieldKey = Object.keys(fields)[0];
-    const firstValue = fields[firstFieldKey];
-    const otherFieldsCount = Object.keys(fields).length - 1;
-    
+
+    const fieldKeys = Object.keys(fields);
+    const firstField = fieldKeys[0];
+    const firstValue = fields[firstField];
+    const otherFieldsCount = fieldKeys.length - 1;
+
     return (
       <div className="flex items-center gap-1">
+        <span className="text-xs font-medium">{firstField}:</span>
         <span className="text-xs truncate">{truncateText(firstValue, 15)}</span>
         {otherFieldsCount > 0 && (
           <Badge variant="outline" className="text-[10px] py-0 h-4">
-            +{otherFieldsCount}
+            +{otherFieldsCount} more
           </Badge>
         )}
       </div>
     );
   };
-  
+
   // Function to truncate text
   const truncateText = (text: string, maxLength: number) => {
     if (!text || text.length <= maxLength) return text || '';
@@ -49,8 +51,8 @@ const ChatSessionItem = ({ session, onClick }: ChatSessionItemProps) => {
   };
 
   return (
-    <div 
-      className="border rounded-lg p-4 hover:bg-accent/50 transition-colors cursor-pointer"
+    <div
+      className="border rounded-lg p-4 hover:bg-accent/50 transition-colors cursor-pointer group"
       onClick={onClick}
     >
       <div className="flex justify-between mb-2">
@@ -75,9 +77,23 @@ const ChatSessionItem = ({ session, onClick }: ChatSessionItemProps) => {
           {session.message_count} messages
         </div>
       </div>
-      <div className="flex items-center gap-1 mt-2">
-        <ClipboardList className="h-3 w-3 text-muted-foreground" />
-        <div className="text-sm">{renderFormFieldsSummary()}</div>
+      <div className="flex items-center justify-between mt-2">
+        <div className="flex items-center gap-1">
+          <ClipboardList className="h-3 w-3 text-muted-foreground" />
+          <div className="text-sm">{renderFormFieldsSummary()}</div>
+        </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="opacity-0 group-hover:opacity-100 transition-opacity"
+          onClick={(e) => {
+            e.stopPropagation(); // Prevent double triggering with the parent onClick
+            onClick && onClick();
+          }}
+        >
+          <MessageSquare className="h-3 w-3 mr-1" />
+          View Conversation
+        </Button>
       </div>
     </div>
   );
