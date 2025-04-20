@@ -319,8 +319,8 @@ const AgentChatHistoryTab = ({ agent }: AgentChatHistoryTabProps) => {
 
                         <div
                           className={`relative px-4 py-2 rounded-2xl max-w-[75%] shadow-sm ${isAi
-                              ? `${colors.agentBubble} border ${colors.agentText} rounded-tl-none`
-                              : `${colors.userBubble} ${colors.userText} rounded-tr-none`
+                            ? `${colors.agentBubble} border ${colors.agentText} rounded-tl-none`
+                            : `${colors.userBubble} ${colors.userText} rounded-tr-none`
                             } ${isConsecutive ? 'mt-1' : 'mt-4'}`}
                         >
                           {!isConsecutive && (
@@ -352,8 +352,8 @@ const AgentChatHistoryTab = ({ agent }: AgentChatHistoryTabProps) => {
                             >
                               <div
                                 className={`absolute ${isAi
-                                    ? `${colors.agentBubble} border border-blue-200`
-                                    : colors.userBubble
+                                  ? `${colors.agentBubble} border border-blue-200`
+                                  : colors.userBubble
                                   }`}
                                 style={{
                                   top: '50%',
