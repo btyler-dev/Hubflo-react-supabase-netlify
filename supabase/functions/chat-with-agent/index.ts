@@ -203,6 +203,10 @@ serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
+    console.log(
+      `[DEBUG-FORM-FIELDS] Attempting to fetch form fields for agent ${agent.id}`
+    );
+
     if (supabaseUrl && supabaseKey) {
       try {
         const formFieldsResponse = await fetch(
@@ -217,9 +221,29 @@ serve(async (req) => {
 
         if (formFieldsResponse.ok) {
           const formFields = await formFieldsResponse.json();
+          console.log(
+            `[DEBUG-FORM-FIELDS] Fetched ${
+              formFields?.length || 0
+            } form fields for agent ${agent.id}`
+          );
 
           if (formFields && formFields.length > 0) {
             const requiredFields = formFields.filter((f) => f.is_required);
+            console.log(
+              `[DEBUG-FORM-FIELDS] Found ${requiredFields.length} required fields`
+            );
+            console.log(
+              `[DEBUG-FORM-FIELDS] Field details:`,
+              JSON.stringify(
+                formFields.map((f) => ({
+                  id: f.id,
+                  title: f.title,
+                  is_required: f.is_required,
+                })),
+                null,
+                2
+              )
+            );
 
             systemMessage += "\n\n--- FORM FIELDS TO COLLECT ---\n";
             systemMessage +=
@@ -228,21 +252,41 @@ serve(async (req) => {
             formFields.forEach((field, index) => {
               systemMessage += `${index + 1}. ${field.title}${
                 field.is_required ? " (REQUIRED)" : " (Optional)"
-              }: ${field.field_key}\n`;
+              }: ${field.field_key || field.id}\n`;
               if (field.description) {
                 systemMessage += `   Description: ${field.description}\n`;
               }
+              console.log(
+                `[DEBUG-FORM-FIELDS] Added field to AI instructions: ${
+                  field.title
+                } (${field.field_key || field.id})`
+              );
             });
 
             if (requiredFields.length > 0) {
               systemMessage +=
                 "\nIMPORTANT: You MUST collect all the REQUIRED fields before ending the conversation. Continue the conversation until you have gathered all required information, but do so in a natural conversational way. If the user tries to end the conversation before providing all required fields, politely ask for the missing information.\n";
+              console.log(
+                `[DEBUG-FORM-FIELDS] Added required fields instruction to AI`
+              );
             }
+          } else {
+            console.log(
+              `[DEBUG-FORM-FIELDS] No form fields found for agent ${agent.id}`
+            );
           }
+        } else {
+          console.error(
+            `[DEBUG-FORM-FIELDS] Failed to fetch form fields: ${await formFieldsResponse.text()}`
+          );
         }
       } catch (err) {
-        console.error("Error fetching form fields:", err);
+        console.error("[DEBUG-FORM-FIELDS] Error fetching form fields:", err);
       }
+    } else {
+      console.error(
+        "[DEBUG-FORM-FIELDS] Missing Supabase credentials for form fields fetch"
+      );
     }
 
     // Add instructions for providing follow-up suggestions
@@ -265,6 +309,13 @@ serve(async (req) => {
       "\nAfter providing a farewell message that indicates the conversation is ending, ALWAYS use the close_conversation function.";
     systemMessage +=
       "\n\nWhen you are ready to close the conversation in the next interaction or believe the conversation is nearing its conclusion, add the text '<b>Submit & Close</b>' at the end of your message. This will display a button for the user to close the conversation. Do not explain what the button does, simply include the text marker at the end of your message when the conversation is ready to conclude.";
+
+    systemMessage +=
+      "\n\n--- DATABASE STRUCTURE NOTE ---\n" +
+      "When this conversation is saved to the database, your messages will be stored with sender_type='ai' " +
+      "and user messages with sender_type='user'. When the conversation is completed, a separate process will " +
+      "extract the form fields information and store it for further processing. This extraction process " +
+      "relies on your clear, consistent responses to user queries.";
 
     // Format messages for OpenAI Responses API
     const formattedMessages = messages.map((message) => ({
@@ -295,20 +346,20 @@ serve(async (req) => {
       },
     };
 
-   const openAIRequestBody = {
-     model: "gpt-4o-mini",
-     input: [
-       {
-         type: "message",
-         role: "system", // Changed from 'developer' to 'system'
-         content: systemMessage,
-       },
-       ...formattedMessages,
-     ],
-     tools: [closeConversationTool],
-     temperature: 0.7,
-     //max_tokens: 1000, // Moved to top-level
-   };
+    const openAIRequestBody = {
+      model: "gpt-4o-mini",
+      input: [
+        {
+          type: "message",
+          role: "system", // Changed from 'developer' to 'system'
+          content: systemMessage,
+        },
+        ...formattedMessages,
+      ],
+      tools: [closeConversationTool],
+      temperature: 0.7,
+      //max_tokens: 1000, // Moved to top-level
+    };
 
     // Call OpenAI Responses API
     const response = await fetch("https://api.openai.com/v1/responses", {
@@ -392,7 +443,9 @@ serve(async (req) => {
         const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
         if (supabaseUrl && supabaseKey) {
-          console.log(`Processing ${functionCalls.length} function calls`);
+          console.log(
+            `[DEBUG-FORM-FIELDS] Processing ${functionCalls.length} function calls`
+          );
 
           for (const call of functionCalls) {
             if (call.name === "close_conversation") {
@@ -403,10 +456,13 @@ serve(async (req) => {
               conversationClosed = true;
 
               console.log(
-                `Closing conversation ${conversationId} with message: ${farewellMessage}`
+                `[DEBUG-FORM-FIELDS] Closing conversation ${conversationId} with message: ${farewellMessage}`
               );
 
               // Update conversation state to 'completed'
+              console.log(
+                `[DEBUG-FORM-FIELDS] Updating conversation state to 'completed' to trigger form field extraction`
+              );
               const updateResponse = await fetch(
                 `${supabaseUrl}/rest/v1/conversations?id=eq.${conversationId}`,
                 {
@@ -426,11 +482,11 @@ serve(async (req) => {
 
               if (!updateResponse.ok) {
                 console.error(
-                  `Failed to update conversation state: ${await updateResponse.text()}`
+                  `[DEBUG-FORM-FIELDS] Failed to update conversation state: ${await updateResponse.text()}`
                 );
               } else {
                 console.log(
-                  `Successfully updated conversation ${conversationId} to state 'completed'`
+                  `[DEBUG-FORM-FIELDS] Successfully updated conversation ${conversationId} to state 'completed', form field extraction should be triggered`
                 );
               }
 
@@ -439,11 +495,14 @@ serve(async (req) => {
           }
         } else {
           console.error(
-            "Missing Supabase credentials, cannot process function calls"
+            "[DEBUG-FORM-FIELDS] Missing Supabase credentials, cannot process function calls or update conversation state"
           );
         }
       } catch (error) {
-        console.error("Error processing function calls:", error);
+        console.error(
+          "[DEBUG-FORM-FIELDS] Error processing function calls:",
+          error
+        );
       }
     }
 
@@ -508,7 +567,7 @@ serve(async (req) => {
       // If the response contains a farewell phrase and looks like a conclusion
       if (containsFarewell) {
         console.log(
-          "Response contains farewell phrase but conversation wasn't explicitly closed. Auto-closing now."
+          "[DEBUG-FORM-FIELDS] Response contains farewell phrase. Auto-closing to trigger form field extraction."
         );
 
         // Automatically close the conversation
@@ -519,6 +578,9 @@ serve(async (req) => {
 
             if (supabaseUrl && supabaseKey) {
               // Update conversation state to 'completed'
+              console.log(
+                `[DEBUG-FORM-FIELDS] Auto-closing: Updating conversation state to 'completed'`
+              );
               const updateResponse = await fetch(
                 `${supabaseUrl}/rest/v1/conversations?id=eq.${conversationId}`,
                 {
@@ -538,18 +600,21 @@ serve(async (req) => {
 
               if (updateResponse.ok) {
                 console.log(
-                  `Successfully auto-closed conversation ${conversationId} based on farewell content`
+                  `[DEBUG-FORM-FIELDS] Successfully auto-closed conversation ${conversationId}. Form field extraction should be triggered.`
                 );
                 conversationClosed = true;
               } else {
                 console.error(
-                  `Failed to auto-close conversation: ${await updateResponse.text()}`
+                  `[DEBUG-FORM-FIELDS] Failed to auto-close conversation: ${await updateResponse.text()}`
                 );
               }
             }
           }
         } catch (err) {
-          console.error("Error during auto-closing conversation:", err);
+          console.error(
+            "[DEBUG-FORM-FIELDS] Error during auto-closing conversation:",
+            err
+          );
         }
       }
     }
@@ -563,6 +628,13 @@ serve(async (req) => {
         total_tokens: data.usage.total_tokens,
       };
     }
+
+    // Add final response state debug log
+    console.log(
+      `[DEBUG-FORM-FIELDS] Sending response with conversation state: ${
+        conversationClosed ? "completed" : "open"
+      }`
+    );
 
     return new Response(
       JSON.stringify({
