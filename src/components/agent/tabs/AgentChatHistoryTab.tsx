@@ -1,9 +1,8 @@
 import { useState } from "react";
-import { MessageSquare, Search } from "lucide-react";
+import { MessageSquare, Search, Info } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Spinner } from "@/components/ui/spinner";
-import ChatSessionItem from "@/components/agent/chat/ChatSessionItem";
 import { useAgentConversations } from "@/hooks/chat/useAgentConversations";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -141,8 +140,8 @@ const AgentChatHistoryTab = ({ agent }: AgentChatHistoryTabProps) => {
 
   return (
     <div className="flex h-[calc(100vh-240px)] border rounded-md overflow-hidden shadow-sm">
-      {/* Left panel - Conversation list */}
-      <div className="w-1/3 border-r flex flex-col bg-white">
+      {/* Left column - Conversation list (25%) */}
+      <div className="w-1/4 border-r flex flex-col bg-white">
         <div className="p-3 border-b bg-slate-50">
           <div className="relative">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
@@ -229,8 +228,8 @@ const AgentChatHistoryTab = ({ agent }: AgentChatHistoryTabProps) => {
         </ScrollArea>
       </div>
 
-      {/* Right panel - Conversation detail */}
-      <div className="w-2/3 flex flex-col bg-slate-50">
+      {/* Middle column - Chat messages (45%) */}
+      <div className="w-[45%] flex flex-col bg-slate-50">
         {!selectedConversationId ? (
           <div className="flex-1 flex items-center justify-center p-6 text-center">
             <div>
@@ -262,11 +261,6 @@ const AgentChatHistoryTab = ({ agent }: AgentChatHistoryTabProps) => {
                     </span>
                     <span>•</span>
                     <span className="flex items-center gap-1">
-                      <Clock className="h-3 w-3" />
-                      {format(new Date(conversationInfo?.created_at), 'h:mm a')}
-                    </span>
-                    <span>•</span>
-                    <span className="flex items-center gap-1">
                       <MessageSquare className="h-3 w-3" />
                       {conversationMessages.length} messages
                     </span>
@@ -275,126 +269,218 @@ const AgentChatHistoryTab = ({ agent }: AgentChatHistoryTabProps) => {
               </div>
             </div>
 
-            <div className="flex-1 flex flex-col overflow-hidden">
-              {/* Form fields section */}
-              {conversationFormFields.length > 0 && (
-                <div className={`p-4 border-b ${colors.formFieldBg}`}>
-                  <div className="flex items-start gap-2">
-                    <div className={`${colors.formFieldIcon} rounded-full p-1 mt-0.5`}>
-                      <ClipboardList className="h-4 w-4" />
-                    </div>
-                    <div className="flex-1">
-                      <div className="text-sm font-medium mb-2 text-slate-800">Collected Information</div>
-                      <div className={`grid grid-cols-2 gap-x-6 gap-y-2 ${colors.formFieldCard} p-3 rounded-md border border-slate-200`}>
-                        {conversationFormFields.map((field) => (
-                          <div key={field.field_id} className="flex flex-col">
-                            <span className="text-xs font-medium text-slate-500">{field.title}</span>
-                            <span className="text-sm text-slate-800">{field.value}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
+            {/* Messages section */}
+            <ScrollArea className="flex-1 p-4">
+              <div className="space-y-4">
+                {conversationMessages.map((message, index) => {
+                  const isAi = message.sender_type === "ai";
+                  const isConsecutive = index > 0 && conversationMessages[index - 1].sender_type === message.sender_type;
 
-              {/* Messages section */}
-              <ScrollArea className="flex-1 p-4">
-                <div className="space-y-4">
-                  {conversationMessages.map((message, index) => {
-                    const isAi = message.sender_type === "ai";
-                    const isConsecutive = index > 0 && conversationMessages[index - 1].sender_type === message.sender_type;
+                  return (
+                    <div
+                      key={message.id}
+                      className={`flex ${isAi ? "justify-start" : "justify-end"}`}
+                    >
+                      {isAi && !isConsecutive && (
+                        <div className={`w-8 h-8 rounded-full ${colors.agentIcon} flex items-center justify-center mr-2 mt-2`}>
+                          <span className="text-xs font-medium">{agent?.name?.[0] || "A"}</span>
+                        </div>
+                      )}
+                      {isAi && isConsecutive && <div className="w-8 mr-2"></div>}
 
-                    return (
                       <div
-                        key={message.id}
-                        className={`flex ${isAi ? "justify-start" : "justify-end"}`}
-                      >
-                        {isAi && !isConsecutive && (
-                          <div className={`w-8 h-8 rounded-full ${colors.agentIcon} flex items-center justify-center mr-2 mt-2`}>
-                            <span className="text-xs font-medium">{agent?.name?.[0] || "A"}</span>
-                          </div>
-                        )}
-                        {isAi && isConsecutive && <div className="w-8 mr-2"></div>}
-
-                        <div
-                          className={`relative px-4 py-2 rounded-2xl max-w-[75%] shadow-sm ${isAi
+                        className={`relative px-4 py-2 rounded-2xl max-w-[85%] shadow-sm ${isAi
                             ? `${colors.agentBubble} border ${colors.agentText} rounded-tl-none`
                             : `${colors.userBubble} ${colors.userText} rounded-tr-none`
-                            } ${isConsecutive ? 'mt-1' : 'mt-4'}`}
-                        >
-                          {!isConsecutive && (
-                            <div className={`absolute ${isAi ? "-top-4 left-0" : "-top-4 right-0"} text-xs ${isAi ? "text-blue-500" : "text-indigo-300"}`}>
-                              {isAi ? agent?.name || "Agent" : "User"}
-                            </div>
-                          )}
-
-                          <div className="whitespace-pre-wrap text-sm">
-                            {isAi ? (
-                              <div className="prose prose-sm max-w-none prose-headings:text-blue-800 prose-a:text-blue-600">
-                                <ReactMarkdown>
-                                  {message.content}
-                                </ReactMarkdown>
-                              </div>
-                            ) : (
-                              message.content
-                            )}
+                          } ${isConsecutive ? 'mt-1' : 'mt-4'}`}
+                      >
+                        {!isConsecutive && (
+                          <div className={`absolute ${isAi ? "-top-4 left-0" : "-top-4 right-0"} text-xs ${isAi ? "text-blue-500" : "text-indigo-300"}`}>
+                            {isAi ? agent?.name || "Agent" : "User"}
                           </div>
+                        )}
 
-                          <div className={`text-[10px] mt-1 text-right ${isAi ? "text-blue-400" : "text-indigo-200"}`}>
-                            {format(new Date(message.created_at), 'h:mm a')}
-                          </div>
-
-                          {/* Chat bubble tail */}
-                          {!isConsecutive && (
-                            <div
-                              className={`absolute -top-2 ${isAi ? "left-[-8px]" : "right-[-8px]"} w-4 h-4 overflow-hidden`}
-                            >
-                              <div
-                                className={`absolute ${isAi
-                                  ? `${colors.agentBubble} border border-blue-200`
-                                  : colors.userBubble
-                                  }`}
-                                style={{
-                                  top: '50%',
-                                  left: '50%',
-                                  transform: 'translate(-50%, -50%) rotate(45deg)',
-                                  width: '12px',
-                                  height: '12px'
-                                }}
-                              />
+                        <div className="whitespace-pre-wrap text-sm">
+                          {isAi ? (
+                            <div className="prose prose-sm max-w-none prose-headings:text-blue-800 prose-a:text-blue-600">
+                              <ReactMarkdown>
+                                {message.content}
+                              </ReactMarkdown>
                             </div>
+                          ) : (
+                            message.content
                           )}
                         </div>
 
-                        {!isAi && !isConsecutive && (
-                          <div className={`w-8 h-8 rounded-full ${colors.userIcon} ml-2 flex items-center justify-center mt-2`}>
-                            <span className="text-xs font-medium">U</span>
+                        <div className={`text-[10px] mt-1 text-right ${isAi ? "text-blue-400" : "text-indigo-200"}`}>
+                          {format(new Date(message.created_at), 'h:mm a')}
+                        </div>
+
+                        {/* Chat bubble tail */}
+                        {!isConsecutive && (
+                          <div
+                            className={`absolute -top-2 ${isAi ? "left-[-8px]" : "right-[-8px]"} w-4 h-4 overflow-hidden`}
+                          >
+                            <div
+                              className={`absolute ${isAi
+                                  ? `${colors.agentBubble} border border-blue-200`
+                                  : colors.userBubble
+                                }`}
+                              style={{
+                                top: '50%',
+                                left: '50%',
+                                transform: 'translate(-50%, -50%) rotate(45deg)',
+                                width: '12px',
+                                height: '12px'
+                              }}
+                            />
                           </div>
                         )}
-                        {!isAi && isConsecutive && <div className="w-8 ml-2"></div>}
                       </div>
-                    );
-                  })}
-                </div>
-              </ScrollArea>
 
-              {/* Summary section */}
-              {conversationInfo?.summary && (
-                <div className={`p-4 border-t ${colors.summaryBg}`}>
-                  <div className="flex items-start gap-2">
-                    <div className={`${colors.summaryIcon} rounded-full p-1 mt-0.5`}>
-                      <ClipboardList className="h-4 w-4" />
+                      {!isAi && !isConsecutive && (
+                        <div className={`w-8 h-8 rounded-full ${colors.userIcon} ml-2 flex items-center justify-center mt-2`}>
+                          <span className="text-xs font-medium">U</span>
+                        </div>
+                      )}
+                      {!isAi && isConsecutive && <div className="w-8 ml-2"></div>}
                     </div>
-                    <div>
-                      <div className="text-sm font-medium mb-1 text-slate-800">Conversation Summary</div>
-                      <div className="text-sm text-slate-600 whitespace-pre-wrap">
-                        {conversationInfo.summary}
-                      </div>
-                    </div>
+                  );
+                })}
+              </div>
+            </ScrollArea>
+          </div>
+        )}
+      </div>
+
+      {/* Right column - Summary and details (30%) */}
+      <div className="w-[30%] flex flex-col border-l bg-white">
+        {!selectedConversationId ? (
+          <div className="flex-1 flex items-center justify-center p-6 text-center">
+            <div>
+              <Info className="h-12 w-12 mx-auto mb-4 text-slate-300" />
+              <h3 className="text-lg font-medium mb-1 text-slate-800">Conversation Details</h3>
+              <p className="text-slate-500 text-sm max-w-md">
+                Select a conversation to view details
+              </p>
+            </div>
+          </div>
+        ) : loadingConversation ? (
+          <div className="flex-1 flex items-center justify-center">
+            <Spinner size="lg" className="text-indigo-600" />
+          </div>
+        ) : (
+          <div className="flex flex-col h-full overflow-auto">
+            <div className="p-4 border-b bg-slate-50">
+              <h3 className="text-lg font-medium text-slate-800 mb-1">Conversation Details</h3>
+              <p className="text-sm text-slate-500">
+                Information collected during this conversation
+              </p>
+            </div>
+
+            {/* Created date section */}
+            <div className="p-4 border-b">
+              <div className="flex items-start gap-3">
+                <div className="rounded-full bg-blue-50 p-2">
+                  <Calendar className="h-4 w-4 text-blue-600" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-medium text-slate-800">Created</h4>
+                  <p className="text-sm text-slate-600">
+                    {format(new Date(conversationInfo?.created_at), 'MMMM d, yyyy')} at {format(new Date(conversationInfo?.created_at), 'h:mm a')}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* User information section */}
+            <div className="p-4 border-b">
+              <div className="flex items-start gap-3">
+                <div className="rounded-full bg-indigo-50 p-2">
+                  <User className="h-4 w-4 text-indigo-600" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-medium text-slate-800">User</h4>
+                  <p className="text-sm text-slate-600">
+                    {conversationInfo?.user_id || "Anonymous User"}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Form fields section */}
+            {conversationFormFields.length > 0 && (
+              <div className={`p-4 border-b`}>
+                <div className="flex items-start gap-3 mb-3">
+                  <div className={`rounded-full ${colors.formFieldIcon} p-2`}>
+                    <ClipboardList className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-medium text-slate-800">Collected Information</h4>
+                    <p className="text-xs text-slate-500">
+                      {conversationFormFields.length} fields collected
+                    </p>
                   </div>
                 </div>
-              )}
+
+                <div className="space-y-3 pl-11">
+                  {conversationFormFields.map((field) => (
+                    <div key={field.field_id} className="bg-white rounded-md p-3 border border-slate-200 shadow-sm">
+                      <h5 className="text-xs font-medium text-slate-500 mb-1">{field.title}</h5>
+                      <p className="text-sm text-slate-800 break-words">{field.value}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Summary section */}
+            {conversationInfo?.summary && (
+              <div className={`p-4 border-b`}>
+                <div className="flex items-start gap-3">
+                  <div className={`rounded-full ${colors.summaryIcon} p-2`}>
+                    <MessageSquare className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-medium text-slate-800">Conversation Summary</h4>
+                    <p className="text-sm text-slate-600 mt-1 whitespace-pre-wrap">
+                      {conversationInfo.summary}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Status section */}
+            <div className="p-4 border-b">
+              <div className="flex items-start gap-3">
+                <div className={`rounded-full ${conversationInfo?.state === 'completed' ? 'bg-emerald-50' : 'bg-amber-50'} p-2`}>
+                  <div className={`h-4 w-4 rounded-full ${conversationInfo?.state === 'completed' ? 'bg-emerald-500' : 'bg-amber-500'}`}></div>
+                </div>
+                <div>
+                  <h4 className="text-sm font-medium text-slate-800">Status</h4>
+                  <p className="text-sm">
+                    <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium capitalize ${conversationInfo?.state === 'completed' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                      }`}>
+                      {conversationInfo?.state || 'open'}
+                    </span>
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Stats section */}
+            <div className="p-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="bg-slate-50 p-3 rounded-md">
+                  <p className="text-xs text-slate-500 mb-1">Messages</p>
+                  <p className="text-xl font-semibold text-slate-800">{conversationMessages.length}</p>
+                </div>
+                <div className="bg-slate-50 p-3 rounded-md">
+                  <p className="text-xs text-slate-500 mb-1">Fields</p>
+                  <p className="text-xl font-semibold text-slate-800">{conversationFormFields.length}</p>
+                </div>
+              </div>
             </div>
           </div>
         )}
