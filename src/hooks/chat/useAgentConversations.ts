@@ -60,15 +60,26 @@ export function useAgentConversations(agentId: string | undefined) {
 
         if (listError) throw listError;
 
+        console.log(
+          `[DEBUG] Fetched ${
+            data?.length || 0
+          } conversations for agent ${agentId}`
+        );
+
         // Get message counts and form fields for each conversation
         const conversationsWithData = await Promise.all(
           (data || []).map(async (conv) => {
             try {
-              // Get message count
-              const { count, error: msgCountError } = await supabase
+              // Get message count using a more reliable query
+              const messagesResponse = await supabase
                 .from("messages")
-                .select("*", { count: "exact", head: true })
+                .select("id")
                 .eq("conversation_id", conv.id);
+
+              const messagesCount = messagesResponse.data?.length || 0;
+              console.log(
+                `[DEBUG] Conversation ${conv.id} has ${messagesCount} messages`
+              );
 
               // Get form field values
               const { data: fieldValues, error: fieldError } = await supabase
@@ -83,6 +94,11 @@ export function useAgentConversations(agentId: string | undefined) {
                 )
                 .eq("conversation_id", conv.id);
 
+              const fieldCount = fieldValues?.length || 0;
+              console.log(
+                `[DEBUG] Conversation ${conv.id} has ${fieldCount} form fields`
+              );
+
               // Format field values as a record for easy display
               const formFields: Record<string, string> = {};
               if (!fieldError && fieldValues && fieldValues.length > 0) {
@@ -94,7 +110,7 @@ export function useAgentConversations(agentId: string | undefined) {
 
               return {
                 ...conv,
-                message_count: msgCountError ? 0 : count || 0,
+                message_count: messagesCount,
                 form_fields: formFields,
               };
             } catch (err) {

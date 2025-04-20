@@ -91,7 +91,18 @@ const AgentChatHistoryTab = ({ agent }: AgentChatHistoryTabProps) => {
         .order("created_at", { ascending: true });
 
       if (msgError) throw msgError;
+      const messageCount = data?.length || 0;
+      console.log(`[DEBUG] Loaded ${messageCount} messages for conversation ${sessionId}`);
       setConversationMessages(data || []);
+
+      // Find the corresponding conversation in our list to compare counts
+      const listConversation = conversations.find(c => c.id === sessionId);
+      if (listConversation) {
+        console.log(`[DEBUG] List shows ${listConversation.message_count} messages vs ${messageCount} loaded`);
+        if (listConversation.message_count !== messageCount) {
+          console.warn(`[DEBUG] Message count discrepancy for conversation ${sessionId}: list shows ${listConversation.message_count}, loaded ${messageCount}`);
+        }
+      }
 
       // Fetch form field values
       const { data: fieldValues, error: fieldError } = await supabase
@@ -290,8 +301,8 @@ const AgentChatHistoryTab = ({ agent }: AgentChatHistoryTabProps) => {
 
                       <div
                         className={`relative px-4 py-2 rounded-2xl max-w-[85%] shadow-sm ${isAi
-                            ? `${colors.agentBubble} border ${colors.agentText} rounded-tl-none`
-                            : `${colors.userBubble} ${colors.userText} rounded-tr-none`
+                          ? `${colors.agentBubble} border ${colors.agentText} rounded-tl-none`
+                          : `${colors.userBubble} ${colors.userText} rounded-tr-none`
                           } ${isConsecutive ? 'mt-1' : 'mt-4'}`}
                       >
                         {!isConsecutive && (
@@ -323,8 +334,8 @@ const AgentChatHistoryTab = ({ agent }: AgentChatHistoryTabProps) => {
                           >
                             <div
                               className={`absolute ${isAi
-                                  ? `${colors.agentBubble} border border-blue-200`
-                                  : colors.userBubble
+                                ? `${colors.agentBubble} border border-blue-200`
+                                : colors.userBubble
                                 }`}
                               style={{
                                 top: '50%',
