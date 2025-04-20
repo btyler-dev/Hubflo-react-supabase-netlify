@@ -1,0 +1,76 @@
+---
+description: when dealing with database or functions to call or save information to our database
+globs: 
+alwaysApply: false
+---
+# Database Structure Source of Truth Rule
+
+## Rule Definition
+
+**When:** The agent is asked about database structure, tables, columns, relationships, or needs to query/interact with the database
+
+**Then:** Always consult ONLY the src/types/database.types.ts file or use the Supabase management console tools as the definitive source of truth for database structure.
+
+## Explanation
+
+The database.types.ts file contains TypeScript type definitions that reflect the actual database schema, including:
+
+- All tables and their columns
+- Column types and nullability
+- Foreign key relationships
+- Enums and other database types
+
+This file is generated automatically from the actual database schema, making it the most reliable and up-to-date reference.
+
+## Implementation Guidelines
+
+1. Never assume table/column existence based on application code alone
+2. For any database structure questions, first check database.types.ts
+3. If more detailed information is needed, use Supabase management console/tools
+4. Do not rely on migration files alone, as they may be incomplete or outdated
+5. When explaining database structure, always cite database.types.ts definitions
+
+## Example: Messages Table Structure
+
+When asked about the "messages" table structure, refer to its definition in database.types.ts:
+
+```typescript
+messages: {
+  Row: {
+    content: string
+    conversation_id: string
+    created_at: string
+    id: string
+    metadata: Json | null
+    openai_message_id: string | null
+    sender_id: string | null
+    sender_type: Database["public"]["Enums"]["message_sender_type"] | null
+  }
+  Relationships: [
+    {
+      foreignKeyName: "messages_conversation_id_fkey"
+      columns: ["conversation_id"]
+      isOneToOne: false
+      referencedRelation: "conversations"
+      referencedColumns: ["id"]
+    },
+  ]
+}
+```
+
+This shows that:
+
+- The messages table exists in the database
+- It has 8 columns: content, conversation_id, created_at, id, metadata, openai_message_id, sender_id, and sender_type
+- It has a foreign key relationship with the conversations table through the conversation_id column
+- The sender_type column uses an enum with values: "ai", "user", "agent_chat_user"
+
+## How to Apply This Rule
+
+INCORRECT:
+"I can't tell if the messages table exists because I don't see migration files for it."
+
+CORRECT:
+"According to database.types.ts, the messages table exists and has the following structure: [insert details from database.types.ts]"
+
+This rule helps prevent errors from outdated assumptions about database structure and ensures all database interactions are based on the actual schema.

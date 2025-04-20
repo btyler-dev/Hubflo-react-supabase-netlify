@@ -11,6 +11,7 @@ export type ConversationSummary = {
   user_id: string | null;
   agent_chat_user_id: string | null;
   message_count?: number;
+  form_fields?: Record<string, string>; // Form field values
 };
 
 export function useAgentConversations(agentId: string | undefined) {
@@ -59,22 +60,46 @@ export function useAgentConversations(agentId: string | undefined) {
 
         if (listError) throw listError;
 
-        // Get message counts for each conversation
-        const conversationsWithCounts = await Promise.all(
+        // Get message counts and form fields for each conversation
+        const conversationsWithData = await Promise.all(
           (data || []).map(async (conv) => {
             try {
+              // Get message count
               const { count, error: msgCountError } = await supabase
                 .from("messages")
                 .select("*", { count: "exact", head: true })
                 .eq("conversation_id", conv.id);
 
+              // Get form field values
+              const { data: fieldValues, error: fieldError } = await supabase
+                .from("conversation_field_values")
+                .select(
+                  `
+                  id,
+                  value,
+                  field_id,
+                  form_fields(title)
+                `
+                )
+                .eq("conversation_id", conv.id);
+
+              // Format field values as a record for easy display
+              const formFields: Record<string, string> = {};
+              if (!fieldError && fieldValues && fieldValues.length > 0) {
+                fieldValues.forEach((field) => {
+                  const title = field.form_fields?.title || field.field_id;
+                  formFields[title] = field.value;
+                });
+              }
+
               return {
                 ...conv,
                 message_count: msgCountError ? 0 : count || 0,
+                form_fields: formFields,
               };
             } catch (err) {
               console.error(
-                `Error getting message count for conversation ${conv.id}:`,
+                `Error getting data for conversation ${conv.id}:`,
                 err
               );
               return { ...conv, message_count: 0 };
@@ -82,7 +107,7 @@ export function useAgentConversations(agentId: string | undefined) {
           })
         );
 
-        setConversations(conversationsWithCounts || []);
+        setConversations(conversationsWithData || []);
       } catch (err: any) {
         console.error("Error fetching agent conversations:", err);
         setError(err.message || "Failed to load conversations");
