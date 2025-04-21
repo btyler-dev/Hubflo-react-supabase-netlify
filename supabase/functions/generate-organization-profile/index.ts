@@ -315,7 +315,7 @@ serve(async (req) => {
           input: prompt,
           text: {
             format: {
-              type: "json"
+              type: "json_object"
             }
           },
           temperature: 0.7
