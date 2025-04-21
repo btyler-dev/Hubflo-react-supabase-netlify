@@ -2,6 +2,11 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Ensure full‑height layout for embedded chat */
+html,body,#root,#__next{
+  height:100%;
+}
+
 @keyframes pulse-out {
   0% {
     transform: scale(0.95);

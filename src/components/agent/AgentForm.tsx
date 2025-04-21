@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Form } from "@/components/ui/form";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tables } from "@/types/database.types";
 
 import FormHeader from "./form/FormHeader";
 import BasicInfoTab from "./form/BasicInfoTab";
@@ -16,7 +17,7 @@ import FormActions from "./form/FormActions";
 import { agentFormSchema, AgentFormValues } from "./form/AgentFormSchema";
 
 type AgentFormProps = {
-  agent?: any;
+  agent?: Tables<"agents">;
   isEditMode?: boolean;
   hideSubmitButton?: boolean;
 };
@@ -36,31 +37,31 @@ const AgentForm = ({ agent, isEditMode = false, hideSubmitButton = false }: Agen
     resolver: zodResolver(agentFormSchema),
     defaultValues: isEditMode && agent
       ? {
-          title: agent.title || "",
-          description: agent.description || "",
-          instructions: agent.instructions || "",
-          restrictions: agent.restrictions || "",
-          notification_email: agent.notification_email || "",
-          is_active: agent.is_active !== undefined ? agent.is_active : true,
-          welcome_message: agent.welcome_message || "",
-          thank_you_message: agent.thank_you_message || "",
-          agent_name: agent.agent_name || "",
-          conversation_starters: agent.conversation_starters || [],
-          banner: agent.banner || null,
-        }
+        title: agent.title || "",
+        description: agent.description || "",
+        instructions: agent.instructions || "",
+        restrictions: agent.restrictions || "",
+        notification_email: agent.notification_email || "",
+        is_active: agent.is_active !== undefined ? agent.is_active : true,
+        welcome_message: agent.welcome_message || "",
+        thank_you_message: agent.thank_you_message || "",
+        agent_name: agent.agent_name || "",
+        conversation_starters: agent.conversation_starters || [],
+        banner: agent.banner || null,
+      }
       : {
-          title: "",
-          description: "",
-          instructions: "",
-          restrictions: "",
-          notification_email: "",
-          is_active: true,
-          welcome_message: "",
-          thank_you_message: "",
-          agent_name: "",
-          conversation_starters: [],
-          banner: null,
-        },
+        title: "",
+        description: "",
+        instructions: "",
+        restrictions: "",
+        notification_email: "",
+        is_active: true,
+        welcome_message: "",
+        thank_you_message: "",
+        agent_name: "",
+        conversation_starters: [],
+        banner: null,
+      },
   });
 
   const onSubmit = async (values: AgentFormValues) => {
@@ -101,7 +102,7 @@ const AgentForm = ({ agent, isEditMode = false, hideSubmitButton = false }: Agen
           title: "Agent updated",
           description: "The agent has been updated successfully.",
         });
-        
+
         navigate(`/agents/${agent.id}`);
       } else {
         const { data, error } = await supabase
@@ -130,14 +131,15 @@ const AgentForm = ({ agent, isEditMode = false, hideSubmitButton = false }: Agen
           title: "Agent created",
           description: "Your new agent has been created successfully.",
         });
-        
+
         navigate(`/agents/${data.id}`);
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : "An unexpected error occurred.";
       toast({
         variant: "destructive",
         title: "Error saving agent",
-        description: error.message || "An unexpected error occurred.",
+        description: errorMessage,
       });
     } finally {
       setIsSubmitting(false);
@@ -156,22 +158,22 @@ const AgentForm = ({ agent, isEditMode = false, hideSubmitButton = false }: Agen
               <TabsTrigger value="instructions">Instructions</TabsTrigger>
               <TabsTrigger value="notifications">Notifications</TabsTrigger>
             </TabsList>
-            
+
             <TabsContent value="basic">
               <BasicInfoTab form={form} />
             </TabsContent>
-            
+
             <TabsContent value="instructions">
               <InstructionsTab form={form} />
             </TabsContent>
-            
+
             <TabsContent value="notifications">
               <NotificationsTab form={form} />
             </TabsContent>
           </Tabs>
-          
-          <FormActions 
-            isSubmitting={isSubmitting} 
+
+          <FormActions
+            isSubmitting={isSubmitting}
             isEditMode={isEditMode}
             hideSubmitButton={hideSubmitButton}
           />

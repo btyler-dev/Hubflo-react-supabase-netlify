@@ -1,24 +1,31 @@
-
 import { Phone, Mail, ListChecks } from "lucide-react";
 import { LegalDisclaimer } from "./LegalDisclaimer";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from '@/integrations/supabase/client';
 import { useState } from "react";
+import { Tables, Json } from "@/types/database.types";
+
+// Define a proper type for the contact info structure
+interface ContactInfo {
+  phone?: string;
+  email?: string;
+  [key: string]: Json | undefined;
+}
 
 type ChatHeaderProps = {
-  agent: any;
-  organization?: any;
+  agent: Tables<"agents">;
+  organization?: Tables<"organizations">;
   brandColor: string;
   isPublic?: boolean;
   conversationId?: string | null;
 };
 
-export const ChatHeader = ({ 
-  agent, 
-  organization, 
-  brandColor, 
+export const ChatHeader = ({
+  agent,
+  organization,
+  brandColor,
   isPublic,
-  conversationId 
+  conversationId
 }: ChatHeaderProps) => {
   // Determine display name - prioritize organization name over agent name
   const displayName = organization?.name || agent.agent_name || agent.title;
@@ -46,7 +53,7 @@ export const ChatHeader = ({
         .eq('agent_id', agent.id);
 
       if (formFieldsError) throw formFieldsError;
-      
+
       // Fetch form values for the conversation
       const { data: formValues, error: formValuesError } = await supabase
         .from('conversation_field_values')
@@ -54,7 +61,7 @@ export const ChatHeader = ({
         .eq('conversation_id', conversationId);
 
       if (formValuesError) throw formValuesError;
-      
+
       console.log("Form fields debug data:", {
         agent_id: agent.id,
         conversation_id: conversationId,
@@ -66,7 +73,7 @@ export const ChatHeader = ({
         title: "Form data logged",
         description: `Found ${formFields?.length || 0} fields and ${formValues?.length || 0} values`,
       });
-      
+
     } catch (error) {
       console.error("Error fetching form field data:", error);
       toast({
@@ -81,15 +88,15 @@ export const ChatHeader = ({
 
   return (
     <div className={`flex flex-col ${isPublic ? '' : 'dark:bg-background'}`}>
-      <div 
+      <div
         className={`text-white p-4 flex items-center justify-between`}
         style={{ backgroundColor: brandColor }}
       >
         <div className="flex items-center gap-4">
           {avatarUrl && (
-            <img 
-              src={avatarUrl} 
-              alt={displayName} 
+            <img
+              src={avatarUrl}
+              alt={displayName}
               className="h-10 w-10 object-contain rounded-full bg-white p-1"
             />
           )}
@@ -98,26 +105,31 @@ export const ChatHeader = ({
             {isPublic && <p className="text-xs opacity-90 text-white">How can we help you today?</p>}
           </div>
         </div>
-        
+
         {/* Contact buttons */}
         <div className="flex items-center gap-2">
-          {isPublic && organization?.contact_info?.phone && (
-            <a 
-              href={`tel:${organization.contact_info.phone}`} 
-              className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center hover:bg-white/30 transition-colors"
-              aria-label="Call us"
-            >
-              <Phone size={16} />
-            </a>
-          )}
-          {isPublic && organization?.contact_info?.email && (
-            <a 
-              href={`mailto:${organization.contact_info.email}`} 
-              className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center hover:bg-white/30 transition-colors"
-              aria-label="Email us"
-            >
-              <Mail size={16} />
-            </a>
+          {isPublic && organization?.contact_info && (
+            <>
+              {/* Cast the JSON to our ContactInfo type */}
+              {((organization.contact_info as unknown) as ContactInfo)?.phone && (
+                <a
+                  href={`tel:${((organization.contact_info as unknown) as ContactInfo).phone}`}
+                  className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center hover:bg-white/30 transition-colors"
+                  aria-label="Call us"
+                >
+                  <Phone size={16} />
+                </a>
+              )}
+              {((organization.contact_info as unknown) as ContactInfo)?.email && (
+                <a
+                  href={`mailto:${((organization.contact_info as unknown) as ContactInfo).email}`}
+                  className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center hover:bg-white/30 transition-colors"
+                  aria-label="Email us"
+                >
+                  <Mail size={16} />
+                </a>
+              )}
+            </>
           )}
           {conversationId && (
             <button
@@ -132,12 +144,12 @@ export const ChatHeader = ({
           )}
         </div>
       </div>
-      
+
       {/* Legal disclaimer - show if available */}
       {organization?.legal_disclaimer && (
-        <LegalDisclaimer 
-          disclaimer={organization.legal_disclaimer} 
-          brandColor={brandColor} 
+        <LegalDisclaimer
+          disclaimer={organization.legal_disclaimer}
+          brandColor={brandColor}
         />
       )}
     </div>

@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import PublicAgentAPI from '@/components/api/PublicAgentAPI';
@@ -22,9 +21,9 @@ const PublicAgentChat: React.FC<PublicAgentChatProps> = ({
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
-  
-  const { userInfo, needsAuth, saveUserInfo } = usePublicAgentAuth(publicId, isEmbedded);
-  
+
+  const { userInfo, needsAuth, saveUserInfo, agentChatUserId } = usePublicAgentAuth(publicId, isEmbedded);
+
   const handleAgentData = (data: any) => {
     if (data.error) {
       setError(data.error.message || "Failed to load agent");
@@ -33,10 +32,10 @@ const PublicAgentChat: React.FC<PublicAgentChatProps> = ({
     }
     setLoading(false);
   };
-  
-  const handleAuthFormSubmit = (formData: { name: string; email: string }) => {
+
+  const handleAuthFormSubmit = async (formData: { name: string; email: string }) => {
     try {
-      const saved = saveUserInfo(formData);
+      const saved = await saveUserInfo(formData);
       if (!saved) {
         toast({
           variant: "destructive",
@@ -53,36 +52,36 @@ const PublicAgentChat: React.FC<PublicAgentChatProps> = ({
       });
     }
   };
-  
+
   // Return to home on close (if not embedded)
   const handleClose = () => {
     if (!isEmbedded) {
       navigate('/');
     }
   };
-  
+
   if (loading) {
     return <PublicAgentLoading />;
   }
-  
+
   if (error) {
     return <PublicAgentError error={error} isEmbedded={isEmbedded} />;
   }
-  
+
   if (needsAuth) {
     return (
-      <PublicAgentAuthForm 
-        onSubmit={handleAuthFormSubmit} 
+      <PublicAgentAuthForm
+        onSubmit={handleAuthFormSubmit}
         agent={agentData?.agent}
         isEmbedded={isEmbedded}
         organization={agentData?.organization}
       />
     );
   }
-  
+
   // Always hide the header in embedded view to prevent duplication
   const shouldHideHeader = isEmbedded;
-  
+
   return (
     <div className="h-full">
       <AgentPreviewTab
@@ -99,7 +98,10 @@ const PublicAgentChat: React.FC<PublicAgentChatProps> = ({
         brandColor={agentData.organization?.brand_color || "#060520"}
         hideHeader={shouldHideHeader}
         isMobile={isEmbedded}
-        userInfo={userInfo}
+        userInfo={{
+          ...userInfo,
+          id: agentChatUserId
+        }}
       />
     </div>
   );
@@ -108,7 +110,7 @@ const PublicAgentChat: React.FC<PublicAgentChatProps> = ({
 // We need to wrap this component with PublicAgentAPI
 const PublicAgentChatWithAPI: React.FC<PublicAgentChatProps> = (props) => {
   return (
-    <PublicAgentAPI onData={(data) => {}}>
+    <PublicAgentAPI onData={(data) => { }}>
       <PublicAgentChat {...props} />
     </PublicAgentAPI>
   );

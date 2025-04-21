@@ -1,0 +1,91 @@
+---
+description: When the user wants to edit the chat bubble please use this rule.
+globs: 
+alwaysApply: false
+---
+# 805_ChatBubbleLayout – Chat Bubble Structure & Styling
+
+**When to apply:**
+Whenever you need to tweak the embed chat‑bubble's appearance/behaviour (height, scrolling, suggestions, input bar, header etc.) either for preview or production embeds.
+
+**Key files to touch**
+```
+public/embed.js                          // vanilla JS widget shell (bubble button + window)
+src/components/agent/ChatBubble.tsx      // iframe wrapper inside React app
+src/components/agent/chat/ChatContainer.tsx // flex column layout (messages, suggestions, input)
+src/components/agent/chat/ChatMessages.tsx  // scroll logic + scroll‑to‑bottom btn
+src/components/agent/chat/ChatInput.tsx     // bottom input bar UI
+src/components/agent/chat/FollowUpSuggestions.tsx // optional suggestions strip
+```
+
+**Layout contract**
+```
+<header>                      (56 px – rendered either outside or by embed.js)
+<flex‑auto body>              (scrollable messages – must have min-h-0)
+<flex-none conversation-starters> (if first load)
+<flex-none followup-suggestions>  (if after agent message)
+<flex-none input-bar>         (fixed height)
+```
+
+**Layout Rules**
+–  Use **flex-column** on the root container (`h-full`) so only the messages area scrolls.  
+–  Always add `min-h-0` to the messages container to prevent grey gaps.  
+–  Desktop height = `70vh` (set in both `ChatBubble.tsx` and `.ai-chat-widget-window` in `embed.js`).  
+–  Mobile (`≤ 767 px`) height is full screen (`100vh`) with `border-radius:0`.
+–  Both conversation starters and follow-up suggestions must be in the `flex-none` bottom section.
+
+**Input Field Design**
+–  Use a single-line `<input>` (not textarea) for cleaner vertical alignment.
+–  Input should have fixed height of 48px (`h-12`).
+–  Container should be `rounded-full` with subtle border and shadow.
+–  Send button must be positioned with: `absolute right-2 top-1/2 transform -translate-y-1/2`
+–  Reset button should match input height and have `rounded-full` design.
+
+**Correct Input Implementation**
+```tsx
+<div className="flex items-center gap-3 w-full px-4 py-3 bg-white">
+  {/* Modern input field */}
+  <div className="flex-1 relative h-12 rounded-full overflow-hidden bg-white">
+    <input
+      type="text"
+      className="w-full h-full bg-transparent focus:outline-none"
+      style={{
+        border: 'none',
+        paddingLeft: '18px',
+        paddingRight: '60px',
+        fontSize: '15px'
+      }}
+    />
+    
+    {/* Send button */}
+    <Button
+      className="absolute right-2 top-1/2 transform -translate-y-1/2 p-0 w-9 h-9 rounded-full"
+      style={{
+        backgroundColor: brandColor,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center'
+      }}
+    >
+      <SendIcon size={16} className="text-white" />
+    </Button>
+  </div>
+
+  {/* Reset button (if needed) */}
+  {canReset && (
+    <Button className="h-12 w-12 flex-shrink-0 rounded-full border border-gray-200">
+      <RefreshCcwIcon size={18} />
+    </Button>
+  )}
+</div>
+```
+
+**Quick checklist before committing a change**
+1. Messages element: `className="flex-auto min-h-0 overflow-y-auto"`  
+2. Both conversation starters and suggestions in fixed bottom section.
+3. Input uses a single-line `<input>` with height matching reset button.
+4. Suggestions strip and input are evenly padded and aligned.
+5. `html,body,#root` in `src/index.css` set to `height:100%` for iframe stretching.
+6. Brand colour (`brandColor`) applied to send button and active elements.
+
+> Follow this rule to avoid re‑introducing the grey gap or "floating" input when modifying chat bubble UI.

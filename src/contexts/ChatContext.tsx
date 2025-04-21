@@ -219,6 +219,20 @@ export const ChatProvider = ({
           .catch(error => {
             console.error("Failed to save welcome message to database:", error);
           });
+      } else if (isPublic && agentChatUser?.id) {
+        // For public chats with a known user ID, create a conversation first
+        console.log("Creating conversation for welcome message with agent chat user:", agentChatUser.id);
+        createConversationIfNeeded().then(newConversationId => {
+          if (newConversationId) {
+            setConversationId(newConversationId);
+            saveAssistantMessage(newConversationId, agent.welcome_message)
+              .catch(error => {
+                console.error("Failed to save welcome message to database:", error);
+              });
+          }
+        }).catch(error => {
+          console.error("Failed to create conversation for welcome message:", error);
+        });
       } else {
         // If no conversation ID yet, create one and then save the message
         createConversationIfNeeded().then(newConversationId => {

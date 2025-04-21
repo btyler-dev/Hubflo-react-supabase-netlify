@@ -1,7 +1,7 @@
-
 import React, { useState, useEffect } from 'react';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { MessageCircle } from 'lucide-react';
+import { Tables } from '@/types/database.types';
 
 interface ChatBubbleProps {
   agentId: string;
@@ -9,7 +9,7 @@ interface ChatBubbleProps {
   avatarUrl?: string;
   agentName?: string;
   brandColor?: string;
-  organization?: any;
+  organization?: Tables<"organizations">;
   isPreview?: boolean;
 }
 
@@ -25,7 +25,7 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const [isGreetingVisible, setIsGreetingVisible] = useState(true);
   const [avatarLoaded, setAvatarLoaded] = useState(false);
-  
+
   // Always prioritize the agent's avatar first, then fall back to organization logo
   const displayName = organization?.name || agentName;
   const displayAvatar = avatarUrl || (organization?.logo_url || null);
@@ -51,14 +51,15 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
   };
 
   // Determine container styles based on whether this is a preview or real bubble
-  const containerStyles = isPreview 
+  const containerStyles = isPreview
     ? "relative w-full" // For preview: full width within container
     : "fixed bottom-5 right-5 z-50"; // For actual bubble: fixed position
 
   // Calculate height for mobile vs desktop views - ensure full height when opened
-  const previewHeight = isPreview ? '588px' : '90vh';
-  const maxPreviewHeight = isPreview ? '588px' : '90vh';
-  
+  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+  const previewHeight = isPreview ? '588px' : (isMobile ? '100vh' : '70vh');
+  const maxPreviewHeight = isPreview ? '588px' : (isMobile ? '100vh' : '70vh');
+
   // Generate gradient border color based on brand color
   const cssVarStyle = {
     "--brand-color": brandColor,
@@ -69,20 +70,22 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
     <div className={`${containerStyles} flex flex-col items-end`} style={cssVarStyle}>
       {/* Chat Window */}
       {isOpen && (
-        <div 
+        <div
           className="chat-bubble-modal bg-white shadow-lg mb-4 w-full flex flex-col transition-all duration-300 animate-scale-in overflow-hidden"
-          style={{ 
-            height: previewHeight, 
+          style={{
+            height: previewHeight,
             maxHeight: maxPreviewHeight,
-            zIndex: 9999
+            zIndex: 9999,
+            borderRadius: '16px'
           }}
         >
           {/* Chat Content - iFrame */}
-          <div className="w-full h-full overflow-hidden">
-            <iframe 
-              src={`${window.location.origin}/chat/${agentId}?embed=true&hideHeader=true`}
+          <div className="w-full h-full overflow-hidden bg-white">
+            <iframe
+              src={`${window.location.origin}/chat/${agentId}?embed=true&hideHeader=true&embedBubble=true`}
               className="w-full h-full border-none"
               title={`Chat with ${displayName}`}
+              style={{ backgroundColor: 'white' }}
             />
           </div>
         </div>
@@ -105,17 +108,17 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
           <div className="relative h-full w-full">
             <Avatar className="h-full w-full relative z-10">
               {displayAvatar && (
-                <AvatarImage 
-                  src={displayAvatar} 
+                <AvatarImage
+                  src={displayAvatar}
                   alt={displayName}
                   onLoad={handleAvatarLoad}
                   onError={handleAvatarError}
                   className="z-10"
                 />
               )}
-              <AvatarFallback 
-                style={{ 
-                  backgroundColor: brandColor, 
+              <AvatarFallback
+                style={{
+                  backgroundColor: brandColor,
                   color: (brandColor === "#ffffff" || brandColor === "#fff") ? "#000000" : "#ffffff",
                   position: 'relative',
                   zIndex: 10
@@ -124,11 +127,11 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
                 <MessageCircle size={28} />
               </AvatarFallback>
             </Avatar>
-            
-            {/* New pulse animation element positioned around the avatar */}
-            <span 
+
+            {/* Pulse animation element positioned around the avatar */}
+            <span
               className="absolute inset-[-5px] rounded-full z-0"
-              style={{ 
+              style={{
                 backgroundColor: `${brandColor}66`, // Using hex alpha for 40% opacity
                 animation: 'avatar-pulse 2s infinite'
               }}

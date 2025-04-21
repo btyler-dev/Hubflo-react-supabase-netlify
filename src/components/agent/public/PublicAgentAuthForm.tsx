@@ -1,5 +1,4 @@
-
-import React from "react";
+import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -7,7 +6,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useSearchParams } from "react-router-dom";
-import { X } from "lucide-react";
+import { X, Loader2 } from "lucide-react";
 
 const formSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
@@ -15,15 +14,15 @@ const formSchema = z.object({
 });
 
 interface PublicAgentAuthFormProps {
-  onSubmit: (data: z.infer<typeof formSchema>) => void;
+  onSubmit: (data: z.infer<typeof formSchema>) => Promise<void>;
   agent?: any;
   organization?: any;
   isEmbedded?: boolean;
   onClose?: () => void;
 }
 
-const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({ 
-  onSubmit, 
+const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
+  onSubmit,
   agent,
   organization,
   isEmbedded = false,
@@ -34,7 +33,9 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
   const hideHeaderParam = searchParams.get('hideHeader') === 'true';
   const actuallyEmbedded = isEmbedded || isEmbeddedParam;
   const shouldHideHeader = hideHeaderParam || (isEmbedded || isEmbeddedParam); // Hide header if embedded or explicitly requested
-  
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -43,42 +44,49 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
     },
   });
 
-  const handleSubmit = (data: z.infer<typeof formSchema>) => {
-    onSubmit(data);
-    
-    // If embedded, also send a message to the parent window
-    if (actuallyEmbedded && window.parent !== window) {
-      window.parent.postMessage({
-        type: 'auth_complete',
-        agentId: agent?.public_id,
-        userData: data
-      }, '*');
+  const handleSubmit = async (data: z.infer<typeof formSchema>) => {
+    try {
+      setIsSubmitting(true);
+      await onSubmit(data);
+
+      // If embedded, also send a message to the parent window
+      if (actuallyEmbedded && window.parent !== window) {
+        window.parent.postMessage({
+          type: 'auth_complete',
+          agentId: agent?.public_id,
+          userData: data
+        }, '*');
+      }
+    } catch (error) {
+      console.error("Error submitting form:", error);
+    } finally {
+      setIsSubmitting(false);
     }
   };
-  
+
   // Get branding elements
   const brandColor = organization?.brand_color || agent?.organization?.brand_color || "#060520";
   const bannerUrl = organization?.banner_url || agent?.organization?.banner_url;
-  
+
   // Get organization name for display or fallback to agent name
   const displayName = organization?.name || agent?.title || "AI Assistant";
 
   return (
-    <div 
+    <div
       className="flex items-center justify-center min-h-screen w-full px-4"
-      style={{ 
-        background: `linear-gradient(to bottom, ${brandColor}20 0%, #ffffff 100%)` 
+      style={{
+        background: `linear-gradient(to bottom, ${brandColor}20 0%, #ffffff 100%)`
       }}
     >
       {/* Container */}
       <div className="w-full max-w-md mx-auto rounded-[7px] overflow-hidden bg-white shadow-lg">
         {/* Header with close button - only show if not hidden */}
         {!shouldHideHeader && (
-          <div 
+          <div
             className="w-full flex items-center justify-between p-4"
-            style={{ 
+            style={{
               backgroundColor: brandColor,
-              color: brandColor === "#ffffff" || brandColor === "#fff" ? "#000000" : "#ffffff" 
+              color: brandColor === "#ffffff" || brandColor === "#fff" ? "#000000" : "#ffffff"
             }}
           >
             <div className="flex items-center gap-3">
@@ -94,20 +102,20 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
             )}
           </div>
         )}
-        
+
         {/* Banner if available */}
         {bannerUrl && (
           <div className="w-full h-40 overflow-hidden">
-            <img 
-              src={bannerUrl} 
+            <img
+              src={bannerUrl}
               alt={`${displayName} banner`}
               className="w-full h-full object-cover max-h-[140px]"
             />
           </div>
         )}
-        
+
         {/* Form Section with white background */}
-        <div className="w-full px-6 py-8 bg-white">          
+        <div className="w-full px-6 py-8 bg-white">
           {/* Form Heading - Left aligned */}
           <h3 className="text-2xl font-bold mb-2" style={{ color: brandColor }}>
             Welcome!
@@ -115,7 +123,7 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
           <p className="text-gray-700 mb-6">
             Please provide your information to chat with {displayName}.
           </p>
-          
+
           <Form {...form}>
             <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
               <FormField
@@ -131,7 +139,7 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
                   </FormItem>
                 )}
               />
-              
+
               <FormField
                 control={form.control}
                 name="email"
@@ -139,27 +147,35 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
                   <FormItem>
                     <FormLabel className="text-gray-700 font-medium">Your Email</FormLabel>
                     <FormControl>
-                      <Input 
-                        type="email" 
-                        placeholder="Enter your email" 
-                        {...field} 
-                        className="text-black" 
+                      <Input
+                        type="email"
+                        placeholder="Enter your email"
+                        {...field}
+                        className="text-black"
                       />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-              
-              <Button 
-                type="submit" 
+
+              <Button
+                type="submit"
                 className="w-full mt-6"
+                disabled={isSubmitting}
                 style={{
                   backgroundColor: brandColor,
                   color: brandColor === "#ffffff" ? "#000000" : "#ffffff"
                 }}
               >
-                Start
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Please wait...
+                  </>
+                ) : (
+                  'Start'
+                )}
               </Button>
             </form>
           </Form>

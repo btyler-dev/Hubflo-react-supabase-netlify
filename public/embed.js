@@ -1,31 +1,33 @@
-
 /**
  * Embeddable Chat Widget
  * Dynamically inserts a chat widget into any website
  */
-(function() {
+(function () {
   // Get the script element that loaded this script
-  const scriptElement = document.currentScript || (function() {
-    const scripts = document.getElementsByTagName('script');
-    return scripts[scripts.length - 1];
-  })();
+  const scriptElement =
+    document.currentScript ||
+    (function () {
+      const scripts = document.getElementsByTagName("script");
+      return scripts[scripts.length - 1];
+    })();
 
   // Get configuration from data attributes
   const agentId = scriptElement.dataset.agentId;
-  const embedType = scriptElement.dataset.type || 'bubble';
-  const welcomeMessage = scriptElement.dataset.welcomeMessage || 'Hi! How can I assist you?';
-  
+  const embedType = scriptElement.dataset.type || "bubble";
+  const welcomeMessage =
+    scriptElement.dataset.welcomeMessage || "Hi! How can I assist you?";
+
   if (!agentId) {
-    console.error('Agent ID is required for the chat widget');
+    console.error("Agent ID is required for the chat widget");
     return;
   }
 
   // Get the origin of the script for loading resources
   const scriptSrc = scriptElement.src;
   const origin = new URL(scriptSrc).origin;
-  
+
   // Add styles
-  const style = document.createElement('style');
+  const style = document.createElement("style");
   style.textContent = `
     .ai-chat-widget-container {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -127,9 +129,8 @@
     .ai-chat-widget-window {
       width: 500px;
       max-width: 90vw;
-      height: min(calc(100vh - 120px), 100% - 120px);
-      min-height: 120px;
-      max-height: calc(100vh - 120px);
+      height: 70vh;
+      max-height: 70vh;
       background: white;
       border-radius: 16px;
       box-shadow: rgba(0, 0, 0, 0.16) 0px 5px 40px;
@@ -225,6 +226,31 @@
       border: none;
       width: 100%;
       height: 100%;
+      display: flex;
+      flex-direction: column;
+      background-color: white;
+    }
+
+    /* Force iframe to have proper height - fixes the input floating issue */
+    .ai-chat-widget-content-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+      position: relative;
+      background-color: white;
+    }
+
+    /* Ensure the chat input is properly positioned at the bottom of the chat window */
+    .ai-chat-widget-input-fixed {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: white;
+      border-top: 1px solid rgba(0, 0, 0, 0.1);
+      z-index: 10;
     }
 
     .ai-chat-widget-error {
@@ -263,94 +289,98 @@
   document.head.appendChild(style);
 
   // Create widget container
-  const container = document.createElement('div');
-  container.className = 'ai-chat-widget-container';
-  
+  const container = document.createElement("div");
+  container.className = "ai-chat-widget-container";
+
   // Create the chat window (initially hidden)
-  const chatWindow = document.createElement('div');
-  chatWindow.className = 'ai-chat-widget-window';
-  chatWindow.style.display = 'none';
-  
+  const chatWindow = document.createElement("div");
+  chatWindow.className = "ai-chat-widget-window";
+  chatWindow.style.display = "none";
+
   // Create the header
-  const header = document.createElement('div');
-  header.className = 'ai-chat-widget-header';
-  
-  const headerTitle = document.createElement('div');
-  headerTitle.className = 'ai-chat-widget-header-title';
-  
-  const avatar = document.createElement('div');
-  avatar.className = 'ai-chat-widget-header-avatar';
-  
-  const avatarImg = document.createElement('img');
-  avatarImg.style.display = 'none'; // Hide initially until loaded
+  const header = document.createElement("div");
+  header.className = "ai-chat-widget-header";
+
+  const headerTitle = document.createElement("div");
+  headerTitle.className = "ai-chat-widget-header-title";
+
+  const avatar = document.createElement("div");
+  avatar.className = "ai-chat-widget-header-avatar";
+
+  const avatarImg = document.createElement("img");
+  avatarImg.style.display = "none"; // Hide initially until loaded
   avatar.appendChild(avatarImg);
-  
-  const agentNameSpan = document.createElement('span');
-  agentNameSpan.textContent = 'Assistant';
-  
+
+  const agentNameSpan = document.createElement("span");
+  agentNameSpan.textContent = "Assistant";
+
   headerTitle.appendChild(avatar);
   headerTitle.appendChild(agentNameSpan);
-  
-  const closeButton = document.createElement('button');
-  closeButton.className = 'ai-chat-widget-close';
-  closeButton.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
-  
+
+  const closeButton = document.createElement("button");
+  closeButton.className = "ai-chat-widget-close";
+  closeButton.innerHTML =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
+
   header.appendChild(headerTitle);
   header.appendChild(closeButton);
-  
+
   // Create content container
-  const contentContainer = document.createElement('div');
-  contentContainer.style.flex = '1';
-  contentContainer.style.display = 'flex';
-  contentContainer.style.flexDirection = 'column';
-  contentContainer.style.overflow = 'hidden';
-  
+  const contentContainer = document.createElement("div");
+  contentContainer.className = "ai-chat-widget-content-container";
+
   chatWindow.appendChild(header);
   chatWindow.appendChild(contentContainer);
-  
+
   // Create the chat bubble
-  const bubble = document.createElement('div');
-  bubble.className = 'ai-chat-widget-bubble';
-  
-  const bubbleImg = document.createElement('img');
-  bubbleImg.style.display = 'none'; // Hide initially until loaded
+  const bubble = document.createElement("div");
+  bubble.className = "ai-chat-widget-bubble";
+
+  const bubbleImg = document.createElement("img");
+  bubbleImg.style.display = "none"; // Hide initially until loaded
   bubble.appendChild(bubbleImg);
-  
+
   // Create bubble fallback (chat icon)
-  const bubbleFallback = document.createElement('div');
-  bubbleFallback.className = 'ai-chat-widget-bubble-fallback';
-  
+  const bubbleFallback = document.createElement("div");
+  bubbleFallback.className = "ai-chat-widget-bubble-fallback";
+
   // Message circle SVG for chat icon fallback
-  const chatSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  chatSvg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-  chatSvg.setAttribute('width', '28');
-  chatSvg.setAttribute('height', '28');
-  chatSvg.setAttribute('viewBox', '0 0 24 24');
-  chatSvg.setAttribute('fill', 'none');
-  chatSvg.setAttribute('stroke', 'currentColor');
-  chatSvg.setAttribute('stroke-width', '2');
-  chatSvg.setAttribute('stroke-linecap', 'round');
-  chatSvg.setAttribute('stroke-linejoin', 'round');
-  chatSvg.classList.add('ai-chat-widget-chat-icon');
-  
-  const chatPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  chatPath.setAttribute('d', 'M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z');
-  
+  const chatSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  chatSvg.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  chatSvg.setAttribute("width", "28");
+  chatSvg.setAttribute("height", "28");
+  chatSvg.setAttribute("viewBox", "0 0 24 24");
+  chatSvg.setAttribute("fill", "none");
+  chatSvg.setAttribute("stroke", "currentColor");
+  chatSvg.setAttribute("stroke-width", "2");
+  chatSvg.setAttribute("stroke-linecap", "round");
+  chatSvg.setAttribute("stroke-linejoin", "round");
+  chatSvg.classList.add("ai-chat-widget-chat-icon");
+
+  const chatPath = document.createElementNS(
+    "http://www.w3.org/2000/svg",
+    "path"
+  );
+  chatPath.setAttribute(
+    "d",
+    "M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"
+  );
+
   chatSvg.appendChild(chatPath);
   bubbleFallback.appendChild(chatSvg);
   bubble.appendChild(bubbleFallback);
-  
+
   // Create greeting
-  const greetingEl = document.createElement('div');
-  greetingEl.className = 'ai-chat-widget-greeting';
+  const greetingEl = document.createElement("div");
+  greetingEl.className = "ai-chat-widget-greeting";
   greetingEl.textContent = welcomeMessage;
-  greetingEl.style.display = 'none'; // Hide until agent is loaded
-  
+  greetingEl.style.display = "none"; // Hide until agent is loaded
+
   // Add components to container
   container.appendChild(chatWindow);
   container.appendChild(greetingEl);
   container.appendChild(bubble);
-  
+
   // Add to document
   document.body.appendChild(container);
 
@@ -360,18 +390,18 @@
   let agentData = null;
   let organizationData = null;
   let isChatWindowOpen = false;
-  
+
   // Setup event handlers
-  bubble.addEventListener('click', function() {
+  bubble.addEventListener("click", function () {
     if (isChatWindowOpen) {
-      chatWindow.style.display = 'none';
+      chatWindow.style.display = "none";
       isChatWindowOpen = false;
-      greetingEl.style.display = agentLoaded ? 'block' : 'none';
+      greetingEl.style.display = agentLoaded ? "block" : "none";
     } else {
-      chatWindow.style.display = 'flex';
-      greetingEl.style.display = 'none';
+      chatWindow.style.display = "flex";
+      greetingEl.style.display = "none";
       isChatWindowOpen = true;
-      
+
       if (agentLoaded) {
         if (!authDone) {
           // Directly use the auth page in an iframe to maintain consistency
@@ -382,144 +412,165 @@
       }
     }
   });
-  
-  closeButton.addEventListener('click', function() {
-    chatWindow.style.display = 'none';
+
+  closeButton.addEventListener("click", function () {
+    chatWindow.style.display = "none";
     isChatWindowOpen = false;
     if (greetingEl && agentLoaded) {
-      greetingEl.style.display = 'block';
+      greetingEl.style.display = "block";
     }
   });
-  
+
   function createAuthIframe() {
     // Clear content container
-    contentContainer.innerHTML = '';
-    
+    contentContainer.innerHTML = "";
+
     // Create iframe pointing to the auth page
-    const iframe = document.createElement('iframe');
-    iframe.className = 'ai-chat-widget-iframe';
+    const iframe = document.createElement("iframe");
+    iframe.className = "ai-chat-widget-iframe";
     iframe.src = `${origin}/auth/${agentId}?embed=true`;
-    iframe.title = 'Authentication';
-    
+    iframe.title = "Authentication";
+
     // Listen for messages from the iframe
-    window.addEventListener('message', function(event) {
+    window.addEventListener("message", function (event) {
       if (event.origin !== origin) return;
-      
+
       // Check if the message is from our auth form
-      if (event.data && event.data.type === 'auth_complete' && event.data.agentId === agentId) {
+      if (
+        event.data &&
+        event.data.type === "auth_complete" &&
+        event.data.agentId === agentId
+      ) {
         // Auth is complete, show chat
         authDone = true;
         createChatIframe();
       }
     });
-    
+
     contentContainer.appendChild(iframe);
   }
-  
+
   function createChatIframe() {
     // Clear content container
-    contentContainer.innerHTML = '';
-    
+    contentContainer.innerHTML = "";
+
     // Create iframe - NOTE: We now pass hideHeader=true to hide the built-in header
-    const iframe = document.createElement('iframe');
-    iframe.className = 'ai-chat-widget-iframe';
-    iframe.src = `${origin}/chat/${agentId}?embed=true&hideHeader=true`;
-    iframe.title = 'Chat';
-    
+    const iframe = document.createElement("iframe");
+    iframe.className = "ai-chat-widget-iframe";
+    iframe.src = `${origin}/chat/${agentId}?embed=true&hideHeader=true&embedBubble=true`;
+    iframe.title = "Chat";
+
     contentContainer.appendChild(iframe);
     iframeCreated = true;
   }
-  
+
   function showError(message) {
-    const errorDiv = document.createElement('div');
-    errorDiv.className = 'ai-chat-widget-error';
-    errorDiv.textContent = message || 'Unable to load chat. Please try again later.';
-    contentContainer.innerHTML = '';
+    const errorDiv = document.createElement("div");
+    errorDiv.className = "ai-chat-widget-error";
+    errorDiv.textContent =
+      message || "Unable to load chat. Please try again later.";
+    contentContainer.innerHTML = "";
     contentContainer.appendChild(errorDiv);
   }
-  
+
   // Define Supabase Edge Function URL - this is the direct approach that avoids CORS issues
-  const supabaseProjectId = 'gvaimfxjrywshlnkxrbi';
+  const supabaseProjectId = "gvaimfxjrywshlnkxrbi";
   const supabaseFunctionUrl = `https://${supabaseProjectId}.supabase.co/functions/v1/get-public-agent`;
-  
+
   // Improved fetch function with error handling
   function fetchAgentData() {
-    console.log(`Fetching agent details from Supabase function: ${supabaseFunctionUrl}?publicId=${agentId}`);
-    
+    console.log(
+      `Fetching agent details from Supabase function: ${supabaseFunctionUrl}?publicId=${agentId}`
+    );
+
     return fetch(`${supabaseFunctionUrl}?publicId=${agentId}`)
-      .then(response => {
+      .then((response) => {
         if (!response.ok) {
-          console.error('Error fetching agent:', response.status, response.statusText);
-          
+          console.error(
+            "Error fetching agent:",
+            response.status,
+            response.statusText
+          );
+
           // For debugging - log the raw response content
-          response.clone().text().then(text => {
-            console.error('Response body (first 500 chars):', text.substring(0, 500));
-          });
-          
+          response
+            .clone()
+            .text()
+            .then((text) => {
+              console.error(
+                "Response body (first 500 chars):",
+                text.substring(0, 500)
+              );
+            });
+
           throw new Error(`Failed to fetch agent details: ${response.status}`);
         }
-        
+
         return response.json();
       })
-      .catch(error => {
-        console.error('Error in fetchAgentData:', error);
+      .catch((error) => {
+        console.error("Error in fetchAgentData:", error);
         throw error;
       });
   }
-  
+
   // Fetch agent details using the direct Supabase function call
   fetchAgentData()
-    .then(data => {
-      console.log('Agent data received:', data);
+    .then((data) => {
+      console.log("Agent data received:", data);
       if (data && data.agent) {
         agentLoaded = true;
         agentData = data.agent;
         organizationData = data.organization;
-        
+
         // Use agent's title and avatar first, organization info second
-        const displayName = data.agent.title || data.organization?.name || 'Assistant';
-        const displayLogo = data.agent.avatar_url || data.organization?.logo_url || '';
-        const brandColor = data.organization?.brand_color || '#060520';
+        const displayName =
+          data.agent.title || data.organization?.name || "Assistant";
+        const displayLogo =
+          data.agent.avatar_url || data.organization?.logo_url || "";
+        const brandColor = data.organization?.brand_color || "#060520";
         const agentGreeting = data.agent.welcome_message || welcomeMessage;
-        
+
         // Update UI with agent/organization details
         agentNameSpan.textContent = displayName;
         greetingEl.textContent = agentGreeting;
-        
+
         // Update colors
         header.style.backgroundColor = brandColor;
         bubble.style.backgroundColor = brandColor;
-        
+
         // Handle the avatar image
         if (displayLogo) {
           avatarImg.src = displayLogo;
-          avatarImg.onload = function() {
-            avatarImg.style.display = 'block';
+          avatarImg.onload = function () {
+            avatarImg.style.display = "block";
             bubbleImg.src = displayLogo;
-            bubbleImg.style.display = 'block';
-            bubbleFallback.style.display = 'none';
+            bubbleImg.style.display = "block";
+            bubbleFallback.style.display = "none";
           };
-          avatarImg.onerror = function() {
+          avatarImg.onerror = function () {
             // If avatar fails to load, keep using the fallback
-            console.warn('Failed to load logo/avatar image');
+            console.warn("Failed to load logo/avatar image");
           };
         } else {
           // Keep chat icon visible when no logo/avatar
-          bubbleFallback.style.display = 'flex';
-          bubbleImg.style.display = 'none';
+          bubbleFallback.style.display = "flex";
+          bubbleImg.style.display = "none";
         }
-        
+
         // If the brand color is white, adjust text color
-        if (brandColor === '#ffffff' || brandColor === '#fff') {
-          header.style.color = '#000000';
-          bubble.style.color = '#000000';
+        if (brandColor === "#ffffff" || brandColor === "#fff") {
+          header.style.color = "#000000";
+          bubble.style.color = "#000000";
         }
 
         // Show greeting bubble
-        greetingEl.style.display = 'block';
-        
+        greetingEl.style.display = "block";
+
         // Check if user is already authenticated
-        const savedUserData = localStorage.getItem(`agent_chat_user_${agentId}`);
+        const savedUserData = localStorage.getItem(
+          `agent_chat_user_${agentId}`
+        );
         if (savedUserData) {
           try {
             const userData = JSON.parse(savedUserData);
@@ -527,24 +578,28 @@
               authDone = true;
             }
           } catch (e) {
-            console.warn('Failed to parse saved user data:', e);
+            console.warn("Failed to parse saved user data:", e);
           }
         }
       } else {
-        console.error('Invalid response format:', data);
-        throw new Error('Invalid agent data received');
+        console.error("Invalid response format:", data);
+        throw new Error("Invalid agent data received");
       }
     })
-    .catch(error => {
-      console.error('Error fetching agent details:', error);
-      bubbleFallback.textContent = '!';
-      bubble.style.backgroundColor = '#ff3333';
-      
+    .catch((error) => {
+      console.error("Error fetching agent details:", error);
+      bubbleFallback.textContent = "!";
+      bubble.style.backgroundColor = "#ff3333";
+
       // Set up error handling for when bubble is clicked
-      bubble.addEventListener('click', function() {
-        if (!iframeCreated) {
-          showError(`Agent not found or inactive. (${error.message})`);
-        }
-      }, { once: true });
+      bubble.addEventListener(
+        "click",
+        function () {
+          if (!iframeCreated) {
+            showError(`Agent not found or inactive. (${error.message})`);
+          }
+        },
+        { once: true }
+      );
     });
 })();

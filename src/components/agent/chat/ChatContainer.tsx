@@ -4,6 +4,8 @@ import { ChatMessages } from "@/components/agent/chat/ChatMessages";
 import { ChatInput } from "@/components/agent/chat/ChatInput";
 import { ResetButton } from "@/components/agent/chat/ResetButton";
 import { ConversationStarters } from "@/components/agent/chat/ConversationStarters";
+import { FollowUpSuggestions } from "@/components/agent/chat/FollowUpSuggestions";
+import { parseFollowUpSuggestions } from "@/utils/followUpSuggestions";
 
 interface ChatContainerProps {
   isMobile?: boolean;
@@ -23,21 +25,19 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false }
     brandColor,
     textColor,
   } = useChatContext();
-  
-  // Display conversation starters
+
   const showConversationStarters = chatMessages.length === 1 && agent?.conversation_starters?.length > 0;
-  
-  // Use appropriate class to ensure proper sizing on mobile
-  const containerStyles = isMobile 
-    ? "flex-1 flex flex-col overflow-hidden" 
-    : "h-full flex flex-col overflow-hidden";
-  
+  const lastAgentMessage = [...chatMessages].reverse().find(m => m.type === "agent");
+  const followUpSuggestions = lastAgentMessage ? parseFollowUpSuggestions(lastAgentMessage.content) : [];
+  const showFollowUps = followUpSuggestions.length > 0 && !showConversationStarters;
+
   return (
-    <div className={containerStyles}>
-      <div className="flex-1 overflow-y-auto">
-        <ChatMessages 
-          chatMessages={chatMessages} 
-          isLoading={isLoading} 
+    <div className="flex flex-col h-full w-full bg-white">
+      {/* messages - using flex-auto for better height responsiveness */}
+      <div className="flex-auto min-h-0 overflow-y-auto">
+        <ChatMessages
+          chatMessages={chatMessages}
+          isLoading={isLoading}
           agent={agent}
           organization={organization}
           brandColor={brandColor}
@@ -49,15 +49,25 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false }
         />
       </div>
 
-      {showConversationStarters && (
-        <ConversationStarters 
-          starters={agent.conversation_starters} 
-          onStarterClick={handleSendMessage}
-          brandColor={brandColor}
-        />
-      )}
+      {/* fixed elements at the bottom */}
+      <div className="flex-none">
+        {/* conversation starters (when it's first message) */}
+        {showConversationStarters && (
+          <div className="px-4 py-3 border-b border-gray-100 bg-white">
+            <ConversationStarters
+              starters={agent.conversation_starters}
+              onStarterClick={handleSendMessage}
+              brandColor={brandColor}
+            />
+          </div>
+        )}
 
-      <div className={`border-t flex-shrink-0 ${isMobile ? "p-2" : ""}`}>
+        {/* follow‑up suggestions strip */}
+        {showFollowUps && (
+          <FollowUpSuggestions suggestions={followUpSuggestions} onSuggestionClick={handleSendMessage} brandColor={brandColor} />
+        )}
+
+        {/* input bar */}
         <ChatInput
           onSendMessage={handleSendMessage}
           isLoading={isLoading}
@@ -71,13 +81,9 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false }
         />
       </div>
 
-      {chatMessages.length > 1 && !isPublic && (
-        <ResetButton
-          onReset={handleResetConversation}
-          isLoading={isLoading}
-          canReset={canResetConversation}
-          brandColor={brandColor}
-        />
+      {/* Only show floating reset button if not public and not already in input */}
+      {chatMessages.length > 1 && !isPublic && !canResetConversation && (
+        <ResetButton onReset={handleResetConversation} isLoading={isLoading} canReset={true} brandColor={brandColor} />
       )}
     </div>
   );
