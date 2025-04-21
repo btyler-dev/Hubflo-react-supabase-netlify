@@ -12,11 +12,11 @@ import { useConversationClosing } from "@/hooks/chat/useConversationClosing";
 import { useConversationState } from "@/hooks/chat/useConversationState";
 import { useMessageSending } from "@/hooks/chat/useMessageSending";
 import { saveUserMessage, saveAssistantMessage, saveSystemMessage } from "@/services/messages";
-
+import { Tables } from "@/types/database.types";
 
 interface ChatProviderProps {
-  agent: any;
-  organization?: any;
+  agent: Tables<"agents">;
+  organization?: Tables<"organizations">;
   isPublic?: boolean;
   onError?: (message: string) => void;
   brandColor?: string;
@@ -91,8 +91,9 @@ export const ChatProvider = ({
         currentConversationId = await createConversationIfNeeded();
         if (!currentConversationId) throw new Error("Failed to init conversation.");
         setConversationId(currentConversationId);
-      } catch (err: any) {
-        toast({ variant: "destructive", title: "Error", description: err.message });
+      } catch (err: unknown) {
+        const errorMessage = err instanceof Error ? err.message : "An unexpected error occurred";
+        toast({ variant: "destructive", title: "Error", description: errorMessage });
         return;
       }
     }
@@ -252,18 +253,14 @@ export const ChatProvider = ({
     });
   }, [isFirstInteraction, userInfo, agentChatUser, conversationId, chatMessages.length, hasDisplayedWelcome, agent, conversationState]);
 
-  const debugMode = import.meta.env.DEV && localStorage.getItem('debug') === 'true';
+  const [debugMode, setDebugMode] = useState(false);
 
-  if (debugMode) {
-    console.log("[DEBUG] ChatProvider rendering with state:", {
-      agentId: agent?.id,
-      orgId: organization?.id,
-      isPublic,
-      conversationId,
-      messageCount: chatMessages.length,
-      conversationState
-    });
-  }
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const debug = localStorage.getItem('debug') === 'true';
+      setDebugMode(debug);
+    }
+  }, []);
 
   const effectiveBrandColor = organization?.brand_color || brandColor || "#060520";
 

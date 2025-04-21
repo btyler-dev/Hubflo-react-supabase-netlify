@@ -1,0 +1,167 @@
+---
+description:  The agent encounters a client-side component with complex, resource-intensive data processing or multiple API calls
+globs: 
+alwaysApply: false
+---
+# Client-Side Optimization Rule
+
+## Rule Definition
+
+**When:** The agent encounters a client-side component with complex, resource-intensive data processing or multiple API calls
+
+**Then:** Consider moving the processing logic to a Supabase Edge Function to improve client performance and simplify frontend code
+
+## Explanation
+
+Client-side components should focus on rendering and user interaction, not complex data processing. When a component needs to perform multiple database queries, transform data extensively, or handle complex operations, these tasks should be offloaded to a server-side function.
+
+## Implementation Guidelines
+
+### 1. Identify Optimization Candidates
+
+Code that exhibits these characteristics is a good candidate for server-side processing:
+- Multiple sequential or parallel database queries
+- Batch processing of large datasets
+- Complex data transformation or aggregation
+- Operations that cause noticeable UI lag
+- Processing that requires higher security privileges
+
+### 2. Create a Supabase Edge Function
+
+1. Create a new function directory:
+   ```bash
+   mkdir -p supabase/functions/function-name
+   ```
+
+2. Create the Edge Function implementation:
+   ```typescript
+   // supabase/functions/function-name/index.ts
+   import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+   import { corsHeaders } from "../_shared/cors.ts";
+   import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+
+   serve(async (req) => {
+     // Handle CORS preflight requests
+     if (req.method === "OPTIONS") {
+       return new Response(null, { headers: corsHeaders });
+     }
+
+     try {
+       // Function logic here
+       // Process data server-side
+       // Return formatted response
+     } catch (error) {
+       // Error handling
+     }
+   });
+   ```
+
+3. Configure the function:
+   ```toml
+   # supabase/functions/function-name/config.toml
+   project_id = "your-project-id"
+   ```
+
+4. Update global functions config:
+   ```toml
+   # supabase/functions/config.toml
+   [function-name]
+   verify_jwt = true  # or false depending on security requirements
+   ```
+
+### 3. Simplify Client-Side Code
+
+Replace complex client-side processing with a simple API call:
+
+```typescript
+// Before: Complex data fetching and processing
+useEffect(() => {
+  const fetchData = async () => {
+    // Multiple database queries
+    // Complex data transformation
+    // Batch processing
+    // ...200+ lines of code
+  };
+  fetchData();
+}, [dependencies]);
+
+// After: Simple Edge Function call
+useEffect(() => {
+  const fetchData = async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    const token = session?.access_token;
+    
+    const response = await fetch(
+      `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/function-name`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ /* request params */ })
+      }
+    );
+    
+    const data = await response.json();
+    setState(data);
+  };
+  fetchData();
+}, [dependencies]);
+```
+
+## Example: Inbox Conversations Processing
+
+### Problem
+The inbox page featured a component with 300+ lines of data processing code that:
+1. Fetched user's organization
+2. Retrieved all agents for that organization
+3. Fetched all conversations for those agents
+4. Made additional queries for each conversation to get user data
+5. Made additional queries to get message counts and content
+6. Processed everything in batches on the client
+
+### Solution
+1. Created an Edge Function called `get-inbox-conversations`
+2. Moved all processing logic to the server-side
+3. Reduced client code from 300+ lines to ~20 lines
+4. Improved performance by reducing API calls and network traffic
+
+### Benefits
+- Improved client performance
+- Reduced network traffic
+- Simplified client code maintenance
+- Better error handling
+- Improved user experience with faster loading
+
+## How to Apply This Rule
+
+INCORRECT:
+```typescript
+// Don't handle complex data processing on the client
+useEffect(() => {
+  const fetchData = async () => {
+    const { data: users } = await supabase.from('users').select('*');
+    const { data: organizations } = await supabase.from('organizations').select('*');
+    // Multiple more queries
+    // Complex data joining/mapping
+    // Batch processing in loops
+  };
+}, []);
+```
+
+CORRECT:
+```typescript
+// Do move complex processing to an Edge Function
+useEffect(() => {
+  const fetchData = async () => {
+    const response = await fetch(`${apiUrl}/functions/v1/process-data`, { 
+      method: 'POST',
+      headers: { /* headers */ },
+      body: JSON.stringify({ /* params */ }) 
+    });
+    const processedData = await response.json();
+    setData(processedData);
+  };
+}, []);
+```

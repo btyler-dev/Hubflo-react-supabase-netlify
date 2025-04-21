@@ -29,6 +29,9 @@ This file is generated automatically from the actual database schema, making it 
 3. If more detailed information is needed, use Supabase management console/tools
 4. Do not rely on migration files alone, as they may be incomplete or outdated
 5. When explaining database structure, always cite database.types.ts definitions
+6. **Always use the Tables<"table_name"> type from database.types.ts for type definitions in services, hooks, and components that interact with the database**
+7. **Never create custom interfaces that duplicate database table structures - use the Tables type instead**
+8. **Use Partial<Tables<"table_name">> when working with partial data or when building objects for insertion**
 
 ## Example: Messages Table Structure
 
@@ -65,12 +68,59 @@ This shows that:
 - It has a foreign key relationship with the conversations table through the conversation_id column
 - The sender_type column uses an enum with values: "ai", "user", "agent_chat_user"
 
+## Type Usage Examples
+
+### CORRECT: Using Database Types
+
+```typescript
+import { Tables } from "@/types/database.types";
+
+// When defining function parameters or return types
+function getConversation(id: string): Promise<Tables<"conversations">> {
+  // ...
+}
+
+// When defining service methods that return database data
+async getConversationDetails(conversationId: string): Promise<{
+  data: {
+    conversation: Tables<"conversations">;
+    messages: Partial<Tables<"messages">>[];
+  } | null;
+  error: Error | null;
+}> {
+  // ...
+}
+
+// When defining state in React components
+const [messages, setMessages] = useState<Tables<"messages">[]>([]);
+```
+
+### INCORRECT: Creating Custom Duplicate Types
+
+```typescript
+// DON'T do this - duplicates database structure
+interface Message {
+  id: string;
+  content: string;
+  conversation_id: string;
+  created_at: string;
+  // Missing other fields that exist in the actual database
+}
+
+// DON'T do this either - creates a parallel type system
+type Conversation = {
+  id: string;
+  agent_id: string;
+  // Other fields that may get out of sync with the database
+};
+```
+
 ## How to Apply This Rule
 
 INCORRECT:
-"I can't tell if the messages table exists because I don't see migration files for it."
+"I'll create an interface for the messages table with id, content, and sender fields."
 
 CORRECT:
-"According to database.types.ts, the messages table exists and has the following structure: [insert details from database.types.ts]"
+"I'll use the Tables<'messages'> type from database.types.ts to ensure we're using the correct database structure."
 
-This rule helps prevent errors from outdated assumptions about database structure and ensures all database interactions are based on the actual schema.
+This rule ensures consistency, prevents type drift, and makes sure all components have a single source of truth for database structures.

@@ -1,0 +1,135 @@
+---
+description: Use this when the agent is implementing any code that interacts with the database, including services, hooks, or components
+globs: 
+alwaysApply: false
+---
+# Type-Safe Database Interactions Rule
+
+## Rule Definition
+
+**When:** The agent is implementing any code that interacts with the database, including services, hooks, or components
+
+**Then:** Always use the Types from `database.types.ts` to ensure type safety and consistency across the application
+
+## Explanation
+
+Database type safety is critical for maintainability and preventing runtime errors. The application uses a type-generated `database.types.ts` file that contains TypeScript definitions for all database tables, relationships, and enums. This file is the single source of truth for database structure.
+
+## Implementation Guidelines
+
+1. **Import Types Correctly**
+   ```typescript
+   import { Tables } from "@/types/database.types";
+   ```
+
+2. **Use Tables Type For Database Entities**
+   - Always use `Tables<"table_name">` when defining types for database entities
+   - Example: `Tables<"conversations">` instead of a custom interface
+
+3. **Use Partial For Incomplete Objects**
+   - Use `Partial<Tables<"table_name">>` when working with subsets of data or building insertion objects
+   - Example: `Partial<Tables<"messages">>` for message creation
+
+4. **Extended Types Pattern**
+   For UI-specific data that extends database types, use an extension pattern:
+   ```typescript
+   // CORRECT
+   type ConversationWithUIData = Tables<"conversations"> & {
+     isSelected?: boolean;
+     formattedDate?: string;
+   };
+   ```
+
+5. **Never Define Duplicate Types**
+   - Never create custom interfaces that duplicate database structure
+   - Don't use primitive types (string, number) directly for IDs
+
+6. **Handle Nullability Correctly**
+   - Respect the nullability defined in the database types
+   - Use proper null checks for nullable fields
+
+## Examples
+
+### CORRECT: Service Definition
+
+```typescript
+import { Tables } from "@/types/database.types";
+
+export const conversationService = {
+  // Return type uses Tables type
+  async getConversation(id: string): Promise<Tables<"conversations"> | null> {
+    // Implementation...
+  },
+  
+  // Parameter uses Tables type
+  async updateConversation(
+    id: string, 
+    updates: Partial<Tables<"conversations">>
+  ): Promise<void> {
+    // Implementation...
+  },
+  
+  // Complex return type still uses Tables
+  async getConversationWithMessages(id: string): Promise<{
+    conversation: Tables<"conversations">;
+    messages: Tables<"messages">[];
+  } | null> {
+    // Implementation...
+  }
+};
+```
+
+### CORRECT: React Component
+
+```typescript
+import { Tables } from "@/types/database.types";
+
+const ConversationList = () => {
+  // State uses Tables type
+  const [conversations, setConversations] = useState<Tables<"conversations">[]>([]);
+  
+  // Functions use Tables type for parameters
+  const handleUpdate = (conversation: Tables<"conversations">) => {
+    // Implementation...
+  };
+  
+  return (
+    // JSX implementation...
+  );
+};
+```
+
+### INCORRECT: Duplicate Types
+
+```typescript
+// DON'T do this!
+interface Conversation {
+  id: string;
+  title: string;
+  created_at: string;
+  // Missing other fields from the actual database
+}
+
+// DON'T do this either!
+type Message = {
+  id: string;
+  content: string;
+  // Incomplete type that will drift from the database schema
+};
+```
+
+## Benefits
+
+1. **Consistency**: Single source of truth for types across the codebase
+2. **Maintenance**: When the database schema changes, types are automatically updated
+3. **Discoverability**: Easy to understand database structure directly from types
+4. **Error Prevention**: Catches type errors at compile time rather than runtime
+5. **IDE Support**: Better autocomplete suggestions with proper typing
+
+## How To Apply This Rule
+
+INCORRECT:
+"I'll create an interface for the messages to use in the component state."
+
+CORRECT:
+"I'll import the Tables type from database.types.ts and use Tables<'messages'> for the component state to ensure type safety."

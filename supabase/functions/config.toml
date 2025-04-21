@@ -1,4 +1,3 @@
-
 project_id = "gvaimfxjrywshlnkxrbi"
 [firecrawl-crawl]
 verify_jwt = false
@@ -8,3 +7,5 @@ verify_jwt = false
 verify_jwt = false
 [generate-organization-profile]
 verify_jwt = false
+[get-inbox-conversations]
+verify_jwt = true

@@ -1,0 +1,172 @@
+---
+description: 
+globs: 
+alwaysApply: true
+---
+# Reusable API Services Rule
+
+## Rule Definition
+
+**When:** The agent is implementing code that fetches data or makes API calls to external services, database, or Supabase Edge Functions
+
+**Then:** Always abstract these operations into dedicated service modules grouped by functionality, and avoid direct API/fetch calls in components or hooks
+
+## Explanation
+
+API and data fetching operations should be isolated in dedicated service modules to promote reusability, maintainability, and testability. This approach allows for centralized error handling, consistent data formatting, and easier mocking for tests.
+
+## Implementation Guidelines
+
+1. **Organize Services by Domain/Functionality**
+   - Group related services in folders by feature or domain
+   - Example: `src/services/inbox/`, `src/services/auth/`, `src/services/agent/`
+
+2. **Service Structure**
+   - Each service should be a collection of related functions
+   - Define clear return types for all methods
+   - Handle common errors within the service
+
+3. **Component/Hook Integration**
+   - Components and hooks should import and use services
+   - Never make direct API calls from components
+   - Pass service functions as dependencies to hooks when necessary
+
+4. **Central Error Handling**
+   - Implement consistent error handling patterns in services
+   - Return standardized response objects with `data` and `error` properties
+   - Log errors at the service level before returning them
+
+5. **Type Safety**
+   - Use properly typed parameters and return values
+   - Leverage `database.types.ts` for DB interactions
+   - Define explicit interfaces for API responses
+
+## Examples
+
+### CORRECT: Dedicated Service Module
+
+```typescript
+// src/services/inboxService.ts
+import { Tables } from "@/types/database.types";
+import { getUserSession } from "@/services/authService";
+
+export const inboxService = {
+  async getConversations(): Promise<{
+    data: Tables<"conversations">[] | null;
+    error: Error | null;
+    count: number;
+  }> {
+    try {
+      const session = await getUserSession();
+      if (!session?.user?.id) {
+        return { data: null, error: new Error("User not authenticated"), count: 0 };
+      }
+
+      const response = await fetch("/api/inbox/conversations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: session.user.id }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Error fetching conversations: ${response.statusText}`);
+      }
+
+      const result = await response.json();
+      return { data: result.data, error: null, count: result.data?.length || 0 };
+    } catch (error) {
+      console.error("Failed to fetch conversations:", error);
+      return {
+        data: null,
+        error: error instanceof Error ? error : new Error("Unknown error"),
+        count: 0
+      };
+    }
+  },
+  
+  // Additional related methods...
+};
+```
+
+### CORRECT: Hook Using Service
+
+```typescript
+// src/hooks/useInboxConversations.ts
+import { useState, useEffect } from "react";
+import { Tables } from "@/types/database.types";
+import { inboxService } from "@/services/inboxService";
+
+export function useInboxConversations() {
+  const [conversations, setConversations] = useState<Tables<"conversations">[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
+  
+  useEffect(() => {
+    async function fetchConversations() {
+      setIsLoading(true);
+      const { data, error } = await inboxService.getConversations();
+      
+      if (error) {
+        setError(error);
+      } else {
+        setConversations(data || []);
+      }
+      setIsLoading(false);
+    }
+    
+    fetchConversations();
+  }, []);
+  
+  return { conversations, isLoading, error };
+}
+```
+
+### INCORRECT: Direct API Call in Component
+
+```typescript
+// DON'T do this
+function InboxComponent() {
+  const [conversations, setConversations] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  
+  useEffect(() => {
+    async function fetchData() {
+      try {
+        const response = await fetch("/api/conversations");
+        const data = await response.json();
+        setConversations(data);
+      } catch (error) {
+        console.error("Error:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    
+    fetchData();
+  }, []);
+  
+  // Component render...
+}
+```
+
+## Benefits
+
+1. **Reusability**: Services can be used across multiple components and pages
+2. **Maintainability**: API changes require updates in only one place
+3. **Testing**: Services are easier to mock and test independently
+4. **Consistency**: Standardized error handling and data formatting
+5. **Separation of Concerns**: Components focus on UI, services on data
+
+## How to Apply This Rule
+
+INCORRECT:
+"I'll fetch the user data directly in the component using a fetch call to the API."
+
+CORRECT:
+"I'll create a userService with a getUserProfile method and then call this service from the component."
+
+INCORRECT:
+"I'll add the API call directly in the useEffect hook of my component."
+
+CORRECT:
+"I'll create a dedicated service for this functionality and use that service in my custom hook or component."

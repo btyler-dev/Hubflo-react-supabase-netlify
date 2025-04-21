@@ -1,10 +1,15 @@
 import { createContext, useContext } from "react";
-import { ChatMessage, AgentChatUser, ConversationState } from "@/components/agent/chat/types";
+import {
+  ChatMessage,
+  AgentChatUser,
+  ConversationState,
+} from "@/components/agent/chat/types";
+import { Tables } from "@/types/database.types";
 
 // Define the context type and export it
 export type ChatContextType = {
-  agent: any;
-  organization?: any;
+  agent: Tables<"agents">;
+  organization?: Tables<"organizations">;
   isPublic: boolean;
   chatMessages: ChatMessage[];
   isLoading: boolean;
@@ -27,7 +32,9 @@ export type ChatContextType = {
 };
 
 // Create the context
-export const ChatContext = createContext<ChatContextType | undefined>(undefined);
+export const ChatContext = createContext<ChatContextType | undefined>(
+  undefined
+);
 
 // Export a hook to use the context
 export const useChatContext = () => {
@@ -36,4 +43,4 @@ export const useChatContext = () => {
     throw new Error("useChatContext must be used within a ChatProvider");
   }
   return context;
-}; 
+};

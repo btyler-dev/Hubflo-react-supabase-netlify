@@ -13,6 +13,7 @@ import { format } from "date-fns";
 import { Spinner } from "@/components/ui/spinner";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Calendar, Clock, ClipboardList } from "lucide-react";
+import { inboxService } from "@/services/inboxService";
 
 interface Message {
     id: string;
@@ -52,48 +53,15 @@ const ConversationDetailModal = ({
             setError(null);
 
             try {
-                // Fetch conversation details
-                const { data: convData, error: convError } = await supabase
-                    .from("conversations")
-                    .select("*")
-                    .eq("id", conversationId)
-                    .single();
+                // Use the inboxService to fetch conversation details
+                const { data, error: fetchError } = await inboxService.getConversationDetails(conversationId);
 
-                if (convError) throw convError;
-                setConversationInfo(convData);
+                if (fetchError) throw fetchError;
+                if (!data) throw new Error("No data returned");
 
-                // Fetch messages
-                const { data, error: msgError } = await supabase
-                    .from("messages")
-                    .select("*")
-                    .eq("conversation_id", conversationId)
-                    .order("created_at", { ascending: true });
-
-                if (msgError) throw msgError;
-                setMessages(data || []);
-
-                // Fetch form field values
-                const { data: fieldValues, error: fieldError } = await supabase
-                    .from("conversation_field_values")
-                    .select(`
-                        id,
-                        value,
-                        field_id,
-                        form_fields(title)
-                    `)
-                    .eq("conversation_id", conversationId);
-
-                if (fieldError) {
-                    console.error("Error fetching form fields:", fieldError);
-                } else if (fieldValues && fieldValues.length > 0) {
-                    const formattedFields = fieldValues.map(fv => ({
-                        field_id: fv.field_id,
-                        title: fv.form_fields?.title || "Unknown Field",
-                        value: fv.value
-                    }));
-
-                    setFormFields(formattedFields);
-                }
+                setConversationInfo(data.conversation);
+                setMessages(data.messages || []);
+                setFormFields(data.formFields || []);
             } catch (err: any) {
                 console.error("Error fetching conversation data:", err);
                 setError(err.message || "Failed to load conversation");

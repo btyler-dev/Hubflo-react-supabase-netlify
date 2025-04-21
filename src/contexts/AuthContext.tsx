@@ -4,6 +4,7 @@ import { useAuthState } from "@/hooks/auth/useAuthState";
 import { useFetchUserProfile } from "@/hooks/auth/useFetchUserProfile";
 import { useAuthMethods } from "@/hooks/auth/useAuthMethods";
 import { useAdminStatus } from "@/hooks/auth/useAdminStatus";
+import { Tables } from "@/types/database.types";
 
 type AuthContextType = {
   user: User | null;
@@ -23,11 +24,11 @@ type AuthContextType = {
   updatePassword: (password: string) => Promise<{
     error: AuthError | Error | null;
   }>;
-  userProfile: any | null;
-  organization: any | null;
+  userProfile: Tables<"profiles"> | null;
+  organization: Tables<"organizations"> | null;
   isProfileLoading: boolean;
   refreshProfile: () => void;
-  updateOrganization?: (data: any) => Promise<void>;
+  updateOrganization?: (data: Partial<Tables<"organizations">>) => Promise<void>;
   isAdmin?: boolean;
   isAdminLoading?: boolean;
 };
@@ -36,13 +37,13 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { user, session, isLoading: isAuthLoading, setIsLoading } = useAuthState();
-  const { 
-    userProfile, 
-    organization, 
+  const {
+    userProfile,
+    organization,
     isLoading: isProfileLoading,
     refreshProfile
   } = useFetchUserProfile(user);
-  
+
   const { signIn, signUp, signOut, resetPassword, updatePassword } = useAuthMethods(setIsLoading);
   const { isAdmin, isLoading: isAdminLoading } = useAdminStatus();
 

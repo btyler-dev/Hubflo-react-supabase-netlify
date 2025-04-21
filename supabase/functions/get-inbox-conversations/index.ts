@@ -1,0 +1,284 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { corsHeaders } from "../_shared/cors.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+
+interface ConversationResponse {
+  id: string;
+  agent_id: string;
+  agent_name: string;
+  last_message: string;
+  last_message_at: string;
+  user_name: string;
+  user_email: string;
+  agent_chat_user_id: string | null;
+  form_field_values: Record<string, string>;
+  state: "open" | "completed";
+  message_count: number;
+  created_at: string;
+  updated_at: string;
+  summary: string | null;
+  user_id: string | null;
+}
+
+interface RequestBody {
+  userId: string;
+  agentId?: string; // Optional agent ID to filter conversations
+}
+
+serve(async (req) => {
+  // Handle CORS preflight requests
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+
+    if (!supabaseUrl || !supabaseServiceKey) {
+      throw new Error("Missing Supabase credentials");
+    }
+
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const requestData: RequestBody = await req.json();
+    const userId = requestData.userId;
+    const agentId = requestData.agentId; // Get optional agent ID filter
+
+    if (!userId) {
+      return new Response(JSON.stringify({ error: "User ID is required" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Step 1: Get user's organization id from profile
+    const { data: profileData, error: profileError } = await supabase
+      .from("profiles")
+      .select("organization_id")
+      .eq("id", userId)
+      .single();
+
+    if (profileError || !profileData?.organization_id) {
+      console.error("Error fetching user profile:", profileError);
+      return new Response(
+        JSON.stringify({ error: "Could not find organization for user" }),
+        {
+          status: 404,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    const organizationId = profileData.organization_id;
+
+    // Step 2: Get all agents belonging to the organization
+    const { data: agentsData, error: agentsError } = await supabase
+      .from("agents")
+      .select("id, agent_name, title")
+      .eq("organization_id", organizationId);
+
+    if (agentsError || !agentsData || agentsData.length === 0) {
+      console.error("Error fetching organization agents:", agentsError);
+      return new Response(
+        JSON.stringify({ error: "No agents found for organization" }),
+        {
+          status: 404,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    // Get agent IDs - if agentId is provided, only include that one
+    let agentIds = agentsData.map((agent) => agent.id);
+    if (agentId) {
+      // Check if the requested agent belongs to this organization
+      if (!agentIds.includes(agentId)) {
+        return new Response(
+          JSON.stringify({
+            error: "Agent does not belong to user's organization",
+          }),
+          {
+            status: 403,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          }
+        );
+      }
+      // Filter to only include the requested agent
+      agentIds = [agentId];
+    }
+
+    // Step 3: Fetch conversations for all specified agents
+    const query = supabase
+      .from("conversations")
+      .select(
+        `
+        id,
+        agent_id,
+        updated_at,
+        created_at,
+        agent_chat_user_id,
+        state,
+        summary,
+        user_id
+      `
+      )
+      .order("updated_at", { ascending: false })
+      .in("agent_id", agentIds);
+
+    // If we're filtering by a single agent, get more results since they're relevant
+    const { data: conversationsData, error } = await (agentId
+      ? query.limit(50) // Get more for a specific agent
+      : query.limit(20)); // Get fewer when showing all agents
+
+    if (error || !conversationsData) {
+      console.error("Error fetching conversations:", error);
+      return new Response(
+        JSON.stringify({ error: "Failed to fetch conversations" }),
+        {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    // Create a map of agents for easy lookup
+    const agentMap = agentsData.reduce((map, agent) => {
+      map[agent.id] = {
+        agent_name: agent.agent_name || agent.title || "Unknown Agent",
+      };
+      return map;
+    }, {} as Record<string, { agent_name: string }>);
+
+    // Process all conversations to get message counts in one batch
+    const messageCountMap: Record<string, number> = {};
+    const conversationIds = conversationsData.map((conv) => conv.id);
+
+    // Process in batches to avoid query limits
+    const BATCH_SIZE = 50;
+    for (let i = 0; i < conversationIds.length; i += BATCH_SIZE) {
+      const batchIds = conversationIds.slice(i, i + BATCH_SIZE);
+      const { data: messageData } = await supabase
+        .from("messages")
+        .select("conversation_id, id")
+        .in("conversation_id", batchIds);
+
+      if (messageData) {
+        // Group by conversation_id and count
+        messageData.forEach((msg) => {
+          if (!messageCountMap[msg.conversation_id]) {
+            messageCountMap[msg.conversation_id] = 0;
+          }
+          messageCountMap[msg.conversation_id]++;
+        });
+      }
+    }
+
+    // Process all conversations
+    const processedConversations: ConversationResponse[] = await Promise.all(
+      conversationsData.map(async (conv) => {
+        try {
+          // Get user info
+          let userName = "Anonymous User";
+          let userEmail = "No email provided";
+
+          if (conv.agent_chat_user_id) {
+            const { data: userData } = await supabase
+              .from("agent_chat_users")
+              .select("name, email, is_anonymous")
+              .eq("id", conv.agent_chat_user_id)
+              .single();
+
+            if (userData) {
+              userName =
+                userData.name ||
+                (userData.is_anonymous ? "Anonymous User" : "Guest");
+              userEmail = userData.email || "No email provided";
+            }
+          }
+
+          // Get message count and last message
+          const messageCount = messageCountMap[conv.id] || 0;
+          let lastMessage = "No messages yet";
+          let lastMessageAt = conv.updated_at;
+
+          if (messageCount > 0) {
+            const { data: messagesData } = await supabase
+              .from("messages")
+              .select("id, content, created_at")
+              .eq("conversation_id", conv.id)
+              .order("created_at", { ascending: false })
+              .limit(1);
+
+            if (messagesData && messagesData.length > 0) {
+              lastMessage = messagesData[0].content || "No message content";
+              lastMessageAt = messagesData[0].created_at;
+
+              // Clean up message content
+              if (lastMessage.length > 100) {
+                lastMessage = lastMessage.substring(0, 100) + "...";
+              }
+              // Remove HTML tags
+              lastMessage = lastMessage.replace(/<[^>]*>?/gm, "");
+            } else {
+              lastMessage = `${messageCount} messages in conversation`;
+            }
+          }
+
+          // You could fetch form field values here if needed
+          const formFieldValues: Record<string, string> = {};
+
+          return {
+            id: conv.id,
+            agent_id: conv.agent_id,
+            agent_name: agentMap[conv.agent_id]?.agent_name || "Unknown Agent",
+            last_message: lastMessage,
+            last_message_at: lastMessageAt,
+            user_name: userName,
+            user_email: userEmail,
+            agent_chat_user_id: conv.agent_chat_user_id,
+            form_field_values: formFieldValues,
+            state: conv.state as "open" | "completed",
+            message_count: messageCount,
+            created_at: conv.created_at,
+            updated_at: conv.updated_at,
+            summary: conv.summary,
+            user_id: conv.user_id,
+          };
+        } catch (err) {
+          console.error(`Error processing conversation ${conv.id}:`, err);
+          return {
+            id: conv.id,
+            agent_id: conv.agent_id,
+            agent_name: agentMap[conv.agent_id]?.agent_name || "Unknown Agent",
+            last_message: "Error loading message",
+            last_message_at: conv.updated_at,
+            user_name: "Unknown User",
+            user_email: "No email provided",
+            agent_chat_user_id: conv.agent_chat_user_id,
+            form_field_values: {},
+            state: conv.state as "open" | "completed",
+            message_count: 0,
+            created_at: conv.created_at,
+            updated_at: conv.updated_at,
+            summary: conv.summary,
+            user_id: conv.user_id,
+          };
+        }
+      })
+    );
+
+    return new Response(JSON.stringify(processedConversations), {
+      status: 200,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  } catch (error) {
+    console.error("Server error:", error);
+    return new Response(
+      JSON.stringify({ error: error.message || "Internal server error" }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      }
+    );
+  }
+});

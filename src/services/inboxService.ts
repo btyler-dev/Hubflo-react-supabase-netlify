@@ -1,0 +1,275 @@
+import { supabase } from "@/integrations/supabase/client";
+import { Conversation } from "@/pages/Inbox";
+import { Tables } from "@/types/database.types";
+
+// Define the detailed types for messages and form fields
+interface FormField {
+  field_id: string;
+  title: string;
+  value: string;
+}
+
+/**
+ * Service for handling inbox-related operations
+ */
+export const inboxService = {
+  /**
+   * Fetches all conversations for the current user
+   * Uses the get-inbox-conversations Edge Function
+   */
+  async getConversations(): Promise<{
+    data: Conversation[] | null;
+    error: Error | null;
+  }> {
+    try {
+      // Get user session
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!session?.user?.id) {
+        return { data: null, error: new Error("No authenticated user found") };
+      }
+
+      const token = session.access_token;
+      const userId = session.user.id;
+
+      // Call the Edge Function
+      const response = await fetch(
+        `${
+          import.meta.env.VITE_SUPABASE_URL
+        }/functions/v1/get-inbox-conversations`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ userId }),
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(
+          errorData.error || `Server responded with status: ${response.status}`
+        );
+      }
+
+      const conversations = await response.json();
+      return { data: conversations, error: null };
+    } catch (error) {
+      console.error("Error in getConversations:", error);
+      return {
+        data: null,
+        error:
+          error instanceof Error
+            ? error
+            : new Error("An unknown error occurred"),
+      };
+    }
+  },
+
+  /**
+   * Fetches conversations for a specific agent
+   * Uses the same Edge Function with a filter
+   */
+  async getAgentConversations(agentId: string): Promise<{
+    data: Conversation[] | null;
+    error: Error | null;
+    count: number;
+  }> {
+    try {
+      if (!agentId) {
+        return {
+          data: null,
+          error: new Error("Agent ID is required"),
+          count: 0,
+        };
+      }
+
+      // Get user session
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!session?.user?.id) {
+        return {
+          data: null,
+          error: new Error("No authenticated user found"),
+          count: 0,
+        };
+      }
+
+      const token = session.access_token;
+      const userId = session.user.id;
+
+      // Call the Edge Function
+      const response = await fetch(
+        `${
+          import.meta.env.VITE_SUPABASE_URL
+        }/functions/v1/get-inbox-conversations`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            userId,
+            agentId, // Add the agent ID to filter conversations
+          }),
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(
+          errorData.error || `Server responded with status: ${response.status}`
+        );
+      }
+
+      const conversations = await response.json();
+      return {
+        data: conversations,
+        error: null,
+        count: conversations.length,
+      };
+    } catch (error) {
+      console.error("Error in getAgentConversations:", error);
+      return {
+        data: null,
+        error:
+          error instanceof Error
+            ? error
+            : new Error("An unknown error occurred"),
+        count: 0,
+      };
+    }
+  },
+
+  /**
+   * Updates a conversation's state
+   */
+  async updateConversationState(
+    conversationId: string,
+    state: "open" | "completed"
+  ): Promise<{ success: boolean; error: Error | null }> {
+    try {
+      const { error } = await supabase
+        .from("conversations")
+        .update({ state, updated_at: new Date().toISOString() })
+        .eq("id", conversationId);
+
+      if (error) throw error;
+      return { success: true, error: null };
+    } catch (error) {
+      console.error("Error updating conversation state:", error);
+      return {
+        success: false,
+        error:
+          error instanceof Error
+            ? error
+            : new Error("An unknown error occurred"),
+      };
+    }
+  },
+
+  /**
+   * Gets conversation details including messages and form fields
+   */
+  async getConversationDetails(conversationId: string): Promise<{
+    data: {
+      conversation: Tables<"conversations">;
+      messages: Partial<Tables<"messages">>[];
+      formFields: FormField[];
+    } | null;
+    error: Error | null;
+  }> {
+    try {
+      if (!conversationId) {
+        return { data: null, error: new Error("Conversation ID is required") };
+      }
+
+      // Fetch conversation details
+      const { data: convData, error: convError } = await supabase
+        .from("conversations")
+        .select("*")
+        .eq("id", conversationId)
+        .single();
+
+      if (convError) throw convError;
+
+      // Fetch messages
+      const { data: messageData, error: msgError } = await supabase
+        .from("messages")
+        .select("*")
+        .eq("conversation_id", conversationId)
+        .order("created_at", { ascending: true });
+
+      if (msgError) throw msgError;
+
+      // Fetch form field values
+      const { data: fieldValues, error: fieldError } = await supabase
+        .from("conversation_field_values")
+        .select(
+          `
+          id,
+          value,
+          field_id,
+          form_fields(title)
+        `
+        )
+        .eq("conversation_id", conversationId);
+
+      if (fieldError) throw fieldError;
+
+      const formattedFields = (fieldValues || []).map((fv) => ({
+        field_id: fv.field_id || "",
+        title: fv.form_fields?.title || "Unknown Field",
+        value: fv.value || "",
+      }));
+
+      return {
+        data: {
+          conversation: convData as Tables<"conversations">,
+          // Use Partial to account for possible missing fields in the actual data
+          messages: messageData || [],
+          formFields: formattedFields,
+        },
+        error: null,
+      };
+    } catch (error) {
+      console.error("Error fetching conversation details:", error);
+      return {
+        data: null,
+        error:
+          error instanceof Error
+            ? error
+            : new Error("An unknown error occurred"),
+      };
+    }
+  },
+
+  /**
+   * Filters conversations based on search term
+   */
+  filterConversations(
+    conversations: Conversation[],
+    searchTerm: string
+  ): Conversation[] {
+    if (!searchTerm) return conversations;
+
+    const term = searchTerm.toLowerCase();
+    return conversations.filter(
+      (conv) =>
+        conv.agent_name?.toLowerCase().includes(term) ||
+        conv.user_name?.toLowerCase().includes(term) ||
+        conv.last_message?.toLowerCase().includes(term) ||
+        Object.values(conv.form_field_values || {}).some(
+          (value) =>
+            typeof value === "string" && value.toLowerCase().includes(term)
+        )
+    );
+  },
+};

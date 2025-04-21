@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Calendar, Clock, User, ClipboardList } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import ReactMarkdown from 'react-markdown';
+import { inboxService } from "@/services/inboxService";
 
 // Define a set of vibrant, modern colors for UI elements
 const colors = {
@@ -73,27 +74,17 @@ const AgentChatHistoryTab = ({ agent }: AgentChatHistoryTabProps) => {
     setLoadingConversation(true);
 
     try {
-      // Fetch conversation details
-      const { data: convData, error: convError } = await supabase
-        .from("conversations")
-        .select("*")
-        .eq("id", sessionId)
-        .single();
+      const { data, error } = await inboxService.getConversationDetails(sessionId);
 
-      if (convError) throw convError;
-      setConversationInfo(convData);
+      if (error) throw error;
+      if (!data) throw new Error("No conversation data returned");
 
-      // Fetch messages
-      const { data, error: msgError } = await supabase
-        .from("messages")
-        .select("*")
-        .eq("conversation_id", sessionId)
-        .order("created_at", { ascending: true });
+      setConversationInfo(data.conversation);
+      setConversationMessages(data.messages || []);
+      setConversationFormFields(data.formFields || []);
 
-      if (msgError) throw msgError;
-      const messageCount = data?.length || 0;
+      const messageCount = data.messages?.length || 0;
       console.log(`[DEBUG] Loaded ${messageCount} messages for conversation ${sessionId}`);
-      setConversationMessages(data || []);
 
       // Find the corresponding conversation in our list to compare counts
       const listConversation = conversations.find(c => c.id === sessionId);
@@ -102,32 +93,6 @@ const AgentChatHistoryTab = ({ agent }: AgentChatHistoryTabProps) => {
         if (listConversation.message_count !== messageCount) {
           console.warn(`[DEBUG] Message count discrepancy for conversation ${sessionId}: list shows ${listConversation.message_count}, loaded ${messageCount}`);
         }
-      }
-
-      // Fetch form field values
-      const { data: fieldValues, error: fieldError } = await supabase
-        .from("conversation_field_values")
-        .select(`
-          id,
-          value,
-          field_id,
-          form_fields(title)
-        `)
-        .eq("conversation_id", sessionId);
-
-      if (fieldError) {
-        console.error("Error fetching form fields:", fieldError);
-        setConversationFormFields([]);
-      } else if (fieldValues && fieldValues.length > 0) {
-        const formattedFields = fieldValues.map(fv => ({
-          field_id: fv.field_id,
-          title: fv.form_fields?.title || "Unknown Field",
-          value: fv.value
-        }));
-
-        setConversationFormFields(formattedFields);
-      } else {
-        setConversationFormFields([]);
       }
     } catch (err) {
       console.error("Error loading conversation:", err);
