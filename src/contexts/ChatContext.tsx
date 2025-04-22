@@ -88,9 +88,21 @@ export const ChatProvider = ({
 
     if (!currentConversationId) {
       try {
+        // Create the conversation now that the user is actually sending a message
         currentConversationId = await createConversationIfNeeded();
         if (!currentConversationId) throw new Error("Failed to init conversation.");
         setConversationId(currentConversationId);
+
+        // If we have a welcome message displayed, save it first before saving the user's message
+        const welcomeMessage = chatMessages.find(msg => msg.type === 'agent' && hasDisplayedWelcome);
+        if (welcomeMessage) {
+          try {
+            await saveAssistantMessage(currentConversationId, welcomeMessage.content);
+          } catch (saveErr) {
+            console.error("Failed to save welcome message to database:", saveErr);
+            // Continue even if saving welcome message fails
+          }
+        }
       } catch (err: unknown) {
         const errorMessage = err instanceof Error ? err.message : "An unexpected error occurred";
         toast({ variant: "destructive", title: "Error", description: errorMessage });
@@ -212,46 +224,19 @@ export const ChatProvider = ({
       setChatMessages([welcomeMsg]);
       setIsFirstInteraction(false);
 
-      // If we have a conversation ID, save the welcome message to the database
-      if (conversationId) {
-        // Save welcome message as an assistant message
-        saveAssistantMessage(conversationId, agent.welcome_message)
-          .catch(error => {
-            console.error("Failed to save welcome message to database:", error);
-          });
-      } else if (isPublic && agentChatUser?.id) {
-        // For public chats with a known user ID, create a conversation first
-        console.log("Creating conversation for welcome message with agent chat user:", agentChatUser.id);
-        createConversationIfNeeded().then(newConversationId => {
-          if (newConversationId) {
-            setConversationId(newConversationId);
-            saveAssistantMessage(newConversationId, agent.welcome_message)
-              .catch(error => {
-                console.error("Failed to save welcome message to database:", error);
-              });
-          }
-        }).catch(error => {
-          console.error("Failed to create conversation for welcome message:", error);
-        });
-      } else {
-        // If no conversation ID yet, create one and then save the message
-        createConversationIfNeeded().then(newConversationId => {
-          if (newConversationId) {
-            setConversationId(newConversationId);
-            saveAssistantMessage(newConversationId, agent.welcome_message)
-              .catch(error => {
-                console.error("Failed to save welcome message to database:", error);
-              });
-          }
-        }).catch(error => {
-          console.error("Failed to create conversation for welcome message:", error);
-        });
-      }
+      // Store the welcome message in memory but DON'T create a conversation yet
+      // We'll save it to the database when the user actually responds
     }
   }, [
-    hasDisplayedWelcome, isFetchLoading, chatMessages.length, agent,
-    isPublic, agentChatUser, setChatMessages, setIsFirstInteraction,
-    conversationId, createConversationIfNeeded, setConversationId
+    hasDisplayedWelcome,
+    isFetchLoading,
+    chatMessages.length,
+    agent?.welcome_message,
+    isPublic,
+    agentChatUser,
+    setHasDisplayedWelcome,
+    setChatMessages,
+    setIsFirstInteraction
   ]);
 
   React.useEffect(() => {
