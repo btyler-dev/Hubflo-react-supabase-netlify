@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { ChatMessage, AgentChatUser } from "@/components/agent/chat/types";
+import { Tables } from "@/types/database.types";
+import { saveUserMessage as saveUserMessageService } from "@/services/messages";
 
 export const useMessageSending = (
-  agent: any,
-  organization: any,
+  agent: Tables<"agents">,
+  organization: Tables<"organizations">,
   conversationId: string | null,
   setConversationId: (id: string | null) => void,
   agentChatUser: AgentChatUser | null,
@@ -176,18 +178,18 @@ export const useMessageSending = (
   const saveUserMessage = async (
     conversationId: string,
     messageText: string
-  ) => {
-    await supabase.from("messages").insert({
-      conversation_id: conversationId,
-      content: messageText,
-      role: "user",
-    });
-
-    // Update conversation timestamp
-    await supabase
-      .from("conversations")
-      .update({ updated_at: new Date().toISOString() })
-      .eq("id", conversationId);
+  ): Promise<void> => {
+    try {
+      const { error } = await saveUserMessageService(
+        conversationId,
+        messageText
+      );
+      if (error) {
+        console.error("Error saving user message:", error);
+      }
+    } catch (error) {
+      console.error("Failed to save user message:", error);
+    }
   };
 
   return {
