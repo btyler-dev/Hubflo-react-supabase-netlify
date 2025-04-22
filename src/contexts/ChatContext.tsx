@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useConversationReset } from "@/hooks/chat/useConversationReset";
 import { useConversationAutoClose } from "@/hooks/chat/useConversationAutoClose";
 import { useConversationClosing } from "@/hooks/chat/useConversationClosing";
+import { useConversationReopening } from "@/hooks/chat/useConversationReopening";
 import { useConversationState } from "@/hooks/chat/useConversationState";
 import { useMessageSending } from "@/hooks/chat/useMessageSending";
 import { saveUserMessage, saveAssistantMessage, saveSystemMessage } from "@/services/messages";
@@ -187,7 +188,7 @@ export const ChatProvider = ({
 
   const { canResetConversation, handleResetConversation } = useConversationReset(
     agent, isPublic, isSendLoading || isFetchLoading, chatMessages, setChatMessages,
-    conversationId, setConversationId, setPreviousResponseId
+    conversationId, setConversationId, setPreviousResponseId, setConversationState
   );
 
   useConversationAutoClose({
@@ -202,6 +203,13 @@ export const ChatProvider = ({
     setChatMessages,
     setConversationState,
     agent.id,
+    onError
+  );
+
+  const { handleReopenConversation } = useConversationReopening(
+    conversationId,
+    setChatMessages,
+    setConversationState,
     onError
   );
 
@@ -278,6 +286,7 @@ export const ChatProvider = ({
     setConversationState,
     handleResetConversation,
     handleCloseConversation,
+    handleReopenConversation,
     isFirstInteraction,
     setIsFirstInteraction,
     previousResponseId,

@@ -28,34 +28,35 @@ const AgentPreviewContent = ({
   hideHeader = false,
   isMobile = false
 }) => {
-  const { 
-    agent, 
-    organization, 
-    isPublic, 
-    conversationState, 
-    handleResetConversation, 
+  const {
+    agent,
+    organization,
+    isPublic,
+    conversationState,
+    handleResetConversation,
+    handleReopenConversation,
     brandColor,
     textColor,
     agentChatUser,
     debugMode
   } = useChatContext();
-  
+
   // Default thank you message
   const defaultThankYouMessage = "This conversation has been completed. Start a new conversation if you need further assistance.";
-  
+
   // Get thank you message from agent or use default
   const thankYouMessage = agent?.thank_you_message || defaultThankYouMessage;
 
   // Check if the conversation is completed
   const isConversationCompleted = conversationState === 'completed';
-  
+
   // Determine if we should use the desktop layout based on isMobile flag
   const shouldUseDesktopLayout = !isMobile && isPublic;
 
   if (shouldUseDesktopLayout) {
     return (
       <>
-        <DesktopChatLayout 
+        <DesktopChatLayout
           agent={agent}
           organization={organization}
           brandColor={brandColor}
@@ -63,6 +64,7 @@ const AgentPreviewContent = ({
           isConversationCompleted={isConversationCompleted}
           thankYouMessage={thankYouMessage}
           onStartNew={handleResetConversation}
+          onResumeConversation={handleReopenConversation}
         />
         {debugMode && <EdgeFunctionDebugView agentId={agent.id} show={debugMode} />}
       </>
@@ -70,17 +72,17 @@ const AgentPreviewContent = ({
   }
 
   return (
-    <div className="flex flex-col h-full w-full overflow-hidden bg-white" style={{ 
+    <div className="flex flex-col h-full w-full overflow-hidden bg-white" style={{
       "--primary": brandColor,
-      "--primary-foreground": (brandColor === "#ffffff" || brandColor === "#fff") 
-        ? "#000000" 
+      "--primary-foreground": (brandColor === "#ffffff" || brandColor === "#fff")
+        ? "#000000"
         : "#ffffff"
     } as React.CSSProperties}>
       {/* Only show header if not hidden AND not embedded */}
       {!hideHeader && (
         <div className="flex-shrink-0">
-          <ChatHeader 
-            agent={agent} 
+          <ChatHeader
+            agent={agent}
             brandColor={brandColor}
             isPublic={isPublic}
             organization={organization}
@@ -89,25 +91,26 @@ const AgentPreviewContent = ({
       )}
 
       {isConversationCompleted ? (
-        <ThankYouScreen 
+        <ThankYouScreen
           message={thankYouMessage}
           brandColor={brandColor}
           textColor={textColor}
           onStartNew={handleResetConversation}
+          onResumeConversation={handleReopenConversation}
         />
       ) : (
         <ChatContainer isMobile={isMobile} />
       )}
-      
+
       {debugMode && <EdgeFunctionDebugView agentId={agent.id} show={debugMode} />}
     </div>
   );
 };
 
-const AgentPreviewTab = ({ 
-  agent, 
-  organization, 
-  isPublic = false, 
+const AgentPreviewTab = ({
+  agent,
+  organization,
+  isPublic = false,
   onError,
   brandColor,
   textColor = "#FFFFFF",
@@ -116,7 +119,7 @@ const AgentPreviewTab = ({
   userInfo = null
 }: AgentPreviewTabProps) => {
   const actualIsMobile = isMobile || useIsMobile();
-  
+
   // Enable debug mode for development
   React.useEffect(() => {
     if (import.meta.env.DEV) {
@@ -124,7 +127,7 @@ const AgentPreviewTab = ({
       console.log("To enable debug mode, run localStorage.setItem('debug', 'true') in browser console");
     }
   }, [agent]);
-  
+
   return (
     <ChatProvider
       agent={agent}
@@ -136,9 +139,9 @@ const AgentPreviewTab = ({
       userInfo={userInfo}
     >
       <div className="h-full w-full">
-        <AgentPreviewContent 
-          hideHeader={hideHeader} 
-          isMobile={actualIsMobile} 
+        <AgentPreviewContent
+          hideHeader={hideHeader}
+          isMobile={actualIsMobile}
         />
       </div>
     </ChatProvider>

@@ -1,6 +1,5 @@
-
 export type ChatMessage = {
-  type: 'user' | 'agent' | 'system';
+  type: "user" | "agent" | "system";
   content: string;
   timestamp: string;
   requiresUserInfo?: boolean;
@@ -16,7 +15,7 @@ export type AgentChatUser = {
   updated_at?: string;
 };
 
-export type ConversationState = 'open' | 'completed';
+export type ConversationState = "open" | "completed";
 
 export const AUTO_CLOSE_TIMEOUT_MINUTES = 10;
 
@@ -25,6 +24,7 @@ export interface ThankYouScreenProps {
   brandColor: string;
   textColor?: string;
   onStartNew: () => void;
+  onResumeConversation?: () => void;
 }
 
 export interface LegalDisclaimerProps {

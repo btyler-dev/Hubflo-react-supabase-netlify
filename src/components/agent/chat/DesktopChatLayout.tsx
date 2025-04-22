@@ -6,15 +6,23 @@ import { useChatContext } from "@/hooks/useChatContext";
 import { ThankYouScreen } from "@/components/agent/chat/ThankYouScreen";
 import { ChatMessages } from "@/components/agent/chat/ChatMessages";
 import { ConversationStarters } from "@/components/agent/chat/ConversationStarters";
+import { Tables } from "@/types/database.types";
+import { AgentChatUser } from "@/components/agent/chat/types";
+
+// Define custom organization type for UI-specific properties
+type OrganizationWithUI = Tables<"organizations"> & {
+  tagline?: string;
+};
 
 interface DesktopChatLayoutProps {
-  agent: any;
-  organization?: any;
+  agent: Tables<"agents">;
+  organization?: OrganizationWithUI;
   brandColor: string;
-  userInfo?: any;
+  userInfo?: AgentChatUser;
   isConversationCompleted?: boolean;
   thankYouMessage?: string;
   onStartNew?: () => void;
+  onResumeConversation?: () => void;
 }
 
 export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
@@ -24,41 +32,47 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
   userInfo,
   isConversationCompleted = false,
   thankYouMessage = "",
-  onStartNew
+  onStartNew,
+  onResumeConversation
 }) => {
-  const { 
-    chatMessages, 
-    isLoading, 
-    handleSendMessage, 
+  const {
+    chatMessages,
+    isLoading,
+    handleSendMessage,
     handleResetConversation,
     canResetConversation,
     handleCloseConversation,
     textColor,
     conversationState
   } = useChatContext();
-  
+
   // Get the first name of the user
   const firstName = userInfo?.name?.split(' ')[0] || "there";
-  
+
   // Determine display name - prioritize organization name over agent name
   const displayName = organization?.name || agent?.agent_name || agent?.title || "Assistant";
-  
+
   // Determine avatar - prioritize organization logo over agent avatar
   const avatarUrl = organization?.logo_url || agent?.avatar_url;
-  
+
   // Show conversation starters if we're at the initial state
   const showConversationStarters = chatMessages.length === 1 && agent?.conversation_starters?.length > 0;
-  
+
   // Create gradient background based on brand color
   const getGradientBackground = () => {
     // Create a light version of the brand color for gradient end (white)
     return `linear-gradient(to bottom, ${brandColor}20 0%, #ffffff 100%)`;
   };
 
+  // Safely access contact info from organization's JSON
+  const contactInfo = organization?.contact_info as Record<string, unknown> || {};
+  const phone = typeof contactInfo.phone === 'string' ? contactInfo.phone : undefined;
+  const email = typeof contactInfo.email === 'string' ? contactInfo.email : undefined;
+
   return (
     <div className="flex h-screen w-full overflow-hidden">
       {/* Left Sidebar */}
-      <div 
+      <div
         className="w-64 flex-shrink-0 flex flex-col h-full py-4"
         style={{ backgroundColor: brandColor }}
       >
@@ -81,19 +95,19 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
 
         {/* Contact Tabs */}
         <div className="px-4 flex flex-col gap-2 mt-1">
-          {organization?.contact_info?.phone && (
+          {phone && (
             <a
-              href={`tel:${organization.contact_info.phone}`}
+              href={`tel:${phone}`}
               className="flex items-center gap-2 text-white bg-white/10 hover:bg-white/20 transition-colors rounded-md px-4 py-2"
             >
               <Phone size={18} />
               <span>Call Us</span>
             </a>
           )}
-          
-          {organization?.contact_info?.email && (
+
+          {email && (
             <a
-              href={`mailto:${organization.contact_info.email}`}
+              href={`mailto:${email}`}
               className="flex items-center gap-2 text-white bg-white/10 hover:bg-white/20 transition-colors rounded-md px-4 py-2"
             >
               <Mail size={18} />
@@ -113,21 +127,21 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
       {/* Main Chat Area */}
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Header/Welcome Section with gradient background */}
-        <div 
+        <div
           className="flex flex-col items-center justify-center p-8 min-h-[200px]"
           style={{ background: getGradientBackground() }}
         >
           {/* Banner - show if organization has a banner image with max height */}
           {organization?.banner_url && (
             <div className="max-w-[770px] w-full mb-5">
-              <img 
-                src={organization.banner_url} 
-                alt="Organization Banner" 
+              <img
+                src={organization.banner_url}
+                alt="Organization Banner"
                 className="w-full rounded-[7px] h-auto object-cover max-h-[140px]"
               />
             </div>
           )}
-          
+
           <div className="text-center">
             <h2 className="text-2xl font-bold flex items-center justify-center gap-2 mb-1">
               <span className="text-gray-800">Hi, </span>
@@ -141,19 +155,20 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
         {/* Chat Messages */}
         <div className="flex-1 flex flex-col overflow-hidden bg-white">
           {isConversationCompleted ? (
-            <ThankYouScreen 
+            <ThankYouScreen
               message={thankYouMessage}
               brandColor={brandColor}
               textColor={textColor}
               onStartNew={onStartNew}
+              onResumeConversation={onResumeConversation}
             />
           ) : (
             <>
               <div className="flex-1 overflow-y-auto p-4">
                 <div className="max-w-[770px] mx-auto">
-                  <ChatMessages 
-                    chatMessages={chatMessages} 
-                    isLoading={isLoading} 
+                  <ChatMessages
+                    chatMessages={chatMessages}
+                    isLoading={isLoading}
                     agent={agent}
                     organization={organization}
                     brandColor={brandColor}
@@ -165,18 +180,18 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
                   />
                 </div>
               </div>
-              
+
               {/* Conversation Starters */}
               {showConversationStarters && (
                 <div className="max-w-[770px] mx-auto w-full">
-                  <ConversationStarters 
-                    starters={agent.conversation_starters} 
+                  <ConversationStarters
+                    starters={agent.conversation_starters}
                     onStarterClick={handleSendMessage}
                     brandColor={brandColor}
                   />
                 </div>
               )}
-              
+
               {/* Input Area */}
               <div className="p-4 border-t">
                 <div className="max-w-[770px] mx-auto">

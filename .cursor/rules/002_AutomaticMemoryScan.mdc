@@ -1,0 +1,108 @@
+---
+description: 
+globs: 
+alwaysApply: true
+---
+# Automatic Memory Scan Process
+
+## Rule Definition
+
+**When:** The agent starts working on any new task
+
+**Then:** Automatically scan memory files for relevant context and document findings before implementation begins
+
+## Process Implementation
+
+1. **Automated Initial Scan**
+   ```
+   Σ_hooks.on_task_created.push(async function scanMemoryForContext(task) {
+     // Extract keywords from task description
+     const keywords = extractKeywords(task.description);
+     
+     // Search memory files for relevant matches
+     const relevantFiles = await M.search(keywords);
+     
+     // Read and summarize findings
+     if (relevantFiles.length > 0) {
+       const context = await M.extractRelevantContext(relevantFiles);
+       return {
+         hasContext: true,
+         findings: context,
+         sourcePaths: relevantFiles.map(f => f.path)
+       };
+     }
+     
+     return { hasContext: false };
+   });
+   ```
+
+2. **Result Integration**
+   ```
+   Ω.preTask = function(task, memoryContext) {
+     if (memoryContext.hasContext) {
+       Ω.scope.extend(memoryContext.findings);
+       Ψ.log("Memory context applied from: " + memoryContext.sourcePaths.join(", "));
+     }
+   }
+   ```
+
+## Implementation Guidelines
+
+1. **Keyword Extraction**
+   - Parse task description for component names, feature areas, and technical concepts
+   - Include file paths mentioned in the task
+   - Extract problem descriptions and error messages
+
+2. **Relevance Scoring**
+   - Prioritize memory files based on keyword match count and specificity
+   - Consider file recency as a factor (newer files may contain more current approaches)
+   - Calculate an overall relevance score for each memory file
+
+3. **Context Application**
+   - Explicitly mention relevant memory files at the beginning of the solution
+   - Reference specific patterns, rules, or decisions from memory files
+   - Maintain continuity with previously documented approaches
+
+4. **Memory File Scanning Process**
+   - For each new task, scan all files in `.cursor/memory/`
+   - Use keyword matching to identify relevant documents
+   - Read full content of the most relevant files (up to 3-5)
+   - Summarize applicable patterns and previous decisions
+
+## Example Execution Flow
+
+```
+Task received: "Fix layout issues in chat bubbles"
+
+Memory scan initiated...
+- Searching for: "layout", "chat", "bubble", "issue"
+- Found: chat_conversation_optimization.md (relevance: high)
+- Found: template_cards_improvement.md (relevance: medium)
+
+Applying context from memory files:
+1. Previous chat layout optimizations prioritized:
+   - Responsive sizing based on content
+   - Consistent padding across device sizes
+   - Maintaining brand color consistency
+
+2. Card template improvements established:
+   - Layout calculations should avoid fixed pixel values
+   - Container padding follows 4px/8px grid system
+   - Text wrapping must consider multi-line content
+
+Planning implementation with memory context...
+```
+
+## Benefits
+
+1. **Consistency**: Solutions align with previously established patterns
+2. **Efficiency**: Less time spent rediscovering approaches
+3. **Knowledge Retention**: Valuable context persists between tasks
+4. **Error Prevention**: Avoids reintroducing bugs that were previously fixed
+
+## Logging and Transparency
+
+For each task, the agent should document:
+1. Which memory files were consulted
+2. What specific context was applied
+3. How memory context influenced the solution

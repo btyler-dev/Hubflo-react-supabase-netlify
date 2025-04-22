@@ -22,6 +22,7 @@ export type ChatContextType = {
   handleSendMessage: (messageText: string) => void;
   handleResetConversation: () => void;
   handleCloseConversation: () => void;
+  handleReopenConversation: () => void;
   brandColor: string;
   textColor: string;
   debugMode: boolean;

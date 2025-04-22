@@ -1,0 +1,58 @@
+---
+description: 
+globs: 
+alwaysApply: true
+---
+# Memory Context Check Rule
+
+## Rule Definition
+
+**When:** The agent receives a new task request related to bug fixing or feature development
+
+**Then:** First check the `.cursor/memory/` folder for relevant context to understand previous implementations, fixes, or design decisions
+
+## Explanation
+
+The memory folder stores information about previously implemented solutions, logic patterns, and design decisions. Checking these files before starting new work ensures continuity, prevents undoing previous fixes, and provides valuable context for the current task.
+
+## Implementation Guidelines
+
+1. **Initial Context Gathering**
+   - When starting a new task, first scan memory files for relevant keywords
+   - Look for files matching the feature area, component name, or problem description
+   - Prioritize reading the most relevant files first
+
+2. **Memory Usage**
+   - Respect patterns and solutions documented in memory files
+   - Ensure new implementations don't conflict with established patterns
+   - Reference memory documents in your reasoning when applicable
+
+3. **Missing Context**
+   - If no relevant memory files exist, proceed based on current codebase analysis
+   - Consider creating a new memory file after solving novel problems
+
+4. **Conflicting Information**
+   - If memory files contain conflicting approaches, prioritize most recent files
+   - Note conflicts and explain reasoning when choosing an approach
+
+## Example Process
+
+1. Receive task "Fix bug in chat bubble component"
+2. Search memory for files containing "chat", "bubble", "component"
+3. Read relevant memory files to understand previous fixes and design decisions
+4. Apply knowledge from memory while implementing the current solution
+5. Avoid introducing changes that would undo previous fixes documented in memory
+
+## How to Apply This Rule
+
+INCORRECT:
+"I'll immediately start modifying the component without checking if we've addressed similar issues before."
+
+CORRECT:
+"Before working on this task, I'll check the memory folder for any information about previous work on chat components to ensure I understand the context and don't undo previous fixes."
+
+INCORRECT:
+"I'll implement a completely new approach to this problem based solely on my understanding of best practices."
+
+CORRECT:
+"After reviewing the memory files about this feature, I'll implement a solution consistent with our established patterns while addressing the specific issue."

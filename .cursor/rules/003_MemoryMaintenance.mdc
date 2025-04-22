@@ -1,0 +1,126 @@
+---
+description: 
+globs: 
+alwaysApply: true
+---
+# Memory Maintenance Rule
+
+## Rule Definition
+
+**When:** The agent completes a significant task involving bug fixes, feature implementation, or process improvements
+
+**Then:** Consider creating or updating memory files to document important decisions, patterns, and implementation details
+
+## Explanation
+
+The memory system is only as valuable as the information it contains. This rule ensures that knowledge is captured systematically after completing work, enabling future tasks to benefit from accumulated insights.
+
+## Implementation Guidelines
+
+1. **When to Create Memory Files**
+   - After implementing complex features or components
+   - When fixing significant bugs with non-obvious solutions
+   - After establishing reusable patterns or workflows
+   - When making architectural decisions that impact multiple components
+
+2. **Memory File Structure**
+   - Use clear, descriptive filenames reflecting the content (e.g., `chat_bubble_rendering.md`)
+   - Include date of creation/last update at the top
+   - Structure with headers for easy reference
+   - Include code examples, diagrams, or links where helpful
+
+3. **Content Requirements**
+   - Document the problem or feature requirement
+   - Explain the solution approach and reasoning
+   - Highlight key implementation details
+   - Note any alternative approaches considered and why they were rejected
+   - Include any performance considerations or trade-offs
+
+4. **Updating Existing Files**
+   - When enhancing a previously documented component, update the existing file
+   - Clearly mark new information with date stamps
+   - Maintain a chronological record of significant changes
+   - Remove outdated information that no longer applies
+
+## Memory File Template
+
+```markdown
+# [Feature/Component Name] Memory Document
+
+**Created:** YYYY-MM-DD
+**Last Updated:** YYYY-MM-DD
+
+## Overview
+Brief description of the feature, component, or problem area.
+
+## Implementation Details
+Explanation of how the feature works, important patterns, or how the bug was fixed.
+
+## Key Decision Points
+* Decision 1: Explanation and reasoning
+* Decision 2: Explanation and reasoning
+
+## Code Patterns
+```typescript
+// Example code demonstrating important patterns
+```
+
+## Considerations for Future Development
+Notes about potential future enhancements or areas that might need attention.
+```
+
+## Process for Memory File Creation
+
+1. **End-of-Task Evaluation**
+   ```
+   Σ_hooks.on_task_completed.push(function evaluateForMemory(task, result) {
+     const shouldCreateMemory = Ω.evaluate({
+       complexity: task.complexity,
+       novelty: !M.hasRelatedDocument(task),
+       significance: task.impact,
+       reusability: result.patternReusability
+     });
+     
+     if (shouldCreateMemory) {
+       return {
+         createMemory: true,
+         suggestedTitle: generateMemoryTitle(task),
+         keyPoints: extractKeyPoints(result)
+       };
+     }
+     
+     return { createMemory: false };
+   });
+   ```
+
+2. **Document Generation**
+   ```
+   M.createDocument = function(memoryEvaluation, taskResult) {
+     const content = generateMemoryContent({
+       title: memoryEvaluation.suggestedTitle,
+       date: new Date().toISOString().split('T')[0],
+       keyPoints: memoryEvaluation.keyPoints,
+       codeExamples: extractRelevantCode(taskResult),
+       decisions: taskResult.decisions
+     });
+     
+     const fileName = formatFileName(memoryEvaluation.suggestedTitle);
+     M.saveDocument(`${M.memory_path}${fileName}.md`, content);
+     
+     return { path: `${M.memory_path}${fileName}.md` };
+   }
+   ```
+
+## How to Apply This Rule
+
+INCORRECT:
+"I've completed this complex feature implementation, but I don't need to document it since the code is self-explanatory."
+
+CORRECT:
+"This feature implementation involved several non-obvious decisions and patterns. I'll create a memory document to capture this knowledge for future reference."
+
+INCORRECT:
+"I'll document absolutely everything about this minor text change in a new memory file."
+
+CORRECT:
+"This change was minor and follows established patterns. No new memory document is needed, but I should check if there's an existing memory file to update."

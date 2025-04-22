@@ -1,0 +1,125 @@
+---
+description: 
+globs: 
+alwaysApply: true
+---
+# Memory System Comprehensive Guide
+
+## Purpose and Overview
+
+The Memory System in this project serves as a knowledge repository that preserves implementation details, architectural decisions, bug fixes, and optimization strategies. It ensures continuity across tasks and prevents reintroduction of previously fixed issues.
+
+## Memory System Structure
+
+### Location
+All memory files are stored in the `.cursor/memory/` directory.
+
+### File Naming Convention
+- Use snake_case for filenames
+- Name files descriptively based on feature area or component
+- Examples: `chat_conversation_optimization.md`, `database_message_structure.md`
+
+### File Content Structure
+Memory files should follow this general structure:
+
+1. **Title**: Clear, descriptive title of the feature/issue
+2. **Problem/Context**: Description of the original issue or feature requirement
+3. **Solution**: Detailed explanation of the implemented solution
+4. **Code Changes**: Relevant code snippets or examples
+5. **Benefits**: Impact of the solution
+
+## Existing Memory Files
+
+The repository currently contains several memory files documenting important implementations:
+
+1. **chat_conversation_optimization.md**
+   - Documents optimization of conversation creation in the chat component
+   - Describes the solution to delay database conversation creation until user interaction
+   - Includes code changes in ChatContext.tsx
+   
+2. **database_message_structure.md**
+   - Documents mismatch between TypeScript types and database schema
+   - Explains changes made to ensure proper message mapping
+   - Includes a reference table for message type mapping
+
+3. **template_cards_improvement.md**
+   - Contains details about card templates and layout optimizations
+   
+4. **public_user_persistence.md**
+   - Documents implementation of user persistence features
+
+## How to Use the Memory System
+
+### When Starting a New Task
+
+1. **Search for Related Memory Files**
+   - Look for files relevant to the feature area or component
+   - Search for keywords related to the task
+   
+2. **Read and Apply Knowledge**
+   - Understand previous implementation decisions
+   - Follow established patterns
+   - Consider documented trade-offs and performance considerations
+
+3. **Reference Memory in Planning**
+   - Explicitly mention relevant memory files in task planning
+   - Explain how previous solutions influence current approach
+
+### Example Memory Consultation Process
+
+```
+Task: Fix layout issues in chat bubbles
+
+1. Search memory files for "chat", "layout", "bubble"
+2. Found chat_conversation_optimization.md and template_cards_improvement.md
+3. Review both files to understand:
+   - How chat conversations are structured
+   - What layout optimizations were previously made
+   - Any specific considerations for chat UI components
+4. Apply relevant knowledge to current task:
+   - Preserve the conversation creation logic optimization
+   - Follow established layout patterns from template_cards_improvement.md
+   - Ensure solution maintains database schema compatibility
+```
+
+### After Completing a Task
+
+1. **Evaluate Knowledge Value**
+   - Determine if the implementation contains valuable insights
+   - Consider whether future tasks might benefit from this knowledge
+   
+2. **Create or Update Memory**
+   - Create a new memory file for significant new features
+   - Update existing files for enhancements to documented components
+   - Document problems, solutions, code examples, and benefits
+
+## Memory Content Quality Guidelines
+
+1. **Be Specific**
+   - Include concrete details about implementation
+   - Document exact file paths and function names
+   
+2. **Explain Reasoning**
+   - Document why certain approaches were chosen
+   - Note alternatives that were considered and rejected
+   
+3. **Include Context**
+   - Reference related systems and dependencies
+   - Explain how the feature fits into the larger application
+   
+4. **Provide Examples**
+   - Include representative code snippets
+   - Show before/after examples where appropriate
+
+5. **Highlight Impact**
+   - Document performance improvements
+   - Note user experience enhancements
+   - Explain technical debt reduction
+
+## Benefits of Using the Memory System
+
+1. **Knowledge Preservation**: Important decisions and implementations are documented
+2. **Consistency**: Solutions follow established patterns
+3. **Efficiency**: Avoids rediscovering solutions or repeating mistakes
+4. **Onboarding**: Helps new developers understand the codebase faster
+5. **Quality**: Prevents regression by maintaining awareness of previous fixes
