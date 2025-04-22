@@ -1,0 +1,119 @@
+---
+description:
+globs:
+alwaysApply: false
+---
+# Card Layout Consistency Rule
+
+## Rule Definition
+
+**When:** The agent is implementing or modifying card-based UI components that display information (like templates, agents, or other content cards)
+
+**Then:** Always follow consistent layout patterns that prevent content truncation and ensure flexible card sizing based on content
+
+## Explanation
+
+Cards are a fundamental UI component used throughout the application to display various types of content. Ensuring consistent layout and preventing content truncation is essential for good user experience. This rule provides guidelines for implementing card components that display content reliably.
+
+## Implementation Guidelines
+
+1. **Avoid Fixed Height Restrictions**
+   - Never use fixed `height` or `max-height` values on card containers unless absolutely necessary
+   - Instead, use flex layouts with proper spacing to accommodate varying content
+   - Prefer `min-height` over fixed heights when a minimum size is required
+
+2. **Content Display**
+   - Avoid truncating important content with `line-clamp` or `text-overflow: ellipsis` properties
+   - If content must be truncated for layout purposes, ensure it's only applied to secondary information
+   - Ensure proper spacing between text elements with consistent margin values
+   - Use appropriate text sizes: minimum 14px for regular content, 16px for headings
+
+3. **Flexible Layout Structure**
+   - Structure cards with `flex flex-col` layout for consistent vertical arrangement
+   - Use `flex-grow` for components that should expand to fill space
+   - Position card actions/buttons at the bottom with `mt-auto` to ensure consistent placement
+
+4. **Visual Consistency**
+   - Maintain consistent padding across similar card components (recommended: px-4 py-3)
+   - Use border separators consistently for different sections within cards
+   - Ensure proper vertical spacing between card sections
+
+5. **Responsive Considerations**
+   - Design card grids to adjust columns based on screen size (e.g., `grid-cols-1 md:grid-cols-2 lg:grid-cols-3`)
+   - Ensure card content remains readable at all supported screen sizes
+   - Test layouts with both minimal and extensive content to ensure proper rendering
+
+## Examples
+
+### CORRECT: Flexible Card Layout
+
+```tsx
+<Card className="overflow-hidden hover:shadow-md transition-shadow border-gray-200 bg-white cursor-pointer hover:bg-white flex flex-col">
+  {/* Optional image banner */}
+  {item.banner && <div className="relative w-full h-[100px] overflow-hidden">
+    <img src={item.banner} alt={item.title} className="w-full h-full object-cover" />
+  </div>}
+  
+  {/* Card content area with flex-grow */}
+  <CardHeader className="pb-2 pt-4 px-4 flex-grow">
+    <p className="text-[16px] font-semibold text-gray-900">
+      {item.title}
+    </p>
+    <div className="mt-2 text-sm text-gray-600 min-h-[60px]">
+      {item.description || "No description available."}
+    </div>
+  </CardHeader>
+  
+  {/* Card actions pushed to bottom */}
+  <CardFooter className="pt-3 border-t flex gap-2 px-4 pb-4 mt-auto">
+    <Button variant="outline" size="sm" className="flex-1 h-9">
+      Action Button
+    </Button>
+  </CardFooter>
+</Card>
+```
+
+### INCORRECT: Fixed Height with Truncated Content
+
+```tsx
+<Card className="overflow-hidden hover:shadow-md transition-shadow border-gray-200 bg-white cursor-pointer max-h-[200px]">
+  {/* Card content with truncation */}
+  <CardHeader className="pb-0 pt-3 px-4">
+    <p className="text-xs font-semibold text-gray-900 line-clamp-1">
+      {item.title}
+    </p>
+    <p className="text-sm text-gray-500 line-clamp-2 mt-1">
+      {item.description || "No description available."}
+    </p>
+  </CardHeader>
+  
+  {/* Card actions without proper spacing */}
+  <CardFooter className="pt-2 flex gap-2 px-4 pb-3">
+    <Button variant="outline" size="sm" className="flex-1 h-8">
+      Action Button
+    </Button>
+  </CardFooter>
+</Card>
+```
+
+## Benefits
+
+1. **Improved User Experience**: Users can view all content without information being cut off
+2. **Design Consistency**: Maintaining uniform card layouts across the application
+3. **Adaptability**: Cards can adapt to different content lengths while preserving visual hierarchy
+4. **Accessibility**: Proper spacing and text sizing improves readability for all users
+5. **Maintainability**: Consistent patterns make it easier to modify and extend card components
+
+## How to Apply This Rule
+
+INCORRECT:
+"I'll set a fixed height on the card to maintain uniform size across all cards regardless of content."
+
+CORRECT:
+"I'll use a flexible layout with `flex-col` and minimum heights for sections to ensure the card adapts to its content while maintaining visual consistency."
+
+INCORRECT:
+"I'll use `line-clamp-1` on titles and descriptions to ensure the card doesn't get too tall."
+
+CORRECT:
+"I'll ensure all important content is visible and only use truncation for secondary information when absolutely necessary."
