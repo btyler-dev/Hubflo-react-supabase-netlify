@@ -1,4 +1,3 @@
-
 import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
@@ -18,7 +17,7 @@ import Onboarding from "@/pages/Onboarding";
 import NotFound from "@/pages/NotFound";
 import PublicAgentAPI from "@/pages/PublicAgentAPI";
 import KnowledgeBase from "@/pages/KnowledgeBase";
-import Inbox from "@/pages/Inbox"; 
+import Inbox from "@/pages/Inbox";
 import PublicAgentChat from "@/components/PublicAgentChat";
 import PublicAgentAuth from "@/components/PublicAgentAuth";
 import EdgeFunctionDebug from "@/pages/EdgeFunctionDebug";
@@ -48,7 +47,7 @@ export default function App() {
           <Route path="/register" element={<Register />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
-          
+
           {/* Public facing agent routes - these should be outside the ProtectedRoute */}
           <Route path="/chat/:publicId" element={<PublicAgentChat />} />
           <Route path="/auth/:publicId" element={<PublicAgentAuth />} />
@@ -58,28 +57,28 @@ export default function App() {
             <Route index element={<Navigate to="/onboarding" replace />} />
             <Route path="/onboarding" element={<Onboarding />} />
             <Route path="/organization-setup" element={<OrganizationSetup />} />
-            
+
             <Route path="/settings/general" element={<GeneralSetupPage />} />
             <Route path="/settings/appearance" element={<AppearanceSettingsPage />} />
             <Route path="/settings/admin" element={<AdminDashboardPage />} />
             <Route path="/settings/admin/templates" element={<AdminTemplatesPage />} />
-            
+
             <Route path="/organization-settings" element={<Navigate to="/settings/general" replace />} />
             <Route path="/settings/business" element={<Navigate to="/settings/general" replace />} />
             <Route path="/settings/website" element={<Navigate to="/settings/general" replace />} />
             <Route path="/settings/contact" element={<Navigate to="/settings/general" replace />} />
             <Route path="/instructions" element={<Navigate to="/settings/general" replace />} />
             <Route path="/settings" element={<Navigate to="/settings/general" replace />} />
-            
+
             <Route path="/agents" element={<AgentList />} />
             <Route path="/agents/create" element={<AgentCreate />} />
             <Route path="/agents/:id" element={<AgentDetail />} />
             <Route path="/agents/:id/edit" element={<AgentEdit />} />
-            
+
             <Route path="/inbox" element={<Inbox />} />
-            
+
             <Route path="/knowledge" element={<KnowledgeBase />} />
-            
+
             <Route path="/rules" element={<RulesList />} />
 
             <Route path="/debug/edge-functions" element={<EdgeFunctionDebug />} />

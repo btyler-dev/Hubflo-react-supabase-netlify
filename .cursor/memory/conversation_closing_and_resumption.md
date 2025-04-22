@@ -1,7 +1,7 @@
 # Conversation Closing and Resumption Feature
 
-**Created:** 2023-05-22
-**Last Updated:** 2023-05-23
+**Created:** 2025-04-22
+**Last Updated:** 2025-04-22
 
 ## Overview
 

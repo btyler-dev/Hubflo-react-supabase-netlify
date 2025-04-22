@@ -13,7 +13,7 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
         email,
         password,
       });
-      
+
       if (error) {
         toast({
           variant: "destructive",
@@ -26,7 +26,7 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
       // If "Remember me" is not checked, we'll set the session to expire after browser close
       if (!rememberMe) {
         // For Supabase, we handle this client-side since the API doesn't have a direct param
-        sessionStorage.setItem('auth-temp-session', 'true');
+        sessionStorage.setItem("auth-temp-session", "true");
       }
 
       toast({
@@ -34,7 +34,7 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
         title: "Welcome back!",
         description: "You have successfully signed in.",
       });
-      
+
       return { error: null, redirectTo: "/onboarding" };
     } catch (error) {
       toast({
@@ -48,14 +48,23 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
     }
   };
 
-  const signUp = async (email: string, password: string) => {
+  const signUp = async (
+    email: string,
+    password: string,
+    organizationName?: string
+  ) => {
     try {
       setIsLoading(true);
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
+        options: {
+          data: {
+            organization_name: organizationName || "",
+          },
+        },
       });
-      
+
       if (error) {
         toast({
           variant: "destructive",
@@ -64,13 +73,13 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
         });
         return { error };
       }
-      
+
       toast({
         variant: "success",
         title: "Account created",
         description: "Please check your email to confirm your account.",
       });
-      
+
       return { error: null };
     } catch (error) {
       toast({
@@ -89,8 +98,8 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
       setIsLoading(true);
       await supabase.auth.signOut();
       // Clear any temporary session storage
-      sessionStorage.removeItem('auth-temp-session');
-      
+      sessionStorage.removeItem("auth-temp-session");
+
       toast({
         title: "Signed out",
         description: "You have been signed out successfully.",
@@ -113,7 +122,7 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
         redirectTo: `${window.location.origin}/reset-password`,
       });
-      
+
       if (error) {
         toast({
           variant: "destructive",
@@ -122,12 +131,12 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
         });
         return { error };
       }
-      
+
       toast({
         title: "Password reset email sent",
         description: "Check your email for a password reset link.",
       });
-      
+
       return { error: null };
     } catch (error) {
       toast({
@@ -147,7 +156,7 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
       const { error } = await supabase.auth.updateUser({
         password,
       });
-      
+
       if (error) {
         toast({
           variant: "destructive",
@@ -156,12 +165,12 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
         });
         return { error };
       }
-      
+
       toast({
         title: "Password updated",
         description: "Your password has been updated successfully.",
       });
-      
+
       return { error: null };
     } catch (error) {
       toast({

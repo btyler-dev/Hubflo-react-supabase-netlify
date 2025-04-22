@@ -1,5 +1,4 @@
-
-import { ReactNode } from "react";
+import { ReactNode, useState, useEffect } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -10,6 +9,25 @@ type ProtectedRouteProps = {
 const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
   const { user, isLoading } = useAuth();
   const location = useLocation();
+  const [shouldRedirect, setShouldRedirect] = useState(false);
+
+  // Add a small buffer before redirecting to prevent flash during auth state transitions
+  useEffect(() => {
+    let redirectTimer: NodeJS.Timeout;
+
+    if (!isLoading && !user) {
+      // Wait a moment before redirecting, in case auth state is still settling
+      redirectTimer = setTimeout(() => {
+        setShouldRedirect(true);
+      }, 500); // Short delay to allow auth state to stabilize
+    }
+
+    return () => {
+      if (redirectTimer) {
+        clearTimeout(redirectTimer);
+      }
+    };
+  }, [user, isLoading]);
 
   if (isLoading) {
     return (
@@ -19,9 +37,19 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
     );
   }
 
-  if (!user) {
+  // Only redirect after the small buffer time has passed
+  if (!user && shouldRedirect) {
     // Save the current location they were trying to go to when redirected
     return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  // If we have no user but haven't triggered redirect yet, show loading
+  if (!user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
+      </div>
+    );
   }
 
   return <>{children}</>;

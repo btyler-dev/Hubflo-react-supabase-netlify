@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -6,15 +5,60 @@ import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { registerFormSchema, RegisterFormValues } from "@/components/auth/RegisterFormSchema";
+import {
+  registerFormSchema,
+  RegisterFormValues,
+} from "@/components/auth/RegisterFormSchema";
+
+// Registration process steps
+enum RegistrationStep {
+  INITIAL = "initial",
+  CREATING_ACCOUNT = "creating_account",
+  WAITING_FOR_SESSION = "waiting_for_session",
+  CREATING_ORGANIZATION = "creating_organization",
+  FINALIZING = "finalizing",
+  COMPLETE = "complete",
+  ERROR = "error",
+}
 
 export function useRegisterForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [showLoadingScreen, setShowLoadingScreen] = useState(false);
-  const { signUp } = useAuth();
+  const [currentStep, setCurrentStep] = useState<RegistrationStep>(
+    RegistrationStep.INITIAL
+  );
+  const [error, setError] = useState<string | null>(null);
+  const { signUp, user } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
-  
+
+  // Generate loading messages based on current step
+  const loadingMessages = () => {
+    switch (currentStep) {
+      case RegistrationStep.CREATING_ACCOUNT:
+        return ["Creating your account..."];
+      case RegistrationStep.WAITING_FOR_SESSION:
+        return ["Creating your account...", "Establishing your session..."];
+      case RegistrationStep.CREATING_ORGANIZATION:
+        return [
+          "Creating your account...",
+          "Establishing your session...",
+          "Creating your organization...",
+        ];
+      case RegistrationStep.FINALIZING:
+        return [
+          "Creating your account...",
+          "Establishing your session...",
+          "Creating your organization...",
+          "Finalizing setup...",
+        ];
+      case RegistrationStep.ERROR:
+        return ["Error encountered", error || "Something went wrong"];
+      default:
+        return ["Processing..."];
+    }
+  };
+
   const form = useForm<RegisterFormValues>({
     resolver: zodResolver(registerFormSchema),
     defaultValues: {
@@ -25,70 +69,132 @@ export function useRegisterForm() {
   });
 
   const onSubmit = async (data: RegisterFormValues) => {
-    setIsLoading(true);
     try {
+      // Start loading state and show full screen loader
+      setIsLoading(true);
+      setShowLoadingScreen(true);
+      setCurrentStep(RegistrationStep.CREATING_ACCOUNT);
+
+      console.log("Registration step: Creating account");
+
       // Step 1: Sign up the user
-      const { error: signUpError } = await signUp(data.email, data.password);
-      
+      const { error: signUpError } = await signUp(
+        data.email,
+        data.password,
+        data.organizationName
+      );
+
       if (signUpError) {
+        console.error("Registration error:", signUpError);
+        setCurrentStep(RegistrationStep.ERROR);
+        setError(signUpError.message);
         throw signUpError;
       }
 
-      // Show loading screen while organization is being set up
-      setShowLoadingScreen(true);
+      // Update step to waiting for session
+      setCurrentStep(RegistrationStep.WAITING_FOR_SESSION);
+      console.log("Registration step: Waiting for session");
 
-      // Step 2: Create the organization and link it to the user
-      // Wait for the auth state to update
-      setTimeout(async () => {
-        try {
-          const { data: session } = await supabase.auth.getSession();
-          
-          if (!session.session?.user) {
-            throw new Error("Authentication session not found");
+      // Step 2: Wait for the auth session to be established
+      let retries = 0;
+      const maxRetries = 15;
+      const retryInterval = 500; // ms
+
+      const waitForSession = async (): Promise<any> => {
+        const { data: session } = await supabase.auth.getSession();
+
+        if (!session.session?.user) {
+          if (retries >= maxRetries) {
+            throw new Error(
+              "Authentication session not found after multiple attempts"
+            );
           }
 
-          // Create organization using the RPC function
-          const { error: orgError } = await supabase.rpc('create_organization', {
-            org_name: data.organizationName,
-            user_id: session.session.user.id
-          });
+          retries++;
+          console.log(`Waiting for session, attempt ${retries}/${maxRetries}`);
 
-          if (orgError) {
-            console.error("Organization creation error:", orgError);
-            throw orgError;
-          }
-
-          toast({
-            variant: "success",
-            title: "Registration Successful",
-            description: "Your account and organization have been created. Please check your email to verify your account.",
+          // Wait and try again
+          return new Promise((resolve) => {
+            setTimeout(async () => {
+              const result = await waitForSession();
+              resolve(result);
+            }, retryInterval);
           });
-
-          // Redirect to onboarding page instead of login
-          navigate("/onboarding", {
-            state: { message: "Account created successfully! Please check your email to verify your account." }
-          });
-        } catch (error: any) {
-          console.error("Organization setup error:", error);
-          toast({
-            variant: "destructive",
-            title: "Organization Setup Failed",
-            description: error.message || "Failed to set up your organization. Please try again later.",
-          });
-          setShowLoadingScreen(false);
-        } finally {
-          setIsLoading(false);
         }
-      }, 500);
+
+        return session;
+      };
+
+      // Wait for session to be established
+      const session = await waitForSession();
+      console.log(
+        "Registration step: Session established successfully",
+        session
+      );
+
+      // Update step to creating organization
+      setCurrentStep(RegistrationStep.CREATING_ORGANIZATION);
+      console.log("Registration step: Creating organization");
+
+      // Step 3: Create the organization
+      const { error: orgError } = await supabase.rpc("create_organization", {
+        org_name: data.organizationName,
+        user_id: session.session.user.id,
+      });
+
+      if (orgError) {
+        console.error("Organization creation error:", orgError);
+        setCurrentStep(RegistrationStep.ERROR);
+        setError(orgError.message);
+        throw orgError;
+      }
+
+      console.log("Registration step: Organization created successfully");
+
+      // Step 4: Finalizing and verifying everything is set up correctly
+      setCurrentStep(RegistrationStep.FINALIZING);
+
+      // Wait a brief moment to ensure all operations complete and state is updated
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+
+      // Registration successfully completed
+      setCurrentStep(RegistrationStep.COMPLETE);
+
+      // Success notification
+      toast({
+        variant: "success",
+        title: "Registration Successful",
+        description:
+          "Your account and organization have been created. Please check your email to verify your account.",
+      });
+
+      // Redirect directly to onboarding now that everything is confirmed
+      console.log("Registration complete. Redirecting to onboarding.");
+      navigate("/onboarding", {
+        state: {
+          message:
+            "Account created successfully! Please check your email to verify your account.",
+        },
+        replace: true,
+      });
     } catch (error: any) {
       console.error("Registration error:", error);
+      setCurrentStep(RegistrationStep.ERROR);
+      setError(
+        error.message || "An unexpected error occurred during registration"
+      );
+
       toast({
         variant: "destructive",
         title: "Registration Failed",
-        description: error.message || "An unexpected error occurred during registration.",
+        description:
+          error.message || "An unexpected error occurred during registration.",
       });
-      setIsLoading(false);
-      setShowLoadingScreen(false);
+    } finally {
+      if (currentStep === RegistrationStep.ERROR) {
+        setIsLoading(false);
+        setShowLoadingScreen(false);
+      }
     }
   };
 
@@ -96,6 +202,8 @@ export function useRegisterForm() {
     form,
     isLoading,
     showLoadingScreen,
+    loadingMessages: loadingMessages(),
+    currentStep,
     onSubmit: form.handleSubmit(onSubmit),
   };
 }

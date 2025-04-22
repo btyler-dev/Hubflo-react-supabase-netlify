@@ -14,7 +14,7 @@ type AuthContextType = {
     error: AuthError | Error | null;
     redirectTo: string | null;
   }>;
-  signUp: (email: string, password: string) => Promise<{
+  signUp: (email: string, password: string, organizationName?: string) => Promise<{
     error: AuthError | Error | null;
   }>;
   signOut: () => Promise<void>;

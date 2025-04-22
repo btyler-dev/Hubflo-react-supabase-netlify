@@ -1,6 +1,5 @@
-
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import MainLayout from "@/components/layout/MainLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,6 +7,8 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { ChevronDown, Rocket, Palette, Users, Link, BookOpen } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { getConsistentColor } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
+import { FullScreenLoader } from "@/components/ui/full-screen-loader";
 
 const OnboardingStep = ({
   title,
@@ -27,10 +28,10 @@ const OnboardingStep = ({
   iconColor?: string;
 }) => {
   const [isOpen, setIsOpen] = useState(defaultOpen);
-  
+
   // Generate a consistent color based on the title
   const colorClass = getConsistentColor(title);
-  
+
   return (
     <Collapsible open={isOpen} onOpenChange={setIsOpen} className="mb-6">
       <Card className="bg-[#FAFBFC]">
@@ -65,8 +66,68 @@ const OnboardingStep = ({
 
 const Onboarding = () => {
   const navigate = useNavigate();
-  const { organization } = useAuth();
-  
+  const location = useLocation();
+  const { organization, user, isLoading: authLoading } = useAuth();
+  const { toast } = useToast();
+  const [justRegistered, setJustRegistered] = useState(false);
+  const [pageReady, setPageReady] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(true);
+
+  // Prepare loading messages for initial page load
+  const [loadingMessages] = useState([
+    "Preparing your workspace...",
+    "Loading your organization data...",
+    "Getting everything ready..."
+  ]);
+
+  // Handle welcome message and loading state
+  useEffect(() => {
+    // This helps prevent flashes during auth state changes
+    const checkPageReady = async () => {
+      // If we're still loading auth, wait
+      if (authLoading) return;
+
+      // If we have user data and all dependencies loaded, mark as ready
+      if (user) {
+        // Wait a moment to prevent layout shifts
+        await new Promise(resolve => setTimeout(resolve, 500));
+        setPageReady(true);
+        setInitialLoading(false);
+
+        // Show welcome message if redirected from registration
+        if (location.state?.message) {
+          toast({
+            title: "Welcome!",
+            description: location.state.message,
+            duration: 5000,
+          });
+
+          setJustRegistered(true);
+
+          // Clear location state to prevent showing message again on refresh
+          window.history.replaceState({}, document.title);
+        }
+      } else {
+        // No user, we'll let the ProtectedRoute handle redirection
+        setInitialLoading(false);
+      }
+    };
+
+    checkPageReady();
+  }, [authLoading, user, location.state, toast]);
+
+  // Show loader while checking auth and preparing page
+  if (initialLoading) {
+    return (
+      <FullScreenLoader
+        isLoading={true}
+        messages={loadingMessages}
+        minDisplayTime={1000}
+      />
+    );
+  }
+
+  // Once everything is ready, show the actual page
   return (
     <MainLayout>
       <div className="container max-w-4xl py-10 px-4 flex-1 overflow-auto">
@@ -79,7 +140,12 @@ const Onboarding = () => {
           </p>
         </div>
 
-        <OnboardingStep title="Generate Setup with AI" description="Let our AI analyze your website and suggest the best configuration." icon={<Rocket className="h-6 w-6" />} estimateMinutes={1} defaultOpen={true}>
+        <OnboardingStep
+          title="Generate Setup with AI"
+          description="Let our AI analyze your website and suggest the best configuration."
+          icon={<Rocket className="h-6 w-6" />}
+          estimateMinutes={1}
+          defaultOpen={justRegistered || true}>
           <p className="text-muted-foreground">
             Go to the general setup page to configure your AI with website information.
           </p>
@@ -117,7 +183,7 @@ const Onboarding = () => {
             Integrate your AI agent with your website using our embed code or share a direct link with your customers.
           </p>
         </OnboardingStep>
-        
+
         <OnboardingStep title="Fine-tune Your Agents" description="Enhance your agents with rules and knowledge base entries." icon={<BookOpen className="h-6 w-6" />} estimateMinutes={5}>
           <p className="text-muted-foreground">
             Add rules to control agent behavior and knowledge base entries to improve responses.
