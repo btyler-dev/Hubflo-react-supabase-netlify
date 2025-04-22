@@ -33,24 +33,73 @@ async function updateFileDates(filePath) {
   try {
     const fileContent = await fs.readFile(filePath, "utf8");
     const todayDate = getTodayDate();
+    let updatedContent = fileContent;
+    let hasChanges = false;
 
-    // Update Created date with more specific regex
-    let updatedContent = fileContent.replace(
-      /(\*\*Created:\*\*) .+/,
-      `$1 ${todayDate}`
-    );
+    // Check for "Created:" or "**Created:**" date formats
+    const createdDateRegex =
+      /(\*\*Created:\*\*|\bCreated:\b) (\d{4}-\d{2}-\d{2}|\d{4}\/\d{2}\/\d{2}|\w+ \d{1,2}, \d{4})/;
+    const createdMatch = fileContent.match(createdDateRegex);
 
-    // Update Last Updated date with more specific regex
-    let finalContent = updatedContent.replace(
-      /(\*\*Last Updated:\*\*) .+/,
-      `$1 ${todayDate}`
-    );
+    if (createdMatch) {
+      updatedContent = updatedContent.replace(
+        createdMatch[0],
+        `${createdMatch[1]} ${todayDate}`
+      );
+      hasChanges = true;
+    }
 
-    // Check for actual content changes
-    const hasChanges = fileContent !== finalContent;
+    // Check for "Last Updated:" or "**Last Updated:**" date formats
+    const updatedDateRegex =
+      /(\*\*Last Updated:\*\*|\bLast Updated:\b) (\d{4}-\d{2}-\d{2}|\d{4}\/\d{2}\/\d{2}|\w+ \d{1,2}, \d{4})/;
+    const updatedMatch = fileContent.match(updatedDateRegex);
 
+    if (updatedMatch) {
+      updatedContent = updatedContent.replace(
+        updatedMatch[0],
+        `${updatedMatch[1]} ${todayDate}`
+      );
+      hasChanges = true;
+    }
+
+    // Check for "Date:" format (e.g., ## Date: 2023-11-04)
+    const dateLineRegex =
+      /^(#+\s*Date:) (\d{4}-\d{2}-\d{2}|\d{4}\/\d{2}\/\d{2}|\w+ \d{1,2}, \d{4})/m;
+    const dateLineMatch = fileContent.match(dateLineRegex);
+
+    if (dateLineMatch) {
+      updatedContent = updatedContent.replace(
+        dateLineMatch[0],
+        `${dateLineMatch[1]} ${todayDate}`
+      );
+      hasChanges = true;
+    }
+
+    // Check if we need to add date fields if they don't exist
+    if (
+      !createdMatch &&
+      !updatedMatch &&
+      !dateLineMatch &&
+      fileContent.startsWith("# ")
+    ) {
+      // Add date fields after the title for markdown files
+      const lines = updatedContent.split("\n");
+      const titleLine = lines[0];
+      lines.splice(
+        1,
+        0,
+        "",
+        `**Created:** ${todayDate}`,
+        `**Last Updated:** ${todayDate}`,
+        ""
+      );
+      updatedContent = lines.join("\n");
+      hasChanges = true;
+    }
+
+    // Only write to file if changes were made
     if (hasChanges) {
-      await fs.writeFile(filePath, finalContent, "utf8");
+      await fs.writeFile(filePath, updatedContent, "utf8");
       console.log(
         `✅ Updated dates in ${path.basename(filePath)} to ${todayDate}`
       );

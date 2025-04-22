@@ -1,6 +1,6 @@
 # Template Cards Improvement
 
-## Date: 2023-11-04
+## Date: 2025-04-22
 
 ## Summary
 We improved the organization profile templates display in the agents screen to ensure content is fully visible and properly formatted. The main issue was that cards had fixed height restrictions and text content was being truncated, preventing users from seeing the full template information.

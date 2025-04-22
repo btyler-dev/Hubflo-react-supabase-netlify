@@ -1,5 +1,9 @@
 # Message Structure Documentation
 
+**Created:** 2025-04-22
+**Last Updated:** 2025-04-22
+
+
 ## Database Schema vs. TypeScript Types
 
 There's a mismatch between the TypeScript types and the actual database schema for the `messages` table:
