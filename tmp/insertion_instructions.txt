@@ -1,0 +1,35 @@
+
+====== Template Insertion Commands ======
+
+Use these Supabase MCP commands to insert the templates:
+
+Project ID: gvaimfxjrywshlnkxrbi
+Organization ID: f3b76321-f5ae-4402-a795-5a500b9744ec (Sedaghat Laww - Super Admin)
+
+Template 1: Execute SQL in batch_inserts/insert_1.sql
+Template 2: Execute SQL in batch_inserts/insert_2.sql
+Template 3: Execute SQL in batch_inserts/insert_3.sql
+Template 4: Execute SQL in batch_inserts/insert_4.sql
+Template 5: Execute SQL in batch_inserts/insert_5.sql
+Template 6: Execute SQL in batch_inserts/insert_6.sql
+Template 7: Execute SQL in batch_inserts/insert_7.sql
+Template 8: Execute SQL in batch_inserts/insert_8.sql
+Template 9: Execute SQL in batch_inserts/insert_9.sql
+Template 10: Execute SQL in batch_inserts/insert_10.sql
+Template 11: Execute SQL in batch_inserts/insert_11.sql
+Template 12: Execute SQL in batch_inserts/insert_12.sql
+Template 13: Execute SQL in batch_inserts/insert_13.sql
+Template 14: Execute SQL in batch_inserts/insert_14.sql
+Template 15: Execute SQL in batch_inserts/insert_15.sql
+Template 16: Execute SQL in batch_inserts/insert_16.sql
+Template 17: Execute SQL in batch_inserts/insert_17.sql
+Template 18: Execute SQL in batch_inserts/insert_18.sql
+Template 19: Execute SQL in batch_inserts/insert_19.sql
+Template 20: Execute SQL in batch_inserts/insert_20.sql
+Template 21: Execute SQL in batch_inserts/insert_21.sql
+Template 22: Execute SQL in batch_inserts/insert_22.sql
+Template 23: Execute SQL in batch_inserts/insert_23.sql
+Template 24: Execute SQL in batch_inserts/insert_24.sql
+
+To check the results:
+Execute SQL: SELECT id, title, category, is_template FROM agents WHERE is_template = TRUE AND category IN ('CPA/Accounting Firms', 'Financial Advisory', 'Insurance', 'Real Estate', 'Property Management', 'IT & Tech Agencies', 'Coaching/Consulting', 'Architecture & Design');

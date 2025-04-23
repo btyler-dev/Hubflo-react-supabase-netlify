@@ -101,31 +101,102 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({
     </div>;
   }
 
+  // Array of different pixel art icons to use
+  const pixelIcons = [
+    "https://res.cloudinary.com/ddi1j0o7w/image/upload/v1726078035/pixel-robot-icon_f7ykgp.png", // Robot
+    "https://art.pixilart.com/sr2712ab33f722a.png", // Blue character
+    "https://art.pixilart.com/12c33aa33bda124.png", // Robot face
+    "https://art.pixilart.com/7bf9976d0fee02d.gif", // Pixel ghost
+    "https://art.pixilart.com/73fc95d5c01dac3.png", // Pixel cat
+    "https://art.pixilart.com/b55e86e9b9c9ad9.png", // Pixel dog
+    "https://art.pixilart.com/f9d58a2b5fc4d60.png", // Pixel duck
+    "https://art.pixilart.com/0fd2939bb5be5da.png", // Pixel slime
+  ];
+
+  // Get a consistent icon based on the template id or category
+  const getTemplateIcon = (template: Tables<"agents">) => {
+    // Generate a numeric hash from the template id to consistently select the same icon for the same template
+    const hash = template.id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+    const iconIndex = hash % pixelIcons.length;
+    const iconSrc = pixelIcons[iconIndex];
+
+    const bgColors = [
+      "bg-blue-50", "bg-green-50", "bg-yellow-50", "bg-purple-50",
+      "bg-red-50", "bg-pink-50", "bg-indigo-50", "bg-gray-50"
+    ];
+    const bgColor = bgColors[hash % bgColors.length];
+
+    return (
+      <div className={`w-10 h-10 ${bgColor} rounded-lg flex items-center justify-center p-1`}>
+        <img
+          src={iconSrc}
+          alt="Template icon"
+          className="w-full h-full object-contain"
+          onError={(e: React.SyntheticEvent<HTMLImageElement>) => {
+            console.error("Icon failed to load");
+            const target = e.target as HTMLImageElement;
+            // If the icon fails, use an emoji based on the template category
+            const emojiMap: { [key: string]: string } = {
+              'legal': '⚖️',
+              'real estate': '🏠',
+              'education': '🎓',
+              'healthcare': '❤️',
+              'cpa/tax firms': '📊',
+              'general': '🤖'
+            };
+
+            const category = template.category?.toLowerCase() || 'general';
+            const emoji = emojiMap[category] || '🤖';
+
+            target.src = `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'><text x='50%' y='50%' font-size='24' text-anchor='middle' dominant-baseline='middle'>${emoji}</text></svg>`;
+            target.onerror = null; // Prevent infinite loop
+          }}
+        />
+      </div>
+    );
+  };
+
+  // Get an icon for the category header
   const getCategoryIcon = (category: string) => {
-    const colorClass = getConsistentColor(category);
-    let icon;
-    switch (category.toLowerCase()) {
-      case 'legal':
-        icon = <Briefcase className="h-4 w-4" />;
-        break;
-      case 'real estate':
-        icon = <Home className="h-4 w-4" />;
-        break;
-      case 'education':
-        icon = <GraduationCap className="h-4 w-4" />;
-        break;
-      case 'healthcare':
-        icon = <Heart className="h-4 w-4" />;
-        break;
-      case 'cpa/tax firms':
-        icon = <Building className="h-4 w-4" />;
-        break;
-      default:
-        icon = <Building className="h-4 w-4" />;
-    }
-    return <div className={`${colorClass} w-8 h-8 rounded-full flex items-center justify-center text-white`}>
-      {icon}
-    </div>;
+    // Map categories to specific icons
+    const categoryIcons: { [key: string]: string } = {
+      'legal': pixelIcons[1],
+      'real estate': pixelIcons[2],
+      'education': pixelIcons[3],
+      'healthcare': pixelIcons[4],
+      'cpa/tax firms': pixelIcons[5],
+    };
+
+    const iconSrc = categoryIcons[category.toLowerCase()] || pixelIcons[0];
+
+    return (
+      <div className="w-10 h-10 bg-gray-50 rounded-lg flex items-center justify-center p-1">
+        <img
+          src={iconSrc}
+          alt={`${category} icon`}
+          className="w-full h-full object-contain"
+          onError={(e: React.SyntheticEvent<HTMLImageElement>) => {
+            console.error("Category icon failed to load");
+            const target = e.target as HTMLImageElement;
+
+            // Map categories to emojis
+            const emojiMap: { [key: string]: string } = {
+              'legal': '⚖️',
+              'real estate': '🏠',
+              'education': '🎓',
+              'healthcare': '❤️',
+              'cpa/tax firms': '📊',
+              'general': '🤖'
+            };
+
+            const emoji = emojiMap[category.toLowerCase()] || '📁';
+
+            target.src = `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'><text x='50%' y='50%' font-size='24' text-anchor='middle' dominant-baseline='middle'>${emoji}</text></svg>`;
+            target.onerror = null;
+          }}
+        />
+      </div>
+    );
   };
 
   const renderDbTemplates = () => {
@@ -143,38 +214,47 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({
       grouped[category].push(template);
     });
     return Object.entries(grouped).map(([category, templates]) => <div key={category} className="space-y-4 mb-8">
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 mb-4">
         {getCategoryIcon(category)}
-        <h2 className="text-2xl font-semibold text-gray-800">{category}</h2>
+        <h2 className="text-xl font-semibold text-gray-800">{category}</h2>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {templates.map(template => {
-          return <Card key={template.id} className="overflow-hidden hover:shadow-md transition-shadow border-gray-200 bg-white cursor-pointer hover:bg-white flex flex-col" onClick={() => handleViewTemplate(template)}>
-            {template.banner && <div className="relative w-full h-[100px] overflow-hidden">
-              <div className="absolute inset-0 bg-gradient-to-t from-white to-transparent z-10"></div>
-              <img src={isExternalUrl(template.banner) ? template.banner : template.banner} alt={template.title} className="w-full h-full object-cover" onError={(e: React.SyntheticEvent<HTMLImageElement>) => {
-                console.error("Image failed to load:", template.banner);
-                const target = e.target as HTMLImageElement;
-                target.style.display = 'none';
-              }} />
-            </div>}
-            <CardHeader className="pb-2 pt-4 px-4 flex-grow">
-              <p className="text-[16px] font-semibold text-gray-900">
-                {template.title}
-              </p>
-              <div className="mt-2 text-sm text-gray-600 min-h-[60px]">
+          return <Card
+            key={template.id}
+            className="overflow-hidden transition-all duration-200 border border-gray-200 bg-white hover:shadow-lg rounded-xl cursor-pointer relative"
+            onClick={(e) => {
+              // If the click wasn't on the button, navigate
+              if (!(e.target as HTMLElement).closest('button')) {
+                handleViewTemplate(template);
+              }
+            }}
+          >
+            <div className="px-5 py-5">
+              <div className="flex items-start mb-3">
+                {getTemplateIcon(template)}
+                <p className="text-base font-semibold text-gray-900 ml-2 mt-1">
+                  {template.title}
+                </p>
+              </div>
+              <div className="text-sm text-gray-600 mb-4 min-h-[40px]">
                 {template.description || "No description available."}
               </div>
-            </CardHeader>
-
-            <CardFooter className="pt-3 border-t flex gap-2 px-4 pb-4 mt-auto">
-              <Button variant="outline" size="sm" className="flex-1 h-9" onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
-                e.stopPropagation(); // Prevent card click
-                handleUseTemplate(template);
-              }}>
-                Use as template
-              </Button>
-            </CardFooter>
+              <div className="relative z-10">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="w-full rounded-lg border border-gray-300 bg-white hover:bg-gray-100 text-gray-800 font-medium h-10 mt-2 transition-colors"
+                  onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    handleUseTemplate(template);
+                  }}
+                >
+                  Use template
+                </Button>
+              </div>
+            </div>
           </Card>;
         })}
       </div>
