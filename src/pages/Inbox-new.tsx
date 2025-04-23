@@ -184,22 +184,30 @@ const ChatMessages = ({
         return () => container.removeEventListener("scroll", onScroll);
     }, []);
 
-    // Actual scroll
-    const scrollToBottom = () =>
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    // Actual scroll - only scroll the messages container, not the window
+    const scrollToBottom = () => {
+        const container = chatContainerRef.current;
+        if (container) {
+            container.scrollTop = container.scrollHeight;
+        }
+    };
 
     useEffect(() => {
-        if (autoScroll) scrollToBottom();
+        if (autoScroll && chatContainerRef.current && messages.length > 0) {
+            // Use a short timeout to ensure the DOM has updated
+            setTimeout(scrollToBottom, 100);
+        }
     }, [messages, isLoading, autoScroll]);
 
     return (
-        <div className="w-full h-full relative">
+        <div className="h-full w-full absolute inset-0">
             {/* Scroll container */}
             <div
                 ref={chatContainerRef}
-                className="flex flex-col p-4 space-y-4 overflow-y-auto h-full"
+                className="h-full w-full overflow-y-auto p-4 space-y-4"
+                style={{ scrollBehavior: 'smooth' }}
             >
-                {/* Empty state */}
+                {/* Message content */}
                 {messages.length === 0 && !isLoading ? (
                     <div className="flex items-center justify-center py-10">
                         <p className="text-muted-foreground">
@@ -207,7 +215,7 @@ const ChatMessages = ({
                         </p>
                     </div>
                 ) : (
-                    messages.map((msg, i) => (
+                    messages.map((msg) => (
                         <ChatMessageBubble
                             key={msg.id}
                             content={msg.content}
@@ -253,7 +261,7 @@ const ChatMessages = ({
                         scrollToBottom();
                         setAutoScroll(true);
                     }}
-                    className="fixed bottom-24 right-4 h-10 w-10 p-2 rounded-full shadow-md z-20"
+                    className="absolute bottom-4 right-4 h-10 w-10 p-2 rounded-full shadow-md z-20"
                     style={{ backgroundColor: brandColor || "#060520", color: "#FFFFFF" }}
                     aria-label="Scroll to latest messages"
                 >
@@ -337,6 +345,9 @@ const InboxNew = () => {
     const handleSessionClick = async (sessionId: string) => {
         if (sessionId === selectedConversationId) return;
 
+        // Prevent scroll jump
+        const currentScroll = window.scrollY;
+
         setSelectedConversationId(sessionId);
         setLoadingConversation(true);
 
@@ -401,6 +412,9 @@ const InboxNew = () => {
             });
         } finally {
             setLoadingConversation(false);
+
+            // Restore scroll position to prevent jumping
+            window.scrollTo(0, currentScroll);
         }
     };
 
@@ -461,10 +475,10 @@ const InboxNew = () => {
 
     return (
         <MainLayout>
-            <div className="flex h-[calc(100vh-100px)] border rounded-md overflow-hidden shadow-sm m-4">
+            <div className="flex h-full w-full absolute inset-0 overflow-hidden">
                 {/* Left column - Conversation list (25%) */}
-                <div className="w-1/4 border-r flex flex-col bg-white">
-                    <div className="p-3 border-b bg-slate-50">
+                <div className="w-1/4 border-r flex flex-col bg-white h-full">
+                    <div className="p-3 border-b bg-slate-50 flex-shrink-0">
                         <div className="relative">
                             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
                             <Input
@@ -476,7 +490,7 @@ const InboxNew = () => {
                         </div>
                     </div>
 
-                    <ScrollArea className="flex-1">
+                    <div className="flex-1 overflow-auto min-h-0">
                         {isLoading ? (
                             <div className="flex justify-center py-12">
                                 <Spinner size="lg" className="text-indigo-600" />
@@ -535,11 +549,11 @@ const InboxNew = () => {
                                 ))}
                             </div>
                         )}
-                    </ScrollArea>
+                    </div>
                 </div>
 
-                {/* Middle column - Chat messages (75%) - Now using the ChatMessages component */}
-                <div className="w-[45%] flex flex-col bg-white">
+                {/* Middle column - Chat messages (45%) */}
+                <div className="w-[45%] flex flex-col bg-white h-full">
                     {!selectedConversationId ? (
                         <div className="flex-1 flex items-center justify-center p-6 text-center">
                             <div>
@@ -555,9 +569,9 @@ const InboxNew = () => {
                             <Spinner size="lg" className="text-indigo-600" />
                         </div>
                     ) : (
-                        <div className="flex flex-col h-full">
+                        <div className="flex flex-col h-full relative">
                             {/* Conversation header */}
-                            <div className="p-4 border-b bg-white flex items-center justify-between sticky top-0 z-10 shadow-sm">
+                            <div className="p-4 border-b bg-white flex items-center justify-between flex-shrink-0">
                                 <div className="flex items-center gap-3">
                                     <Avatar className="h-12 w-12 border-2 border-blue-100">
                                         {conversationInfo?.avatar_url ? (
@@ -593,8 +607,8 @@ const InboxNew = () => {
                                 </div>
                             </div>
 
-                            {/* Messages section with new ChatMessages component */}
-                            <div className="flex-1 h-0 overflow-hidden">
+                            {/* Messages section with scrollable container */}
+                            <div className="flex-1 min-h-0 relative">
                                 <ChatMessages
                                     messages={conversationMessages}
                                     isLoading={loadingConversation}
@@ -608,7 +622,7 @@ const InboxNew = () => {
                 </div>
 
                 {/* Right column - Summary and details (30%) */}
-                <div className="w-[30%] flex flex-col border-l bg-white">
+                <div className="w-[30%] flex flex-col border-l bg-white h-full">
                     {!selectedConversationId ? (
                         <div className="flex-1 flex items-center justify-center p-6 text-center">
                             <div>
@@ -624,116 +638,118 @@ const InboxNew = () => {
                             <Spinner size="lg" className="text-indigo-600" />
                         </div>
                     ) : (
-                        <div className="flex flex-col h-full overflow-auto">
-                            <div className="p-4 border-b bg-slate-50">
+                        <div className="flex flex-col h-full">
+                            <div className="p-4 border-b bg-slate-50 flex-shrink-0">
                                 <h3 className="text-lg font-medium text-slate-800 mb-1">Conversation Details</h3>
                                 <p className="text-sm text-slate-500">
                                     Information collected during this conversation
                                 </p>
                             </div>
 
-                            {/* Created date section */}
-                            <div className="p-4 border-b">
-                                <div className="flex items-start gap-3">
-                                    <div className="rounded-full bg-blue-50 p-2">
-                                        <Calendar className="h-4 w-4 text-blue-600" />
-                                    </div>
-                                    <div>
-                                        <h4 className="text-sm font-medium text-slate-800">Created</h4>
-                                        <p className="text-sm text-slate-600">
-                                            {format(new Date(conversationInfo?.created_at || new Date()), 'MMMM d, yyyy')} at {format(new Date(conversationInfo?.created_at || new Date()), 'h:mm a')}
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* User information section */}
-                            <div className="p-4 border-b">
-                                <div className="flex items-start gap-3">
-                                    <div className="rounded-full bg-indigo-50 p-2">
-                                        <User className="h-4 w-4 text-indigo-600" />
-                                    </div>
-                                    <div>
-                                        <h4 className="text-sm font-medium text-slate-800">User</h4>
-                                        <p className="text-sm text-slate-600">
-                                            {conversationInfo?.user_name || conversationInfo?.user_id || "Anonymous User"}
-                                        </p>
-                                        {conversationInfo?.user_email && (
-                                            <p className="text-xs text-slate-500 mt-1">
-                                                {conversationInfo.user_email}
-                                            </p>
-                                        )}
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Form fields section */}
-                            {conversationFormFields.length > 0 && (
-                                <div className={`p-4 border-b`}>
-                                    <div className="flex items-start gap-3 mb-3">
-                                        <div className={`rounded-full ${colors.formFieldIcon} p-2`}>
-                                            <ClipboardList className="h-4 w-4" />
-                                        </div>
-                                        <div>
-                                            <h4 className="text-sm font-medium text-slate-800">Collected Information</h4>
-                                            <p className="text-xs text-slate-500">
-                                                {conversationFormFields.length} fields collected
-                                            </p>
-                                        </div>
-                                    </div>
-
-                                    <div className="space-y-3 pl-11">
-                                        {conversationFormFields.map((field) => (
-                                            <div key={field.field_id} className="bg-white rounded-md p-3 border border-slate-200 shadow-sm">
-                                                <h5 className="text-xs font-medium text-slate-500 mb-1">{field.title}</h5>
-                                                <p className="text-sm text-slate-800 break-words">{field.value}</p>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-
-                            {/* Summary section */}
-                            {conversationInfo?.summary && (
-                                <div className={`p-4 border-b`}>
+                            <div className="flex-1 overflow-auto min-h-0">
+                                {/* Created date section */}
+                                <div className="p-4 border-b">
                                     <div className="flex items-start gap-3">
-                                        <div className={`rounded-full ${colors.summaryIcon} p-2`}>
-                                            <MessageSquare className="h-4 w-4" />
+                                        <div className="rounded-full bg-blue-50 p-2">
+                                            <Calendar className="h-4 w-4 text-blue-600" />
                                         </div>
                                         <div>
-                                            <h4 className="text-sm font-medium text-slate-800">Conversation Summary</h4>
-                                            <p className="text-sm text-slate-600 mt-1 whitespace-pre-wrap">
-                                                {conversationInfo.summary}
+                                            <h4 className="text-sm font-medium text-slate-800">Created</h4>
+                                            <p className="text-sm text-slate-600">
+                                                {format(new Date(conversationInfo?.created_at || new Date()), 'MMMM d, yyyy')} at {format(new Date(conversationInfo?.created_at || new Date()), 'h:mm a')}
                                             </p>
                                         </div>
                                     </div>
                                 </div>
-                            )}
 
-                            {/* Status section */}
-                            <div className="p-4 border-b">
-                                <div className="flex items-start gap-3">
-                                    <div className={`rounded-full ${conversationInfo?.state === 'completed' ? 'bg-emerald-50' : 'bg-amber-50'} p-2`}>
-                                        <div className={`h-4 w-4 rounded-full ${conversationInfo?.state === 'completed' ? 'bg-emerald-500' : 'bg-amber-500'}`}></div>
-                                    </div>
-                                    <div>
-                                        <h4 className="text-sm font-medium text-slate-800">Status</h4>
-                                        <p className="text-sm">
-                                            <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium capitalize ${conversationInfo?.state === 'completed' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
-                                                }`}>
-                                                {conversationInfo?.state || 'open'}
-                                            </span>
-                                        </p>
+                                {/* User information section */}
+                                <div className="p-4 border-b">
+                                    <div className="flex items-start gap-3">
+                                        <div className="rounded-full bg-indigo-50 p-2">
+                                            <User className="h-4 w-4 text-indigo-600" />
+                                        </div>
+                                        <div>
+                                            <h4 className="text-sm font-medium text-slate-800">User</h4>
+                                            <p className="text-sm text-slate-600">
+                                                {conversationInfo?.user_name || conversationInfo?.user_id || "Anonymous User"}
+                                            </p>
+                                            {conversationInfo?.user_email && (
+                                                <p className="text-xs text-slate-500 mt-1">
+                                                    {conversationInfo.user_email}
+                                                </p>
+                                            )}
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
 
-                            {/* Stats section */}
-                            <div className="p-4">
-                                <div className="grid grid-cols-1 gap-4">
-                                    <div className="bg-slate-50 p-3 rounded-md">
-                                        <p className="text-xs text-slate-500 mb-1">Fields</p>
-                                        <p className="text-xl font-semibold text-slate-800">{conversationFormFields.length}</p>
+                                {/* Form fields section */}
+                                {conversationFormFields.length > 0 && (
+                                    <div className={`p-4 border-b`}>
+                                        <div className="flex items-start gap-3 mb-3">
+                                            <div className={`rounded-full ${colors.formFieldIcon} p-2`}>
+                                                <ClipboardList className="h-4 w-4" />
+                                            </div>
+                                            <div>
+                                                <h4 className="text-sm font-medium text-slate-800">Collected Information</h4>
+                                                <p className="text-xs text-slate-500">
+                                                    {conversationFormFields.length} fields collected
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        <div className="space-y-3 pl-11">
+                                            {conversationFormFields.map((field) => (
+                                                <div key={field.field_id} className="bg-white rounded-md p-3 border border-slate-200 shadow-sm">
+                                                    <h5 className="text-xs font-medium text-slate-500 mb-1">{field.title}</h5>
+                                                    <p className="text-sm text-slate-800 break-words">{field.value}</p>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Summary section */}
+                                {conversationInfo?.summary && (
+                                    <div className={`p-4 border-b`}>
+                                        <div className="flex items-start gap-3">
+                                            <div className={`rounded-full ${colors.summaryIcon} p-2`}>
+                                                <MessageSquare className="h-4 w-4" />
+                                            </div>
+                                            <div>
+                                                <h4 className="text-sm font-medium text-slate-800">Conversation Summary</h4>
+                                                <p className="text-sm text-slate-600 mt-1 whitespace-pre-wrap">
+                                                    {conversationInfo.summary}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Status section */}
+                                <div className="p-4 border-b">
+                                    <div className="flex items-start gap-3">
+                                        <div className={`rounded-full ${conversationInfo?.state === 'completed' ? 'bg-emerald-50' : 'bg-amber-50'} p-2`}>
+                                            <div className={`h-4 w-4 rounded-full ${conversationInfo?.state === 'completed' ? 'bg-emerald-500' : 'bg-amber-500'}`}></div>
+                                        </div>
+                                        <div>
+                                            <h4 className="text-sm font-medium text-slate-800">Status</h4>
+                                            <p className="text-sm">
+                                                <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium capitalize ${conversationInfo?.state === 'completed' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                                                    }`}>
+                                                    {conversationInfo?.state || 'open'}
+                                                </span>
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Stats section */}
+                                <div className="p-4">
+                                    <div className="grid grid-cols-1 gap-4">
+                                        <div className="bg-slate-50 p-3 rounded-md">
+                                            <p className="text-xs text-slate-500 mb-1">Fields</p>
+                                            <p className="text-xl font-semibold text-slate-800">{conversationFormFields.length}</p>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
