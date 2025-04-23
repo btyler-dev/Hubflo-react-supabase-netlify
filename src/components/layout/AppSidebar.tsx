@@ -3,12 +3,12 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { BookOpen, Inbox, LucideHammer, LogOut, Users, Cog, Palette, Compass, Shield, LayoutDashboard } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { 
-  Sidebar, 
-  SidebarContent, 
-  SidebarFooter, 
-  SidebarGroup, 
-  SidebarMenuItem, 
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarMenuItem,
   SidebarMenu,
   SidebarMenuButton
 } from "@/components/ui/sidebar";
@@ -48,12 +48,12 @@ const AppSidebar = () => {
     if (path === "/agents" && location.pathname.startsWith("/agents/")) {
       return true;
     }
-    
+
     // For settings section - exact match only
     if (path.startsWith("/settings/")) {
       return location.pathname === path;
     }
-    
+
     return location.pathname === path;
   };
 
@@ -120,7 +120,7 @@ const AppSidebar = () => {
               ))}
             </SidebarMenu>
           </SidebarGroup>
-          
+
           <SidebarGroup className="mt-6">
             <div className="px-4 mb-2 text-xs font-medium text-sidebar-foreground/70">
               Advanced Settings
@@ -161,7 +161,7 @@ const AppSidebar = () => {
           )}
         </ScrollArea>
       </SidebarContent>
-      
+
       <SidebarFooter>
         <div className="px-4 py-3 flex items-center justify-between">
           <div className="truncate">
@@ -172,8 +172,8 @@ const AppSidebar = () => {
               {organization?.name || ""}
             </div>
           </div>
-          <button 
-            onClick={handleSignOut} 
+          <button
+            onClick={handleSignOut}
             className="text-sidebar-foreground/70 hover:text-sidebar-foreground"
             title="Sign out"
           >

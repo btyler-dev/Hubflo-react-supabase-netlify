@@ -12,6 +12,7 @@ import { Calendar, Clock, User, ClipboardList } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import ReactMarkdown from 'react-markdown';
 import { inboxService } from "@/services/inboxService";
+import MessageBubble from '@/components/inbox/MessageBubble';
 
 // Define a set of vibrant, modern colors for UI elements
 const colors = {
@@ -249,78 +250,17 @@ const AgentChatHistoryTab = ({ agent }: AgentChatHistoryTabProps) => {
             <ScrollArea className="flex-1 p-4">
               <div className="space-y-4">
                 {conversationMessages.map((message, index) => {
-                  const isAi = message.sender_type === "ai";
                   const isConsecutive = index > 0 && conversationMessages[index - 1].sender_type === message.sender_type;
-
                   return (
-                    <div
+                    <MessageBubble
                       key={message.id}
-                      className={`flex ${isAi ? "justify-start" : "justify-end"}`}
-                    >
-                      {isAi && !isConsecutive && (
-                        <div className={`w-8 h-8 rounded-full ${colors.agentIcon} flex items-center justify-center mr-2 mt-2`}>
-                          <span className="text-xs font-medium">{agent?.name?.[0] || "A"}</span>
-                        </div>
-                      )}
-                      {isAi && isConsecutive && <div className="w-8 mr-2"></div>}
-
-                      <div
-                        className={`relative px-4 py-2 rounded-2xl max-w-[85%] shadow-sm ${isAi
-                          ? `${colors.agentBubble} border ${colors.agentText} rounded-tl-none`
-                          : `${colors.userBubble} ${colors.userText} rounded-tr-none`
-                          } ${isConsecutive ? 'mt-1' : 'mt-4'}`}
-                      >
-                        {!isConsecutive && (
-                          <div className={`absolute ${isAi ? "-top-4 left-0" : "-top-4 right-0"} text-xs ${isAi ? "text-blue-500" : "text-indigo-300"}`}>
-                            {isAi ? agent?.name || "Agent" : "User"}
-                          </div>
-                        )}
-
-                        <div className="whitespace-pre-wrap text-sm">
-                          {isAi ? (
-                            <div className="prose prose-sm max-w-none prose-headings:text-blue-800 prose-a:text-blue-600">
-                              <ReactMarkdown>
-                                {message.content}
-                              </ReactMarkdown>
-                            </div>
-                          ) : (
-                            message.content
-                          )}
-                        </div>
-
-                        <div className={`text-[10px] mt-1 text-right ${isAi ? "text-blue-400" : "text-indigo-200"}`}>
-                          {format(new Date(message.created_at), 'h:mm a')}
-                        </div>
-
-                        {/* Chat bubble tail */}
-                        {!isConsecutive && (
-                          <div
-                            className={`absolute -top-2 ${isAi ? "left-[-8px]" : "right-[-8px]"} w-4 h-4 overflow-hidden`}
-                          >
-                            <div
-                              className={`absolute ${isAi
-                                ? `${colors.agentBubble} border border-blue-200`
-                                : colors.userBubble
-                                }`}
-                              style={{
-                                top: '50%',
-                                left: '50%',
-                                transform: 'translate(-50%, -50%) rotate(45deg)',
-                                width: '12px',
-                                height: '12px'
-                              }}
-                            />
-                          </div>
-                        )}
-                      </div>
-
-                      {!isAi && !isConsecutive && (
-                        <div className={`w-8 h-8 rounded-full ${colors.userIcon} ml-2 flex items-center justify-center mt-2`}>
-                          <span className="text-xs font-medium">U</span>
-                        </div>
-                      )}
-                      {!isAi && isConsecutive && <div className="w-8 ml-2"></div>}
-                    </div>
+                      content={message.content}
+                      sender={message.sender_type === "ai" ? "agent" : "user"}
+                      timestamp={message.created_at}
+                      isConsecutive={isConsecutive}
+                      agentName={agent?.name || "Agent"}
+                      userName="User"
+                    />
                   );
                 })}
               </div>

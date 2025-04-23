@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useRef } from "react";
 import { SendHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -40,38 +39,47 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
   useEffect(() => {
     const fetchMessages = async () => {
       if (!conversation) return;
-      
+
       try {
         setIsLoading(true);
-        
+
         console.log("Fetching messages for conversation:", conversation.id);
-        
+
         const { data, error } = await supabase
           .from('messages')
           .select('*')
           .eq('conversation_id', conversation.id)
           .order('created_at', { ascending: true });
-          
+
         if (error) throw error;
-        
+
         console.log("Retrieved messages:", data?.length || 0);
-        
+
         if (data) {
-          const formattedMessages: Message[] = data.map(msg => ({
-            id: msg.id,
-            content: msg.content,
-            sender: msg.role === 'user' ? 'user' : msg.role === 'assistant' ? 'agent' : 'system',
-            timestamp: msg.created_at
-          }));
-          
+          // Log the raw message data to see what we're working with
+          console.log("Raw message data:", data);
+
+          const formattedMessages: Message[] = data.map(msg => {
+            const sender = msg.role === 'user' ? 'user' : msg.role === 'assistant' ? 'agent' : 'system';
+            console.log(`Message ${msg.id}: role=${msg.role}, mapped to sender=${sender}`);
+
+            return {
+              id: msg.id,
+              content: msg.content,
+              sender: sender,
+              timestamp: msg.created_at
+            };
+          });
+
+          console.log("Formatted messages with sender types:", formattedMessages);
           setMessages(formattedMessages);
         }
-      } catch (error: any) {
+      } catch (error: unknown) {
         console.error("Error fetching messages:", error);
         toast({
           variant: "destructive",
           title: "Failed to load messages",
-          description: error.message || "An unexpected error occurred"
+          description: error instanceof Error ? error.message : "An unexpected error occurred"
         });
       } finally {
         setIsLoading(false);
@@ -93,7 +101,7 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
   // Subscribe to message changes
   useEffect(() => {
     if (!conversation?.id) return;
-    
+
     const channel = supabase
       .channel(`conversation-${conversation.id}`)
       .on(
@@ -107,10 +115,10 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
         (payload) => {
           console.log('New message received:', payload);
           const newMessage = payload.new;
-          
+
           setMessages(prev => {
             if (prev.some(msg => msg.id === newMessage.id)) return prev;
-            
+
             return [...prev, {
               id: newMessage.id,
               content: newMessage.content,
@@ -121,7 +129,7 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
         }
       )
       .subscribe();
-    
+
     return () => {
       supabase.removeChannel(channel);
     };
@@ -135,15 +143,15 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
         sender: "user",
         timestamp: new Date().toISOString(),
       };
-      
+
       setMessages((prev) => [...prev, userMessage]);
       const messageContent = newMessage;
       setNewMessage("");
       setIsSending(true);
-      
+
       try {
         console.log("Sending message to conversation:", conversation.id);
-        
+
         const { data: insertedMessage, error: insertError } = await supabase
           .from('messages')
           .insert({
@@ -153,19 +161,19 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
           })
           .select()
           .single();
-          
+
         if (insertError) throw insertError;
-        
+
         const { error: updateError } = await supabase
           .from('conversations')
           .update({ updated_at: new Date().toISOString() })
           .eq('id', conversation.id);
-          
+
         if (updateError) throw updateError;
-        
+
         setTimeout(async () => {
           const agentResponse = "Thank you for your message. I'll look into this for you right away.";
-          
+
           const agentMessage: Message = {
             id: (Date.now() + 1).toString(),
             content: agentResponse,
@@ -173,7 +181,7 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
             timestamp: new Date().toISOString(),
           };
           setMessages((prev) => [...prev, agentMessage]);
-          
+
           const { error: responseError } = await supabase
             .from('messages')
             .insert({
@@ -181,32 +189,44 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
               content: agentResponse,
               role: 'assistant'
             });
-            
+
           if (responseError) {
             console.error("Error saving agent response:", responseError);
           }
-            
+
           await supabase
             .from('conversations')
             .update({ updated_at: new Date().toISOString() })
             .eq('id', conversation.id);
-            
+
           setIsSending(false);
         }, 1000);
-        
-      } catch (error: any) {
+
+      } catch (error: unknown) {
         console.error("Error sending message:", error);
         toast({
           variant: "destructive",
           title: "Failed to send message",
-          description: error.message || "An unexpected error occurred"
+          description: error instanceof Error ? error.message : "An unexpected error occurred"
         });
         setIsSending(false);
       }
     }
   };
 
-  const renderMessage = (message: Message) => {
+  const renderMessage = (message: Message, index: number) => {
+    // Log each message as it's rendered
+    console.log(`Rendering message ${index}:`, {
+      id: message.id,
+      sender: message.sender,
+      isUser: message.sender === 'user',
+      isAgent: message.sender === 'agent',
+      content: message.content.substring(0, 30) + (message.content.length > 30 ? '...' : '')
+    });
+
+    // Determine if this message is consecutive (same sender as previous)
+    const isConsecutive = index > 0 && messages[index - 1].sender === message.sender;
+
     if (message.sender === 'system') {
       return (
         <div key={message.id} className="flex justify-center my-4">
@@ -216,30 +236,35 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
         </div>
       );
     }
-    
+
     return (
-      <div 
+      <div
         key={message.id}
         className={`flex ${message.sender === "user" ? "justify-end" : "justify-start"}`}
       >
-        <div 
-          className={`rounded-lg px-4 py-2 max-w-[80%] ${
-            message.sender === "user" 
-              ? "bg-[#8aa3d9] text-white" 
-              : "bg-[#f2f2f2] border-none text-foreground"
-          }`}
+        <div
+          className={`rounded-lg px-4 py-2 max-w-[80%] ${message.sender === "user"
+            ? "bg-[#8aa3d9] text-white"
+            : "bg-[#f2f2f2] border-none text-foreground"
+            }`}
         >
+          {!isConsecutive && (
+            <div className="text-xs font-medium mb-1">
+              {message.sender === 'user' ? 'Human' : 'AI'}
+            </div>
+          )}
+
           {message.sender === "agent" ? (
             <div className="prose prose-sm max-w-none dark:prose-invert">
               <ReactMarkdown components={{
-                p: ({node, ...props}) => <p className="mb-2 last:mb-0 text-[#060520]" {...props}/>,
-                ul: ({node, ...props}) => <ul className="list-disc pl-5 mb-2 space-y-1 text-[#060520]" {...props}/>,
-                ol: ({node, ...props}) => <ol className="list-decimal pl-5 mb-2 space-y-1 text-[#060520]" {...props}/>,
-                li: ({node, ...props}) => <li className="mb-1 text-[#060520]" {...props}/>,
-                h1: ({node, ...props}) => <h1 className="text-lg font-bold mb-2 text-[#060520]" {...props}/>,
-                h2: ({node, ...props}) => <h2 className="text-md font-bold mb-2 text-[#060520]" {...props}/>,
-                h3: ({node, ...props}) => <h3 className="text-sm font-bold mb-2 text-[#060520]" {...props}/>,
-                blockquote: ({node, ...props}) => <blockquote className="border-l-4 border-gray-300 pl-2 italic my-2 text-[#060520]" {...props}/>
+                p: ({ node, ...props }) => <p className="mb-2 last:mb-0 text-[#060520]" {...props} />,
+                ul: ({ node, ...props }) => <ul className="list-disc pl-5 mb-2 space-y-1 text-[#060520]" {...props} />,
+                ol: ({ node, ...props }) => <ol className="list-decimal pl-5 mb-2 space-y-1 text-[#060520]" {...props} />,
+                li: ({ node, ...props }) => <li className="mb-1 text-[#060520]" {...props} />,
+                h1: ({ node, ...props }) => <h1 className="text-lg font-bold mb-2 text-[#060520]" {...props} />,
+                h2: ({ node, ...props }) => <h2 className="text-md font-bold mb-2 text-[#060520]" {...props} />,
+                h3: ({ node, ...props }) => <h3 className="text-sm font-bold mb-2 text-[#060520]" {...props} />,
+                blockquote: ({ node, ...props }) => <blockquote className="border-l-4 border-gray-300 pl-2 italic my-2 text-[#060520]" {...props} />
               }}>
                 {message.content}
               </ReactMarkdown>
@@ -248,7 +273,7 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
             <p className="break-words text-white">{message.content}</p>
           )}
           <p className="text-xs opacity-70 mt-1">
-            {new Date(message.timestamp).toLocaleTimeString()}
+            {new Date(message.timestamp).toLocaleTimeString()} - {message.sender === 'user' ? 'Human' : 'AI'}
           </p>
         </div>
       </div>
@@ -302,7 +327,7 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
           </div>
         ) : (
           <div className="space-y-4">
-            {messages.map(renderMessage)}
+            {messages.map((message, index) => renderMessage(message, index))}
             <div ref={messagesEndRef} />
           </div>
         )}
@@ -317,8 +342,8 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
             className="min-h-[60px] resize-none"
             disabled={true}
           />
-          <Button 
-            onClick={handleSendMessage} 
+          <Button
+            onClick={handleSendMessage}
             className="self-end"
             disabled={true}
           >

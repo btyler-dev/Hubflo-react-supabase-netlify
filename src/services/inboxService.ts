@@ -183,6 +183,14 @@ export const inboxService = {
       conversation: Tables<"conversations">;
       messages: Partial<Tables<"messages">>[];
       formFields: FormField[];
+      agentInfo?: {
+        agent_name?: string | null;
+        avatar_url?: string | null;
+      };
+      userInfo?: {
+        name?: string | null;
+        email?: string | null;
+      };
     } | null;
     error: Error | null;
   }> {
@@ -224,6 +232,32 @@ export const inboxService = {
 
       if (fieldError) throw fieldError;
 
+      // Fetch agent details
+      const { data: agentData, error: agentError } = await supabase
+        .from("agents")
+        .select("agent_name, avatar_url")
+        .eq("id", convData.agent_id)
+        .single();
+
+      if (agentError) {
+        console.error("Error fetching agent details:", agentError);
+        // Continue without agent data
+      }
+
+      // Fetch user details if available
+      let userData = null;
+      if (convData.agent_chat_user_id) {
+        const { data: userInfo, error: userError } = await supabase
+          .from("agent_chat_users")
+          .select("name, email")
+          .eq("id", convData.agent_chat_user_id)
+          .single();
+
+        if (!userError) {
+          userData = userInfo;
+        }
+      }
+
       const formattedFields = (fieldValues || []).map((fv) => ({
         field_id: fv.field_id || "",
         title: fv.form_fields?.title || "Unknown Field",
@@ -236,6 +270,8 @@ export const inboxService = {
           // Use Partial to account for possible missing fields in the actual data
           messages: messageData || [],
           formFields: formattedFields,
+          agentInfo: agentData || undefined,
+          userInfo: userData || undefined,
         },
         error: null,
       };

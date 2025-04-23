@@ -18,6 +18,7 @@ import NotFound from "@/pages/NotFound";
 import PublicAgentAPI from "@/pages/PublicAgentAPI";
 import KnowledgeBase from "@/pages/KnowledgeBase";
 import Inbox from "@/pages/Inbox";
+import InboxNew from "@/pages/Inbox-new";
 import PublicAgentChat from "@/components/PublicAgentChat";
 import PublicAgentAuth from "@/components/PublicAgentAuth";
 import EdgeFunctionDebug from "@/pages/EdgeFunctionDebug";
@@ -75,7 +76,8 @@ export default function App() {
             <Route path="/agents/:id" element={<AgentDetail />} />
             <Route path="/agents/:id/edit" element={<AgentEdit />} />
 
-            <Route path="/inbox" element={<Inbox />} />
+            <Route path="/inbox" element={<InboxNew />} />
+            <Route path="/inbox-new" element={<Navigate to="/inbox" replace />} />
 
             <Route path="/knowledge" element={<KnowledgeBase />} />
 
