@@ -14,7 +14,6 @@ import { Button } from "@/components/ui/button";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import SettingsLayout from "@/components/settings/SettingsLayout";
 import { ChevronDown, ChevronUp, Sparkles } from "lucide-react";
-import { FullScreenLoader } from "@/components/ui/full-screen-loader";
 import { FirecrawlService } from "@/utils/FirecrawlService";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
@@ -38,9 +37,8 @@ type FormValues = z.infer<typeof generalSetupSchema>;
 const GeneralSetupPage = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isGenerationComplete, setIsGenerationComplete] = useState(false);
   const [isCrawling, setIsCrawling] = useState(false);
-  const [showLoader, setShowLoader] = useState(false);
-  const [generationStep, setGenerationStep] = useState(0);
   const [showWebsiteContent, setShowWebsiteContent] = useState(false);
   const {
     organization,
@@ -293,15 +291,14 @@ const GeneralSetupPage = () => {
   const handleGenerateWithAI = async () => {
     if (!organization?.id) return;
     setIsGenerating(true);
-    setShowLoader(true);
-    setGenerationStep(0);
+    setIsGenerationComplete(false);
+
     try {
       const websiteUrl = form.getValues('contact_website');
       let websiteContent = form.getValues('website_content');
       if (websiteUrl && !websiteContent) {
         console.log("Crawling website first before generating...");
         setIsCrawling(true);
-        setGenerationStep(0); // Extracting content step
         const extractedContent = await handleCrawlWebsite(websiteUrl);
         if (extractedContent) {
           websiteContent = extractedContent;
@@ -315,12 +312,12 @@ const GeneralSetupPage = () => {
       if (websiteContent && websiteContent.length < 50) {
         throw new Error("Website content is too short to generate a meaningful profile. Please provide more content or try crawling your website again.");
       }
+
       console.log("Generating with AI using:", {
         organizationName: organization.name || '',
         websiteUrl: websiteUrl || null,
         websiteContentLength: websiteContent ? websiteContent.length : 0
       });
-      setGenerationStep(1); // Understanding business step
 
       // First API call with detailed error handling
       let response;
@@ -336,13 +333,14 @@ const GeneralSetupPage = () => {
       } catch (error) {
         console.error("Error invoking generate-organization-profile:", error);
         // Show more specific error message for network issues
-        const errorMessage = error.message || "Unknown error";
+        const errorMessage = error instanceof Error ? error.message : "Unknown error";
         if (errorMessage.includes("Network") || errorMessage.includes("fetch")) {
           throw new Error(`Network error when connecting to Edge Function. Please check your internet connection.`);
         } else {
           throw new Error(`Failed to invoke Edge Function: ${errorMessage}`);
         }
       }
+
       if (response.error) {
         console.error("Error response from generate-organization-profile:", response.error);
 
@@ -355,18 +353,17 @@ const GeneralSetupPage = () => {
         }
         throw new Error(`Edge Function error: ${detailedError}`);
       }
+
       const data = response.data;
       if (!data) {
         console.error("No data returned from generate-organization-profile");
         throw new Error("No data returned from Edge Function");
       }
+
       if (!data.success) {
         console.error("Edge function reported failure:", data.error);
         throw new Error(`Edge Function reported failure: ${data.error || "Unknown error"}`);
       }
-      setGenerationStep(2); // Extracting contact info step
-
-      await new Promise(resolve => setTimeout(resolve, 2000)); // Artificial delay for better UX
 
       console.log("AI generation response:", data);
 
@@ -375,6 +372,7 @@ const GeneralSetupPage = () => {
       form.setValue('services_overview', data.services_overview || form.getValues('services_overview'));
       form.setValue('general_instructions', data.general_instructions || form.getValues('general_instructions'));
       form.setValue('general_restrictions', data.general_restrictions || form.getValues('general_restrictions'));
+
       if (data.contact_info) {
         if (data.contact_info.email) {
           form.setValue('contact_email', data.contact_info.email);
@@ -383,8 +381,8 @@ const GeneralSetupPage = () => {
           form.setValue('contact_phone', data.contact_info.phone);
         }
       }
+
       setDirty();
-      setGenerationStep(3); // Crafting instructions step
 
       // Process knowledge snippets
       if (data.knowledge_snippets && data.knowledge_snippets.length > 0) {
@@ -392,9 +390,11 @@ const GeneralSetupPage = () => {
         const {
           error: deleteError
         } = await supabase.from('knowledge_items').delete().eq('organization_id', organization.id);
+
         if (deleteError) {
           console.error("Error deleting existing knowledge items:", deleteError);
         }
+
         for (const snippet of data.knowledge_snippets) {
           const {
             error: knowledgeError
@@ -405,6 +405,7 @@ const GeneralSetupPage = () => {
             content: snippet.content,
             is_active: true
           });
+
           if (knowledgeError) {
             console.error(`Error creating knowledge snippet "${snippet.title}":`, knowledgeError);
           }
@@ -417,9 +418,11 @@ const GeneralSetupPage = () => {
         const {
           error: deleteRulesError
         } = await supabase.from('rules').delete().eq('organization_id', organization.id);
+
         if (deleteRulesError) {
           console.error("Error deleting existing rules:", deleteRulesError);
         }
+
         for (const rule of data.rules) {
           const {
             error: ruleError
@@ -428,18 +431,19 @@ const GeneralSetupPage = () => {
             when_condition: rule.when_condition,
             then_action: rule.then_action
           });
+
           if (ruleError) {
             console.error(`Error creating rule "${rule.when_condition}":`, ruleError);
           }
         }
       }
+
       await refreshProfile();
 
-      // Artificial delay to show the final step before completion
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      // Mark generation as complete and update state
+      setIsGenerationComplete(true);
+      setIsGenerating(false);
 
-      // Move to completion step (which is messages.length)
-      setGenerationStep(generationMessages.length);
       toast({
         title: "AI Generation Complete",
         description: "Your organization profile has been generated using AI and saved to your organization."
@@ -456,237 +460,248 @@ const GeneralSetupPage = () => {
       } else if (errorMessage.includes("OpenAI API")) {
         errorMessage = "Error communicating with AI service. Please try again later.";
       }
+
       toast({
         variant: "destructive",
         title: "Generation Failed",
         description: errorMessage
       });
-      setShowLoader(false);
+
       setIsGenerating(false);
+      setIsGenerationComplete(false);
     }
   };
-  const handleLoaderComplete = () => {
-    setShowLoader(false);
-    setIsGenerating(false);
-    window.location.reload();
-  };
   return <MainLayout>
-      <SettingsLayout title="General Setup" description="Configure your organization's general settings, business information, and AI behavior">
-        <Form {...form}>
-          <form className="space-y-6" onSubmit={form.handleSubmit(onSubmit)}>
-            <div className="space-y-6">
-              <Card>
-                <CardContent className="p-6">
-                  <FormField control={form.control} name="name" render={({
+    <SettingsLayout title="General Setup" description="Configure your organization's general settings, business information, and AI behavior">
+      <Form {...form}>
+        <form className="space-y-6" onSubmit={form.handleSubmit(onSubmit)}>
+          <div className="space-y-6">
+            <Card>
+              <CardContent className="p-6">
+                <FormField control={form.control} name="name" render={({
                   field
                 }) => <FormItem>
-                        <FormLabel className="text-lg font-medium">Organization Name *</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Acme Inc." {...field} disabled={isLoading} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>} />
-                </CardContent>
-              </Card>
-              
-              <Card>
-                <CardContent className="p-6 space-y-4">
-                  <h3 className="text-lg font-medium">Website Integration</h3>
-                  
-                  <FormField control={form.control} name="contact_website" render={({
+                    <FormLabel className="text-lg font-medium">Organization Name *</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Acme Inc." {...field} disabled={isLoading} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>} />
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-6 space-y-4">
+                <h3 className="text-lg font-medium">Website Integration</h3>
+
+                <FormField control={form.control} name="contact_website" render={({
                   field
                 }) => <FormItem>
-                        <FormLabel>Website URL</FormLabel>
-                        <FormControl>
-                          <Input placeholder="https://example.com" {...field} value={field.value || ''} disabled={isLoading} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>} />
-                  
-                  <div className="flex justify-center">
-                    <Button type="button" onClick={handleGenerateWithAI} disabled={isGenerating || isCrawling} className="w-full flex items-center gap-2">
-                      {isGenerating || isCrawling ? <span className="flex items-center gap-2">
-                          <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                          {isCrawling ? "Crawling Website..." : "Generating..."}
-                        </span> : <span className="flex items-center gap-2">
+                    <FormLabel>Website URL</FormLabel>
+                    <FormControl>
+                      <Input placeholder="https://example.com" {...field} value={field.value || ''} disabled={isLoading} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>} />
+
+                <div className="flex justify-center">
+                  <Button
+                    type="button"
+                    onClick={handleGenerateWithAI}
+                    disabled={isGenerating}
+                    className="w-full flex items-center gap-2"
+                  >
+                    {isGenerating ?
+                      <span className="flex items-center gap-2">
+                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                        {isCrawling ? "Crawling Website..." : "Generating..."}
+                      </span>
+                      : isGenerationComplete ?
+                        <span className="flex items-center gap-2">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+                            <path d="M20 6L9 17l-5-5" />
+                          </svg>
+                          Done
+                        </span>
+                        :
+                        <span className="flex items-center gap-2">
                           <Sparkles className="h-4 w-4" />
                           Generate Setup with AI
-                        </span>}
+                        </span>
+                    }
+                  </Button>
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-2">
+                    <FormLabel className="text-base">Website Content</FormLabel>
+                    <Button type="button" variant="ghost" size="sm" className="h-6 p-0" onClick={() => setShowWebsiteContent(!showWebsiteContent)}>
+                      {showWebsiteContent ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                      <span className="sr-only">
+                        {showWebsiteContent ? "Hide content" : "Show content"}
+                      </span>
                     </Button>
                   </div>
-                  
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-2">
-                      <FormLabel className="text-base">Website Content</FormLabel>
-                      <Button type="button" variant="ghost" size="sm" className="h-6 p-0" onClick={() => setShowWebsiteContent(!showWebsiteContent)}>
-                        {showWebsiteContent ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                        <span className="sr-only">
-                          {showWebsiteContent ? "Hide content" : "Show content"}
-                        </span>
-                      </Button>
-                    </div>
-                    <Switch checked={showWebsiteContent} onCheckedChange={setShowWebsiteContent} />
-                  </div>
-                  
-                  {showWebsiteContent && <FormField control={form.control} name="website_content" render={({
-                  field
-                }) => <FormItem>
-                          <FormControl>
-                            <Textarea placeholder="Content extracted from your website" className="min-h-32" {...field} value={field.value || ''} disabled={isLoading} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>} />}
-                </CardContent>
-              </Card>
-              
-              <Card>
-                <CardContent className="p-6 space-y-4">
-                  <h3 className="text-lg font-medium">Business Information</h3>
-                  
-                  <FormField control={form.control} name="business_overview" render={({
-                  field
-                }) => <FormItem>
-                        <FormLabel>Business Overview</FormLabel>
-                        <FormControl>
-                          <Textarea placeholder="General information about your company" className="min-h-32" {...field} value={field.value || ''} disabled={isLoading} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>} />
-                  
-                  <FormField control={form.control} name="services_overview" render={({
-                  field
-                }) => <FormItem>
-                        <FormLabel>Services Overview</FormLabel>
-                        <FormControl>
-                          <Textarea placeholder="Description of products or services your company offers" className="min-h-32" {...field} value={field.value || ''} disabled={isLoading} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>} />
-                </CardContent>
-              </Card>
-              
-              <Card>
-                <CardContent className="p-6 space-y-4">
-                  <h3 className="text-lg font-medium">Contact Information</h3>
-                  
-                  <FormField control={form.control} name="contact_email" render={({
-                  field
-                }) => <FormItem>
-                        <FormLabel>Contact Email</FormLabel>
-                        <FormControl>
-                          <Input placeholder="contact@example.com" type="email" {...field} value={field.value || ''} disabled={isLoading} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>} />
-                  
-                  <FormField control={form.control} name="contact_phone" render={({
-                  field
-                }) => <FormItem>
-                        <FormLabel>Contact Phone</FormLabel>
-                        <FormControl>
-                          <Input placeholder="+1 (555) 123-4567" {...field} value={field.value || ''} disabled={isLoading} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>} />
-                </CardContent>
-              </Card>
-              
-              <Card>
-                <CardContent className="p-6 space-y-4">
-                  <h3 className="text-lg font-medium">AI Behavior</h3>
-                  
-                  <FormField control={form.control} name="tone_of_voice" render={({
-                  field
-                }) => <FormItem>
-                        <FormLabel>Tone of Voice</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select tone of voice" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {toneOptions.map(option => <SelectItem key={option.value} value={option.value}>
-                                {option.label}
-                              </SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                        <p className="text-sm text-muted-foreground mt-2">
-                          {toneOptions.find(option => option.value === field.value)?.description}
-                        </p>
-                        <FormMessage />
-                      </FormItem>} />
+                  <Switch checked={showWebsiteContent} onCheckedChange={setShowWebsiteContent} />
+                </div>
 
-                  <FormField control={form.control} name="response_length" render={({
+                {showWebsiteContent && <FormField control={form.control} name="website_content" render={({
                   field
                 }) => <FormItem>
-                        <FormLabel>Response Length</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select response length" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {responseOptions.map(option => <SelectItem key={option.value} value={option.value}>
-                                {option.label}
-                              </SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                        <p className="text-sm text-muted-foreground mt-2">
-                          {responseOptions.find(option => option.value === field.value)?.description}
-                        </p>
-                        <FormMessage />
-                      </FormItem>} />
-                  
-                  <FormField control={form.control} name="general_instructions" render={({
+                    <FormControl>
+                      <Textarea placeholder="Content extracted from your website" className="min-h-32" {...field} value={field.value || ''} disabled={isLoading} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>} />}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-6 space-y-4">
+                <h3 className="text-lg font-medium">Business Information</h3>
+
+                <FormField control={form.control} name="business_overview" render={({
                   field
                 }) => <FormItem>
-                        <FormLabel>General Instructions</FormLabel>
-                        <FormControl>
-                          <Textarea placeholder="Enter general instructions for all agents" className="min-h-32" {...field} value={field.value || ''} disabled={isLoading} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>} />
-                  
-                  <FormField control={form.control} name="general_restrictions" render={({
+                    <FormLabel>Business Overview</FormLabel>
+                    <FormControl>
+                      <Textarea placeholder="General information about your company" className="min-h-32" {...field} value={field.value || ''} disabled={isLoading} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>} />
+
+                <FormField control={form.control} name="services_overview" render={({
                   field
                 }) => <FormItem>
-                        <FormLabel>General Restrictions</FormLabel>
-                        <FormControl>
-                          <Textarea placeholder="Enter general restrictions for all agents" className="min-h-32" {...field} value={field.value || ''} disabled={isLoading} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>} />
-                </CardContent>
-              </Card>
-              
-              <Card>
-                <CardContent className="p-6 space-y-4">
-                  <h3 className="text-lg font-medium">Legal Information</h3>
-                  
-                  <FormField control={form.control} name="legal_disclaimer" render={({
+                    <FormLabel>Services Overview</FormLabel>
+                    <FormControl>
+                      <Textarea placeholder="Description of products or services your company offers" className="min-h-32" {...field} value={field.value || ''} disabled={isLoading} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>} />
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-6 space-y-4">
+                <h3 className="text-lg font-medium">Contact Information</h3>
+
+                <FormField control={form.control} name="contact_email" render={({
                   field
                 }) => <FormItem>
-                        <FormLabel>Legal Disclaimer</FormLabel>
-                        <FormControl>
-                          <Textarea placeholder="Enter a legal disclaimer that will appear in the chat interface" className="min-h-24" {...field} value={field.value || ''} disabled={isLoading} />
-                        </FormControl>
-                        <FormMessage />
-                        <p className="text-xs text-muted-foreground mt-1">
-                          This text will appear at the bottom of the chat interface.
-                        </p>
-                      </FormItem>} />
-                </CardContent>
-              </Card>
-            </div>
-            
-            
-          </form>
-        </Form>
-        
-        <FullScreenLoader isOpen={showLoader} onComplete={handleLoaderComplete} messages={generationMessages} completionDelay={1500} forcedStep={generationStep} />
-      </SettingsLayout>
-    </MainLayout>;
+                    <FormLabel>Contact Email</FormLabel>
+                    <FormControl>
+                      <Input placeholder="contact@example.com" type="email" {...field} value={field.value || ''} disabled={isLoading} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>} />
+
+                <FormField control={form.control} name="contact_phone" render={({
+                  field
+                }) => <FormItem>
+                    <FormLabel>Contact Phone</FormLabel>
+                    <FormControl>
+                      <Input placeholder="+1 (555) 123-4567" {...field} value={field.value || ''} disabled={isLoading} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>} />
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-6 space-y-4">
+                <h3 className="text-lg font-medium">AI Behavior</h3>
+
+                <FormField control={form.control} name="tone_of_voice" render={({
+                  field
+                }) => <FormItem>
+                    <FormLabel>Tone of Voice</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select tone of voice" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {toneOptions.map(option => <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                    <p className="text-sm text-muted-foreground mt-2">
+                      {toneOptions.find(option => option.value === field.value)?.description}
+                    </p>
+                    <FormMessage />
+                  </FormItem>} />
+
+                <FormField control={form.control} name="response_length" render={({
+                  field
+                }) => <FormItem>
+                    <FormLabel>Response Length</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select response length" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {responseOptions.map(option => <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                    <p className="text-sm text-muted-foreground mt-2">
+                      {responseOptions.find(option => option.value === field.value)?.description}
+                    </p>
+                    <FormMessage />
+                  </FormItem>} />
+
+                <FormField control={form.control} name="general_instructions" render={({
+                  field
+                }) => <FormItem>
+                    <FormLabel>General Instructions</FormLabel>
+                    <FormControl>
+                      <Textarea placeholder="Enter general instructions for all agents" className="min-h-32" {...field} value={field.value || ''} disabled={isLoading} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>} />
+
+                <FormField control={form.control} name="general_restrictions" render={({
+                  field
+                }) => <FormItem>
+                    <FormLabel>General Restrictions</FormLabel>
+                    <FormControl>
+                      <Textarea placeholder="Enter general restrictions for all agents" className="min-h-32" {...field} value={field.value || ''} disabled={isLoading} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>} />
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-6 space-y-4">
+                <h3 className="text-lg font-medium">Legal Information</h3>
+
+                <FormField control={form.control} name="legal_disclaimer" render={({
+                  field
+                }) => <FormItem>
+                    <FormLabel>Legal Disclaimer</FormLabel>
+                    <FormControl>
+                      <Textarea placeholder="Enter a legal disclaimer that will appear in the chat interface" className="min-h-24" {...field} value={field.value || ''} disabled={isLoading} />
+                    </FormControl>
+                    <FormMessage />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      This text will appear at the bottom of the chat interface.
+                    </p>
+                  </FormItem>} />
+              </CardContent>
+            </Card>
+          </div>
+
+
+        </form>
+      </Form>
+    </SettingsLayout>
+  </MainLayout>;
 };
 export default GeneralSetupPage;
