@@ -22,6 +22,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import TemplateAgentsList from "@/components/agent/TemplateAgentsList";
 import { Badge } from "@/components/ui/badge";
 import { getConsistentColor } from "@/lib/utils";
+import { LucideIconByName, IconMap } from "@/components/ui/lucide-icons";
 
 const newAgentSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -56,35 +57,35 @@ const AgentList = () => {
       setIsLoading(false);
       return;
     }
-    
+
     setIsLoading(true);
-    
+
     try {
       console.log("Fetching agents for user:", user.id);
       console.log("Organization:", organization);
-      
+
       if (!organization) {
         setOrganizationError("No organization found for your account. Please set up an organization first.");
         setIsLoading(false);
         return;
       }
-      
+
       const { data, error } = await supabase
         .from("agents")
         .select("*")
         .eq("organization_id", organization.id)
         .eq("is_template", false) // Only fetch non-template agents
         .order("created_at", { ascending: false });
-      
+
       if (error) {
         console.error("Error fetching agents:", error);
         throw error;
       }
-      
+
       console.log("Agents data:", data);
       setAgents(data || []);
       setOrganizationError(null);
-      
+
       // Fetch conversation counts for each agent
       if (data && data.length > 0) {
         fetchConversationCounts(data.map(agent => agent.id));
@@ -100,7 +101,7 @@ const AgentList = () => {
       setIsLoading(false);
     }
   };
-  
+
   const fetchConversationCounts = async (agentIds: string[]) => {
     try {
       // Instead of using groupBy which doesn't exist on the type, we'll fetch all conversations
@@ -109,15 +110,15 @@ const AgentList = () => {
         .from("conversations")
         .select("agent_id")
         .in("agent_id", agentIds);
-      
+
       if (error) throw error;
-      
+
       // Initialize counts object with zeros
       const counts: Record<string, number> = {};
       agentIds.forEach(id => {
         counts[id] = 0;
       });
-      
+
       // Count conversations for each agent
       if (data) {
         data.forEach((item: any) => {
@@ -128,7 +129,7 @@ const AgentList = () => {
           }
         });
       }
-      
+
       setConversationCounts(counts);
     } catch (error) {
       console.error("Failed to fetch conversation counts:", error);
@@ -150,17 +151,17 @@ const AgentList = () => {
 
   const handleDelete = async () => {
     if (!deleteAgentId) return;
-    
+
     try {
       const { error } = await supabase
         .from("agents")
         .delete()
         .eq("id", deleteAgentId);
-      
+
       if (error) throw error;
-      
+
       setAgents(agents.filter(agent => agent.id !== deleteAgentId));
-      
+
       toast({
         title: "Agent deleted",
         description: "The agent has been successfully deleted."
@@ -183,13 +184,13 @@ const AgentList = () => {
         .from("agents")
         .update({ is_active: !currentState })
         .eq("id", agentId);
-      
+
       if (error) throw error;
-      
-      setAgents(agents.map(agent => 
+
+      setAgents(agents.map(agent =>
         agent.id === agentId ? { ...agent, is_active: !currentState } : agent
       ));
-      
+
       toast({
         title: `Agent ${!currentState ? 'activated' : 'deactivated'}`,
         description: `The agent has been ${!currentState ? 'activated' : 'deactivated'} successfully.`
@@ -212,7 +213,7 @@ const AgentList = () => {
       });
       return;
     }
-    
+
     if (!organization) {
       toast({
         variant: "destructive",
@@ -223,7 +224,7 @@ const AgentList = () => {
       navigate("/organization-setup");
       return;
     }
-    
+
     try {
       const { data, error } = await supabase
         .from("agents")
@@ -235,14 +236,14 @@ const AgentList = () => {
         })
         .select()
         .single();
-      
+
       if (error) throw error;
-      
+
       toast({
         title: "Agent created",
         description: "Your new agent has been created successfully."
       });
-      
+
       setIsCreateDialogOpen(false);
       form.reset();
       await fetchAgents();
@@ -292,7 +293,7 @@ const AgentList = () => {
   const getInitials = (name: string) => {
     return name.split(' ').map(word => word[0]).join('').toUpperCase().substring(0, 2);
   };
-  
+
   const copyAgentLink = (e: React.MouseEvent, agentId: string) => {
     e.stopPropagation();
     const url = `${window.location.origin}/chat/${agentId}`;
@@ -302,7 +303,7 @@ const AgentList = () => {
       description: "Agent link has been copied to clipboard"
     });
   };
-  
+
   const openAgentChat = (e: React.MouseEvent, agentId: string) => {
     e.stopPropagation();
     window.open(`/chat/${agentId}`, '_blank');
@@ -314,7 +315,7 @@ const AgentList = () => {
         <div className="modern-page-header mb-6">
           <h1 className="modern-page-title">Agents</h1>
         </div>
-        
+
         <div className="flex justify-between items-center mb-6">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <div className="flex justify-between items-center mb-6">
@@ -328,13 +329,13 @@ const AgentList = () => {
                   Templates
                 </TabsTrigger>
               </TabsList>
-              
+
               <Button onClick={() => setIsCreateDialogOpen(true)} disabled={!organization}>
                 <Plus className="mr-2 h-4 w-4" />
                 Create New Agent
               </Button>
             </div>
-            
+
             <TabsContent value="my-agents">
               {organizationError && (
                 <Alert variant="destructive" className="mb-6">
@@ -375,28 +376,38 @@ const AgentList = () => {
                   {agents.map(agent => {
                     const colorClass = getConsistentColor(agent.id);
                     const conversationCount = conversationCounts[agent.id] || 0;
-                    
+
                     return (
-                      <Card 
-                        key={agent.id} 
+                      <Card
+                        key={agent.id}
                         className="overflow-hidden hover:shadow-md transition-shadow cursor-pointer bg-transparent border-gray-200"
                       >
                         <div className={`h-1 w-full ${colorClass}`}></div>
                         <div className="p-4 flex items-center justify-between" onClick={() => handleNavigateToDetail(agent.id)}>
                           <div className="flex items-center gap-4">
                             {agent.avatar_url ? (
-                              <Avatar className="h-12 w-12 rounded-full">
-                                <AvatarImage src={agent.avatar_url} />
-                                <AvatarFallback className={`${colorClass} text-white`}>
-                                  {getInitials(agent.title)}
-                                </AvatarFallback>
-                              </Avatar>
+                              typeof agent.avatar_url === 'string' && IconMap[agent.avatar_url] ? (
+                                // If avatar_url is a Lucide icon name
+                                <Avatar className="h-12 w-12 rounded-full">
+                                  <AvatarFallback className={`${colorClass} text-white`}>
+                                    <LucideIconByName name={agent.avatar_url} size={20} />
+                                  </AvatarFallback>
+                                </Avatar>
+                              ) : (
+                                // If avatar_url is an image URL
+                                <Avatar className="h-12 w-12 rounded-full">
+                                  <AvatarImage src={agent.avatar_url} />
+                                  <AvatarFallback className={`${colorClass} text-white`}>
+                                    {getInitials(agent.title)}
+                                  </AvatarFallback>
+                                </Avatar>
+                              )
                             ) : (
                               <div className={`h-12 w-12 rounded-full flex items-center justify-center text-white ${colorClass}`}>
                                 {getInitials(agent.title)}
                               </div>
                             )}
-                            
+
                             <div>
                               <h4 className="text-xl truncate text-[#060520] font-medium">
                                 {agent.title}
@@ -406,26 +417,26 @@ const AgentList = () => {
                               </CardDescription>
                             </div>
                           </div>
-                          
+
                           <div className="flex items-center gap-3">
                             <Badge variant="outline" className="flex items-center gap-1">
                               <MessageCircle className="h-3 w-3" />
                               {conversationCount}
                             </Badge>
-                            
-                            <Button 
-                              variant="ghost" 
-                              size="icon" 
+
+                            <Button
+                              variant="ghost"
+                              size="icon"
                               className="text-muted-foreground"
                               onClick={(e) => copyAgentLink(e, agent.public_id)}
                               title="Copy link"
                             >
                               <Copy className="h-4 w-4" />
                             </Button>
-                            
-                            <Button 
-                              variant="ghost" 
-                              size="icon" 
+
+                            <Button
+                              variant="ghost"
+                              size="icon"
                               className="text-muted-foreground"
                               onClick={(e) => openAgentChat(e, agent.public_id)}
                               title="Open chat"
@@ -440,7 +451,7 @@ const AgentList = () => {
                 </div>
               )}
             </TabsContent>
-            
+
             <TabsContent value="templates">
               <TemplateAgentsList onSelect={handleTemplateSelect} />
             </TabsContent>
@@ -474,7 +485,7 @@ const AgentList = () => {
                 Enter the basic details for your new AI agent. You can add more information later.
               </DialogDescription>
             </DialogHeader>
-            
+
             <Form {...form}>
               <form onSubmit={form.handleSubmit(handleCreateAgent)} className="space-y-4">
                 <FormField

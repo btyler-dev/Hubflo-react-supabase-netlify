@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Plus, Building, Briefcase, Home, GraduationCap, Heart } from "lucide-react";
+import { Plus, Building, Briefcase, Home, GraduationCap, Heart, BarChart, ClipboardList, LifeBuoy, DollarSign, FileText, Shield, Umbrella, Search, ClipboardCheck, MessageCircle, WrenchIcon, Server, Target, Compass, Layout, PenTool, Key } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -101,57 +101,68 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({
     </div>;
   }
 
-  // Array of different pixel art icons to use
-  const pixelIcons = [
-    "https://res.cloudinary.com/ddi1j0o7w/image/upload/v1726078035/pixel-robot-icon_f7ykgp.png", // Robot
-    "https://art.pixilart.com/sr2712ab33f722a.png", // Blue character
-    "https://art.pixilart.com/12c33aa33bda124.png", // Robot face
-    "https://art.pixilart.com/7bf9976d0fee02d.gif", // Pixel ghost
-    "https://art.pixilart.com/73fc95d5c01dac3.png", // Pixel cat
-    "https://art.pixilart.com/b55e86e9b9c9ad9.png", // Pixel dog
-    "https://art.pixilart.com/f9d58a2b5fc4d60.png", // Pixel duck
-    "https://art.pixilart.com/0fd2939bb5be5da.png", // Pixel slime
-  ];
+  // Map of icon names to Lucide components
+  const iconMap: Record<string, React.ReactNode> = {
+    "BarChart": <BarChart className="w-6 h-6" />,
+    "ClipboardList": <ClipboardList className="w-6 h-6" />,
+    "LifeBuoy": <LifeBuoy className="w-6 h-6" />,
+    "DollarSign": <DollarSign className="w-6 h-6" />,
+    "FileText": <FileText className="w-6 h-6" />,
+    "Shield": <Shield className="w-6 h-6" />,
+    "Umbrella": <Umbrella className="w-6 h-6" />,
+    "Search": <Search className="w-6 h-6" />,
+    "ClipboardCheck": <ClipboardCheck className="w-6 h-6" />,
+    "MessageCircle": <MessageCircle className="w-6 h-6" />,
+    "Tool": <WrenchIcon className="w-6 h-6" />,
+    "Server": <Server className="w-6 h-6" />,
+    "Target": <Target className="w-6 h-6" />,
+    "Compass": <Compass className="w-6 h-6" />,
+    "Home": <Home className="w-6 h-6" />,
+    "Layout": <Layout className="w-6 h-6" />,
+    "PenTool": <PenTool className="w-6 h-6" />,
+    "Building": <Building className="w-6 h-6" />,
+    "Briefcase": <Briefcase className="w-6 h-6" />,
+    "GraduationCap": <GraduationCap className="w-6 h-6" />,
+    "Heart": <Heart className="w-6 h-6" />,
+  };
 
-  // Get a consistent icon based on the template id or category
+  // Get the Lucide icon based on avatar_url
   const getTemplateIcon = (template: Tables<"agents">) => {
-    // Generate a numeric hash from the template id to consistently select the same icon for the same template
-    const hash = template.id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-    const iconIndex = hash % pixelIcons.length;
-    const iconSrc = pixelIcons[iconIndex];
+    const iconName = template.avatar_url;
+    const bgColors: Record<string, string> = {
+      "BarChart": "bg-blue-50",
+      "ClipboardList": "bg-green-50",
+      "LifeBuoy": "bg-yellow-50",
+      "DollarSign": "bg-purple-50",
+      "FileText": "bg-red-50",
+      "Shield": "bg-pink-50",
+      "Umbrella": "bg-indigo-50",
+      "Search": "bg-orange-50",
+      "ClipboardCheck": "bg-cyan-50",
+      "MessageCircle": "bg-teal-50",
+      "Tool": "bg-lime-50",
+      "Server": "bg-emerald-50",
+      "Target": "bg-amber-50",
+      "Compass": "bg-yellow-50",
+      "Home": "bg-orange-50",
+      "Layout": "bg-cyan-50",
+      "PenTool": "bg-indigo-50",
+      "Building": "bg-blue-50",
+      "Briefcase": "bg-purple-50",
+      "GraduationCap": "bg-green-50",
+      "Heart": "bg-red-50",
+    };
 
-    const bgColors = [
-      "bg-blue-50", "bg-green-50", "bg-yellow-50", "bg-purple-50",
-      "bg-red-50", "bg-pink-50", "bg-indigo-50", "bg-gray-50"
-    ];
-    const bgColor = bgColors[hash % bgColors.length];
+    // Default color if icon not in the map
+    const bgColor = iconName && bgColors[iconName] ? bgColors[iconName] : "bg-gray-50";
 
     return (
       <div className={`w-10 h-10 ${bgColor} rounded-lg flex items-center justify-center p-1`}>
-        <img
-          src={iconSrc}
-          alt="Template icon"
-          className="w-full h-full object-contain"
-          onError={(e: React.SyntheticEvent<HTMLImageElement>) => {
-            console.error("Icon failed to load");
-            const target = e.target as HTMLImageElement;
-            // If the icon fails, use an emoji based on the template category
-            const emojiMap: { [key: string]: string } = {
-              'legal': '⚖️',
-              'real estate': '🏠',
-              'education': '🎓',
-              'healthcare': '❤️',
-              'cpa/tax firms': '📊',
-              'general': '🤖'
-            };
-
-            const category = template.category?.toLowerCase() || 'general';
-            const emoji = emojiMap[category] || '🤖';
-
-            target.src = `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'><text x='50%' y='50%' font-size='24' text-anchor='middle' dominant-baseline='middle'>${emoji}</text></svg>`;
-            target.onerror = null; // Prevent infinite loop
-          }}
-        />
+        {iconName && iconMap[iconName] ? (
+          iconMap[iconName]
+        ) : (
+          <Building className="w-6 h-6 text-gray-500" /> // Default fallback icon
+        )}
       </div>
     );
   };
@@ -159,42 +170,38 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({
   // Get an icon for the category header
   const getCategoryIcon = (category: string) => {
     // Map categories to specific icons
-    const categoryIcons: { [key: string]: string } = {
-      'legal': pixelIcons[1],
-      'real estate': pixelIcons[2],
-      'education': pixelIcons[3],
-      'healthcare': pixelIcons[4],
-      'cpa/tax firms': pixelIcons[5],
+    const categoryIcons: Record<string, React.ReactNode> = {
+      "CPA/Accounting Firms": <BarChart className="w-6 h-6" />,
+      "Financial Advisory": <DollarSign className="w-6 h-6" />,
+      "Insurance": <Shield className="w-6 h-6" />,
+      "Real Estate": <Home className="w-6 h-6" />,
+      "Property Management": <Key className="w-6 h-6" />,
+      "IT & Tech Agencies": <Server className="w-6 h-6" />,
+      "Coaching/Consulting": <Target className="w-6 h-6" />,
+      "Architecture & Design": <PenTool className="w-6 h-6" />,
+      "Legal": <Briefcase className="w-6 h-6" />,
+      "Education": <GraduationCap className="w-6 h-6" />,
+      "Healthcare": <Heart className="w-6 h-6" />,
     };
 
-    const iconSrc = categoryIcons[category.toLowerCase()] || pixelIcons[0];
+    // Normalize category name for matching
+    const normalizedCategory = category.toLowerCase().trim();
 
+    // Try to find a matching icon
+    for (const [key, icon] of Object.entries(categoryIcons)) {
+      if (normalizedCategory.includes(key.toLowerCase())) {
+        return (
+          <div className="w-10 h-10 bg-gray-50 rounded-lg flex items-center justify-center p-1">
+            {icon}
+          </div>
+        );
+      }
+    }
+
+    // Default icon if no match found
     return (
       <div className="w-10 h-10 bg-gray-50 rounded-lg flex items-center justify-center p-1">
-        <img
-          src={iconSrc}
-          alt={`${category} icon`}
-          className="w-full h-full object-contain"
-          onError={(e: React.SyntheticEvent<HTMLImageElement>) => {
-            console.error("Category icon failed to load");
-            const target = e.target as HTMLImageElement;
-
-            // Map categories to emojis
-            const emojiMap: { [key: string]: string } = {
-              'legal': '⚖️',
-              'real estate': '🏠',
-              'education': '🎓',
-              'healthcare': '❤️',
-              'cpa/tax firms': '📊',
-              'general': '🤖'
-            };
-
-            const emoji = emojiMap[category.toLowerCase()] || '📁';
-
-            target.src = `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'><text x='50%' y='50%' font-size='24' text-anchor='middle' dominant-baseline='middle'>${emoji}</text></svg>`;
-            target.onerror = null;
-          }}
-        />
+        <Building className="w-6 h-6 text-gray-500" />
       </div>
     );
   };

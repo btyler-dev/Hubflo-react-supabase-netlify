@@ -4,6 +4,7 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from '@/integrations/supabase/client';
 import { useState } from "react";
 import { Tables, Json } from "@/types/database.types";
+import { LucideIconByName, IconMap } from "@/components/ui/lucide-icons";
 
 // Define a proper type for the contact info structure
 interface ContactInfo {
@@ -93,13 +94,21 @@ export const ChatHeader = ({
         style={{ backgroundColor: brandColor }}
       >
         <div className="flex items-center gap-4">
-          {avatarUrl && (
-            <img
-              src={avatarUrl}
-              alt={displayName}
-              className="h-10 w-10 object-contain rounded-full bg-white p-1"
-            />
-          )}
+          {avatarUrl ? (
+            typeof avatarUrl === 'string' && IconMap[avatarUrl] ? (
+              // If avatar_url is a Lucide icon name
+              <div className="h-10 w-10 rounded-full bg-white p-1 flex items-center justify-center">
+                <LucideIconByName name={avatarUrl} size={20} className="text-gray-700" />
+              </div>
+            ) : (
+              // If avatar_url is an image URL
+              <img
+                src={avatarUrl}
+                alt={displayName}
+                className="h-10 w-10 object-contain rounded-full bg-white p-1"
+              />
+            )
+          ) : null}
           <div>
             <h2 className="font-bold text-lg text-white">{displayName}</h2>
             {isPublic && <p className="text-xs opacity-90 text-white">How can we help you today?</p>}

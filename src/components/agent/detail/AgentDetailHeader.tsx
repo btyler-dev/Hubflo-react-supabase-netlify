@@ -4,14 +4,15 @@ import { useState } from "react";
 import { ArrowLeft, Check, Edit, Upload, Image } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { 
+import {
   Popover,
   PopoverContent,
-  PopoverTrigger 
+  PopoverTrigger
 } from "@/components/ui/popover";
 import ImageLibraryPicker from "@/components/common/ImageLibraryPicker";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { LucideIconByName, IconMap } from "@/components/ui/lucide-icons";
 
 type AgentDetailHeaderProps = {
   agent: any;
@@ -83,7 +84,7 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
 
     try {
       const fileName = `agent-${agent.id}-${Date.now()}.${fileExt}`;
-      
+
       const { data, error } = await supabase.storage
         .from('agent_files')
         .upload(fileName, file, {
@@ -99,7 +100,7 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
 
       const newAvatarUrl = publicUrlData.publicUrl;
       await updateAgent({ avatar_url: newAvatarUrl });
-      
+
       toast({
         title: "Avatar updated",
         description: "Your agent's avatar has been updated successfully.",
@@ -118,10 +119,10 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
 
   const handleSelectFromLibrary = async (url: string) => {
     if (!updateAgent) return;
-    
+
     try {
       await updateAgent({ avatar_url: url });
-      
+
       toast({
         title: "Avatar updated",
         description: "Your agent's avatar has been updated from the library.",
@@ -139,16 +140,16 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
   return (
     <header className="app-header pb-0">
       <div className="flex flex-col gap-3">
-        <Button 
-          variant="ghost" 
-          size="sm" 
-          className="p-0 text-[#8E9196] w-fit flex items-center gap-1.5 mb-1" 
+        <Button
+          variant="ghost"
+          size="sm"
+          className="p-0 text-[#8E9196] w-fit flex items-center gap-1.5 mb-1"
           onClick={() => navigate('/agents')}
         >
           <ArrowLeft className="h-4 w-4" />
           <span className="text-sm font-normal">Back</span>
         </Button>
-        
+
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Popover>
@@ -156,7 +157,13 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
                 <div className="cursor-pointer relative">
                   <Avatar className="h-10 w-10 border hover:ring-2 hover:ring-primary/20 transition-all">
                     {agent.avatar_url ? (
-                      <AvatarImage src={agent.avatar_url} alt={agent.title} />
+                      typeof agent.avatar_url === 'string' && IconMap[agent.avatar_url] ? (
+                        <AvatarFallback>
+                          <LucideIconByName name={agent.avatar_url} size={16} />
+                        </AvatarFallback>
+                      ) : (
+                        <AvatarImage src={agent.avatar_url} alt={agent.title} />
+                      )
                     ) : (
                       <AvatarFallback>
                         {getInitials(agent.title)}
@@ -177,15 +184,15 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
                     <label className="flex items-center gap-2 p-2 hover:bg-muted rounded cursor-pointer">
                       <Upload className="h-4 w-4" />
                       <span className="text-sm">Upload image</span>
-                      <input 
-                        type="file" 
-                        className="hidden" 
+                      <input
+                        type="file"
+                        className="hidden"
                         accept="image/*"
                         onChange={handleAvatarUpload}
                         disabled={isUploadingAvatar}
                       />
                     </label>
-                    
+
                     <ImageLibraryPicker
                       onSelectImage={handleSelectFromLibrary}
                       imageType="avatar"
@@ -201,7 +208,7 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
                 </div>
               </PopoverContent>
             </Popover>
-            
+
             {isEditingTitle ? (
               <div className="flex items-center">
                 <Input
@@ -217,7 +224,7 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
                 </Button>
               </div>
             ) : (
-              <h1 
+              <h1
                 className="app-header-title flex items-center group cursor-pointer mb-0"
                 onClick={handleTitleEdit}
               >
@@ -226,7 +233,7 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
               </h1>
             )}
           </div>
-          
+
           {actions && (
             <div className="app-header-actions">
               {actions}
@@ -234,13 +241,13 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
           )}
         </div>
       </div>
-      
+
       {children && (
         <div className="app-header-tabs mt-6 mb-0 pb-0">
           {children}
         </div>
       )}
-      
+
       <div className="app-header-divider mt-0 mb-0"></div>
     </header>
   );
