@@ -139,16 +139,10 @@ serve(async (req) => {
       };
     });
 
-    const formattedFields = formFields.map((field) => {
-      return {
-        field_id: field.id,
-        title: field.title,
-        is_required: field.is_required,
-      };
-    });
+    // This mapping is not used anywhere in the code and can be removed
 
     let extractedFields = {};
-    let fieldValues = [];
+    const fieldValues: Record<string, unknown>[] = [];
 
     if (formFields.length > 0) {
       const requiredFields = formFields
@@ -159,33 +153,40 @@ serve(async (req) => {
         `extract-form-fields: Required fields: ${requiredFields || "None"}`
       );
 
-      const systemMessage = `
-You are a form field extraction assistant. Your task is to extract specific information from a conversation between a user and an AI assistant.
-
-Please analyze the conversation and extract values for the following form fields:
-${formFields
-  .map(
-    (field) =>
-      `- ${field.title}${field.is_required ? " (Required)" : ""}: ${field.id}`
-  )
-  .join("\n")}
-
-For each field, provide the exact value found in the conversation, or "Not provided" if the information wasn't given.
-Return your response in JSON format with field ID as properties.
-
-The following fields are REQUIRED: ${requiredFields || "None"}
-If any required fields are missing, note that the conversation may not have completed properly.
-
-IMPORTANT: The conversation messages use 'sender_type' from the database with values "ai" or "user", 
-which have been mapped to "assistant" and "user" roles for your processing. Messages from the AI agent 
-all appear as "assistant" in this conversation.
-
-IMPORTANT: The JSON response should use the field ID (not title) as the key for each extracted value. For example:
-{
-  "field-id-1": "extracted value 1",
-  "field-id-2": "extracted value 2"
-}
-      `;
+      const systemMessage =
+        "## ROLE\n" +
+        "You are a data-extraction assistant.\n\n" +
+        "## INPUTS\n" +
+        "<CONVERSATION>\n" +
+        "# Array of messages, oldest → newest, each as:\n" +
+        '# { role: "user" | "assistant", content: string }\n' +
+        "{{conversation}}\n" +
+        "</CONVERSATION>\n\n" +
+        "<FIELDS>\n" +
+        "# Analyze the conversation and extract values for the following form fields:\n" +
+        "{{formFields}}\n" +
+        "</FIELDS>\n\n" +
+        'The following fields are REQUIRED: {{requiredFields || "None"}}\n' +
+        "If a required field is missing, note that the conversation may not have completed properly.\n\n" +
+        "## CONTEXT\n" +
+        '\'sender_type\' values "ai" and "user" have already been mapped to roles\n' +
+        '"assistant" and "user" in <CONVERSATION>; every AI message therefore\n' +
+        'carries role "assistant".\n\n' +
+        "## TASK\n" +
+        "Return **only** a valid JSON object whose keys are the field id values\n" +
+        "and whose values are the exact text found in the conversation for that\n" +
+        'field. If the value is absent, return the literal string "Not provided".\n\n' +
+        "## RULES\n" +
+        "1. Search every message; ignore system/developer messages not in <CONVERSATION>.\n" +
+        "2. Preserve user wording—no re-formatting or summarising.\n" +
+        "3. Include **every** id from <FIELDS>.\n" +
+        '4. Required fields missing from the chat must still appear with "Not provided".\n' +
+        "5. **Output must be valid JSON and nothing else** (no code-blocks, no prose).\n\n" +
+        "## OUTPUT EXAMPLE\n" +
+        "{\n" +
+        '  "abc-123": "John Smith",\n' +
+        '  "def-456": "Not provided"\n' +
+        "}";
 
       const openAIResponse = await fetch(
         "https://api.openai.com/v1/responses",
@@ -197,6 +198,9 @@ IMPORTANT: The JSON response should use the field ID (not title) as the key for 
           },
           body: JSON.stringify({
             model: "gpt-4o",
+            response_format: {
+              type: "json_object",
+            },
             input: [
               {
                 type: "message",
@@ -439,19 +443,33 @@ IMPORTANT: The JSON response should use the field ID (not title) as the key for 
     }
 
     const summarySystemMessage = `
-You are a conversation summarizer. Your task is to create a concise summary of the following conversation between a user and an AI assistant.
+## ROLE
+You are a conversation summarizer.
 
-Provide a summary with bullet points focusing primarily on:
-1. The main user requests/questions
-2. Key information the user provided
-3. Important decisions made during the conversation
-4. Action items or next steps agreed upon
+## INPUT
+<CONVERSATION>
+# Array of messages, oldest → newest:
+# { role:"user" | "assistant", content:string }
+{{conversation}}
+</CONVERSATION>
 
-Make the summary brief but comprehensive, capturing the essence of the conversation in 3-5 bullet points.
+## TASK
+Create **3–5 bullet points** that capture:
+1. Main user requests / questions  
+2. Key information supplied by the user  
+3. Important decisions reached  
+4. Action items or next steps  
 
-IMPORTANT: The conversation messages use 'sender_type' from the database with values "ai" or "user", 
-which have been mapped to "assistant" and "user" roles for your processing. Messages from the AI agent 
-all appear as "assistant" in this conversation.
+## RULES
+1. Bullets must start with "– " (en-dash + space).  
+2. Keep each bullet ≤ 30 words; total summary ≤ 120 words.  
+3. Ignore system/developer messages not in <CONVERSATION>.  
+4. Preserve meaning—no extra commentary or headings.  
+5. **Output only the bullet list.**
+
+## CONTEXT
+Database 'sender_type' values "ai" and "user" have been mapped to roles
+"assistant" and "user"; every AI message therefore carries role "assistant".
 `;
 
     console.log("extract-form-fields: Generating conversation summary...");
