@@ -129,6 +129,7 @@ export type Database = {
       agents: {
         Row: {
           agent_name: string | null
+          allow_web_search: string
           avatar_url: string | null
           banner: string | null
           category: string | null
@@ -137,6 +138,7 @@ export type Database = {
           created_at: string
           created_by: string
           description: string | null
+          fts: unknown | null
           goal: string | null
           id: string
           instructions: string | null
@@ -154,6 +156,7 @@ export type Database = {
         }
         Insert: {
           agent_name?: string | null
+          allow_web_search?: string
           avatar_url?: string | null
           banner?: string | null
           category?: string | null
@@ -162,6 +165,7 @@ export type Database = {
           created_at?: string
           created_by: string
           description?: string | null
+          fts?: unknown | null
           goal?: string | null
           id?: string
           instructions?: string | null
@@ -179,6 +183,7 @@ export type Database = {
         }
         Update: {
           agent_name?: string | null
+          allow_web_search?: string
           avatar_url?: string | null
           banner?: string | null
           category?: string | null
@@ -187,6 +192,7 @@ export type Database = {
           created_at?: string
           created_by?: string
           description?: string | null
+          fts?: unknown | null
           goal?: string | null
           id?: string
           instructions?: string | null

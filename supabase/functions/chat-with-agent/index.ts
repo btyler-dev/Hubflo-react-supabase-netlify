@@ -52,6 +52,7 @@ serve(async (req) => {
     }
 
     // Log request details to help with debugging
+    /*
     console.log("Processing chat request:", {
       agent_id: agent.id,
       conversation_id: conversationId,
@@ -61,6 +62,7 @@ serve(async (req) => {
       rules_count: rules.length,
       knowledge_items_count: knowledgeItems.length,
     });
+    */
 
     // Extract the latest user message
     const lastUserMessage = messages.filter((m) => m.type === "user").pop();
@@ -203,9 +205,9 @@ serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
-    console.log(
-      `[DEBUG-FORM-FIELDS] Attempting to fetch form fields for agent ${agent.id}`
-    );
+    // console.log(
+    //   `[DEBUG-FORM-FIELDS] Attempting to fetch form fields for agent ${agent.id}`
+    // );
 
     if (supabaseUrl && supabaseKey) {
       try {
@@ -221,29 +223,29 @@ serve(async (req) => {
 
         if (formFieldsResponse.ok) {
           const formFields = await formFieldsResponse.json();
-          console.log(
-            `[DEBUG-FORM-FIELDS] Fetched ${
-              formFields?.length || 0
-            } form fields for agent ${agent.id}`
-          );
+          // console.log(
+          //   `[DEBUG-FORM-FIELDS] Fetched ${
+          //     formFields?.length || 0
+          //   } form fields for agent ${agent.id}`
+          // );
 
           if (formFields && formFields.length > 0) {
             const requiredFields = formFields.filter((f) => f.is_required);
-            console.log(
-              `[DEBUG-FORM-FIELDS] Found ${requiredFields.length} required fields`
-            );
-            console.log(
-              `[DEBUG-FORM-FIELDS] Field details:`,
-              JSON.stringify(
-                formFields.map((f) => ({
-                  id: f.id,
-                  title: f.title,
-                  is_required: f.is_required,
-                })),
-                null,
-                2
-              )
-            );
+            // console.log(
+            //   `[DEBUG-FORM-FIELDS] Found ${requiredFields.length} required fields`
+            // );
+            // console.log(
+            //   `[DEBUG-FORM-FIELDS] Field details:`,
+            //   JSON.stringify(
+            //     formFields.map((f) => ({
+            //       id: f.id,
+            //       title: f.title,
+            //       is_required: f.is_required,
+            //     })),
+            //     null,
+            //     2
+            //   )
+            // );
 
             systemMessage += "\n\n--- FORM FIELDS TO COLLECT ---\n";
             systemMessage +=
@@ -256,29 +258,29 @@ serve(async (req) => {
               if (field.description) {
                 systemMessage += `   Description: ${field.description}\n`;
               }
-              console.log(
-                `[DEBUG-FORM-FIELDS] Added field to AI instructions: ${
-                  field.title
-                } (${field.field_key || field.id})`
-              );
+              // console.log(
+              //   `[DEBUG-FORM-FIELDS] Added field to AI instructions: ${
+              //     field.title
+              //   } (${field.field_key || field.id})`
+              // );
             });
 
             if (requiredFields.length > 0) {
               systemMessage +=
                 "\nIMPORTANT: You MUST collect all the REQUIRED fields before ending the conversation. Continue the conversation until you have gathered all required information, but do so in a natural conversational way. If the user tries to end the conversation before providing all required fields, politely ask for the missing information.\n";
-              console.log(
-                `[DEBUG-FORM-FIELDS] Added required fields instruction to AI`
-              );
+              // console.log(
+              //   `[DEBUG-FORM-FIELDS] Added required fields instruction to AI`
+              // );
             }
           } else {
-            console.log(
-              `[DEBUG-FORM-FIELDS] No form fields found for agent ${agent.id}`
-            );
+            // console.log(
+            //   `[DEBUG-FORM-FIELDS] No form fields found for agent ${agent.id}`
+            // );
           }
         } else {
-          console.error(
-            `[DEBUG-FORM-FIELDS] Failed to fetch form fields: ${await formFieldsResponse.text()}`
-          );
+          // console.error(
+          //   `[DEBUG-FORM-FIELDS] Failed to fetch form fields: ${await formFieldsResponse.text()}`
+          // );
         }
       } catch (err) {
         console.error("[DEBUG-FORM-FIELDS] Error fetching form fields:", err);
@@ -346,6 +348,33 @@ serve(async (req) => {
       },
     };
 
+    // Add the OpenAI web search tool if enabled for this agent
+    const tools = [closeConversationTool];
+
+    // Check if web search is enabled for this agent
+    if (agent.allow_web_search === "enabled") {
+      // Add the web-search tool based on OpenAI documentation
+      console.log(
+        `[DEBUG-WEB-SEARCH] Enabling web search for agent ${agent.id}`
+      );
+      tools.push({
+        type: "web_search_preview",
+        search_context_size: "medium", // Available options: high, medium, low
+      } as any); // Type assertion to avoid TypeScript errors
+
+      // Add instructions for web search citations to the system message
+      systemMessage += "\n\n--- WEB SEARCH CAPABILITY ---\n";
+      systemMessage +=
+        "You have the ability to search the web for current information when necessary. When citing information from web searches, please:";
+      systemMessage +=
+        "\n1. Include the source URL as an inline citation (e.g., [source: example.com])";
+      systemMessage +=
+        "\n2. Only search for factual information that requires up-to-date data";
+      systemMessage +=
+        "\n3. Be transparent when information comes from web search versus your general knowledge";
+      systemMessage += "\n4. Properly attribute quoted content to its source";
+    }
+
     const openAIRequestBody = {
       model: "gpt-4o-mini",
       input: [
@@ -356,7 +385,7 @@ serve(async (req) => {
         },
         ...formattedMessages,
       ],
-      tools: [closeConversationTool],
+      tools: tools,
       temperature: 0.7,
       //max_tokens: 1000, // Moved to top-level
     };
@@ -411,6 +440,18 @@ serve(async (req) => {
       (item) => item.type === "message" && item.role === "assistant"
     );
 
+    // Find web search calls if any
+    const webSearchCall = data.output?.find(
+      (item) => item.type === "web_search_call"
+    );
+
+    // Log web search usage if found
+    if (webSearchCall) {
+      console.log(
+        `[DEBUG-WEB-SEARCH] Web search was used in this response. Search ID: ${webSearchCall.id}`
+      );
+    }
+
     if (!assistantMessage) {
       throw new Error("No assistant message found in response");
     }
@@ -419,6 +460,33 @@ serve(async (req) => {
     const textContent = assistantMessage.content?.find(
       (content) => content.type === "output_text"
     );
+
+    // Extract any URL citations from annotations
+    const annotations = textContent?.annotations || [];
+
+    // Process annotations (will be used for future UI enhancements)
+    const urlCitations = annotations
+      .filter((annotation) => annotation.type === "url_citation")
+      .map((citation) => ({
+        url: citation.url,
+        title: citation.title,
+        startIndex: citation.start_index,
+        endIndex: citation.end_index,
+      }));
+
+    // Log citations if found
+    if (urlCitations.length > 0) {
+      console.log(
+        `[DEBUG-WEB-SEARCH] Found ${urlCitations.length} URL citations in the response`
+      );
+      urlCitations.forEach((citation, index) => {
+        console.log(
+          `[DEBUG-WEB-SEARCH] Citation ${index + 1}: ${citation.title} - ${
+            citation.url
+          }`
+        );
+      });
+    }
 
     // Extract function calls
     const functionCalls =
@@ -436,7 +504,7 @@ serve(async (req) => {
     let conversationClosed = false;
     let farewellMessage = "";
 
-    // Process close_conversation function calls
+    // Process tool calls
     if (functionCalls.length > 0 && conversationId) {
       try {
         const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -448,8 +516,8 @@ serve(async (req) => {
           );
 
           for (const call of functionCalls) {
+            // Handle close_conversation function calls
             if (call.name === "close_conversation") {
-              // In Responses API, args are already parsed as an object
               farewellMessage =
                 call.args.farewell_message ||
                 "Thank you for chatting with me. Have a great day!";

@@ -1,4 +1,3 @@
-
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -7,6 +6,9 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useAutoSave } from "@/hooks/useAutoSave";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Info } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 const basicSettingsSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -15,6 +17,7 @@ const basicSettingsSchema = z.object({
   welcome_message: z.string().optional(),
   conversation_starters: z.string().optional(),
   notification_email: z.string().email("Please enter a valid email").optional().or(z.literal('')),
+  allow_web_search: z.enum(["disabled", "enabled"]).default("disabled"),
 });
 
 type BasicSettingsFormValues = z.infer<typeof basicSettingsSchema>;
@@ -26,9 +29,9 @@ interface AgentBasicSettingsFormProps {
   enableAutoSave?: boolean;
 }
 
-const AgentBasicSettingsForm = ({ 
-  agent, 
-  updateAgent, 
+const AgentBasicSettingsForm = ({
+  agent,
+  updateAgent,
   hideTitle = false,
   enableAutoSave = false
 }: AgentBasicSettingsFormProps) => {
@@ -41,36 +44,37 @@ const AgentBasicSettingsForm = ({
       welcome_message: agent.welcome_message || "",
       conversation_starters: agent.conversation_starters ? agent.conversation_starters.join("\n") : "",
       notification_email: agent.notification_email || "",
+      allow_web_search: agent.allow_web_search || "disabled",
     },
   });
-  
+
   const { isSaving, setDirty } = useAutoSave({
     onSave: async () => {
       if (!enableAutoSave) return;
       const data = basicForm.getValues();
-      
+
       // Convert the conversation starters from a string to an array
       const formattedData = {
         ...data,
-        conversation_starters: data.conversation_starters ? 
-          data.conversation_starters.split("\n").filter(s => s.trim() !== "") : 
+        conversation_starters: data.conversation_starters ?
+          data.conversation_starters.split("\n").filter(s => s.trim() !== "") :
           []
       };
-      
+
       return await updateAgent(formattedData);
     },
     successMessage: "Basic settings saved automatically",
     errorMessage: "Failed to auto-save basic settings",
   });
-  
+
   // Set up form change subscriptions for auto-save
   useEffect(() => {
     if (!enableAutoSave) return;
-    
+
     const subscription = basicForm.watch(() => {
       setDirty();
     });
-    
+
     return () => subscription.unsubscribe();
   }, [basicForm, enableAutoSave, setDirty]);
 
@@ -92,7 +96,7 @@ const AgentBasicSettingsForm = ({
             )}
           />
         )}
-        
+
         <FormField
           control={basicForm.control}
           name="agent_name"
@@ -106,7 +110,7 @@ const AgentBasicSettingsForm = ({
             </FormItem>
           )}
         />
-        
+
         <FormField
           control={basicForm.control}
           name="description"
@@ -123,7 +127,7 @@ const AgentBasicSettingsForm = ({
             </FormItem>
           )}
         />
-        
+
         <FormField
           control={basicForm.control}
           name="welcome_message"
@@ -141,7 +145,7 @@ const AgentBasicSettingsForm = ({
             </FormItem>
           )}
         />
-        
+
         <FormField
           control={basicForm.control}
           name="conversation_starters"
@@ -159,7 +163,7 @@ const AgentBasicSettingsForm = ({
             </FormItem>
           )}
         />
-        
+
         <FormField
           control={basicForm.control}
           name="notification_email"
@@ -177,7 +181,57 @@ const AgentBasicSettingsForm = ({
             </FormItem>
           )}
         />
-        
+
+        <FormField
+          control={basicForm.control}
+          name="allow_web_search"
+          render={({ field }) => (
+            <FormItem>
+              <div className="flex items-center gap-2">
+                <FormLabel className="text-base font-medium text-gray-700">Web Search</FormLabel>
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger type="button">
+                      <Info className="h-4 w-4 text-gray-500" />
+                    </TooltipTrigger>
+                    <TooltipContent className="p-3 max-w-xs bg-slate-800 text-white shadow-lg border border-slate-700 rounded-md">
+                      <p className="text-sm">
+                        Web search enables this agent to access current internet information beyond its training data.
+                      </p>
+                      <div className="mt-2 text-sm">
+                        <p className="font-medium mb-1">When enabled, the agent can:</p>
+                        <ul className="list-disc pl-4 space-y-1">
+                          <li>Find up-to-date facts and news</li>
+                          <li>Answer questions about recent events</li>
+                          <li>Provide citations to information sources</li>
+                        </ul>
+                      </div>
+                      <p className="mt-2 text-sm font-medium text-yellow-300">
+                        Note: This feature increases API usage costs.
+                      </p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              </div>
+              <FormControl>
+                <Select
+                  value={field.value}
+                  onValueChange={field.onChange}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Web search setting" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="disabled">Disabled</SelectItem>
+                    <SelectItem value="enabled">Enabled</SelectItem>
+                  </SelectContent>
+                </Select>
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
         {enableAutoSave && isSaving && (
           <div className="flex justify-end">
             <span className="text-sm text-muted-foreground">
