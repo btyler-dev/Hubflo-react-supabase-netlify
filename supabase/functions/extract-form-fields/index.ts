@@ -454,18 +454,28 @@ You are a conversation summarizer.
 </CONVERSATION>
 
 ## TASK
-Create **3–5 bullet points** that capture:
-1. Main user requests / questions  
-2. Key information supplied by the user  
-3. Important decisions reached  
-4. Action items or next steps  
+Create a factual summary that captures the KEY CONTENT of the conversation.
+DO NOT use generic phrases like "feel free to reach out" or "have a great day".
+Instead, focus specifically on:
 
-## RULES
-1. Bullets must start with "– " (en-dash + space).  
-2. Keep each bullet ≤ 30 words; total summary ≤ 120 words.  
-3. Ignore system/developer messages not in <CONVERSATION>.  
-4. Preserve meaning—no extra commentary or headings.  
-5. **Output only the bullet list.**
+1. The user's primary question or request
+2. Important information discovered or provided
+3. Specific facts, data points, or entities mentioned
+4. Any conclusions or decisions made
+
+## OUTPUT FORMAT
+- Create 3-5 bullet points
+- Start each with "– " (en-dash + space)  
+- Keep each bullet ≤ 30 words; total summary ≤ 120 words
+- FOCUS ON CONTENT, NOT PLEASANTRIES
+- Include specific names, facts, or topics discussed
+- DO NOT include generic closing statements
+
+## EXAMPLES
+INCORRECT: "If anything else comes up, feel free to reach out. Have a great day!"
+CORRECT: "– User inquired about top real estate agents in South Africa 2024
+– Identified RE/MAX Southern Africa as Best Luxury Real Estate Agency
+– Provided information on Century 21 agents including Lalian Fourie"
 
 ## CONTEXT
 Database 'sender_type' values "ai" and "user" have been mapped to roles
@@ -520,6 +530,25 @@ Database 'sender_type' values "ai" and "user" have been mapped to roles
     const conversationSummary = summaryTextContent?.text || "";
 
     console.log("Generated conversation summary:", conversationSummary);
+    console.log(
+      "[SUMMARY-DEBUG] Raw summary from OpenAI:",
+      conversationSummary
+    );
+    console.log("[SUMMARY-DEBUG] Summary length:", conversationSummary.length);
+    console.log(
+      "[SUMMARY-DEBUG] First 50 characters:",
+      conversationSummary.substring(0, 50)
+    );
+
+    // Check if summary looks like it contains bullets as required
+    const hasBullets = conversationSummary.includes("– ");
+    console.log("[SUMMARY-DEBUG] Contains bullet points:", hasBullets);
+
+    if (!hasBullets) {
+      console.error(
+        "[SUMMARY-DEBUG] WARNING: Summary does not contain bullet points as required in the prompt"
+      );
+    }
 
     const updateSummaryResponse = await fetch(
       `${supabaseUrl}/rest/v1/conversations?id=eq.${conversationId}`,
@@ -529,12 +558,25 @@ Database 'sender_type' values "ai" and "user" have been mapped to roles
           Authorization: `Bearer ${supabaseKey}`,
           apikey: supabaseKey,
           "Content-Type": "application/json",
-          Prefer: "return=minimal",
+          Prefer: "return=representation",
         },
         body: JSON.stringify({
           summary: conversationSummary,
         }),
       }
+    );
+
+    console.log(
+      "[SUMMARY-SAVE-DEBUG] Summary update request sent with payload:",
+      JSON.stringify({
+        summary:
+          conversationSummary.substring(0, 100) +
+          (conversationSummary.length > 100 ? "..." : ""),
+      })
+    );
+    console.log(
+      "[SUMMARY-SAVE-DEBUG] Response status:",
+      updateSummaryResponse.status
     );
 
     if (!updateSummaryResponse.ok) {
@@ -543,9 +585,76 @@ Database 'sender_type' values "ai" and "user" have been mapped to roles
         `[SUMMARY-SAVE-DEBUG] ERROR: Failed to store conversation summary. Status: ${updateSummaryResponse.status}, Response: ${summaryErrorText}`
       );
     } else {
+      try {
+        const updateResponse = await updateSummaryResponse.json();
+        console.log(
+          "[SUMMARY-SAVE-DEBUG] Update response:",
+          JSON.stringify(updateResponse)
+        );
+      } catch (e) {
+        console.log(
+          "[SUMMARY-SAVE-DEBUG] Could not parse JSON response, but update was successful"
+        );
+      }
       console.log(
         "[SUMMARY-SAVE-DEBUG] SUCCESS: Conversation summary saved successfully"
       );
+
+      // Add a verification check to confirm the summary was saved correctly
+      try {
+        console.log(
+          "[SUMMARY-VERIFY] Performing verification check to confirm summary was saved correctly"
+        );
+
+        const verifyResponse = await fetch(
+          `${supabaseUrl}/rest/v1/conversations?id=eq.${conversationId}&select=id,summary`,
+          {
+            headers: {
+              Authorization: `Bearer ${supabaseKey}`,
+              apikey: supabaseKey,
+            },
+          }
+        );
+
+        if (verifyResponse.ok) {
+          const verifyData = await verifyResponse.json();
+          if (verifyData && verifyData.length > 0) {
+            const savedSummary = verifyData[0].summary;
+            console.log(
+              "[SUMMARY-VERIFY] Retrieved saved summary:",
+              savedSummary
+            );
+
+            if (savedSummary === conversationSummary) {
+              console.log(
+                "[SUMMARY-VERIFY] SUCCESS: Summary verification passed - saved correctly"
+              );
+            } else {
+              console.error(
+                "[SUMMARY-VERIFY] ERROR: Summary verification failed!"
+              );
+              console.error(
+                "[SUMMARY-VERIFY] Original summary:",
+                conversationSummary
+              );
+              console.error("[SUMMARY-VERIFY] Saved summary:", savedSummary);
+            }
+          } else {
+            console.error(
+              "[SUMMARY-VERIFY] ERROR: Could not retrieve conversation data for verification"
+            );
+          }
+        } else {
+          console.error(
+            "[SUMMARY-VERIFY] ERROR: Failed to retrieve conversation for verification"
+          );
+        }
+      } catch (verifyError) {
+        console.error(
+          "[SUMMARY-VERIFY] EXCEPTION during verification:",
+          verifyError
+        );
+      }
     }
 
     // Add a comprehensive final log to show all data being returned
