@@ -447,3 +447,45 @@ export const clearAllCaches = () => {
   recentSearchCache.clear();
   console.log("[templateService] All caches cleared");
 };
+
+// Function to delete an agent using the agent-service edge function
+export const deleteAgent = async (agentId: string, organizationId: string) => {
+  try {
+    const { functionsUrl, anonKey } = getSupabaseUrls();
+
+    if (!functionsUrl) {
+      throw new Error("VITE_SUPABASE_URL environment variable is not set");
+    }
+
+    console.log(
+      `[templateService] Deleting agent: ${agentId} for organization: ${organizationId}`
+    );
+
+    const response = await fetch(`${functionsUrl}/agent-service`, {
+      method: "DELETE",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${anonKey}`,
+      },
+      body: JSON.stringify({
+        id: agentId,
+        organization_id: organizationId,
+      }),
+    });
+
+    const result = await response.json();
+
+    if (result.error) {
+      console.error("Error deleting agent (edge function):", result.error);
+      return { error: result.error };
+    }
+
+    // Clear caches since an agent was deleted
+    clearAllCaches();
+
+    return { success: true };
+  } catch (error: unknown) {
+    console.error("Error deleting agent (edge function):", error);
+    return { error };
+  }
+};

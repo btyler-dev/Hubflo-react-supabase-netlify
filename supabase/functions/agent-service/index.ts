@@ -14,6 +14,10 @@ import { corsHeaders } from "../_shared/cors.ts";
 // Query params can be combined.
 //
 // If ?search= is provided, uses Postgres full text search on the fts column.
+//
+// DELETE with JSON body: { "id": "agent_id", "organization_id": "org_id" }
+// - Deletes the agent with the specified ID if it belongs to the organization
+// - Returns { success: true } or { error: "message" }
 
 serve(async (req) => {
   // Log the request host and URL for debugging
@@ -21,12 +25,127 @@ serve(async (req) => {
     "[agent-service] Host:",
     req.headers.get("host"),
     "URL:",
-    req.url
+    req.url,
+    "Method:",
+    req.method
   );
 
   if (req.method === "OPTIONS") {
     console.log("[agent-service] OPTIONS preflight");
     return new Response(null, { headers: corsHeaders });
+  }
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+
+  if (!supabaseUrl || !supabaseKey) {
+    console.error("[agent-service] Missing Supabase credentials");
+    return new Response(
+      JSON.stringify({ error: "Missing Supabase credentials" }),
+      { status: 500, headers: corsHeaders }
+    );
+  }
+
+  // Handle DELETE request for agent deletion
+  if (req.method === "DELETE") {
+    try {
+      const body = await req.json();
+      const { id, organization_id } = body;
+
+      if (!id) {
+        return new Response(JSON.stringify({ error: "Agent ID is required" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      if (!organization_id) {
+        return new Response(
+          JSON.stringify({ error: "Organization ID is required" }),
+          {
+            status: 400,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          }
+        );
+      }
+
+      console.log(
+        `[agent-service] Deleting agent ID: ${id} for organization: ${organization_id}`
+      );
+
+      // First verify the agent belongs to the organization to ensure proper authorization
+      const verifyUrl = `${supabaseUrl}/rest/v1/agents?id=eq.${encodeURIComponent(
+        id
+      )}&organization_id=eq.${encodeURIComponent(organization_id)}&select=id`;
+      const verifyRes = await fetch(verifyUrl, {
+        headers: {
+          apikey: supabaseKey,
+          Authorization: `Bearer ${supabaseKey}`,
+        },
+      });
+
+      const verifyData = await verifyRes.json();
+
+      if (
+        !verifyData ||
+        !Array.isArray(verifyData) ||
+        verifyData.length === 0
+      ) {
+        return new Response(
+          JSON.stringify({
+            error:
+              "Agent not found or does not belong to the specified organization",
+          }),
+          {
+            status: 404,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          }
+        );
+      }
+
+      // Proceed with deletion since we verified the agent belongs to the organization
+      const deleteUrl = `${supabaseUrl}/rest/v1/agents?id=eq.${encodeURIComponent(
+        id
+      )}`;
+      const deleteRes = await fetch(deleteUrl, {
+        method: "DELETE",
+        headers: {
+          apikey: supabaseKey,
+          Authorization: `Bearer ${supabaseKey}`,
+        },
+      });
+
+      if (!deleteRes.ok) {
+        const errorText = await deleteRes.text();
+        console.error("[agent-service] Error deleting agent:", errorText);
+        return new Response(
+          JSON.stringify({ error: "Failed to delete agent" }),
+          {
+            status: deleteRes.status,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          }
+        );
+      }
+
+      console.log(`[agent-service] Successfully deleted agent ID: ${id}`);
+      return new Response(JSON.stringify({ success: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    } catch (error) {
+      console.error("[agent-service] Error in DELETE handler:", error);
+      return new Response(
+        JSON.stringify({
+          error:
+            error instanceof Error
+              ? error.message
+              : "Unknown error during deletion",
+        }),
+        {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
   }
 
   let isTemplate, search, category;
@@ -59,17 +178,6 @@ serve(async (req) => {
       search,
       category,
     });
-  }
-
-  const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-
-  if (!supabaseUrl || !supabaseKey) {
-    console.error("[agent-service] Missing Supabase credentials");
-    return new Response(
-      JSON.stringify({ error: "Missing Supabase credentials" }),
-      { status: 500, headers: corsHeaders }
-    );
   }
 
   // Build query

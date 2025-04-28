@@ -23,7 +23,7 @@ import TemplateAgentsList from "@/components/agent/TemplateAgentsList";
 import { Badge } from "@/components/ui/badge";
 import { getConsistentColor } from "@/lib/utils";
 import { LucideIconByName, IconMap } from "@/components/ui/lucide-icons";
-import { fetchAgents, clearAllCaches } from "@/services/templateService";
+import { fetchAgents, clearAllCaches, deleteAgent } from "@/services/templateService";
 
 const newAgentSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -39,6 +39,10 @@ const AgentList = () => {
   const [organizationError, setOrganizationError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<string>("my-agents");
   const [conversationCounts, setConversationCounts] = useState<Record<string, number>>({});
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [selectedAgentName, setSelectedAgentName] = useState("");
+  const [isDeleteButtonDisabled, setIsDeleteButtonDisabled] = useState(true);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Keep reference to whether templates have been loaded
   const templatesLoadedRef = useRef(false);
@@ -119,22 +123,27 @@ const AgentList = () => {
     if (!deleteAgentId) return;
 
     try {
-      const { error } = await supabase
-        .from("agents")
-        .delete()
-        .eq("id", deleteAgentId);
+      setIsDeleting(true);
 
-      if (error) throw error;
+      if (!organization) {
+        throw new Error("Organization ID is required");
+      }
 
-      setAgents(agents.filter(agent => agent.id !== deleteAgentId));
+      // Call the deleteAgent function from templateService
+      const { error, success } = await deleteAgent(deleteAgentId, organization.id);
 
-      // Clear caches since we've modified the agents
-      clearAllCaches();
+      if (error) {
+        throw new Error(typeof error === 'string' ? error : "Failed to delete agent");
+      }
 
-      toast({
-        title: "Agent deleted",
-        description: "The agent has been successfully deleted."
-      });
+      if (success) {
+        setAgents(agents.filter(agent => agent.id !== deleteAgentId));
+
+        toast({
+          title: "Agent deleted",
+          description: "The agent has been successfully deleted."
+        });
+      }
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -142,8 +151,12 @@ const AgentList = () => {
         description: error.message || "An unexpected error occurred."
       });
     } finally {
+      setIsDeleting(false);
       setDeleteAgentId(null);
       setIsDeleteDialogOpen(false);
+      setDeleteConfirmText("");
+      setSelectedAgentName("");
+      setIsDeleteButtonDisabled(true);
     }
   };
 
@@ -239,8 +252,11 @@ const AgentList = () => {
     });
   };
 
-  const openDeleteDialog = (id: string) => {
+  const openDeleteDialog = (id: string, name: string) => {
     setDeleteAgentId(id);
+    setSelectedAgentName(name);
+    setDeleteConfirmText("");
+    setIsDeleteButtonDisabled(true);
     setIsDeleteDialogOpen(true);
   };
 
@@ -269,6 +285,11 @@ const AgentList = () => {
   const openAgentChat = (e: React.MouseEvent, agentId: string) => {
     e.stopPropagation();
     window.open(`/chat/${agentId}`, '_blank');
+  };
+
+  const handleDeleteConfirmChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setDeleteConfirmText(e.target.value);
+    setIsDeleteButtonDisabled(e.target.value.toLowerCase() !== "delete");
   };
 
   return (
@@ -411,6 +432,19 @@ const AgentList = () => {
                             >
                               <ExternalLink className="h-4 w-4" />
                             </Button>
+
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openDeleteDialog(agent.id, agent.title);
+                              }}
+                              title="Delete agent"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
                           </div>
                         </div>
                       </Card>
@@ -433,20 +467,63 @@ const AgentList = () => {
           </Tabs>
         </div>
 
-        <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <Dialog open={isDeleteDialogOpen} onOpenChange={(open) => {
+          if (!open) {
+            // Reset all state when dialog is closed
+            setDeleteConfirmText("");
+            setSelectedAgentName("");
+            setIsDeleteButtonDisabled(true);
+          }
+          setIsDeleteDialogOpen(open);
+        }}>
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Delete Agent</DialogTitle>
-              <DialogDescription>
-                Are you sure you want to delete this agent? This action cannot be undone.
+              <DialogDescription className="mt-2">
+                This action cannot be undone.
               </DialogDescription>
             </DialogHeader>
+
+            <div className="py-2 space-y-4">
+              <div className="p-3 bg-red-50 rounded-md border border-red-200">
+                <div className="font-medium text-red-800">You are deleting:</div>
+                <div className="text-red-600 font-medium mt-1">{selectedAgentName}</div>
+              </div>
+
+              <div>
+                <label htmlFor="confirm-delete" className="text-sm font-medium">
+                  To confirm, type <span className="font-bold">delete</span> below:
+                </label>
+                <Input
+                  id="confirm-delete"
+                  className="mt-2"
+                  placeholder="delete"
+                  value={deleteConfirmText}
+                  onChange={handleDeleteConfirmChange}
+                />
+              </div>
+            </div>
+
             <DialogFooter>
-              <Button variant="outline" onClick={() => setIsDeleteDialogOpen(false)}>
+              <Button
+                variant="outline"
+                onClick={() => setIsDeleteDialogOpen(false)}
+                disabled={isDeleting}
+              >
                 Cancel
               </Button>
-              <Button variant="destructive" onClick={handleDelete}>
-                Delete
+              <Button
+                variant="destructive"
+                onClick={handleDelete}
+                disabled={isDeleteButtonDisabled || isDeleting}
+                className="bg-red-600 hover:bg-red-700 text-white"
+              >
+                {isDeleting ? (
+                  <>
+                    <div className="h-4 w-4 mr-2 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
+                    Deleting...
+                  </>
+                ) : "Delete Agent"}
               </Button>
             </DialogFooter>
           </DialogContent>
