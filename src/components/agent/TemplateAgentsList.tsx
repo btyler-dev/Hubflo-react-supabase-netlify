@@ -8,6 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { fetchTemplateAgents, updateTemplateAgentBanners } from "@/services/templateService";
 import { useToast } from "@/hooks/use-toast";
 import { Tables } from "@/types/database.types";
+import { Input } from "@/components/ui/input";
 
 import { getConsistentColor } from "@/lib/utils";
 
@@ -20,8 +21,10 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({
   onSelect,
   useDbTemplates = true
 }) => {
-  const [dbTemplates, setDbTemplates] = useState<Tables<"agents">[]>([]);
+  const [allTemplates, setAllTemplates] = useState<Tables<"agents">[]>([]);
+  const [filteredTemplates, setFilteredTemplates] = useState<Tables<"agents">[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState("");
   const {
     user,
     organization
@@ -31,44 +34,44 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({
   } = useToast();
   const navigate = useNavigate();
 
+  // Only fetch templates once on component mount
   useEffect(() => {
     fetchTemplates();
   }, []);
+
+  // Filter templates locally when search term changes
+  useEffect(() => {
+    filterTemplates();
+  }, [searchTerm, allTemplates]);
 
   const fetchTemplates = async () => {
     try {
       setIsLoading(true);
       await updateTemplateAgentBanners();
-      const {
-        data,
-        error
-      } = await fetchTemplateAgents();
+      console.log("[TemplateAgentsList] Fetching all template agents");
+
+      const { data, error } = await fetchTemplateAgents({ is_template: true });
+      console.log("[TemplateAgentsList] fetchTemplateAgents result:", { dataCount: data?.length, error });
+
       if (error) throw error;
       if (!data) {
-        setDbTemplates([]);
+        setAllTemplates([]);
+        setFilteredTemplates([]);
         setIsLoading(false);
         return;
       }
+
       const templatesWithDefaults = data.map((template: Partial<Tables<"agents">>) => ({
         ...template,
         category: template.category || "unknown",
         banner: template.banner || null
       })) as Tables<"agents">[];
-      setDbTemplates(templatesWithDefaults);
-      console.log("Templates fetched:", templatesWithDefaults);
-      if (data.length) {
-        for (const template of data) {
-          const {
-            data: formFields
-          } = await supabase.from("form_fields").select("*").eq("agent_id", template.id);
-          console.log(`Template ${template.id} (${template.title}) has ${formFields?.length || 0} form fields`);
-          if (formFields?.length) {
-            console.log("Form fields:", formFields);
-          }
-        }
-      }
+
+      setAllTemplates(templatesWithDefaults);
+      setFilteredTemplates(templatesWithDefaults);
+      console.log("[TemplateAgentsList] Templates fetched:", templatesWithDefaults);
     } catch (error: Error | unknown) {
-      console.error("Error fetching templates:", error);
+      console.error("[TemplateAgentsList] Error fetching templates:", error);
       toast({
         variant: "destructive",
         title: "Failed to load templates",
@@ -77,6 +80,28 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const filterTemplates = () => {
+    if (!searchTerm.trim()) {
+      setFilteredTemplates(allTemplates);
+      return;
+    }
+
+    const term = searchTerm.toLowerCase().trim();
+    const filtered = allTemplates.filter(template => {
+      const titleMatch = template.title?.toLowerCase().includes(term);
+      const descMatch = template.description?.toLowerCase().includes(term);
+      const categoryMatch = template.category?.toLowerCase().includes(term);
+
+      return titleMatch || descMatch || categoryMatch;
+    });
+
+    setFilteredTemplates(filtered);
+  };
+
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setSearchTerm(e.target.value);
   };
 
   const handleUseTemplate = (template: Tables<"agents">) => {
@@ -94,12 +119,6 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({
     if (!url) return false;
     return url.startsWith('http://') || url.startsWith('https://');
   };
-
-  if (isLoading) {
-    return <div className="flex justify-center py-12">
-      <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
-    </div>;
-  }
 
   // Map of icon names to Lucide components
   const iconMap: Record<string, React.ReactNode> = {
@@ -206,70 +225,100 @@ const TemplateAgentsList: React.FC<TemplateAgentsListProps> = ({
     );
   };
 
-  const renderDbTemplates = () => {
-    if (dbTemplates.length === 0) {
-      return <div className="text-center py-8">
-        <p className="text-muted-foreground">No templates available.</p>
-      </div>;
-    }
-    const grouped: Record<string, Tables<"agents">[]> = {};
-    dbTemplates.forEach(template => {
-      const category = template.category || "General";
-      if (!grouped[category]) {
-        grouped[category] = [];
-      }
-      grouped[category].push(template);
-    });
-    return Object.entries(grouped).map(([category, templates]) => <div key={category} className="space-y-4 mb-8">
-      <div className="flex items-center gap-2 mb-4">
-        {getCategoryIcon(category)}
-        <h2 className="text-xl font-semibold text-gray-800">{category}</h2>
-      </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {templates.map(template => {
-          return <Card
-            key={template.id}
-            className="overflow-hidden transition-all duration-200 border border-gray-200 bg-white hover:shadow-lg rounded-xl cursor-pointer relative"
-            onClick={(e) => {
-              // If the click wasn't on the button, navigate
-              if (!(e.target as HTMLElement).closest('button')) {
-                handleViewTemplate(template);
+  const renderTemplates = () => {
+    return (
+      <>
+        {/* Search input */}
+        <div className="mb-6">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+            <Input
+              className="pl-9"
+              placeholder="Search templates..."
+              value={searchTerm}
+              onChange={handleSearchChange}
+            />
+          </div>
+        </div>
+
+        {isLoading ? (
+          <div className="flex justify-center py-12">
+            <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
+          </div>
+        ) : filteredTemplates.length === 0 ? (
+          <div className="text-center py-8">
+            <p className="text-muted-foreground">
+              {searchTerm
+                ? `No templates matching "${searchTerm}"`
+                : "No templates available."}
+            </p>
+          </div>
+        ) : (
+          // Group and render templates
+          Object.entries(
+            filteredTemplates.reduce((grouped: Record<string, Tables<"agents">[]>, template) => {
+              const category = template.category || "General";
+              if (!grouped[category]) {
+                grouped[category] = [];
               }
-            }}
-          >
-            <div className="px-5 py-5">
-              <div className="flex items-start mb-3">
-                {getTemplateIcon(template)}
-                <p className="text-base font-semibold text-gray-900 ml-2 mt-1">
-                  {template.title}
-                </p>
+              grouped[category].push(template);
+              return grouped;
+            }, {})
+          ).map(([category, templates]) => (
+            <div key={category} className="space-y-4 mb-8">
+              <div className="flex items-center gap-2 mb-4">
+                {getCategoryIcon(category)}
+                <h2 className="text-xl font-semibold text-gray-800">{category}</h2>
               </div>
-              <div className="text-sm text-gray-600 mb-4 min-h-[40px]">
-                {template.description || "No description available."}
-              </div>
-              <div className="relative z-10">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full rounded-lg border border-gray-300 bg-white hover:bg-gray-100 text-gray-800 font-medium h-10 mt-2 transition-colors"
-                  onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    handleUseTemplate(template);
-                  }}
-                >
-                  Use template
-                </Button>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {templates.map(template => {
+                  return <Card
+                    key={template.id}
+                    className="overflow-hidden transition-all duration-200 border border-gray-200 bg-white hover:shadow-lg rounded-xl cursor-pointer relative"
+                    onClick={(e) => {
+                      // If the click wasn't on the button, navigate
+                      if (!(e.target as HTMLElement).closest('button')) {
+                        handleViewTemplate(template);
+                      }
+                    }}
+                  >
+                    <div className="px-5 py-5">
+                      <div className="flex items-start mb-3">
+                        {getTemplateIcon(template)}
+                        <p className="text-base font-semibold text-gray-900 ml-2 mt-1">
+                          {template.title}
+                        </p>
+                      </div>
+                      <div className="text-sm text-gray-600 mb-4 min-h-[40px]">
+                        {template.description || "No description available."}
+                      </div>
+                      <div className="relative z-10">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="w-full rounded-lg border border-gray-300 bg-white hover:bg-gray-100 text-gray-800 font-medium h-10 mt-2 transition-colors"
+                          onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            handleUseTemplate(template);
+                          }}
+                        >
+                          Use template
+                        </Button>
+                      </div>
+                    </div>
+                  </Card>
+                })}
               </div>
             </div>
-          </Card>;
-        })}
-      </div>
-    </div>);
+          ))
+        )}
+      </>
+    );
   };
 
   return <div className="space-y-12">
-    {renderDbTemplates()}
+    {renderTemplates()}
   </div>;
 };
 

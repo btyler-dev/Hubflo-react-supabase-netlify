@@ -3,23 +3,42 @@ import { Tables } from "@/types/database.types";
 
 // Use the proper type from the database types
 type TemplateAgent = Tables<"agents">;
-type FormField = Tables<"form_fields">;
 
-export const fetchTemplateAgents = async () => {
+// Get the Supabase URL and build the functions URL from it
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
+// Convert from https://[project-ref].supabase.co to https://[project-ref].functions.supabase.co
+const SUPABASE_FUNCTIONS_URL = SUPABASE_URL?.replace(
+  "supabase.co",
+  "functions.supabase.co"
+);
+const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
+
+export const fetchTemplateAgents = async (
+  params: { is_template?: boolean; search?: string; category?: string } = {
+    is_template: true,
+  }
+) => {
   try {
-    const { data, error } = await supabase
-      .from("agents")
-      .select("*")
-      .eq("is_template", true);
-
-    if (error) {
-      console.error("Error fetching template agents:", error);
-      return { error };
+    if (!SUPABASE_FUNCTIONS_URL) {
+      throw new Error("VITE_SUPABASE_URL environment variable is not set");
     }
 
+    const response = await fetch(`${SUPABASE_FUNCTIONS_URL}/agent-service`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      },
+      body: JSON.stringify(params),
+    });
+    const { data, error } = await response.json();
+    if (error) {
+      console.error("Error fetching template agents (edge function):", error);
+      return { error };
+    }
     return { data };
   } catch (error: unknown) {
-    console.error("Error fetching template agents:", error);
+    console.error("Error fetching template agents (edge function):", error);
     return { error };
   }
 };
