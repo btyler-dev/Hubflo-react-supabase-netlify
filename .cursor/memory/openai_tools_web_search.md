@@ -2,7 +2,7 @@
 
 **Created:** 2024-06-14
 **Last Updated:** 2024-06-14
-**Updated:** 2024-06-14 (aligned with latest OpenAI documentation)
+**Updated:** 2024-06-15 (added implementation details, code examples, and debugging info)
 
 ## Overview
 
@@ -117,14 +117,187 @@ Note that search tokens don't affect the main model's context window and aren't 
 - Subject to rate limits
 - Limited to a context window size of 128,000 tokens even with larger models
 
-## Implementation Hooks in Our Codebase
+## Implementation in Our Codebase
 
-- Edge function must handle the web search tool and citations when enabled on an agent
-- `agent.allow_web_search` controls whether this capability is activated
-- UI should be updated to properly display inline citations from web search results
+### Database Schema
+
+Added a column to the `agents` table to track whether web search is enabled:
+
+```sql
+-- Migration file: 20240614_add_allow_web_search_to_agents.sql
+ALTER TABLE agents
+ADD COLUMN IF NOT EXISTS allow_web_search VARCHAR(10) NOT NULL DEFAULT 'disabled';
+
+-- Add comment to the column
+COMMENT ON COLUMN agents.allow_web_search IS 'Controls whether this agent can use web search capabilities. Values: disabled, enabled. Default: disabled';
+
+-- Create check constraint to limit values to disabled/enabled
+ALTER TABLE agents
+ADD CONSTRAINT agents_allow_web_search_check
+CHECK (allow_web_search IN ('disabled', 'enabled'));
+```
+
+### Edge Function Implementation
+
+In `supabase/functions/chat-with-agent/index.ts`, we added the following code to conditionally enable web search:
+
+```typescript
+// Add the OpenAI web search tool if enabled for this agent
+const tools = [closeConversationTool];
+
+// Check if web search is enabled for this agent
+if (agent.allow_web_search === "enabled") {
+  // Log when web search is enabled
+  console.log(`[DEBUG-WEB-SEARCH] Enabling web search for agent ${agent.id}`);
+
+  // Add the web-search tool based on OpenAI documentation
+  tools.push({
+    type: "web_search_preview",
+    search_context_size: "medium", // Available options: high, medium, low
+  } as any); // Type assertion to avoid TypeScript errors
+
+  // Add instructions for web search citations to the system message
+  systemMessage += "\n\n--- WEB SEARCH CAPABILITY ---\n";
+  systemMessage +=
+    "You have the ability to search the web for current information when necessary. When citing information from web searches, please:";
+  systemMessage +=
+    "\n1. Include the source URL as an inline citation (e.g., [source: example.com])";
+  systemMessage +=
+    "\n2. Only search for factual information that requires up-to-date data";
+  systemMessage +=
+    "\n3. Be transparent when information comes from web search versus your general knowledge";
+  systemMessage += "\n4. Properly attribute quoted content to its source";
+}
+```
+
+To handle URL citations in the response:
+
+```typescript
+// Find web search calls if any
+const webSearchCall = data.output?.find(
+  (item) => item.type === "web_search_call"
+);
+
+// Log web search usage if found
+if (webSearchCall) {
+  console.log(
+    `[DEBUG-WEB-SEARCH] Web search was used in this response. Search ID: ${webSearchCall.id}`
+  );
+}
+
+// Extract any URL citations from annotations
+const annotations = textContent?.annotations || [];
+
+// Process annotations (will be used for future UI enhancements)
+const urlCitations = annotations
+  .filter((annotation) => annotation.type === "url_citation")
+  .map((citation) => ({
+    url: citation.url,
+    title: citation.title,
+    startIndex: citation.start_index,
+    endIndex: citation.end_index,
+  }));
+
+// Log citations if found
+if (urlCitations.length > 0) {
+  console.log(
+    `[DEBUG-WEB-SEARCH] Found ${urlCitations.length} URL citations in the response`
+  );
+  urlCitations.forEach((citation, index) => {
+    console.log(
+      `[DEBUG-WEB-SEARCH] Citation ${index + 1}: ${citation.title} - ${
+        citation.url
+      }`
+    );
+  });
+}
+```
+
+### UI Implementation
+
+In the agent settings form (`src/components/agent/tabs/settings/AgentBasicSettingsForm.tsx`), we added a dropdown to toggle web search capability:
+
+```tsx
+<FormField
+  control={basicForm.control}
+  name="allow_web_search"
+  render={({ field }) => (
+    <FormItem>
+      <div className="flex items-center gap-2">
+        <FormLabel className="text-base font-medium text-gray-700">
+          Web Search
+        </FormLabel>
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger type="button">
+              <Info className="h-4 w-4 text-gray-500" />
+            </TooltipTrigger>
+            <TooltipContent className="p-3 max-w-xs bg-slate-800 text-white shadow-lg border border-slate-700 rounded-md">
+              <p className="text-sm">
+                Web search enables this agent to access current internet
+                information beyond its training data.
+              </p>
+              <div className="mt-2 text-sm">
+                <p className="font-medium mb-1">When enabled, the agent can:</p>
+                <ul className="list-disc pl-4 space-y-1">
+                  <li>Find up-to-date facts and news</li>
+                  <li>Answer questions about recent events</li>
+                  <li>Provide citations to information sources</li>
+                </ul>
+              </div>
+              <p className="mt-2 text-sm font-medium text-yellow-300">
+                Note: This feature increases API usage costs.
+              </p>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      </div>
+      <FormControl>
+        <Select value={field.value} onValueChange={field.onChange}>
+          <SelectTrigger>
+            <SelectValue placeholder="Web search setting" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="disabled">Disabled</SelectItem>
+            <SelectItem value="enabled">Enabled</SelectItem>
+          </SelectContent>
+        </Select>
+      </FormControl>
+      <FormMessage />
+    </FormItem>
+  )}
+/>
+```
+
+## Key Implementation Decisions
+
+### 1. Internal vs. External Search Handling
+
+We initially misunderstood how the feature works and implemented a function to handle web search externally. After reviewing the OpenAI documentation, we realized that OpenAI handles the entire search process internally. We removed the external search implementation and simply need to:
+
+1. Enable the tool in the request
+2. Extract citations from the response
+
+### 2. Storage as String, Not Boolean
+
+We chose to store the setting as a string (`'enabled'` / `'disabled'`) rather than a boolean to:
+
+- Make the database value more self-documenting
+- Allow for potential additional states in the future
+- Match other similar settings in our schema
+
+### 3. Debugging Support
+
+Added explicit debug logging to track:
+
+- When the web search feature is enabled for an agent
+- When a web search is performed in a conversation
+- Search IDs and citation details
 
 ## Future Enhancements
 
-- Expand UI to show sources with proper attribution
-- Add geographic search refinement through user location
-- Consider context size options based on agent needs and cost considerations
+- Display URL citations in the UI with proper styling and attribution
+- Consider adding UI controls for `search_context_size` to balance cost/quality
+- Implement support for geographic search refinement with `user_location`
+- Add analytics to track web search usage and costs
+- Monitor the cost impact of enabling this feature and potentially add usage limits
