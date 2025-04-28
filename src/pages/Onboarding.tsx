@@ -10,6 +10,10 @@ import { getConsistentColor } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { FullScreenLoader } from "@/components/ui/full-screen-loader";
 
+// Cache key for sessionStorage
+const ONBOARDING_VISITED_KEY = 'onboarding_already_visited';
+const ONBOARDING_CACHE_TIMEOUT = 30 * 60 * 1000; // 30 minutes
+
 const OnboardingStep = ({
   title,
   description,
@@ -80,19 +84,59 @@ const Onboarding = () => {
     "Getting everything ready..."
   ]);
 
+  // Helper function to check if we've recently visited the onboarding page
+  const checkAlreadyVisited = (): boolean => {
+    try {
+      const visitedData = sessionStorage.getItem(ONBOARDING_VISITED_KEY);
+      if (!visitedData) return false;
+
+      const { timestamp } = JSON.parse(visitedData);
+      // Check if the cached data is still valid (within 30 minutes)
+      return Date.now() - timestamp < ONBOARDING_CACHE_TIMEOUT;
+    } catch (error) {
+      console.error('Error checking onboarding visited status:', error);
+      return false;
+    }
+  };
+
+  // Helper function to mark the onboarding page as visited
+  const markAsVisited = (): void => {
+    try {
+      sessionStorage.setItem(
+        ONBOARDING_VISITED_KEY,
+        JSON.stringify({ timestamp: Date.now() })
+      );
+    } catch (error) {
+      console.error('Error saving onboarding visited status:', error);
+    }
+  };
+
   // Handle welcome message and loading state
   useEffect(() => {
     // This helps prevent flashes during auth state changes
     const checkPageReady = async () => {
+      // Check if we've already visited the page in this session
+      const alreadyVisited = checkAlreadyVisited();
+
       // If we're still loading auth, wait
       if (authLoading) return;
 
       // If we have user data and all dependencies loaded, mark as ready
       if (user) {
-        // Wait a moment to prevent layout shifts
-        await new Promise(resolve => setTimeout(resolve, 500));
-        setPageReady(true);
-        setInitialLoading(false);
+        // If we've already visited this page, skip the loading screen
+        if (alreadyVisited) {
+          setPageReady(true);
+          setInitialLoading(false);
+        } else {
+          // First time visiting, show loading screen briefly
+          // Wait a moment to prevent layout shifts
+          await new Promise(resolve => setTimeout(resolve, 500));
+          setPageReady(true);
+          setInitialLoading(false);
+
+          // Mark this page as visited for future navigations
+          markAsVisited();
+        }
 
         // Show welcome message if redirected from registration
         if (location.state?.message) {

@@ -4,7 +4,7 @@ import { useToast } from "@/hooks/use-toast";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Spinner } from "@/components/ui/spinner";
 import { Input } from "@/components/ui/input";
-import { ScrollArea } from "@/components/ui/scroll-area";
+
 import { format } from "date-fns";
 import MainLayout from "@/components/layout/MainLayout";
 import { supabase } from "@/integrations/supabase/client";
@@ -272,6 +272,11 @@ const ChatMessages = ({
     );
 };
 
+// Cache key for sessionStorage
+const INBOX_CACHE_KEY = 'inbox_conversations_cache';
+const INBOX_CACHE_TIMESTAMP_KEY = 'inbox_conversations_timestamp';
+const CACHE_TTL = 5 * 60 * 1000; // 5 minutes in milliseconds
+
 const InboxNew = () => {
     const { user } = useAuth();
     const { toast } = useToast();
@@ -283,11 +288,55 @@ const InboxNew = () => {
     const [conversationFormFields, setConversationFormFields] = useState<FormField[]>([]);
     const [conversationInfo, setConversationInfo] = useState<Conversation | null>(null);
     const [loadingConversation, setLoadingConversation] = useState(false);
+    const [forceRefresh, setForceRefresh] = useState(false);
+
+    // Helper function to save conversations to cache
+    const saveConversationsToCache = (data: Conversation[]) => {
+        try {
+            sessionStorage.setItem(INBOX_CACHE_KEY, JSON.stringify(data));
+            sessionStorage.setItem(INBOX_CACHE_TIMESTAMP_KEY, Date.now().toString());
+        } catch (error) {
+            console.error('Error saving conversations to cache:', error);
+        }
+    };
+
+    // Helper function to get conversations from cache
+    const getConversationsFromCache = (): { data: Conversation[] | null; isStale: boolean } => {
+        try {
+            const cachedData = sessionStorage.getItem(INBOX_CACHE_KEY);
+            const timestamp = sessionStorage.getItem(INBOX_CACHE_TIMESTAMP_KEY);
+
+            if (!cachedData || !timestamp) {
+                return { data: null, isStale: true };
+            }
+
+            const isStale = Date.now() - parseInt(timestamp) > CACHE_TTL;
+            return {
+                data: JSON.parse(cachedData) as Conversation[],
+                isStale
+            };
+        } catch (error) {
+            console.error('Error retrieving conversations from cache:', error);
+            return { data: null, isStale: true };
+        }
+    };
 
     // Fetch conversations when the component mounts
     useEffect(() => {
         const fetchConversations = async () => {
             try {
+                // First check if we have a valid cache
+                if (!forceRefresh) {
+                    const { data: cachedData, isStale } = getConversationsFromCache();
+
+                    if (cachedData && !isStale) {
+                        console.log("Using cached conversations:", cachedData.length);
+                        setConversations(cachedData);
+                        setIsLoading(false);
+                        return;
+                    }
+                }
+
                 setIsLoading(true);
 
                 if (!user?.id) {
@@ -317,7 +366,11 @@ const InboxNew = () => {
                         user_name: conv.user_name || "User",
                         user_email: conv.user_email
                     }));
+
                     setConversations(typedConversations);
+
+                    // Save to cache
+                    saveConversationsToCache(typedConversations);
                 } else {
                     setConversations([]);
                 }
@@ -331,6 +384,7 @@ const InboxNew = () => {
                 });
             } finally {
                 setIsLoading(false);
+                setForceRefresh(false);
             }
         };
 
@@ -339,7 +393,12 @@ const InboxNew = () => {
         } else {
             setIsLoading(false);
         }
-    }, [user, toast]);
+    }, [user, toast, forceRefresh]);
+
+    // Add a manual refresh function
+    const handleRefresh = () => {
+        setForceRefresh(true);
+    };
 
     // Handle conversation selection
     const handleSessionClick = async (sessionId: string) => {
@@ -451,13 +510,16 @@ const InboxNew = () => {
                         const updatedConversation = payload.new as Partial<Conversation>;
 
                         // Update conversation in the list
-                        setConversations(prev =>
-                            prev.map(conv =>
-                                conv.id === updatedConversation.id
-                                    ? { ...conv, state: updatedConversation.state as 'open' | 'completed' }
-                                    : conv
-                            )
+                        const updatedConversations = conversations.map(conv =>
+                            conv.id === updatedConversation.id
+                                ? { ...conv, state: updatedConversation.state as 'open' | 'completed' }
+                                : conv
                         );
+
+                        setConversations(updatedConversations);
+
+                        // Update the cache with the new data
+                        saveConversationsToCache(updatedConversations);
 
                         // Update selected conversation if it's the one that changed
                         if (selectedConversationId === updatedConversation.id) {
@@ -471,15 +533,15 @@ const InboxNew = () => {
         return () => {
             supabase.removeChannel(channel);
         };
-    }, [conversations.length, selectedConversationId]);
+    }, [conversations.length, selectedConversationId, conversations]);
 
     return (
         <MainLayout>
             <div className="flex h-full w-full absolute inset-0 overflow-hidden">
                 {/* Left column - Conversation list (25%) */}
                 <div className="w-1/4 border-r flex flex-col bg-white h-full">
-                    <div className="p-3 border-b bg-slate-50 flex-shrink-0">
-                        <div className="relative">
+                    <div className="p-3 border-b bg-slate-50 flex-shrink-0 flex justify-between items-center">
+                        <div className="relative flex-1">
                             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
                             <Input
                                 placeholder="Search conversations..."
@@ -488,6 +550,18 @@ const InboxNew = () => {
                                 onChange={(e) => setSearchTerm(e.target.value)}
                             />
                         </div>
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={handleRefresh}
+                            className="ml-2"
+                        >
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-1">
+                                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                                <path d="M3 3v5h5"></path>
+                            </svg>
+                            Refresh
+                        </Button>
                     </div>
 
                     <div className="flex-1 overflow-auto min-h-0">
