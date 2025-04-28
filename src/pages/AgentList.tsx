@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -38,6 +38,9 @@ const AgentList = () => {
   const [organizationError, setOrganizationError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<string>("my-agents");
   const [conversationCounts, setConversationCounts] = useState<Record<string, number>>({});
+
+  // Keep reference to whether templates have been loaded
+  const templatesLoadedRef = useRef(false);
 
   const { user, organization, userProfile } = useAuth();
   const navigate = useNavigate();
@@ -330,13 +333,19 @@ const AgentList = () => {
                 </TabsTrigger>
               </TabsList>
 
-              <Button onClick={() => setIsCreateDialogOpen(true)} disabled={!organization}>
-                <Plus className="mr-2 h-4 w-4" />
-                Create New Agent
-              </Button>
+              {activeTab === "my-agents" && (
+                <Button
+                  onClick={() => setIsCreateDialogOpen(true)}
+                  disabled={!organization}
+                >
+                  <Plus className="mr-2 h-4 w-4" />
+                  Create New Agent
+                </Button>
+              )}
             </div>
 
-            <TabsContent value="my-agents">
+            {/* My Agents Tab Content */}
+            <div className={`${activeTab === 'my-agents' ? 'block' : 'hidden'}`}>
               {organizationError && (
                 <Alert variant="destructive" className="mb-6">
                   <AlertCircle className="h-4 w-4" />
@@ -450,11 +459,18 @@ const AgentList = () => {
                   })}
                 </div>
               )}
-            </TabsContent>
+            </div>
 
-            <TabsContent value="templates">
+            {/* Templates Tab Content - Always rendered but conditionally displayed */}
+            <div
+              className={`${activeTab === 'templates' ? 'block' : 'hidden'}`}
+              onFocus={() => {
+                // Mark templates as loaded when this tab gains focus
+                templatesLoadedRef.current = true;
+              }}
+            >
               <TemplateAgentsList onSelect={handleTemplateSelect} />
-            </TabsContent>
+            </div>
           </Tabs>
         </div>
 

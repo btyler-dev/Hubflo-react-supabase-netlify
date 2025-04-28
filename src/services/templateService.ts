@@ -4,14 +4,46 @@ import { Tables } from "@/types/database.types";
 // Use the proper type from the database types
 type TemplateAgent = Tables<"agents">;
 
-// Get the Supabase URL and build the functions URL from it
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
-// Convert from https://[project-ref].supabase.co to https://[project-ref].functions.supabase.co
-const SUPABASE_FUNCTIONS_URL = SUPABASE_URL?.replace(
-  "supabase.co",
-  "functions.supabase.co"
-);
-const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
+// Memoize the Supabase URLs and keys
+const getSupabaseUrls = (() => {
+  // Cache the computed values
+  let supabaseUrl: string | undefined;
+  let functionsUrl: string | undefined;
+  let anonKey: string | undefined;
+
+  return () => {
+    // Return cached values if already computed
+    if (supabaseUrl && functionsUrl && anonKey) {
+      return { supabaseUrl, functionsUrl, anonKey };
+    }
+
+    // Compute values once
+    supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+    functionsUrl = supabaseUrl?.replace("supabase.co", "functions.supabase.co");
+    anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+
+    return { supabaseUrl, functionsUrl, anonKey };
+  };
+})();
+
+// Cache for template agent data
+interface TemplateCache {
+  timestamp: number;
+  data: Tables<"agents">[];
+}
+
+// Cache storage with 5-minute expiration
+let templateAgentCache: TemplateCache | null = null;
+const CACHE_EXPIRY_MS = 5 * 60 * 1000; // 5 minutes
+
+// Cache for API calls with specific search parameters
+const recentSearchCache: Map<
+  string,
+  {
+    timestamp: number;
+    result: { data?: Tables<"agents">[]; error?: unknown };
+  }
+> = new Map();
 
 export const fetchTemplateAgents = async (
   params: { is_template?: boolean; search?: string; category?: string } = {
@@ -19,28 +51,89 @@ export const fetchTemplateAgents = async (
   }
 ) => {
   try {
-    if (!SUPABASE_FUNCTIONS_URL) {
+    const { functionsUrl, anonKey } = getSupabaseUrls();
+
+    if (!functionsUrl) {
       throw new Error("VITE_SUPABASE_URL environment variable is not set");
     }
 
-    const response = await fetch(`${SUPABASE_FUNCTIONS_URL}/agent-service`, {
+    // If we're fetching all templates (no search/category filter) and we have a valid cache, use it
+    const isBasicFetch =
+      params.is_template === true && !params.search && !params.category;
+    if (
+      isBasicFetch &&
+      templateAgentCache &&
+      Date.now() - templateAgentCache.timestamp < CACHE_EXPIRY_MS
+    ) {
+      console.log("[templateService] Using cached template agents");
+      return { data: templateAgentCache.data };
+    }
+
+    // Check for recent identical search in cache
+    const cacheKey = JSON.stringify(params);
+    const cachedSearch = recentSearchCache.get(cacheKey);
+    if (cachedSearch && Date.now() - cachedSearch.timestamp < CACHE_EXPIRY_MS) {
+      console.log("[templateService] Using cached search result");
+      return cachedSearch.result;
+    }
+
+    const response = await fetch(`${functionsUrl}/agent-service`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        Authorization: `Bearer ${anonKey}`,
       },
       body: JSON.stringify(params),
     });
-    const { data, error } = await response.json();
-    if (error) {
-      console.error("Error fetching template agents (edge function):", error);
-      return { error };
+
+    const result = await response.json();
+
+    // Cache the result
+    if (!result.error) {
+      // Store in recent search cache
+      recentSearchCache.set(cacheKey, {
+        timestamp: Date.now(),
+        result,
+      });
+
+      // If this is a basic fetch, update the template cache
+      if (isBasicFetch) {
+        templateAgentCache = {
+          timestamp: Date.now(),
+          data: result.data || [],
+        };
+      }
+
+      // Clean up old cache entries (keep the cache size reasonable)
+      if (recentSearchCache.size > 20) {
+        const now = Date.now();
+        for (const [key, value] of recentSearchCache.entries()) {
+          if (now - value.timestamp > CACHE_EXPIRY_MS) {
+            recentSearchCache.delete(key);
+          }
+        }
+      }
     }
-    return { data };
+
+    if (result.error) {
+      console.error(
+        "Error fetching template agents (edge function):",
+        result.error
+      );
+    }
+
+    return result;
   } catch (error: unknown) {
     console.error("Error fetching template agents (edge function):", error);
     return { error };
   }
+};
+
+// Clear the cache - useful when templates might have been updated
+export const clearTemplateCache = () => {
+  templateAgentCache = null;
+  recentSearchCache.clear();
+  console.log("[templateService] Template cache cleared");
 };
 
 export const createAgentFromTemplate = async (
@@ -115,6 +208,9 @@ export const createAgentFromTemplate = async (
       // Continue anyway, as the agent was created successfully
     }
 
+    // Clear the cache since templates may have changed
+    clearTemplateCache();
+
     return { data: newAgent };
   } catch (error) {
     console.error("Exception in createAgentFromTemplate:", error);
@@ -154,6 +250,9 @@ export const createTemplateAgent = async (
       return { error };
     }
 
+    // Clear the cache since templates have changed
+    clearTemplateCache();
+
     return { data };
   } catch (error: unknown) {
     console.error("Error creating template agent:", error);
@@ -190,6 +289,9 @@ export const updateTemplateAgentBanners = async () => {
       })
       .eq("title", "Lead Generation – Immigration Law")
       .eq("is_template", true);
+
+    // Clear the cache since templates have changed
+    clearTemplateCache();
 
     return { success: true };
   } catch (error) {
