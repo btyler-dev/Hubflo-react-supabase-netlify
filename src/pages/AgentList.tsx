@@ -23,6 +23,7 @@ import TemplateAgentsList from "@/components/agent/TemplateAgentsList";
 import { Badge } from "@/components/ui/badge";
 import { getConsistentColor } from "@/lib/utils";
 import { LucideIconByName, IconMap } from "@/components/ui/lucide-icons";
+import { fetchAgents, clearAllCaches } from "@/services/templateService";
 
 const newAgentSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -54,7 +55,7 @@ const AgentList = () => {
     }
   });
 
-  const fetchAgents = async () => {
+  const fetchAgentsData = async () => {
     if (!user) {
       console.log("No user found, cannot fetch agents");
       setIsLoading(false);
@@ -73,12 +74,11 @@ const AgentList = () => {
         return;
       }
 
-      const { data, error } = await supabase
-        .from("agents")
-        .select("*")
-        .eq("organization_id", organization.id)
-        .eq("is_template", false) // Only fetch non-template agents
-        .order("created_at", { ascending: false });
+      // Use the templateService function to fetch agents with caching
+      const { data, conversationCounts: counts, error } = await fetchAgents(
+        organization.id,
+        { includeConversationCounts: true }
+      );
 
       if (error) {
         console.error("Error fetching agents:", error);
@@ -87,12 +87,8 @@ const AgentList = () => {
 
       console.log("Agents data:", data);
       setAgents(data || []);
+      setConversationCounts(counts || {});
       setOrganizationError(null);
-
-      // Fetch conversation counts for each agent
-      if (data && data.length > 0) {
-        fetchConversationCounts(data.map(agent => agent.id));
-      }
     } catch (error: any) {
       console.error("Failed to load agents:", error);
       toast({
@@ -105,44 +101,11 @@ const AgentList = () => {
     }
   };
 
-  const fetchConversationCounts = async (agentIds: string[]) => {
-    try {
-      // Instead of using groupBy which doesn't exist on the type, we'll fetch all conversations
-      // and then count them manually in JavaScript
-      const { data, error } = await supabase
-        .from("conversations")
-        .select("agent_id")
-        .in("agent_id", agentIds);
-
-      if (error) throw error;
-
-      // Initialize counts object with zeros
-      const counts: Record<string, number> = {};
-      agentIds.forEach(id => {
-        counts[id] = 0;
-      });
-
-      // Count conversations for each agent
-      if (data) {
-        data.forEach((item: any) => {
-          if (counts[item.agent_id] !== undefined) {
-            counts[item.agent_id]++;
-          } else {
-            counts[item.agent_id] = 1;
-          }
-        });
-      }
-
-      setConversationCounts(counts);
-    } catch (error) {
-      console.error("Failed to fetch conversation counts:", error);
-    }
-  };
-
+  // This effect should remain to fetch agents when the component mounts
   useEffect(() => {
     if (user) {
       if (organization) {
-        fetchAgents();
+        fetchAgentsData();
         setOrganizationError(null);
       } else {
         console.log("No organization found for user", userProfile);
@@ -164,6 +127,9 @@ const AgentList = () => {
       if (error) throw error;
 
       setAgents(agents.filter(agent => agent.id !== deleteAgentId));
+
+      // Clear caches since we've modified the agents
+      clearAllCaches();
 
       toast({
         title: "Agent deleted",
@@ -193,6 +159,9 @@ const AgentList = () => {
       setAgents(agents.map(agent =>
         agent.id === agentId ? { ...agent, is_active: !currentState } : agent
       ));
+
+      // Clear caches since we've modified the agents
+      clearAllCaches();
 
       toast({
         title: `Agent ${!currentState ? 'activated' : 'deactivated'}`,
@@ -242,6 +211,9 @@ const AgentList = () => {
 
       if (error) throw error;
 
+      // Clear caches since we've added a new agent
+      clearAllCaches();
+
       toast({
         title: "Agent created",
         description: "Your new agent has been created successfully."
@@ -249,7 +221,7 @@ const AgentList = () => {
 
       setIsCreateDialogOpen(false);
       form.reset();
-      await fetchAgents();
+      await fetchAgentsData();
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -279,19 +251,6 @@ const AgentList = () => {
   const handleNavigateToDetail = (id: string) => {
     navigate(`/agents/${id}`);
   };
-
-  useEffect(() => {
-    if (user) {
-      if (organization) {
-        fetchAgents();
-        setOrganizationError(null);
-      } else {
-        console.log("No organization found for user", userProfile);
-        setOrganizationError("No organization found for your account. Please set up an organization first.");
-        setIsLoading(false);
-      }
-    }
-  }, [user, organization]);
 
   const getInitials = (name: string) => {
     return name.split(' ').map(word => word[0]).join('').toUpperCase().substring(0, 2);

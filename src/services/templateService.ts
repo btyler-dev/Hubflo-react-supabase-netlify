@@ -41,9 +41,22 @@ const recentSearchCache: Map<
   string,
   {
     timestamp: number;
-    result: { data?: Tables<"agents">[]; error?: unknown };
+    result: {
+      data?: unknown[];
+      conversationCounts?: Record<string, number>;
+      error?: unknown;
+    };
   }
 > = new Map();
+
+// Cache for regular agent data
+interface AgentCache {
+  timestamp: number;
+  data: Tables<"agents">[];
+}
+
+// Cache storage for regular agents with 5-minute expiration
+let agentCache: AgentCache | null = null;
 
 export const fetchTemplateAgents = async (
   params: { is_template?: boolean; search?: string; category?: string } = {
@@ -298,4 +311,139 @@ export const updateTemplateAgentBanners = async () => {
     console.error("Error updating template banners:", error);
     return { error };
   }
+};
+
+export const fetchAgents = async (
+  organizationId: string,
+  params: { search?: string; includeConversationCounts?: boolean } = {}
+) => {
+  try {
+    const isBasicFetch = !params.search;
+
+    // If we're fetching all agents (no search filter) and we have a valid cache, use it
+    if (
+      isBasicFetch &&
+      agentCache &&
+      Date.now() - agentCache.timestamp < CACHE_EXPIRY_MS
+    ) {
+      console.log("[templateService] Using cached agents");
+      // Return the cached data with empty conversation counts if not in cache
+      const cachedResult = recentSearchCache.get(
+        `agents_${organizationId}_${JSON.stringify(params)}`
+      )?.result;
+      return {
+        data: agentCache.data,
+        conversationCounts: cachedResult?.conversationCounts || {},
+      };
+    }
+
+    // Check for recent identical search in cache
+    const cacheKey = `agents_${organizationId}_${JSON.stringify(params)}`;
+    const cachedSearch = recentSearchCache.get(cacheKey);
+    if (cachedSearch && Date.now() - cachedSearch.timestamp < CACHE_EXPIRY_MS) {
+      console.log("[templateService] Using cached agent search result");
+      // Ensure conversationCounts is always present in the result
+      return {
+        ...cachedSearch.result,
+        conversationCounts: cachedSearch.result.conversationCounts || {},
+      };
+    }
+
+    // If no cache hit, fetch from database
+    let query = supabase
+      .from("agents")
+      .select("*")
+      .eq("organization_id", organizationId)
+      .eq("is_template", false)
+      .order("created_at", { ascending: false });
+
+    // Add search filter if provided
+    if (params.search) {
+      const searchTerm = params.search.toLowerCase();
+      query = query.or(
+        `title.ilike.%${searchTerm}%,description.ilike.%${searchTerm}%`
+      );
+    }
+
+    const { data, error } = await query;
+
+    // Handle conversation counts if requested
+    let conversationCounts: Record<string, number> = {};
+    if (params.includeConversationCounts && data && data.length > 0) {
+      const agentIds = data.map((agent) => agent.id);
+      const { data: conversationsData, error: conversationsError } =
+        await supabase
+          .from("conversations")
+          .select("agent_id")
+          .in("agent_id", agentIds);
+
+      if (!conversationsError && conversationsData) {
+        // Initialize counts object with zeros for all agent IDs
+        conversationCounts = agentIds.reduce(
+          (counts: Record<string, number>, id) => {
+            counts[id] = 0;
+            return counts;
+          },
+          {}
+        );
+
+        // Count conversations for each agent
+        conversationsData.forEach((item) => {
+          if (conversationCounts[item.agent_id] !== undefined) {
+            conversationCounts[item.agent_id]++;
+          }
+        });
+      }
+    }
+
+    const result = {
+      data,
+      conversationCounts,
+      error,
+    };
+
+    // Cache the result
+    if (!error) {
+      // Store in recent search cache
+      recentSearchCache.set(cacheKey, {
+        timestamp: Date.now(),
+        result,
+      });
+
+      // If this is a basic fetch, update the agent cache
+      if (isBasicFetch && data) {
+        agentCache = {
+          timestamp: Date.now(),
+          data: data as Tables<"agents">[],
+        };
+      }
+
+      // Clean up old cache entries (keep the cache size reasonable)
+      if (recentSearchCache.size > 20) {
+        const now = Date.now();
+        for (const [key, value] of recentSearchCache.entries()) {
+          if (now - value.timestamp > CACHE_EXPIRY_MS) {
+            recentSearchCache.delete(key);
+          }
+        }
+      }
+    }
+
+    if (error) {
+      console.error("Error fetching agents:", error);
+    }
+
+    return result;
+  } catch (error: unknown) {
+    console.error("Error fetching agents:", error);
+    return { error, conversationCounts: {} };
+  }
+};
+
+// Clear all caches - useful when agents might have been updated
+export const clearAllCaches = () => {
+  templateAgentCache = null;
+  agentCache = null;
+  recentSearchCache.clear();
+  console.log("[templateService] All caches cleared");
 };

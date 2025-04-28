@@ -8,6 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Form } from "@/components/ui/form";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tables } from "@/types/database.types";
+import { clearAllCaches } from "@/services/templateService";
 
 import FormHeader from "./form/FormHeader";
 import BasicInfoTab from "./form/BasicInfoTab";
@@ -98,6 +99,9 @@ const AgentForm = ({ agent, isEditMode = false, hideSubmitButton = false }: Agen
 
         if (error) throw error;
 
+        // Clear any cached agent data
+        clearAllCaches();
+
         toast({
           title: "Agent updated",
           description: "The agent has been updated successfully.",
@@ -126,6 +130,9 @@ const AgentForm = ({ agent, isEditMode = false, hideSubmitButton = false }: Agen
           .single();
 
         if (error) throw error;
+
+        // Clear any cached agent data
+        clearAllCaches();
 
         toast({
           title: "Agent created",

@@ -17,6 +17,7 @@ import AgentChatHistoryTab from "@/components/agent/tabs/AgentChatHistoryTab";
 import { Button } from "@/components/ui/button";
 import { Share2 } from "lucide-react";
 import { copyToClipboard } from "@/lib/utils";
+import { clearAllCaches } from "@/services/templateService";
 
 const AgentDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -63,6 +64,9 @@ const AgentDetail = () => {
       if (error) throw error;
 
       setAgent(prev => ({ ...prev, ...data }));
+
+      // Clear caches when updating agent
+      clearAllCaches();
 
       toast({
         title: "Success",
