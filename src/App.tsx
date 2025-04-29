@@ -27,6 +27,13 @@ import GeneralSetupPage from "@/pages/settings/GeneralSetupPage";
 import AppearanceSettingsPage from "@/pages/settings/AppearanceSettingsPage";
 import AdminDashboardPage from "@/pages/settings/AdminDashboardPage";
 import AdminTemplatesPage from "@/pages/settings/AdminTemplatesPage";
+import SuperAdminPage from "@/pages/super-admin/SuperAdminPage";
+import DashboardPage from "@/pages/super-admin/DashboardPage";
+import TemplateManagerPage from "@/pages/super-admin/TemplateManagerPage";
+import TemplateDetailPage from "@/pages/super-admin/TemplateDetailPage";
+import UserManagementPage from "@/pages/super-admin/UserManagementPage";
+import OrganizationsPage from "@/pages/super-admin/OrganizationsPage";
+import SystemSettingsPage from "@/pages/super-admin/SystemSettingsPage";
 import PreviewChatBubble from "@/pages/PreviewChatBubble";
 
 export default function App() {
@@ -63,6 +70,13 @@ export default function App() {
             <Route path="/settings/appearance" element={<AppearanceSettingsPage />} />
             <Route path="/settings/admin" element={<AdminDashboardPage />} />
             <Route path="/settings/admin/templates" element={<AdminTemplatesPage />} />
+            <Route path="/super-admin" element={<SuperAdminPage />} />
+            <Route path="/super-admin/dashboard" element={<DashboardPage />} />
+            <Route path="/super-admin/templates" element={<TemplateManagerPage />} />
+            <Route path="/super-admin/templates/:id" element={<TemplateDetailPage />} />
+            <Route path="/super-admin/users" element={<UserManagementPage />} />
+            <Route path="/super-admin/organizations" element={<OrganizationsPage />} />
+            <Route path="/super-admin/system" element={<SystemSettingsPage />} />
 
             <Route path="/organization-settings" element={<Navigate to="/settings/general" replace />} />
             <Route path="/settings/business" element={<Navigate to="/settings/general" replace />} />

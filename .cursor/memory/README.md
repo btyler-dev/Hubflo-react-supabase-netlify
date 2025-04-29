@@ -13,6 +13,7 @@ Documentation related to page implementations and optimizations:
 - `inbox_page_caching.md` - Implementation of sessionStorage caching for the inbox page
 - `onboarding_page_caching.md` - Implementation of sessionStorage caching for the onboarding page
 - `inbox_new_implementation.md` - Details of the new inbox interface implementation
+- `super_admin_implementation.md` - Implementation of Super Admin interface and pages
 
 ### `/agents`
 

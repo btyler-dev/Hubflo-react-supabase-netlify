@@ -1,6 +1,6 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { BookOpen, Inbox, LucideHammer, LogOut, Users, Cog, Palette, Compass, Shield, LayoutDashboard } from "lucide-react";
+import { BookOpen, Inbox, LucideHammer, LogOut, Users, Cog, Palette, Compass, Shield, LayoutDashboard, UserCog, Database, Server } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -34,8 +34,16 @@ const advancedSettingsItems = [
 
 // Super Admin navigation items
 const superAdminItems = [
-  { to: "/settings/admin", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/settings/admin/templates", label: "Agent Templates", icon: Users },
+  { to: "/super-admin", label: "Overview", icon: Shield },
+  { to: "/super-admin/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/super-admin/templates", label: "Template Manager", icon: Users },
+];
+
+// Super Admin secondary items
+const superAdminSecondaryItems = [
+  { to: "/super-admin/users", label: "User Management", icon: UserCog },
+  { to: "/super-admin/organizations", label: "Organizations", icon: Database },
+  { to: "/super-admin/system", label: "System Settings", icon: Server },
 ];
 
 const AppSidebar = () => {
@@ -54,8 +62,17 @@ const AppSidebar = () => {
       return location.pathname === path;
     }
 
+    // For super-admin main page and nested pages
+    if (path === "/super-admin" && location.pathname.startsWith("/super-admin/")) {
+      // Return true only for the exact path to avoid highlighting the main item when on a subpage
+      return location.pathname === "/super-admin";
+    }
+
     return location.pathname === path;
   };
+
+  // Check if we're in the super-admin section
+  const isSuperAdminSection = location.pathname.startsWith("/super-admin");
 
   const getOrgInitials = (name: string) => {
     if (!name) return "FA";
@@ -71,6 +88,134 @@ const AppSidebar = () => {
     await signOut();
     navigate("/login");
   };
+
+  const renderRegularNavigation = () => (
+    <>
+      <SidebarGroup>
+        <SidebarMenu>
+          {navItems.map((item) => (
+            <SidebarMenuItem key={item.to}>
+              <SidebarMenuButton asChild isActive={isActive(item.to)}>
+                <Link to={item.to} className="flex items-center gap-3 w-full">
+                  <item.icon className="h-5 w-5" />
+                  <span>{item.label}</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
+      </SidebarGroup>
+
+      <SidebarGroup className="mt-6">
+        <div className="px-4 mb-2 text-xs font-medium text-sidebar-foreground/70">
+          Settings
+        </div>
+        <SidebarMenu>
+          {settingsItems.map((item) => (
+            <SidebarMenuItem key={item.to}>
+              <SidebarMenuButton asChild isActive={isActive(item.to)}>
+                <Link to={item.to} className="flex items-center gap-3 w-full">
+                  <item.icon className="h-5 w-5" />
+                  <span>{item.label}</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
+      </SidebarGroup>
+
+      <SidebarGroup className="mt-6">
+        <div className="px-4 mb-2 text-xs font-medium text-sidebar-foreground/70">
+          Advanced Settings
+        </div>
+        <SidebarMenu>
+          {advancedSettingsItems.map((item) => (
+            <SidebarMenuItem key={item.to}>
+              <SidebarMenuButton asChild isActive={isActive(item.to)}>
+                <Link to={item.to} className="flex items-center gap-3 w-full">
+                  <item.icon className="h-5 w-5" />
+                  <span>{item.label}</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
+      </SidebarGroup>
+
+      {isAdmin && (
+        <SidebarGroup className="mt-6">
+          <div className="px-4 mb-2 text-xs font-medium text-sidebar-foreground/70 flex items-center gap-1">
+            <Shield className="h-3 w-3 text-primary" />
+            <span>Super Admin</span>
+          </div>
+          <SidebarMenu>
+            <SidebarMenuItem key="/super-admin">
+              <SidebarMenuButton asChild isActive={false}>
+                <Link to="/super-admin" className="flex items-center gap-3 w-full">
+                  <Shield className="h-5 w-5" />
+                  <span>Access Super Admin</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarGroup>
+      )}
+    </>
+  );
+
+  const renderSuperAdminNavigation = () => (
+    <>
+      <SidebarGroup>
+        <div className="px-4 mb-2 text-xs font-medium text-sidebar-foreground/70 flex items-center gap-1">
+          <Shield className="h-3 w-3 text-primary" />
+          <span>Super Admin</span>
+        </div>
+        <SidebarMenu>
+          {superAdminItems.map((item) => (
+            <SidebarMenuItem key={item.to}>
+              <SidebarMenuButton asChild isActive={isActive(item.to)}>
+                <Link to={item.to} className="flex items-center gap-3 w-full">
+                  <item.icon className="h-5 w-5" />
+                  <span>{item.label}</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
+      </SidebarGroup>
+
+      <SidebarGroup className="mt-6">
+        <div className="px-4 mb-2 text-xs font-medium text-sidebar-foreground/70">
+          Administration
+        </div>
+        <SidebarMenu>
+          {superAdminSecondaryItems.map((item) => (
+            <SidebarMenuItem key={item.to}>
+              <SidebarMenuButton asChild isActive={isActive(item.to)}>
+                <Link to={item.to} className="flex items-center gap-3 w-full">
+                  <item.icon className="h-5 w-5" />
+                  <span>{item.label}</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
+      </SidebarGroup>
+
+      <SidebarGroup className="mt-6">
+        <SidebarMenu>
+          <SidebarMenuItem key="back-to-app">
+            <SidebarMenuButton asChild isActive={false}>
+              <Link to="/onboarding" className="flex items-center gap-3 w-full">
+                <Compass className="h-5 w-5" />
+                <span>Back to Main App</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarGroup>
+    </>
+  );
 
   return (
     <Sidebar>
@@ -88,77 +233,7 @@ const AppSidebar = () => {
           </div>
         </div>
         <ScrollArea className="h-[calc(100vh-200px)]">
-          <SidebarGroup>
-            <SidebarMenu>
-              {navItems.map((item) => (
-                <SidebarMenuItem key={item.to}>
-                  <SidebarMenuButton asChild isActive={isActive(item.to)}>
-                    <Link to={item.to} className="flex items-center gap-3 w-full">
-                      <item.icon className="h-5 w-5" />
-                      <span>{item.label}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroup>
-
-          <SidebarGroup className="mt-6">
-            <div className="px-4 mb-2 text-xs font-medium text-sidebar-foreground/70">
-              Settings
-            </div>
-            <SidebarMenu>
-              {settingsItems.map((item) => (
-                <SidebarMenuItem key={item.to}>
-                  <SidebarMenuButton asChild isActive={isActive(item.to)}>
-                    <Link to={item.to} className="flex items-center gap-3 w-full">
-                      <item.icon className="h-5 w-5" />
-                      <span>{item.label}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroup>
-
-          <SidebarGroup className="mt-6">
-            <div className="px-4 mb-2 text-xs font-medium text-sidebar-foreground/70">
-              Advanced Settings
-            </div>
-            <SidebarMenu>
-              {advancedSettingsItems.map((item) => (
-                <SidebarMenuItem key={item.to}>
-                  <SidebarMenuButton asChild isActive={isActive(item.to)}>
-                    <Link to={item.to} className="flex items-center gap-3 w-full">
-                      <item.icon className="h-5 w-5" />
-                      <span>{item.label}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroup>
-
-          {isAdmin && (
-            <SidebarGroup className="mt-6">
-              <div className="px-4 mb-2 text-xs font-medium text-sidebar-foreground/70 flex items-center gap-1">
-                <Shield className="h-3 w-3 text-primary" />
-                <span>Super Admin</span>
-              </div>
-              <SidebarMenu>
-                {superAdminItems.map((item) => (
-                  <SidebarMenuItem key={item.to}>
-                    <SidebarMenuButton asChild isActive={isActive(item.to)}>
-                      <Link to={item.to} className="flex items-center gap-3 w-full">
-                        <item.icon className="h-5 w-5" />
-                        <span>{item.label}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
-            </SidebarGroup>
-          )}
+          {isSuperAdminSection ? renderSuperAdminNavigation() : renderRegularNavigation()}
         </ScrollArea>
       </SidebarContent>
 
