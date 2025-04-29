@@ -13,6 +13,9 @@ import { supabase } from "@/integrations/supabase/client";
 import ReactMarkdown from 'react-markdown';
 import { inboxService } from "@/services/inboxService";
 import MessageBubble from '@/components/inbox/MessageBubble';
+import ConversationList from "@/components/inbox/ConversationList";
+import { Conversation } from "@/pages/Inbox";
+import { Tables } from "@/types/database.types";
 
 // Define a set of vibrant, modern colors for UI elements
 const colors = {
@@ -33,7 +36,7 @@ const colors = {
 };
 
 type AgentChatHistoryTabProps = {
-  agent: any;
+  agent: Tables<"agents">;
 };
 
 interface Message {
@@ -52,11 +55,11 @@ interface FormField {
 const AgentChatHistoryTab = ({ agent }: AgentChatHistoryTabProps) => {
   const { conversations, isLoading, error } = useAgentConversations(agent?.id);
   const { toast } = useToast();
-  const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
+  const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [conversationMessages, setConversationMessages] = useState<Message[]>([]);
   const [conversationFormFields, setConversationFormFields] = useState<FormField[]>([]);
-  const [conversationInfo, setConversationInfo] = useState<any>(null);
+  const [conversationInfo, setConversationInfo] = useState<Tables<"conversations"> | null>(null);
   const [loadingConversation, setLoadingConversation] = useState(false);
 
   // Show error toast if needed
@@ -68,33 +71,30 @@ const AgentChatHistoryTab = ({ agent }: AgentChatHistoryTabProps) => {
     });
   }
 
-  const handleSessionClick = async (sessionId: string) => {
-    if (sessionId === selectedConversationId) return;
+  const handleConversationSelect = async (conversation: Conversation) => {
+    if (conversation.id === selectedConversation?.id) return;
 
-    setSelectedConversationId(sessionId);
+    setSelectedConversation(conversation);
     setLoadingConversation(true);
 
     try {
-      const { data, error } = await inboxService.getConversationDetails(sessionId);
+      const { data, error } = await inboxService.getConversationDetails(conversation.id);
 
       if (error) throw error;
       if (!data) throw new Error("No conversation data returned");
 
       setConversationInfo(data.conversation);
-      setConversationMessages(data.messages || []);
+
+      // Map messages to the correct type
+      const typedMessages: Message[] = (data.messages || []).map(msg => ({
+        id: msg.id || '',
+        created_at: msg.created_at || '',
+        sender_type: (msg.sender_type as "user" | "ai") || "user",
+        content: msg.content || ''
+      }));
+
+      setConversationMessages(typedMessages);
       setConversationFormFields(data.formFields || []);
-
-      const messageCount = data.messages?.length || 0;
-      console.log(`[DEBUG] Loaded ${messageCount} messages for conversation ${sessionId}`);
-
-      // Find the corresponding conversation in our list to compare counts
-      const listConversation = conversations.find(c => c.id === sessionId);
-      if (listConversation) {
-        console.log(`[DEBUG] List shows ${listConversation.message_count} messages vs ${messageCount} loaded`);
-        if (listConversation.message_count !== messageCount) {
-          console.warn(`[DEBUG] Message count discrepancy for conversation ${sessionId}: list shows ${listConversation.message_count}, loaded ${messageCount}`);
-        }
-      }
     } catch (err) {
       console.error("Error loading conversation:", err);
       toast({
@@ -108,106 +108,30 @@ const AgentChatHistoryTab = ({ agent }: AgentChatHistoryTabProps) => {
   };
 
   // Filter conversations based on search term
-  const filteredConversations = conversations.filter(
-    conv => conv.summary?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      Object.values(conv.form_fields || {}).some(value =>
-        value.toLowerCase().includes(searchTerm.toLowerCase())
-      )
-  );
+  const filteredConversations = inboxService.filterConversations(conversations, searchTerm);
 
   return (
     <div className="flex h-[calc(100vh-240px)] border rounded-md overflow-hidden shadow-sm">
       {/* Left column - Conversation list (25%) */}
       <div className="w-1/4 border-r flex flex-col bg-white">
-        <div className="p-3 border-b bg-slate-50">
-          <div className="relative">
-            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
-            <Input
-              placeholder="Search conversations..."
-              className="pl-8 border-slate-200 focus-visible:ring-indigo-500"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
+        {isLoading ? (
+          <div className="flex justify-center py-12">
+            <Spinner size="lg" className="text-indigo-600" />
           </div>
-        </div>
-
-        <ScrollArea className="flex-1">
-          {isLoading ? (
-            <div className="flex justify-center py-12">
-              <Spinner size="lg" className="text-indigo-600" />
-            </div>
-          ) : filteredConversations.length === 0 ? (
-            <div className="p-6">
-              <EmptyState
-                icon={MessageSquare}
-                title={searchTerm ? "No matching conversations" : "No conversations yet"}
-                description={searchTerm
-                  ? "Try a different search term"
-                  : "When users chat with your agent, conversations will appear here."
-                }
-                iconClassName="text-indigo-400"
-              />
-            </div>
-          ) : (
-            <div className="divide-y divide-slate-100">
-              {filteredConversations.map((conversation) => (
-                <div
-                  key={conversation.id}
-                  className={`p-3 ${colors.conversationHover} cursor-pointer transition-colors ${selectedConversationId === conversation.id ? colors.selectedConversation : ""
-                    }`}
-                  onClick={() => handleSessionClick(conversation.id)}
-                >
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <div className={`w-6 h-6 rounded-full ${colors.agentIcon} flex items-center justify-center`}>
-                      <User className="h-3 w-3" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex justify-between items-center">
-                        <span className="text-xs font-medium truncate">
-                          {conversation.user_id || "Anonymous User"}
-                        </span>
-                        <span className="text-[10px] text-slate-500 whitespace-nowrap">
-                          {format(new Date(conversation.created_at), 'MMM d, h:mm a')}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="pl-8">
-                    <div className="font-medium text-sm truncate mb-1 text-slate-800">
-                      {conversation.summary || "Conversation"}
-                    </div>
-
-                    <div className="flex items-center justify-between">
-                      {conversation.form_fields && Object.keys(conversation.form_fields).length > 0 ? (
-                        <div className="flex items-center gap-1 text-xs text-slate-500">
-                          <ClipboardList className="h-3 w-3" />
-                          <span className="truncate">
-                            {Object.keys(conversation.form_fields).length} fields
-                          </span>
-                        </div>
-                      ) : (
-                        <div className="text-xs text-slate-500">No data collected</div>
-                      )}
-
-                      <div className="flex items-center gap-1">
-                        <MessageSquare className="h-3 w-3 text-slate-400" />
-                        <span className={`text-xs ${colors.messageCount} rounded-full px-1.5 py-0.5`}>
-                          {conversation.message_count}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </ScrollArea>
+        ) : (
+          <ConversationList
+            conversations={filteredConversations}
+            selectedId={selectedConversation?.id}
+            onSelect={handleConversationSelect}
+            onSearch={setSearchTerm}
+            isLoading={isLoading}
+          />
+        )}
       </div>
 
       {/* Middle column - Chat messages (45%) */}
       <div className="w-[45%] flex flex-col bg-slate-50">
-        {!selectedConversationId ? (
+        {!selectedConversation ? (
           <div className="flex-1 flex items-center justify-center p-6 text-center">
             <div>
               <MessageSquare className="h-12 w-12 mx-auto mb-4 text-indigo-300" />
@@ -234,12 +158,7 @@ const AgentChatHistoryTab = ({ agent }: AgentChatHistoryTabProps) => {
                   <div className="text-xs text-slate-500 flex items-center gap-2">
                     <span className="flex items-center gap-1">
                       <Calendar className="h-3 w-3" />
-                      {format(new Date(conversationInfo?.created_at), 'MMM d, yyyy')}
-                    </span>
-                    <span>•</span>
-                    <span className="flex items-center gap-1">
-                      <MessageSquare className="h-3 w-3" />
-                      {conversationMessages.length} messages
+                      {format(new Date(conversationInfo?.created_at || new Date()), 'MMM d, yyyy')}
                     </span>
                   </div>
                 </div>
@@ -258,7 +177,7 @@ const AgentChatHistoryTab = ({ agent }: AgentChatHistoryTabProps) => {
                       sender={message.sender_type === "ai" ? "agent" : "user"}
                       timestamp={message.created_at}
                       isConsecutive={isConsecutive}
-                      agentName={agent?.name || "Agent"}
+                      agentName={agent?.agent_name || "Agent"}
                       userName="User"
                     />
                   );
@@ -271,7 +190,7 @@ const AgentChatHistoryTab = ({ agent }: AgentChatHistoryTabProps) => {
 
       {/* Right column - Summary and details (30%) */}
       <div className="w-[30%] flex flex-col border-l bg-white">
-        {!selectedConversationId ? (
+        {!selectedConversation ? (
           <div className="flex-1 flex items-center justify-center p-6 text-center">
             <div>
               <Info className="h-12 w-12 mx-auto mb-4 text-slate-300" />
@@ -303,7 +222,7 @@ const AgentChatHistoryTab = ({ agent }: AgentChatHistoryTabProps) => {
                 <div>
                   <h4 className="text-sm font-medium text-slate-800">Created</h4>
                   <p className="text-sm text-slate-600">
-                    {format(new Date(conversationInfo?.created_at), 'MMMM d, yyyy')} at {format(new Date(conversationInfo?.created_at), 'h:mm a')}
+                    {format(new Date(conversationInfo?.created_at || new Date()), 'MMMM d, yyyy')} at {format(new Date(conversationInfo?.created_at || new Date()), 'h:mm a')}
                   </p>
                 </div>
               </div>
@@ -387,11 +306,7 @@ const AgentChatHistoryTab = ({ agent }: AgentChatHistoryTabProps) => {
 
             {/* Stats section */}
             <div className="p-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="bg-slate-50 p-3 rounded-md">
-                  <p className="text-xs text-slate-500 mb-1">Messages</p>
-                  <p className="text-xl font-semibold text-slate-800">{conversationMessages.length}</p>
-                </div>
+              <div className="grid grid-cols-1 gap-4">
                 <div className="bg-slate-50 p-3 rounded-md">
                   <p className="text-xs text-slate-500 mb-1">Fields</p>
                   <p className="text-xl font-semibold text-slate-800">{conversationFormFields.length}</p>
