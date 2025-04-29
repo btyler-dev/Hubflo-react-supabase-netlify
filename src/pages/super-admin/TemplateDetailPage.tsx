@@ -28,13 +28,12 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { fetchTemplateAgents, clearTemplateCache } from "@/services/templateService";
+import { fetchTemplateAgents, clearTemplateCache, getTemplateById, updateTemplate } from "@/services/templateService";
 import { Tables } from "@/types/database.types";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useToast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
 
 type TemplateAgent = Tables<"agents">;
 
@@ -100,17 +99,13 @@ const TemplateDetailPage = () => {
                 // Extract unique categories
                 const uniqueCategories = Array.from(
                     new Set(allTemplates.map(t => t.category || "Unknown"))
-                );
+                ) as string[];
+
                 setCategories(uniqueCategories);
             }
 
             // Fetch specific template
-            const { data, error } = await supabase
-                .from("agents")
-                .select("*")
-                .eq("id", templateId)
-                .eq("is_template", true)
-                .single();
+            const { data, error } = await getTemplateById(templateId);
 
             if (error) throw error;
 
@@ -137,9 +132,9 @@ const TemplateDetailPage = () => {
                 is_active: data.is_active || false,
                 welcome_message: data.welcome_message || "",
                 thank_you_message: data.thank_you_message || "",
-                goal: data.goal || "",
+                goal: (data as TemplateAgent).goal || "",
                 agent_name: data.agent_name || "",
-                allow_web_search: data.allow_web_search || "true",
+                allow_web_search: (data as TemplateAgent).allow_web_search || "true",
             });
 
             console.log("Template loaded successfully");
@@ -161,30 +156,22 @@ const TemplateDetailPage = () => {
         try {
             console.log("Saving template with values:", values);
 
-            const { data, error } = await supabase
-                .from("agents")
-                .update({
-                    title: values.title,
-                    description: values.description,
-                    category: values.category,
-                    instructions: values.instructions,
-                    avatar_url: values.avatar_url,
-                    is_active: values.is_active,
-                    welcome_message: values.welcome_message,
-                    thank_you_message: values.thank_you_message,
-                    goal: values.goal,
-                    agent_name: values.agent_name,
-                    allow_web_search: values.allow_web_search,
-                    updated_at: new Date().toISOString(),
-                })
-                .eq("id", template.id)
-                .select()
-                .single();
+            const { data, error } = await updateTemplate(template.id, {
+                title: values.title,
+                description: values.description,
+                category: values.category,
+                instructions: values.instructions,
+                avatar_url: values.avatar_url,
+                is_active: values.is_active,
+                welcome_message: values.welcome_message,
+                thank_you_message: values.thank_you_message,
+                goal: values.goal,
+                agent_name: values.agent_name,
+                allow_web_search: values.allow_web_search,
+                updated_at: new Date().toISOString(),
+            });
 
             if (error) throw error;
-
-            // Clear template cache to force a refresh
-            clearTemplateCache();
 
             // Update template state
             setTemplate(data as TemplateAgent);
@@ -431,7 +418,7 @@ const TemplateDetailPage = () => {
                                         <h3 className="text-sm font-medium text-gray-500">Status</h3>
                                         <div className="mt-1">
                                             {template.is_active ? (
-                                                <Badge variant="success" className="bg-green-100 text-green-800">
+                                                <Badge variant="outline" className="bg-green-100 text-green-800">
                                                     <Check className="h-3 w-3 mr-1" /> Active
                                                 </Badge>
                                             ) : (

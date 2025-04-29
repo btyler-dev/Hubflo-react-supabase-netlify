@@ -490,3 +490,66 @@ export const deleteAgent = async (agentId: string, organizationId: string) => {
     return { error };
   }
 };
+
+// Get a specific template by ID
+export const getTemplateById = async (templateId: string) => {
+  try {
+    // Check cache first
+    if (templateAgentCache) {
+      const cachedTemplate = templateAgentCache.data.find(
+        (t) => t.id === templateId
+      );
+      if (cachedTemplate) {
+        console.log("[templateService] Using cached template");
+        return { data: cachedTemplate };
+      }
+    }
+
+    // Fetch from database if not in cache
+    const { data, error } = await supabase
+      .from("agents")
+      .select("*")
+      .eq("id", templateId)
+      .eq("is_template", true)
+      .single();
+
+    if (error) {
+      console.error("Error fetching template by ID:", error);
+      return { error };
+    }
+
+    return { data };
+  } catch (error: unknown) {
+    console.error("Error fetching template by ID:", error);
+    return { error };
+  }
+};
+
+// Update an existing template
+export const updateTemplate = async (
+  templateId: string,
+  templateData: Partial<TemplateAgent>
+) => {
+  try {
+    const { data, error } = await supabase
+      .from("agents")
+      .update(templateData)
+      .eq("id", templateId)
+      .eq("is_template", true)
+      .select()
+      .single();
+
+    if (error) {
+      console.error("Error updating template:", error);
+      return { error };
+    }
+
+    // Clear the cache since a template was updated
+    clearTemplateCache();
+
+    return { data };
+  } catch (error: unknown) {
+    console.error("Error updating template:", error);
+    return { error };
+  }
+};
