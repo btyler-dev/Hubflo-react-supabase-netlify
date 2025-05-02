@@ -17,6 +17,7 @@ const basicSettingsSchema = z.object({
   welcome_message: z.string().optional(),
   conversation_starters: z.string().optional(),
   notification_email: z.string().email("Please enter a valid email").optional().or(z.literal('')),
+  notification_webhook_url: z.string().url("Please enter a valid webhook URL").optional().or(z.literal('')),
   allow_web_search: z.enum(["disabled", "enabled"]).default("disabled"),
 });
 
@@ -44,6 +45,7 @@ const AgentBasicSettingsForm = ({
       welcome_message: agent.welcome_message || "",
       conversation_starters: agent.conversation_starters ? agent.conversation_starters.join("\n") : "",
       notification_email: agent.notification_email || "",
+      notification_webhook_url: agent.notification_webhook_url || "",
       allow_web_search: agent.allow_web_search || "disabled",
     },
   });
@@ -174,6 +176,24 @@ const AgentBasicSettingsForm = ({
                 <Input
                   type="email"
                   placeholder="Email for agent notifications"
+                  {...field}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={basicForm.control}
+          name="notification_webhook_url"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className="text-base font-medium text-gray-700">Notification Webhook URL</FormLabel>
+              <FormControl>
+                <Input
+                  type="text"
+                  placeholder="Webhook URL for agent notifications"
                   {...field}
                 />
               </FormControl>
