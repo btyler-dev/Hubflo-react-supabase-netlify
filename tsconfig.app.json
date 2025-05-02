@@ -23,9 +23,8 @@
 
     "baseUrl": ".",
     "paths": {
-      "@emails/*": ["./emails/*"],
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src", "emails"]
+  "include": ["src"]
 }
