@@ -1,4 +1,4 @@
-import ChatCompletedEmail from "emails/ChatCompletedEmail";
+import ChatCompletedEmail from "@emails/ChatCompletedEmail";
 import { Resend } from "resend";
 
 // Initialize Resend with API key from environment variable

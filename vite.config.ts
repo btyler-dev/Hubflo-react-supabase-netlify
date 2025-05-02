@@ -16,6 +16,7 @@ export default defineConfig(({ mode }) => ({
   ].filter(Boolean),
   resolve: {
     alias: {
+      '@emails': path.resolve(__dirname, './emails'),
       "@": path.resolve(__dirname, "./src"),
     },
   },
