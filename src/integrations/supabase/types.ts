@@ -142,6 +142,7 @@ export type Database = {
           is_active: boolean | null
           is_template: boolean | null
           notification_email: string | null
+          notification_webhook_url: string | null
           organization_id: string
           public_id: string | null
           restrictions: string | null
@@ -165,6 +166,7 @@ export type Database = {
           is_active?: boolean | null
           is_template?: boolean | null
           notification_email?: string | null
+          notification_webhook_url?: string | null
           organization_id: string
           public_id?: string | null
           restrictions?: string | null
@@ -188,6 +190,7 @@ export type Database = {
           is_active?: boolean | null
           is_template?: boolean | null
           notification_email?: string | null
+          notification_webhook_url?: string | null
           organization_id?: string
           public_id?: string | null
           restrictions?: string | null
