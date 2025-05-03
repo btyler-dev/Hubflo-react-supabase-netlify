@@ -1,0 +1,20 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "18"  # Using a more widely supported Node.js version
+
+# This ensures that all routes are handled by the SPA
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# Specify production settings
+[context.production]
+  command = "npm run build"
+
+# Specify preview settings for branches
+[context.branch-deploy]
+  command = "npm run build:dev" 
