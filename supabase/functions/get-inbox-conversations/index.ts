@@ -23,6 +23,7 @@ interface ConversationResponse {
 interface RequestBody {
   userId: string;
   agentId?: string; // Optional agent ID to filter conversations
+  filterAnonymous?: boolean; // Optional parameter to filter out anonymous users
 }
 
 serve(async (req) => {
@@ -43,6 +44,7 @@ serve(async (req) => {
     const requestData: RequestBody = await req.json();
     const userId = requestData.userId;
     const agentId = requestData.agentId; // Get optional agent ID filter
+    const filterAnonymous = requestData.filterAnonymous || false; // Get optional filter parameter
 
     if (!userId) {
       return new Response(JSON.stringify({ error: "User ID is required" }), {
@@ -174,7 +176,7 @@ serve(async (req) => {
     }
 
     // Process all conversations
-    const processedConversations: ConversationResponse[] = await Promise.all(
+    let processedConversations: ConversationResponse[] = await Promise.all(
       conversationsData.map(async (conv) => {
         try {
           // Get user info
@@ -266,6 +268,15 @@ serve(async (req) => {
         }
       })
     );
+    
+    // Filter out anonymous users if requested
+    if (filterAnonymous) {
+      processedConversations = processedConversations.filter(conv => 
+        conv.agent_chat_user_id && 
+        typeof conv.agent_chat_user_id === 'string' && 
+        conv.agent_chat_user_id.trim() !== ''
+      );
+    }
 
     return new Response(JSON.stringify(processedConversations), {
       status: 200,

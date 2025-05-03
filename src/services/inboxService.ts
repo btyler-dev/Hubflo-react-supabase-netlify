@@ -45,7 +45,10 @@ export const inboxService = {
             "Content-Type": "application/json",
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({ userId }),
+          body: JSON.stringify({ 
+            userId,
+            filterAnonymous: true  // Add parameter to filter anonymous users
+          }),
         }
       );
 
@@ -56,7 +59,15 @@ export const inboxService = {
         );
       }
 
-      const conversations = await response.json();
+      let conversations = await response.json();
+      
+      // Filter out conversations without a valid agent_chat_user_id
+      conversations = conversations.filter(conv => 
+        conv.agent_chat_user_id && 
+        typeof conv.agent_chat_user_id === 'string' && 
+        conv.agent_chat_user_id.trim() !== ''
+      );
+      
       return { data: conversations, error: null };
     } catch (error) {
       console.error("Error in getConversations:", error);
@@ -118,6 +129,7 @@ export const inboxService = {
           body: JSON.stringify({
             userId,
             agentId, // Add the agent ID to filter conversations
+            filterAnonymous: true // Add parameter to filter anonymous users
           }),
         }
       );
@@ -129,7 +141,15 @@ export const inboxService = {
         );
       }
 
-      const conversations = await response.json();
+      let conversations = await response.json();
+      
+      // Filter out conversations without a valid agent_chat_user_id
+      conversations = conversations.filter(conv => 
+        conv.agent_chat_user_id && 
+        typeof conv.agent_chat_user_id === 'string' && 
+        conv.agent_chat_user_id.trim() !== ''
+      );
+      
       return {
         data: conversations,
         error: null,
