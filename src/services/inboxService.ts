@@ -202,6 +202,7 @@ export const inboxService = {
       agentInfo?: {
         agent_name?: string | null;
         avatar_url?: string | null;
+        title?: string | null;
       };
       userInfo?: {
         name?: string | null;
@@ -251,7 +252,7 @@ export const inboxService = {
       // Fetch agent details
       const { data: agentData, error: agentError } = await supabase
         .from("agents")
-        .select("agent_name, avatar_url")
+        .select("agent_name, avatar_url, title")
         .eq("id", convData.agent_id)
         .single();
 

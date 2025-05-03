@@ -1,9 +1,17 @@
 import { useState, useEffect, useRef } from "react";
-import { MessageSquare, Search, Info, User, Calendar, ClipboardList, ChevronDown } from "lucide-react";
+import { MessageSquare, Search, Info, User, Calendar, ClipboardList, ChevronDown, Filter } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Spinner } from "@/components/ui/spinner";
 import { Input } from "@/components/ui/input";
+import { useLocation, useNavigate } from "react-router-dom";
+import { 
+    Select, 
+    SelectContent, 
+    SelectItem, 
+    SelectTrigger, 
+    SelectValue 
+} from "@/components/ui/select";
 
 import { format } from "date-fns";
 import MainLayout from "@/components/layout/MainLayout";
@@ -44,6 +52,9 @@ export type Conversation = Partial<Tables<"conversations">> & {
     message_count?: number;
     form_field_values?: Record<string, string>;
     form_fields?: Record<string, string>;
+    is_anonymous?: boolean;
+    title?: string; // Agent title
+    first_user_message?: string; // First message from the user
 };
 
 // Define message type to match exactly what we need
@@ -79,6 +90,7 @@ interface ConversationDetailsResponse {
     agentInfo?: {
         agent_name?: string;
         avatar_url?: string;
+        title?: string;
     };
     userInfo?: {
         name?: string;
@@ -280,6 +292,8 @@ const CACHE_TTL = 5 * 60 * 1000; // 5 minutes in milliseconds
 const InboxNew = () => {
     const { user } = useAuth();
     const { toast } = useToast();
+    const navigate = useNavigate();
+    const location = useLocation();
     const [conversations, setConversations] = useState<Conversation[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
@@ -289,6 +303,70 @@ const InboxNew = () => {
     const [conversationInfo, setConversationInfo] = useState<Conversation | null>(null);
     const [loadingConversation, setLoadingConversation] = useState(false);
     const [forceRefresh, setForceRefresh] = useState(false);
+    const [agents, setAgents] = useState<Array<{id: string; agent_name: string; title?: string}>>([]);
+    const [selectedAgentId, setSelectedAgentId] = useState<string>("all");
+    const [loadingAgents, setLoadingAgents] = useState(false);
+
+    // Parse URL query parameters for agent filtering
+    useEffect(() => {
+        const queryParams = new URLSearchParams(location.search);
+        const agentParam = queryParams.get('agent');
+        if (agentParam) {
+            setSelectedAgentId(agentParam);
+        }
+    }, [location.search]);
+
+    // Update URL when agent filter changes
+    useEffect(() => {
+        if (selectedAgentId === 'all') {
+            navigate('/inbox', { replace: true });
+        } else {
+            navigate(`/inbox?agent=${selectedAgentId}`, { replace: true });
+        }
+    }, [selectedAgentId, navigate]);
+
+    // Fetch agents for the filter dropdown
+    useEffect(() => {
+        const fetchAgents = async () => {
+            try {
+                setLoadingAgents(true);
+                if (!user?.id) return;
+
+                // Get user's organization id from profile
+                const { data: profileData, error: profileError } = await supabase
+                    .from("profiles")
+                    .select("organization_id")
+                    .eq("id", user.id)
+                    .single();
+
+                if (profileError || !profileData?.organization_id) {
+                    console.error("Error fetching user profile:", profileError);
+                    return;
+                }
+
+                const organizationId = profileData.organization_id;
+
+                // Get all agents belonging to the organization
+                const { data: agentsData, error: agentsError } = await supabase
+                    .from("agents")
+                    .select("id, agent_name, title")
+                    .eq("organization_id", organizationId);
+
+                if (agentsError || !agentsData) {
+                    console.error("Error fetching organization agents:", agentsError);
+                    return;
+                }
+
+                setAgents(agentsData);
+            } catch (error) {
+                console.error("Error fetching agents:", error);
+            } finally {
+                setLoadingAgents(false);
+            }
+        };
+
+        fetchAgents();
+    }, [user]);
 
     // Helper function to save conversations to cache
     const saveConversationsToCache = (data: Conversation[]) => {
@@ -427,6 +505,7 @@ const InboxNew = () => {
                 // Get agent information
                 agent_name: data.agentInfo?.agent_name || "Agent",
                 avatar_url: data.agentInfo?.avatar_url,
+                title: data.agentInfo?.title || "",
                 // Get user information
                 user_name: data.userInfo?.name || conversationData.user_id || "User",
                 user_email: data.userInfo?.email
@@ -477,9 +556,16 @@ const InboxNew = () => {
         }
     };
 
-    // Filter conversations based on search term
-    const filteredConversations = conversations.filter(
-        conv => {
+    // Filter conversations based on search term and agent filter
+    const filteredConversations = conversations
+        // First filter out anonymous conversations (those without an agent_chat_user_id)
+        .filter(conv => conv.agent_chat_user_id && conv.agent_chat_user_id.trim() !== '')
+        // Then filter by agent if selected
+        .filter(conv => selectedAgentId === 'all' || conv.agent_id === selectedAgentId)
+        // Then apply search term filter
+        .filter(conv => {
+            if (!searchTerm) return true;
+            
             const summaryMatch = conv.summary?.toLowerCase().includes(searchTerm.toLowerCase());
 
             // Check form_fields if it exists
@@ -488,8 +574,7 @@ const InboxNew = () => {
             );
 
             return summaryMatch || fieldMatch || false;
-        }
-    );
+        });
 
     // Listen for real-time updates to conversations
     useEffect(() => {
@@ -535,13 +620,18 @@ const InboxNew = () => {
         };
     }, [conversations.length, selectedConversationId, conversations]);
 
+    // Force refresh on mount to get updated data
+    useEffect(() => {
+        setForceRefresh(true);
+    }, []);
+
     return (
         <MainLayout>
             <div className="flex h-full w-full absolute inset-0 overflow-hidden">
                 {/* Left column - Conversation list (25%) */}
                 <div className="w-1/4 border-r flex flex-col bg-white h-full">
-                    <div className="p-3 border-b bg-slate-50 flex-shrink-0 flex justify-between items-center">
-                        <div className="relative flex-1">
+                    <div className="p-3 border-b bg-slate-50 flex-shrink-0 flex justify-between items-center pt-6">
+                        <div className="relative flex-1 mr-2">
                             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
                             <Input
                                 placeholder="Search conversations..."
@@ -550,18 +640,22 @@ const InboxNew = () => {
                                 onChange={(e) => setSearchTerm(e.target.value)}
                             />
                         </div>
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={handleRefresh}
-                            className="ml-2"
-                        >
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-1">
-                                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
-                                <path d="M3 3v5h5"></path>
-                            </svg>
-                            Refresh
-                        </Button>
+                        <div className="flex items-center">
+                            <Select value={selectedAgentId} onValueChange={setSelectedAgentId}>
+                                <SelectTrigger className="ml-2 w-[140px]">
+                                    <Filter className="h-4 w-4 mr-2 text-muted-foreground" />
+                                    <SelectValue placeholder="Filter by agent..." />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">All Agents</SelectItem>
+                                    {agents.map(agent => (
+                                        <SelectItem key={agent.id} value={agent.id}>
+                                            {agent.agent_name || agent.title || "Unnamed Agent"}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
                     </div>
 
                     <div className="flex-1 overflow-auto min-h-0">
@@ -586,17 +680,17 @@ const InboxNew = () => {
                                 {filteredConversations.map((conversation) => (
                                     <div
                                         key={conversation.id}
-                                        className={`p-3 ${colors.conversationHover} cursor-pointer transition-colors ${selectedConversationId === conversation.id ? colors.selectedConversation : ""
+                                        className={`p-4 ${colors.conversationHover} cursor-pointer transition-colors ${selectedConversationId === conversation.id ? colors.selectedConversation : ""
                                             }`}
                                         onClick={() => handleSessionClick(conversation.id)}
                                     >
-                                        <div className="flex items-center gap-2 mb-1.5">
-                                            <div className={`w-6 h-6 rounded-full ${colors.agentIcon} flex items-center justify-center`}>
-                                                <User className="h-3 w-3" />
+                                        <div className="flex items-center gap-3">
+                                            <div className={`w-8 h-8 rounded-full ${colors.agentIcon} flex items-center justify-center`}>
+                                                <User className="h-4 w-4" />
                                             </div>
                                             <div className="flex-1 min-w-0">
                                                 <div className="flex justify-between items-center">
-                                                    <span className="text-xs font-medium truncate">
+                                                    <span className="text-[14px] font-semibold truncate text-slate-800">
                                                         {conversation.user_name || conversation.user_id || "Anonymous User"}
                                                     </span>
                                                     <span className="text-[10px] text-slate-500 whitespace-nowrap">
@@ -606,18 +700,26 @@ const InboxNew = () => {
                                             </div>
                                         </div>
 
-                                        <div className="pl-8">
-                                            <div className="font-medium text-sm truncate mb-1 text-slate-800">
-                                                {conversation.summary || "Conversation"}
-                                            </div>
-                                            <div className="flex items-center justify-between">
-                                                <span className={`text-xs px-1.5 py-0.5 rounded-full font-medium capitalize ${conversation.state === 'completed'
-                                                    ? 'bg-emerald-100 text-emerald-700'
-                                                    : 'bg-amber-100 text-amber-700'
-                                                    }`}>
-                                                    {conversation.state || 'open'}
-                                                </span>
-                                            </div>
+                                        <div className="pl-11">
+                                            {/* If completed, show summary or first user message */}
+                                            {conversation.state === 'completed' && (
+                                                <div className="text-[12px] text-gray-500 line-clamp-2 mb-1" 
+                                                    onClick={() => console.log("Conversation data:", conversation.id, {
+                                                        summary: conversation.summary,
+                                                        first_user_message: conversation.first_user_message,
+                                                        last_message: conversation.last_message
+                                                    })}>
+                                                    {conversation.summary || conversation.first_user_message || conversation.last_message || "No content available"}
+                                                </div>
+                                            )}
+                                            
+                                            {conversation.state !== 'completed' && (
+                                                <div className="mb-1">
+                                                    <span className="text-xs px-1.5 py-0.5 rounded-full font-medium bg-amber-100 text-amber-700">
+                                                        In progress
+                                                    </span>
+                                                </div>
+                                            )}
                                         </div>
                                     </div>
                                 ))}
@@ -658,9 +760,11 @@ const InboxNew = () => {
                                     </Avatar>
                                     <div>
                                         <div className="flex items-center">
-                                            <h3 className="text-xl font-bold text-blue-800 mb-1">{conversationInfo?.agent_name || "Agent"}</h3>
+                                            <h3 className="text-xl font-bold mb-1" style={{ color: "#0a2472" }}>
+                                                {conversationInfo?.user_name || "User"}
+                                            </h3>
                                             <span className="ml-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                                                AI Agent
+                                                {conversationInfo?.agent_name || "Agent"}{conversationInfo?.title ? ` - ${conversationInfo.title}` : ""}
                                             </span>
                                         </div>
                                         <div className="text-xs text-slate-500 flex items-center gap-2">
