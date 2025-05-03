@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,6 +9,7 @@ import RuleCard from "@/components/rules/RuleCard";
 import CreateRuleModal from "@/components/rules/CreateRuleModal";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import PageHeader from "@/components/layout/PageHeader";
 
 export interface Rule {
   id: string;
@@ -122,28 +122,28 @@ const RulesList = () => {
 
   return (
     <MainLayout>
+      <PageHeader title="Rules" />
+      
       <div className="container mx-auto py-6 max-w-4xl">
-        <div className="modern-page-header flex justify-between items-start mb-6">
-          <div>
-            <h1 className="modern-page-title">Rules</h1>
-            <p className="text-muted-foreground">
-              Define strict behavioral guidelines for your AI agents. Rules help control how agents respond in specific situations.
-            </p>
+        <div className="flex justify-between items-center mb-6">
+          <div className="text-sm text-muted-foreground">
+            {!isLoading && `${rules.length} active rules`}
           </div>
           <div className="flex gap-2">
             <Button 
               onClick={handleAddDefaultRules} 
               disabled={isAddingDefaults}
               variant="outline"
+              size="sm"
             >
               {isAddingDefaults ? "Adding..." : "Add Default Rules"}
             </Button>
-            <Button onClick={() => handleOpenModal()}>
+            <Button onClick={() => handleOpenModal()} size="sm">
               <Plus className="mr-2 h-4 w-4" /> Add Rule
             </Button>
           </div>
         </div>
-
+        
         {isLoading ? (
           <div className="space-y-4">
             {[1, 2, 3].map(i => (

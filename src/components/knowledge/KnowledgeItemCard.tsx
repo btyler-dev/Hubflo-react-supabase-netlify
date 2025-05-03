@@ -67,7 +67,7 @@ const KnowledgeItemCard = ({ item, onDelete }: KnowledgeItemCardProps) => {
   const renderIcon = () => {
     switch (item.type) {
       case "snippet":
-        return <FileText className="h-5 w-5 text-blue-500" />;
+        return <FileText className="h-5 w-5 text-[#3a3e5d]" />;
       case "file":
         return <FileText className="h-5 w-5 text-green-500" />;
       case "link":

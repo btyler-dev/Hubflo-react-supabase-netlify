@@ -69,11 +69,8 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({
   /* ------------------------------------------------------------------ */
   /* message preprocessing                                               */
   /* ------------------------------------------------------------------ */
-  const messages: ProcessedChatMessage[] = chatMessages.map((m) =>
-    m.type === "agent"
-      ? { ...m, displayContent: processMessageContent(m.content) }
-      : m
-  );
+  // Now we'll use our rich content parser in the ChatMessageBubble component directly
+  const messages = chatMessages;
 
   const padding = isMobile ? "p-3" : "p-4";
 
@@ -98,11 +95,7 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({
           messages.map((msg, i) => (
             <ChatMessageBubble
               key={i}
-              content={
-                msg.type === "agent" && msg.displayContent
-                  ? msg.displayContent
-                  : msg.content
-              }
+              content={msg.content}
               type={msg.type}
               agent={agent}
               organization={organization}
@@ -112,6 +105,7 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({
               brandColor={brandColor}
               textColor={textColor}
               onCloseConversation={onCloseConversation}
+              onSendMessage={onSendMessage}
             />
           ))
         )}

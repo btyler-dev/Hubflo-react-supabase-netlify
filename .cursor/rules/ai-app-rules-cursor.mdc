@@ -1,0 +1,118 @@
+---
+description: 
+globs: 
+alwaysApply: true
+---
+# Best Practices for React + Vite + Supabase + TypeScript Stack
+
+## Code Style & Structure
+- **TypeScript**: Use strict typing, prefer interfaces over types for objects
+- **Formatting**: 
+  - 2 space indentation, single quotes, no semicolons (except when required)
+  - Always use `===` instead of `==`
+  - Early returns for error conditions to avoid nesting
+- **Naming Conventions**:
+  - PascalCase: Components, interfaces
+  - camelCase: Variables, functions, props
+  - kebab-case: File and directory names
+  - Prefix booleans with verbs: isLoading, hasError
+  - Prefix handlers with "handle": handleClick, handleSubmit
+
+## Component Architecture
+- Use functional components with TypeScript interfaces
+- Prefer `function` over `const` for component definitions
+- Extract reusable logic into custom hooks prefixed with "use"
+- Keep components focused and small (under 250 lines)
+- Use composition over inheritance for component relationships
+- Place static content and type definitions at the end of files
+
+## State Management
+- Use React state for component-level state
+- Lift state up for closely related components
+- Use React Context for shared state across component trees
+- Consider Zustand for more complex global state needs
+- Leverage Supabase for persistent data and realtime updates
+
+## Performance Optimization
+- Use React.memo() for expensive components
+- Apply useCallback() for functions passed as props
+- Use useMemo() for expensive calculations
+- Implement proper key props in lists (avoid index as key)
+- Utilize Vite's code splitting and dynamic imports
+- Minimize client-side calculations when possible
+
+## UI & Styling
+- Use Shadcn/UI components with Tailwind CSS
+- Follow mobile-first responsive design
+- Group Tailwind classes by category (layout, typography, colors, etc.)
+- Ensure proper contrast ratios for accessibility
+- Implement keyboard navigation for interactive elements
+- Use proper semantic HTML elements
+
+## Supabase Integration
+- Create service files to encapsulate Supabase API calls
+- Use TypeScript interfaces that match database schemas
+- Apply Row Level Security (RLS) for data access control
+- Implement proper error handling for all database operations
+- Use optimistic UI updates with error rollback
+- Follow the pattern: fetch → update local state → handle errors
+
+## Error Handling
+- Use try/catch blocks for async operations
+- Display user-friendly error messages
+- Implement error boundaries for unexpected errors
+- Use early returns and guard clauses
+- Handle edge cases explicitly
+- Log errors for debugging (but not in production)
+
+## Form Management
+- Use React Hook Form for form state
+- Validate with Zod schemas
+- Create reusable form components
+- Implement proper loading and error states
+- Use controlled inputs with proper types
+
+## Edge Functions (Supabase)
+- Keep functions small and focused
+- Validate inputs with Zod
+- Implement proper CORS headers
+- Use typed request/response interfaces
+- Handle errors consistently and return appropriate status codes
+- Separate business logic from request handling
+
+## Authentication
+- Use Supabase Auth for user management
+- Create a custom auth context provider
+- Implement proper session handling and token refresh
+- Add route protection for authenticated content
+- Handle auth errors gracefully with clear user feedback
+
+## API Integration
+- Create typed API clients for external services (like OpenAI)
+- Implement retry logic for unreliable APIs
+- Use environment variables for API keys and endpoints
+- Add proper error handling for API failures
+- Consider rate limiting for expensive operations
+
+## Testing
+- Write unit tests for utility functions
+- Test components with React Testing Library
+- Use MSW for mocking API requests
+- Implement E2E tests for critical user flows
+- Use TypeScript for test files
+
+## Optimization Tips
+- Minimize dependencies to reduce bundle size
+- Use import aliases for cleaner imports
+- Implement proper lazy loading for images and components
+- Use proper caching strategies for expensive operations
+- Monitor and optimize Core Web Vitals
+
+## Security Considerations
+- Sanitize user inputs to prevent XSS
+- Implement proper authentication and authorization
+- Use HTTPS for all API calls
+- Don't expose sensitive information in client code
+- Follow the principle of least privilege for database access
+
+Don't Repeat Yourself (DRY):

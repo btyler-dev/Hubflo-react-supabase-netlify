@@ -18,6 +18,7 @@ const navItems = [
   { to: "/onboarding", label: "Onboarding", icon: Compass },
   { to: "/agents", label: "Agents", icon: Users },
   { to: "/inbox", label: "Inbox", icon: Inbox },
+  { to: "/contacts", label: "Contacts", icon: Users },
 ];
 
 // Settings navigation items
