@@ -375,8 +375,9 @@ export const fetchAgents = async (
       const { data: conversationsData, error: conversationsError } =
         await supabase
           .from("conversations")
-          .select("agent_id")
-          .in("agent_id", agentIds);
+          .select("agent_id, agent_chat_user_id")
+          .in("agent_id", agentIds)
+          .not("agent_chat_user_id", "is", null); // Only include conversations with a valid agent_chat_user_id
 
       if (!conversationsError && conversationsData) {
         // Initialize counts object with zeros for all agent IDs
@@ -388,9 +389,9 @@ export const fetchAgents = async (
           {}
         );
 
-        // Count conversations for each agent
+        // Count conversations for each agent, only counting those with a valid user
         conversationsData.forEach((item) => {
-          if (conversationCounts[item.agent_id] !== undefined) {
+          if (conversationCounts[item.agent_id] !== undefined && item.agent_chat_user_id) {
             conversationCounts[item.agent_id]++;
           }
         });

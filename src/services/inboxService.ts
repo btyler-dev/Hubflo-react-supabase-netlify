@@ -61,11 +61,9 @@ export const inboxService = {
 
       let conversations = await response.json();
       
-      // Filter out conversations without a valid agent_chat_user_id
+      // Filter out anonymous conversations (those not linked to an agent_chat_user)
       conversations = conversations.filter(conv => 
-        conv.agent_chat_user_id && 
-        typeof conv.agent_chat_user_id === 'string' && 
-        conv.agent_chat_user_id.trim() !== ''
+        conv.agent_chat_user_id && conv.agent_chat_user_id.trim() !== ''
       );
       
       return { data: conversations, error: null };
@@ -143,11 +141,9 @@ export const inboxService = {
 
       let conversations = await response.json();
       
-      // Filter out conversations without a valid agent_chat_user_id
+      // Filter out anonymous conversations (those not linked to an agent_chat_user)
       conversations = conversations.filter(conv => 
-        conv.agent_chat_user_id && 
-        typeof conv.agent_chat_user_id === 'string' && 
-        conv.agent_chat_user_id.trim() !== ''
+        conv.agent_chat_user_id && conv.agent_chat_user_id.trim() !== ''
       );
       
       return {

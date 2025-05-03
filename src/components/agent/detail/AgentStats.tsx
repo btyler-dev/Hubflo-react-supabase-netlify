@@ -17,25 +17,25 @@ const AgentStats = ({ agentId }: AgentStatsProps) => {
       };
     }
 
-    // Filter out conversations without a valid agent_chat_user_id
-    const validConversations = conversations.filter(conv => 
-      conv.agent_chat_user_id && 
-      typeof conv.agent_chat_user_id === 'string' && 
-      conv.agent_chat_user_id.trim() !== ''
+    // Filter out anonymous conversations (not linked to an agent_chat_user)
+    const nonAnonymousConversations = conversations.filter(
+      conversation => conversation.agent_chat_user_id && conversation.agent_chat_user_id.trim() !== ''
     );
     
-    const totalConversations = validConversations.length;
+    const totalConversations = nonAnonymousConversations.length;
     
-    // Count conversations in the last 30 days
-    const now = new Date();
-    const last30DaysConversations = validConversations.filter(conv => {
-      const createdAt = new Date(conv.created_at);
-      return differenceInDays(now, createdAt) <= 30;
+    // Get conversations from the last 30 days
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+    
+    const recentConversations = nonAnonymousConversations.filter(conversation => {
+      const createdAt = new Date(conversation.created_at);
+      return createdAt >= thirtyDaysAgo;
     }).length;
 
     return {
       total: totalConversations,
-      last30Days: last30DaysConversations
+      last30Days: recentConversations
     };
   }, [conversations, isLoading]);
 
