@@ -1,8 +1,7 @@
-
 import { useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { FileText, Link as LinkIcon } from "lucide-react";
+import { FileText, Link as LinkIcon, File } from "lucide-react";
 import AddSnippetForm from "./forms/AddSnippetForm";
 import AddFileForm from "./forms/AddFileForm";
 import AddLinkForm from "./forms/AddLinkForm";
@@ -16,9 +15,11 @@ interface AddKnowledgeItemDialogProps {
 
 const AddKnowledgeItemDialog = ({ open, onOpenChange, itemType, onSuccess }: AddKnowledgeItemDialogProps) => {
   const [activeTab, setActiveTab] = useState(
-    itemType === "snippets" 
-      ? "snippets" 
-      : "links"
+    itemType === "snippets"
+      ? "snippets"
+      : itemType === "links"
+        ? "links"
+        : "files"
   );
 
   const handleTabChange = (value: string) => {
@@ -44,7 +45,7 @@ const AddKnowledgeItemDialog = ({ open, onOpenChange, itemType, onSuccess }: Add
         </DialogHeader>
 
         <Tabs defaultValue={activeTab} onValueChange={handleTabChange}>
-          <TabsList className="grid grid-cols-2 mb-6">
+          <TabsList className="grid grid-cols-3 mb-6">
             <TabsTrigger value="snippets">
               <FileText className="mr-2 h-4 w-4" />
               Snippet
@@ -52,6 +53,10 @@ const AddKnowledgeItemDialog = ({ open, onOpenChange, itemType, onSuccess }: Add
             <TabsTrigger value="links">
               <LinkIcon className="mr-2 h-4 w-4" />
               Link
+            </TabsTrigger>
+            <TabsTrigger value="files">
+              <File className="mr-2 h-4 w-4" />
+              File
             </TabsTrigger>
           </TabsList>
 
@@ -61,6 +66,10 @@ const AddKnowledgeItemDialog = ({ open, onOpenChange, itemType, onSuccess }: Add
 
           <TabsContent value="links">
             <AddLinkForm onSuccess={handleSuccess} />
+          </TabsContent>
+
+          <TabsContent value="files">
+            <AddFileForm onSuccess={handleSuccess} />
           </TabsContent>
         </Tabs>
       </DialogContent>

@@ -70,6 +70,41 @@ serve(async (req) => {
       throw new Error("No user message found in the conversation");
     }
 
+    // Perform RAG - retrieve relevant context based on the user's message
+    let retrievedContext = "";
+    try {
+      // Get embedding for the user's message
+      const queryVector = await getOpenAIEmbedding(lastUserMessage.content);
+
+      // Query the database for similar documents
+      const similarDocuments = await queryEmbeddingsEdge(
+        lastUserMessage.content,
+        5
+      );
+
+      if (similarDocuments.length > 0) {
+        retrievedContext =
+          "\n\n--- RETRIEVED CONTEXT ---\n" +
+          similarDocuments
+            .map((doc, i) => `[${i + 1}] (${doc.source})\n${doc.content}`)
+            .join("\n\n");
+
+        console.log(
+          `[DEBUG-RAG] Retrieved ${similarDocuments.length} relevant documents`
+        );
+      } else {
+        console.log(
+          `[DEBUG-RAG] No relevant documents found for query: "${lastUserMessage.content.substring(
+            0,
+            50
+          )}..."`
+        );
+      }
+    } catch (error) {
+      console.error("[DEBUG-RAG] Error retrieving context:", error);
+      // Continue without RAG context if there's an error
+    }
+
     // Build system message using all available context
     let systemMessage = "You are a helpful assistant.";
 
@@ -177,6 +212,11 @@ serve(async (req) => {
       }
 
       systemMessage += `\n\n--- RESPONSE LENGTH ---\n${lengthDescription}`;
+    }
+
+    // Add retrieved context from RAG if available
+    if (retrievedContext) {
+      systemMessage += retrievedContext;
     }
 
     // Add knowledge context if available
@@ -350,6 +390,81 @@ serve(async (req) => {
 
     // Add the OpenAI web search tool if enabled for this agent
     const tools = [closeConversationTool];
+
+    // Check if organization has a vector store for document search
+    let vectorStoreId = null;
+    if (agent.organization_id && supabaseUrl && supabaseKey) {
+      try {
+        // Query vector_store_mappings table to get the vector store ID
+        const vectorStoreResponse = await fetch(
+          `${supabaseUrl}/rest/v1/vector_store_mappings?organization_id=eq.${agent.organization_id}&select=vector_store_id`,
+          {
+            headers: {
+              Authorization: `Bearer ${supabaseKey}`,
+              apikey: supabaseKey,
+            },
+          }
+        );
+
+        if (vectorStoreResponse.ok) {
+          const vectorStoreData = await vectorStoreResponse.json();
+          if (vectorStoreData && vectorStoreData.length > 0) {
+            vectorStoreId = vectorStoreData[0].vector_store_id;
+            console.log(`[DEBUG-RAG] Found vector store ID: ${vectorStoreId}`);
+          }
+        }
+      } catch (error) {
+        console.error("[DEBUG-RAG] Error fetching vector store ID:", error);
+      }
+    }
+
+    // Add file_search tool if vector store ID was found
+    if (vectorStoreId) {
+      tools.push({
+        type: "function",
+        function: {
+          name: "file_search",
+          description: "Search for information in organization documents",
+          parameters: {
+            type: "object",
+            properties: {
+              vector_store_id: {
+                type: "string",
+                description: "The ID of the vector store to search",
+              },
+              query: {
+                type: "string",
+                description: "The search query",
+              },
+              max_results: {
+                type: "integer",
+                description: "Maximum number of results to return (default: 5)",
+              },
+            },
+            required: ["vector_store_id", "query"],
+          },
+        },
+      });
+
+      // Add instructions about file search to system message
+      systemMessage += "\n\n--- DOCUMENT SEARCH CAPABILITY ---\n";
+      systemMessage +=
+        "You have the ability to search through the organization's documents for relevant information. ";
+      systemMessage +=
+        "When a user asks about specific policies, procedures, or information that might be in documents, ";
+      systemMessage +=
+        "use the file_search function with the following parameters:\n";
+      systemMessage += `- vector_store_id: "${vectorStoreId}"\n`;
+      systemMessage +=
+        "- query: A specific search query related to what the user is asking\n";
+      systemMessage +=
+        "- max_results: Number of results to return (default: 5)\n\n";
+      systemMessage +=
+        "When citing information from documents, include the document source in your response. ";
+      systemMessage += "Format citations like this: [source: filename.pdf]";
+
+      console.log("[DEBUG-RAG] Added file_search capability to agent");
+    }
 
     // Check if web search is enabled for this agent
     if (agent.allow_web_search === "enabled") {
@@ -739,3 +854,108 @@ serve(async (req) => {
     );
   }
 });
+
+/**
+ * Creates an embedding vector using OpenAI's text-embedding-3-small model
+ */
+async function getOpenAIEmbedding(text: string): Promise<number[]> {
+  const apiKey = Deno.env.get("OPENAI_API_KEY");
+
+  if (!apiKey) {
+    throw new Error("OpenAI API key is not configured");
+  }
+
+  try {
+    const response = await fetch("https://api.openai.com/v1/embeddings", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model: "text-embedding-3-small",
+        input: text,
+      }),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(
+        `OpenAI API error: ${response.status} - ${
+          errorData.error?.message || "Unknown error"
+        }`
+      );
+    }
+
+    const data = await response.json();
+    return data.data[0].embedding;
+  } catch (error) {
+    console.error("Error generating embedding:", error);
+    throw error;
+  }
+}
+
+/**
+ * Queries the embeddings table for similar content using the Edge Function
+ */
+async function queryEmbeddingsEdge(
+  queryText: string,
+  k = 5
+): Promise<
+  Array<{
+    id: string;
+    content: string;
+    source: string;
+    document_type: string;
+    similarity: number;
+  }>
+> {
+  try {
+    // Generate embedding using OpenAI
+    const queryVector = await getOpenAIEmbedding(queryText);
+
+    // Since we're in an Edge Function, we use fetch
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+
+    if (!supabaseUrl || !supabaseKey) {
+      throw new Error("Supabase credentials missing");
+    }
+
+    // Call the match_documents RPC via REST
+    const response = await fetch(`${supabaseUrl}/rest/v1/rpc/match_documents`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${supabaseKey}`,
+        apikey: supabaseKey,
+      },
+      body: JSON.stringify({
+        query_embedding: queryVector,
+        match_threshold: 0.7,
+        match_count: k,
+        organization_filter: null,
+      }),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(
+        `Error querying embeddings: ${response.status} - ${errorText}`
+      );
+    }
+
+    const data = await response.json();
+
+    return data.map((item: any) => ({
+      id: item.id,
+      content: item.content,
+      source: item.source,
+      document_type: item.document_type,
+      similarity: item.similarity,
+    }));
+  } catch (error) {
+    console.error("Error in Edge Function queryEmbeddings:", error);
+    return [];
+  }
+}
