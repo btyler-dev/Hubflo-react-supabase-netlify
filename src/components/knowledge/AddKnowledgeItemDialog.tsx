@@ -5,12 +5,13 @@ import { FileText, Link as LinkIcon, File } from "lucide-react";
 import AddSnippetForm from "./forms/AddSnippetForm";
 import AddFileForm from "./forms/AddFileForm";
 import AddLinkForm from "./forms/AddLinkForm";
+import { KnowledgeItem } from "@/services/fileService";
 
 interface AddKnowledgeItemDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   itemType: string;
-  onSuccess?: () => void;
+  onSuccess?: (item?: KnowledgeItem) => void;
 }
 
 const AddKnowledgeItemDialog = ({ open, onOpenChange, itemType, onSuccess }: AddKnowledgeItemDialogProps) => {
@@ -26,9 +27,9 @@ const AddKnowledgeItemDialog = ({ open, onOpenChange, itemType, onSuccess }: Add
     setActiveTab(value);
   };
 
-  const handleSuccess = () => {
+  const handleSuccess = (item?: KnowledgeItem) => {
     if (onSuccess) {
-      onSuccess();
+      onSuccess(item);
     } else {
       onOpenChange(false);
     }

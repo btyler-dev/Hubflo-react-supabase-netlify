@@ -19,7 +19,10 @@ serve(async (req) => {
       const formData = await req.formData();
       const file = formData.get("file") as File;
       const purpose = (formData.get("purpose") as string) || "assistants";
-      const metadata = (formData.get("metadata") as string) || "{}";
+      const sourceType = (formData.get("source_type") as string) || null; // Get source type if provided
+
+      // OpenAI Files API doesn't accept metadata parameter
+      // So we ignore it even if it's sent from the client
 
       if (!file) {
         return new Response(JSON.stringify({ error: "No file provided" }), {
@@ -28,14 +31,17 @@ serve(async (req) => {
         });
       }
 
+      // Log information about the upload
+      console.log(
+        `Uploading file: ${file.name}, size: ${file.size} bytes, type: ${
+          file.type
+        }, source: ${sourceType || "unknown"}`
+      );
+
       // Prepare form data for OpenAI
       const openAIFormData = new FormData();
       openAIFormData.append("file", file);
       openAIFormData.append("purpose", purpose);
-
-      if (metadata && metadata !== "{}") {
-        openAIFormData.append("metadata", metadata);
-      }
 
       // Upload to OpenAI
       const uploadResponse = await fetch("https://api.openai.com/v1/files", {
@@ -56,6 +62,11 @@ serve(async (req) => {
       }
 
       const data = await uploadResponse.json();
+
+      // Add source_type to response if it was provided
+      if (sourceType) {
+        data.source_type = sourceType;
+      }
 
       return new Response(JSON.stringify(data), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -172,6 +183,54 @@ serve(async (req) => {
       }
 
       const data = await attachResponse.json();
+
+      return new Response(JSON.stringify(data), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Add new action: uploadTextAsFile - utility to create text files on the fly
+    if (action === "uploadTextAsFile") {
+      const { content, filename } = body;
+
+      if (!content || !filename) {
+        return new Response(
+          JSON.stringify({ error: "Content and filename are required" }),
+          {
+            status: 400,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          }
+        );
+      }
+
+      // Convert text to a file
+      const textBlob = new Blob([content], { type: "text/plain" });
+      const formData = new FormData();
+      formData.append(
+        "file",
+        new File([textBlob], filename, { type: "text/plain" })
+      );
+      formData.append("purpose", "assistants");
+
+      // Upload to OpenAI
+      const uploadResponse = await fetch("https://api.openai.com/v1/files", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${openAIApiKey}`,
+        },
+        body: formData,
+      });
+
+      if (!uploadResponse.ok) {
+        const error = await uploadResponse.json();
+        throw new Error(
+          `OpenAI API error: ${uploadResponse.status} - ${
+            error.error?.message || "Unknown error"
+          }`
+        );
+      }
+
+      const data = await uploadResponse.json();
 
       return new Response(JSON.stringify(data), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },

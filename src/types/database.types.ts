@@ -146,6 +146,7 @@ export type Database = {
           is_public: boolean | null
           is_template: boolean | null
           notification_email: string | null
+          notification_webhook_url: string | null
           organization_id: string
           public_id: string | null
           restrictions: string | null
@@ -173,6 +174,7 @@ export type Database = {
           is_public?: boolean | null
           is_template?: boolean | null
           notification_email?: string | null
+          notification_webhook_url?: string | null
           organization_id: string
           public_id?: string | null
           restrictions?: string | null
@@ -200,6 +202,7 @@ export type Database = {
           is_public?: boolean | null
           is_template?: boolean | null
           notification_email?: string | null
+          notification_webhook_url?: string | null
           organization_id?: string
           public_id?: string | null
           restrictions?: string | null
@@ -676,6 +679,38 @@ export type Database = {
         }
         Relationships: []
       }
+      vector_store_mappings: {
+        Row: {
+          created_at: string | null
+          id: string
+          organization_id: string
+          updated_at: string | null
+          vector_store_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          organization_id: string
+          updated_at?: string | null
+          vector_store_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          organization_id?: string
+          updated_at?: string | null
+          vector_store_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vector_store_mappings_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -744,6 +779,22 @@ export type Database = {
       is_super_admin: {
         Args: Record<PropertyKey, never>
         Returns: boolean
+      }
+      match_documents: {
+        Args: {
+          query_embedding: string
+          match_threshold?: number
+          match_count?: number
+          organization_filter?: string
+        }
+        Returns: {
+          id: string
+          content: string
+          document_type: string
+          source: string
+          organization_id: string
+          similarity: number
+        }[]
       }
       user_belongs_to_organization: {
         Args: { org_id: string }
