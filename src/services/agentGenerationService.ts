@@ -31,31 +31,20 @@ export const generateAgentSetup = async (
   input: AgentSetupInput
 ): Promise<{ data?: AgentSetupOutput; error?: Error }> => {
   try {
-    // For edge functions, we can get the URL from the environment
-    const functionUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/generate-agent-setup`;
-    
-    // Call the edge function
-    const response = await fetch(functionUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY}`
-      },
-      body: JSON.stringify(input)
+    // Use the Supabase client's functions.invoke method
+    const { data, error } = await supabase.functions.invoke('generate-agent-setup', {
+      body: input,
     });
 
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.error || `Request failed with status ${response.status}`);
+    if (error) {
+      throw new Error(error.message || 'Failed to call Edge Function');
     }
 
-    const { success, data, error } = await response.json();
-
-    if (!success || error) {
-      throw new Error(error || 'Failed to generate agent setup');
+    if (!data.success) {
+      throw new Error(data.error || 'Failed to generate agent setup');
     }
 
-    return { data };
+    return { data: data.data };
   } catch (error) {
     console.error('Error generating agent setup:', error);
     return { error: error instanceof Error ? error : new Error('Unknown error occurred') };
