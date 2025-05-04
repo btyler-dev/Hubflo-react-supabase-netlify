@@ -220,26 +220,35 @@ Your function call should include:
       console.log("Output is not an array or is missing");
     }
 
-    // Extract the function call result
-    const assistantMessage = responseData.output?.find(
-      (item) => item.type === "message" && item.role === "assistant"
+    // First try to find a direct function call in the output array (newer format)
+    let functionCall = responseData.output?.find(
+      (item) => item.type === "function_call"
     );
 
-    if (!assistantMessage) {
-      console.error("No assistant message found. Full response:", JSON.stringify(responseData));
-      throw new Error("No assistant message found in response");
+    if (functionCall) {
+      console.log("Found direct function call in output array:", functionCall.name);
+    } else {
+      // Fall back to the older format (function call inside assistant message)
+      const assistantMessage = responseData.output?.find(
+        (item) => item.type === "message" && item.role === "assistant"
+      );
+
+      if (!assistantMessage) {
+        console.error("No assistant message found. Full response:", JSON.stringify(responseData));
+        throw new Error("No assistant message found in response");
+      }
+
+      console.log("Assistant message found:", JSON.stringify({
+        type: assistantMessage.type,
+        role: assistantMessage.role,
+        content_type: Array.isArray(assistantMessage.content) ? "array" : typeof assistantMessage.content,
+        content_length: Array.isArray(assistantMessage.content) ? assistantMessage.content.length : "n/a"
+      }));
+
+      functionCall = assistantMessage.content?.find(
+        (content) => content.type === "function_call"
+      );
     }
-
-    console.log("Assistant message found:", JSON.stringify({
-      type: assistantMessage.type,
-      role: assistantMessage.role,
-      content_type: Array.isArray(assistantMessage.content) ? "array" : typeof assistantMessage.content,
-      content_length: Array.isArray(assistantMessage.content) ? assistantMessage.content.length : "n/a"
-    }));
-
-    const functionCall = assistantMessage.content?.find(
-      (content) => content.type === "function_call"
-    );
 
     if (!functionCall || functionCall.name !== "generate_ai_agent_setup") {
       console.error("Function call not found or invalid:", 
@@ -247,8 +256,15 @@ Your function call should include:
       throw new Error("Expected function call not found in response");
     }
 
-    // Parse the function arguments
-    const agentSetup: AgentSetupOutput = functionCall.arguments;
+    // Parse the function arguments - handle both formats
+    let agentSetup: AgentSetupOutput;
+    if (typeof functionCall.arguments === 'string') {
+      // Direct function call format (new)
+      agentSetup = JSON.parse(functionCall.arguments);
+    } else {
+      // Nested function call format (old)
+      agentSetup = functionCall.arguments;
+    }
 
     console.log("Agent setup generated successfully");
 
