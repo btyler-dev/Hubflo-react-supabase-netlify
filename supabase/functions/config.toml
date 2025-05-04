@@ -9,3 +9,5 @@ verify_jwt = false
 verify_jwt = false
 [get-inbox-conversations]
 verify_jwt = true
+[generate-agent-setup]
+verify_jwt = false

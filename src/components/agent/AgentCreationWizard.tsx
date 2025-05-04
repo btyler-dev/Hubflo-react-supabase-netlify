@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { clearAllCaches } from "@/services/templateService";
 import { ChevronLeft, ChevronRight, CheckCircle } from "lucide-react";
+import { generateAgentSetup, createFormFieldsFromQuestions } from "@/services/agentGenerationService";
 
 // Define a type for the personas since it might not be in database.types.ts yet
 interface Persona {
@@ -477,7 +478,21 @@ const AgentCreationWizard = ({ onClose }: { onClose: () => void }) => {
     setIsSubmitting(true);
 
     try {
-      // Create the agent with the selected properties
+      // Step 1: Generate AI agent setup
+      const { data: aiSetup, error: aiError } = await generateAgentSetup({
+        customPrompt: aiPrompt,
+        userInstructions: aiPrompt, // Using the same field for now, could be split in UI later
+        industry: selectedIndustry,
+        persona: {
+          clientFacingDescription: selectedPersona.client_facing_description || "",
+          internalDescription: selectedPersona.internal_description || "",
+        }
+      });
+
+      if (aiError) throw aiError;
+      if (!aiSetup) throw new Error("Failed to generate agent setup");
+
+      // Step 2: Create the agent with the AI-generated values
       const { data, error } = await supabase
         .from("agents")
         .insert({
@@ -488,11 +503,31 @@ const AgentCreationWizard = ({ onClose }: { onClose: () => void }) => {
           persona_id: selectedPersona.id,
           category: selectedIndustry,
           ai_creation_prompt: aiPrompt,
+          
+          // Add the AI-generated fields
+          welcome_message: aiSetup.welcomeMessage,
+          conversation_starters: aiSetup.conversationStarters,
+          thank_you_message: aiSetup.thankYouMessage,
+          instructions: aiSetup.instructions,
+          restrictions: aiSetup.restrictions,
         })
         .select()
         .single();
 
       if (error) throw error;
+
+      // Step 3: Create form fields from questions if any
+      if (aiSetup.questions && aiSetup.questions.length > 0) {
+        const { success, error: formError } = await createFormFieldsFromQuestions(
+          data.id,
+          aiSetup.questions
+        );
+        
+        if (!success) {
+          console.error("Error creating form fields:", formError);
+          // Continue anyway as the agent was created successfully
+        }
+      }
 
       // Clear any cached agent data
       clearAllCaches();
