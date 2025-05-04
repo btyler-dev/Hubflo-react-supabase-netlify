@@ -157,14 +157,6 @@ Your function call should include:
       }
     ];
 
-    // Also fix the tool_choice structure
-    const tool_choice = {
-      type: "function",
-      function: {
-        name: "generate_ai_agent_setup"
-      }
-    };
-
     // Call OpenAI API with the Responses API
     console.log("Making request to OpenAI API");
     const response = await fetch("https://api.openai.com/v1/responses", {
@@ -175,9 +167,15 @@ Your function call should include:
       },
       body: JSON.stringify({
         model: "gpt-4o",
-        input: systemPrompt,
+        input: [
+          {
+            type: "message",
+            role: "system",
+            content: systemPrompt
+          }
+        ],
         tools: tools,
-        tool_choice: tool_choice
+        tool_choice: "auto"
       }),
     });
 
