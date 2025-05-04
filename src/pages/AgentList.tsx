@@ -24,6 +24,7 @@ import { Badge } from "@/components/ui/badge";
 import { getConsistentColor } from "@/lib/utils";
 import { LucideIconByName, IconMap } from "@/components/ui/lucide-icons";
 import { fetchAgents, clearAllCaches, deleteAgent } from "@/services/templateService";
+import PageHeader from "@/components/layout/PageHeader";
 
 const newAgentSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -294,15 +295,13 @@ const AgentList = () => {
 
   return (
     <MainLayout>
+      <PageHeader title="Agents" />
+      
       <div className="container mx-auto py-6 max-w-4xl">
-        <div className="modern-page-header mb-6">
-          <h1 className="modern-page-title">Agents</h1>
-        </div>
-
         <div className="flex justify-between items-center mb-6">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <div className="flex justify-between items-center mb-6">
-              <TabsList className="bg-muted/20">
+              <TabsList>
                 <TabsTrigger value="my-agents" className="flex items-center">
                   <Users className="h-4 w-4 mr-2" />
                   My Agents
@@ -312,11 +311,12 @@ const AgentList = () => {
                   Templates
                 </TabsTrigger>
               </TabsList>
-
+              
               {activeTab === "my-agents" && (
                 <Button
                   onClick={() => setIsCreateDialogOpen(true)}
                   disabled={!organization}
+                  size="sm"
                 >
                   <Plus className="mr-2 h-4 w-4" />
                   Create New Agent

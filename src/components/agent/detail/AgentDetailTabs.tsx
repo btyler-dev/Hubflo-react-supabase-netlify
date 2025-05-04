@@ -6,9 +6,15 @@ type AgentDetailTabsProps = {
   activeTab: string;
   onTabChange?: (tab: string) => void;
   agentId: string;
+  showPreviewTab?: boolean;
 };
 
-const AgentDetailTabs = ({ activeTab, onTabChange, agentId }: AgentDetailTabsProps) => {
+const AgentDetailTabs = ({ 
+  activeTab, 
+  onTabChange, 
+  agentId,
+  showPreviewTab = true
+}: AgentDetailTabsProps) => {
   const { count, isLoading } = useAgentConversations(agentId);
 
   const handleTabClick = (tab: string) => {
@@ -29,15 +35,17 @@ const AgentDetailTabs = ({ activeTab, onTabChange, agentId }: AgentDetailTabsPro
         </span>
       </div>
 
-      <div
-        className={`app-header-tab ${activeTab === "preview" ? "active" : ""}`}
-        onClick={() => handleTabClick("preview")}
-      >
-        <span className="flex items-center">
-          <Eye className="w-4 h-4 mr-1.5" />
-          Preview
-        </span>
-      </div>
+      {showPreviewTab && (
+        <div
+          className={`app-header-tab ${activeTab === "preview" ? "active" : ""}`}
+          onClick={() => handleTabClick("preview")}
+        >
+          <span className="flex items-center">
+            <Eye className="w-4 h-4 mr-1.5" />
+            Preview
+          </span>
+        </div>
+      )}
 
       <div
         className={`app-header-tab ${activeTab === "form" ? "active" : ""}`}

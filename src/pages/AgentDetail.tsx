@@ -10,14 +10,14 @@ import AgentSettingsTab from "@/components/agent/tabs/AgentSettingsTab";
 import AgentPreviewTab from "@/components/agent/tabs/AgentPreviewTab";
 import AgentFormFieldsTab from "@/components/agent/tabs/AgentFormFieldsTab";
 import AgentPublishTab from "@/components/agent/tabs/AgentPublishTab";
-import AgentActivationToggle from "@/components/agent/detail/AgentActivationToggle";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import AgentDetailTabs from "@/components/agent/detail/AgentDetailTabs";
 import AgentChatHistoryTab from "@/components/agent/tabs/AgentChatHistoryTab";
-import { Button } from "@/components/ui/button";
-import { Share2 } from "lucide-react";
-import { copyToClipboard } from "@/lib/utils";
+import AgentStats from "@/components/agent/detail/AgentStats";
 import { clearAllCaches } from "@/services/templateService";
+import { X, MessageCircle } from "lucide-react";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import ChatBubble from "@/components/agent/ChatBubble";
 
 const AgentDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -27,6 +27,7 @@ const AgentDetail = () => {
   const [activeTab, setActiveTab] = useState<string>("settings");
   const { organization } = useAuth();
   const { toast } = useToast();
+  const [previewExpanded, setPreviewExpanded] = useState(false);
 
   useEffect(() => {
     const fetchAgent = async () => {
@@ -87,24 +88,6 @@ const AgentDetail = () => {
     }
   };
 
-  const handleCopyShareLink = () => {
-    if (agent && agent.public_id) {
-      const shareLink = `${window.location.origin}/chat/${agent.public_id}`;
-      copyToClipboard(shareLink);
-
-      toast({
-        title: "Link copied",
-        description: "Agent share link copied to clipboard",
-      });
-    } else {
-      toast({
-        variant: "destructive",
-        title: "Cannot share",
-        description: "This agent doesn't have a public ID yet. Publish it first.",
-      });
-    }
-  };
-
   if (loading) {
     return <AgentDetailSkeleton />;
   }
@@ -126,22 +109,47 @@ const AgentDetail = () => {
     setActiveTab(tab);
   };
 
-  const renderActionButtons = () => (
-    <>
-      <AgentActivationToggle
-        agent={agent}
-        updateAgent={updateAgent}
-      />
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={handleCopyShareLink}
-      >
-        <Share2 className="h-4 w-4 mr-2" />
-        Share
-      </Button>
-    </>
-  );
+  // The chat bubble animation style
+  const avatarPulseStyle = {
+    animation: 'avatar-pulse 2s infinite',
+  };
+
+  // Define the animation in a style tag if it doesn't exist
+  const ensureAnimationStyles = () => {
+    const styleId = 'avatar-pulse-animation';
+    if (!document.getElementById(styleId)) {
+      const style = document.createElement('style');
+      style.id = styleId;
+      style.textContent = `
+        @keyframes avatar-pulse {
+          0% {
+            transform: scale(1);
+            opacity: 0.7;
+          }
+          50% {
+            transform: scale(1.2);
+            opacity: 0;
+          }
+          100% {
+            transform: scale(1);
+            opacity: 0;
+          }
+        }
+      `;
+      document.head.appendChild(style);
+    }
+  };
+
+  // Ensure animation styles are added
+  ensureAnimationStyles();
+
+  // Get the first letters for avatar fallback
+  const getInitials = (name: string) => {
+    return name?.charAt(0).toUpperCase() || 'A';
+  };
+
+  const welcomeMessage = agent.welcome_message || "Hi! How can I assist you?";
+  const brandColor = organization?.brand_color || "#060520";
 
   return (
     <MainLayout>
@@ -149,35 +157,102 @@ const AgentDetail = () => {
         <AgentDetailHeader
           agent={agent}
           updateAgent={updateAgent}
-          actions={renderActionButtons()}
+          actions={<AgentStats agentId={agent.id} />}
         >
-          <AgentDetailTabs activeTab={activeTab} onTabChange={handleTabChange} agentId={agent.id} />
+          <AgentDetailTabs activeTab={activeTab} onTabChange={handleTabChange} agentId={agent.id} showPreviewTab={false} />
         </AgentDetailHeader>
 
-        <div className="flex-1 overflow-auto px-8 py-4">
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex-1 flex flex-col h-full">
-            <TabsContent value="settings" className="h-full w-full mt-0">
-              <AgentSettingsTab agent={agent} updateAgent={updateAgent} />
-            </TabsContent>
+        <div className="flex-1 overflow-auto py-8">
+          <div className="max-w-[56rem] mx-auto px-6">
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex-1 flex flex-col h-full">
+              <TabsContent value="settings" className="h-full w-full mt-0">
+                <AgentSettingsTab agent={agent} updateAgent={updateAgent} />
+              </TabsContent>
 
-            <TabsContent value="preview" className="h-full w-full mt-0">
-              <div className="rounded-lg h-full w-full">
-                <AgentPreviewTab agent={agent} organization={organization} />
+              <TabsContent value="form" className="h-full w-full mt-0">
+                <AgentFormFieldsTab agent={agent} />
+              </TabsContent>
+
+              <TabsContent value="conversations" className="h-full w-full mt-0">
+                <AgentChatHistoryTab agent={agent} />
+              </TabsContent>
+
+              <TabsContent value="publish" className="h-full w-full mt-0">
+                <AgentPublishTab agent={agent} updateAgent={updateAgent} />
+              </TabsContent>
+            </Tabs>
+          </div>
+        </div>
+
+        {/* Floating chat preview */}
+        <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end">
+          {previewExpanded ? (
+            <div className="w-[400px] h-[600px] mb-4 bg-white rounded-lg shadow-xl overflow-hidden transition-all duration-300">
+              <div className="relative w-full h-full bg-white">
+                <button 
+                  className="absolute top-4 right-4 z-10 bg-white rounded-full p-1 shadow-md hover:bg-gray-100"
+                  onClick={() => setPreviewExpanded(false)}
+                  aria-label="Close preview"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+                <AgentPreviewTab 
+                  agent={agent} 
+                  organization={organization} 
+                  hideHeader={false}
+                />
               </div>
-            </TabsContent>
-
-            <TabsContent value="form" className="h-full w-full mt-0">
-              <AgentFormFieldsTab agent={agent} />
-            </TabsContent>
-
-            <TabsContent value="conversations" className="h-full w-full mt-0">
-              <AgentChatHistoryTab agent={agent} />
-            </TabsContent>
-
-            <TabsContent value="publish" className="h-full w-full mt-0">
-              <AgentPublishTab agent={agent} updateAgent={updateAgent} />
-            </TabsContent>
-          </Tabs>
+            </div>
+          ) : (
+            <>
+              {/* Test badge */}
+              <div className="bg-amber-100 text-amber-800 font-medium text-sm px-3 py-1 rounded-full mb-3 shadow-sm">
+                Test your agent
+              </div>
+              
+              {/* Message greeting bubble */}
+              <div className="bg-white rounded-xl py-2 px-4 shadow-md mb-2 max-w-[240px] relative">
+                <p className="text-gray-800 text-sm">{welcomeMessage}</p>
+                <div className="absolute bottom-[-8px] right-4 h-4 w-4 bg-white transform rotate-45"></div>
+              </div>
+              
+              {/* Avatar button */}
+              <button
+                onClick={() => setPreviewExpanded(true)}
+                className="relative rounded-full shadow-lg p-0 overflow-visible"
+                style={{ width: '60px', height: '60px' }}
+                aria-label="Show agent preview"
+              >
+                <div className="relative h-full w-full">
+                  <Avatar className="h-full w-full relative z-10">
+                    {agent.avatar_url ? (
+                      <AvatarImage src={agent.avatar_url} alt={agent.title} className="z-10" />
+                    ) : (
+                      <AvatarFallback 
+                        style={{
+                          backgroundColor: brandColor,
+                          color: (brandColor === "#ffffff" || brandColor === "#fff") ? "#000000" : "#ffffff",
+                          position: 'relative',
+                          zIndex: 10
+                        }}
+                      >
+                        <MessageCircle size={28} />
+                      </AvatarFallback>
+                    )}
+                  </Avatar>
+                  
+                  {/* Pulse animation element positioned around the avatar */}
+                  <span
+                    className="absolute inset-[-5px] rounded-full z-0"
+                    style={{
+                      backgroundColor: `${brandColor}66`, // 40% opacity
+                      ...avatarPulseStyle
+                    }}
+                  ></span>
+                </div>
+              </button>
+            </>
+          )}
         </div>
       </div>
     </MainLayout>
