@@ -96,68 +96,74 @@ Your function call should include:
     const tools = [
       {
         type: "function",
-        function: {
-          name: "generate_ai_agent_setup",
-          description: "Generate a complete setup for an AI agent based on user requirements",
-          parameters: {
-            type: "object",
-            properties: {
-              welcomeMessage: {
-                type: "string",
-                description: "A welcoming message to display to users when they first interact with the agent"
-              },
-              conversationStarters: {
-                type: "array",
-                description: "2-3 very short conversation starter suggestions for users (keep these brief)",
-                items: {
-                  type: "string"
-                },
-                maxItems: 3
-              },
-              thankYouMessage: {
-                type: "string",
-                description: "A thank you message to display after interactions are complete"
-              },
-              instructions: {
-                type: "string",
-                description: "Detailed instructions for how the agent should behave, what it should do, and how it should respond"
-              },
-              restrictions: {
-                type: "string",
-                description: "Restrictions or limitations for the agent (what it should not do or discuss)"
-              },
-              questions: {
-                type: "array",
-                description: "Questions the agent should ask users to gather necessary information",
-                items: {
-                  type: "object",
-                  properties: {
-                    label: {
-                      type: "string",
-                      description: "Label or title of the question"
-                    },
-                    answerType: {
-                      type: "string",
-                      description: "Type of answer expected (text, options, number, etc.)"
-                    },
-                    instructions: {
-                      type: "string",
-                      description: "Instructions for answering the question"
-                    },
-                    isRequired: {
-                      type: "boolean",
-                      description: "Whether this question must be answered"
-                    }
-                  },
-                  required: ["label", "answerType", "isRequired"]
-                }
-              }
+        name: "generate_ai_agent_setup",
+        description: "Generate a complete setup for an AI agent based on user requirements",
+        parameters: {
+          type: "object",
+          properties: {
+            welcomeMessage: {
+              type: "string",
+              description: "A welcoming message to display to users when they first interact with the agent"
             },
-            required: ["welcomeMessage", "conversationStarters", "thankYouMessage", "instructions", "restrictions", "questions"]
-          }
+            conversationStarters: {
+              type: "array",
+              description: "2-3 very short conversation starter suggestions for users (keep these brief)",
+              items: {
+                type: "string"
+              },
+              maxItems: 3
+            },
+            thankYouMessage: {
+              type: "string",
+              description: "A thank you message to display after interactions are complete"
+            },
+            instructions: {
+              type: "string",
+              description: "Detailed instructions for how the agent should behave, what it should do, and how it should respond"
+            },
+            restrictions: {
+              type: "string",
+              description: "Restrictions or limitations for the agent (what it should not do or discuss)"
+            },
+            questions: {
+              type: "array",
+              description: "Questions the agent should ask users to gather necessary information",
+              items: {
+                type: "object",
+                properties: {
+                  label: {
+                    type: "string",
+                    description: "Label or title of the question"
+                  },
+                  answerType: {
+                    type: "string",
+                    description: "Type of answer expected (text, options, number, etc.)"
+                  },
+                  instructions: {
+                    type: "string",
+                    description: "Instructions for answering the question"
+                  },
+                  isRequired: {
+                    type: "boolean",
+                    description: "Whether this question must be answered"
+                  }
+                },
+                required: ["label", "answerType", "isRequired"]
+              }
+            }
+          },
+          required: ["welcomeMessage", "conversationStarters", "thankYouMessage", "instructions", "restrictions", "questions"]
         }
       }
     ];
+
+    // Also fix the tool_choice structure
+    const tool_choice = {
+      type: "function",
+      function: {
+        name: "generate_ai_agent_setup"
+      }
+    };
 
     // Call OpenAI API with the Responses API
     console.log("Making request to OpenAI API");
@@ -171,7 +177,7 @@ Your function call should include:
         model: "gpt-4o",
         input: systemPrompt,
         tools: tools,
-        tool_choice: { type: "function", function: { name: "generate_ai_agent_setup" } }
+        tool_choice: tool_choice
       }),
     });
 
