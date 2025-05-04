@@ -24,6 +24,7 @@ import { Badge } from "@/components/ui/badge";
 import { getConsistentColor } from "@/lib/utils";
 import { LucideIconByName, IconMap } from "@/components/ui/lucide-icons";
 import { fetchAgents, clearAllCaches, deleteAgent } from "@/services/templateService";
+import AgentCreationModal from "@/components/agent/AgentCreationModal";
 
 const newAgentSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -35,7 +36,7 @@ const AgentList = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [deleteAgentId, setDeleteAgentId] = useState<string | null>(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [organizationError, setOrganizationError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<string>("my-agents");
   const [conversationCounts, setConversationCounts] = useState<Record<string, number>>({});
@@ -205,7 +206,7 @@ const AgentList = () => {
         title: "Organization required",
         description: "You must be part of an organization to create an agent."
       });
-      setIsCreateDialogOpen(false);
+      setIsCreateModalOpen(false);
       navigate("/organization-setup");
       return;
     }
@@ -232,7 +233,7 @@ const AgentList = () => {
         description: "Your new agent has been created successfully."
       });
 
-      setIsCreateDialogOpen(false);
+      setIsCreateModalOpen(false);
       form.reset();
       await fetchAgentsData();
     } catch (error: any) {
@@ -315,7 +316,7 @@ const AgentList = () => {
 
               {activeTab === "my-agents" && (
                 <Button
-                  onClick={() => setIsCreateDialogOpen(true)}
+                  onClick={() => setIsCreateModalOpen(true)}
                   disabled={!organization}
                 >
                   <Plus className="mr-2 h-4 w-4" />
@@ -529,55 +530,10 @@ const AgentList = () => {
           </DialogContent>
         </Dialog>
 
-        <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Create New Agent</DialogTitle>
-              <DialogDescription>
-                Enter the basic details for your new AI agent. You can add more information later.
-              </DialogDescription>
-            </DialogHeader>
-
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(handleCreateAgent)} className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="title"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Title *</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Customer Support Agent" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="description"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Description</FormLabel>
-                      <FormControl>
-                        <Textarea placeholder="Handles customer queries about product features and pricing" {...field} value={field.value || ''} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <DialogFooter>
-                  <Button type="button" variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
-                    Cancel
-                  </Button>
-                  <Button type="submit">Create & Continue</Button>
-                </DialogFooter>
-              </form>
-            </Form>
-          </DialogContent>
-        </Dialog>
+        <AgentCreationModal 
+          isOpen={isCreateModalOpen} 
+          onClose={() => setIsCreateModalOpen(false)} 
+        />
       </div>
     </MainLayout>
   );
