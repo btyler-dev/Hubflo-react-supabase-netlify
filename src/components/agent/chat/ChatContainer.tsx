@@ -5,6 +5,7 @@ import { ChatInput } from "@/components/agent/chat/ChatInput";
 import { ResetButton } from "@/components/agent/chat/ResetButton";
 import { ConversationStarters } from "@/components/agent/chat/ConversationStarters";
 import { FollowUpSuggestions } from "@/components/agent/chat/FollowUpSuggestions";
+import { parseRichContent } from "@/utils/richContentParser";
 import { parseFollowUpSuggestions } from "@/utils/followUpSuggestions";
 
 interface ChatContainerProps {
@@ -27,9 +28,30 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false }
   } = useChatContext();
 
   const showConversationStarters = chatMessages.length === 1 && agent?.conversation_starters?.length > 0;
+  
   const lastAgentMessage = [...chatMessages].reverse().find(m => m.type === "agent");
-  const followUpSuggestions = lastAgentMessage ? parseFollowUpSuggestions(lastAgentMessage.content) : [];
+  
+  const richContent = lastAgentMessage ? parseRichContent(lastAgentMessage.content) : { bottomContent: [], belowContent: [] };
+  console.log('Rich content parsed:', richContent);
+  
+  const legacyFollowUpSuggestions = lastAgentMessage ? parseFollowUpSuggestions(lastAgentMessage.content) : [];
+  console.log('Legacy follow-up suggestions:', legacyFollowUpSuggestions);
+  
+  // Check if there's a scheduling widget
+  const hasSchedulingWidget = richContent.belowContent?.some(item => item.type === 'SCHEDULING');
+  console.log('Has scheduling widget:', hasSchedulingWidget);
+  console.log('Below content items:', richContent.belowContent);
+  
+  // Add "I've booked a slot" suggestion if there's a scheduling widget
+  const followUpSuggestions = [
+    ...richContent.bottomContent.filter(item => item.type === 'FOLLOWUP').map(item => item.content),
+    ...legacyFollowUpSuggestions,
+    ...(hasSchedulingWidget ? ["I've booked a slot"] : [])
+  ];
+  console.log('Follow-up suggestions:', followUpSuggestions);
+  
   const showFollowUps = followUpSuggestions.length > 0 && !showConversationStarters;
+  console.log('Should show follow-ups:', showFollowUps, 'showConversationStarters:', showConversationStarters);
 
   return (
     <div className="flex flex-col h-full w-full bg-white">

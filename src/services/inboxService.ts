@@ -45,7 +45,10 @@ export const inboxService = {
             "Content-Type": "application/json",
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({ userId }),
+          body: JSON.stringify({ 
+            userId,
+            filterAnonymous: true  // Add parameter to filter anonymous users
+          }),
         }
       );
 
@@ -56,7 +59,13 @@ export const inboxService = {
         );
       }
 
-      const conversations = await response.json();
+      let conversations = await response.json();
+      
+      // Filter out anonymous conversations (those not linked to an agent_chat_user)
+      conversations = conversations.filter(conv => 
+        conv.agent_chat_user_id && conv.agent_chat_user_id.trim() !== ''
+      );
+      
       return { data: conversations, error: null };
     } catch (error) {
       console.error("Error in getConversations:", error);
@@ -118,6 +127,7 @@ export const inboxService = {
           body: JSON.stringify({
             userId,
             agentId, // Add the agent ID to filter conversations
+            filterAnonymous: true // Add parameter to filter anonymous users
           }),
         }
       );
@@ -129,7 +139,13 @@ export const inboxService = {
         );
       }
 
-      const conversations = await response.json();
+      let conversations = await response.json();
+      
+      // Filter out anonymous conversations (those not linked to an agent_chat_user)
+      conversations = conversations.filter(conv => 
+        conv.agent_chat_user_id && conv.agent_chat_user_id.trim() !== ''
+      );
+      
       return {
         data: conversations,
         error: null,
@@ -186,6 +202,7 @@ export const inboxService = {
       agentInfo?: {
         agent_name?: string | null;
         avatar_url?: string | null;
+        title?: string | null;
       };
       userInfo?: {
         name?: string | null;
@@ -235,7 +252,7 @@ export const inboxService = {
       // Fetch agent details
       const { data: agentData, error: agentError } = await supabase
         .from("agents")
-        .select("agent_name, avatar_url")
+        .select("agent_name, avatar_url, title")
         .eq("id", convData.agent_id)
         .single();
 

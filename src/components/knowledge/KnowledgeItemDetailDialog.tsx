@@ -1,4 +1,3 @@
-
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { FileText, Link as LinkIcon, Download, ExternalLink } from "lucide-react";
@@ -57,7 +56,7 @@ const KnowledgeItemDetailDialog = ({ open, onOpenChange, item }: KnowledgeItemDe
   const renderIcon = () => {
     switch (item.type) {
       case "snippet":
-        return <FileText className="h-5 w-5 text-blue-500" />;
+        return <FileText className="h-5 w-5 text-[#3a3e5d]" />;
       case "file":
         return <FileText className="h-5 w-5 text-green-500" />;
       case "link":

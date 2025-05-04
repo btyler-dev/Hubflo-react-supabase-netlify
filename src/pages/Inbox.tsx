@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import MainLayout from "@/components/layout/MainLayout";
-import InboxLayout from "@/components/inbox/InboxLayout";
 import ConversationList from "@/components/inbox/ConversationList";
 import ConversationDetails from "@/components/inbox/ConversationDetails";
 import ConversationFormFields from "@/components/inbox/ConversationFormFields";
@@ -10,6 +9,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Tables } from "@/types/database.types";
 import { inboxService } from "@/services/inboxService";
+import PageHeader from "@/components/layout/PageHeader";
+import { cn } from "@/lib/utils";
 
 // Define the conversation type with extended properties from the database type
 export type Conversation = Partial<Tables<"conversations">> & {
@@ -24,6 +25,7 @@ export type Conversation = Partial<Tables<"conversations">> & {
   form_field_values?: Record<string, string>;
   state: 'open' | 'completed';
   message_count?: number;
+  is_anonymous?: boolean;
 };
 
 // Define types for the database responses
@@ -143,10 +145,14 @@ const Inbox = () => {
 
   return (
     <MainLayout>
-      <div className="h-full w-full overflow-hidden flex flex-col mb-0 pb-0">
-        <InboxLayout
-          conversationList={
-            isLoading ? (
+      <div className="h-full w-full overflow-hidden flex flex-col">
+        <PageHeader title="Inbox" />
+        
+        {/* Main three-column layout - adjusted flex-1 and added overflow-hidden */}
+        <div className={cn("flex flex-1 overflow-hidden")}>
+          {/* Sidebar with conversations */}
+          <div className="w-80 flex-shrink-0 border-r bg-white overflow-y-auto">
+            {isLoading ? (
               <div className="flex flex-col justify-center items-center h-full">
                 <Spinner size="lg" />
                 {loadingProgress && (
@@ -167,15 +173,22 @@ const Inbox = () => {
                 }}
                 isLoading={isLoading}
               />
-            )
-          }
-          conversationDetails={
-            <ConversationDetails conversation={selectedConversation} />
-          }
-          formFields={
+            )}
+          </div>
+
+          {/* Main content area - adjusted structure */}
+          <div className="flex-1 flex flex-col overflow-hidden">
+            {/* Chat area - adjusted to fill remaining space */}
+            <div className="flex-1 overflow-y-auto bg-white">
+              <ConversationDetails conversation={selectedConversation} />
+            </div>
+          </div>
+
+          {/* Form fields panel - kept as is */}
+          <div className="w-72 flex-shrink-0 border-l bg-white overflow-y-auto">
             <ConversationFormFields conversation={selectedConversation} />
-          }
-        />
+          </div>
+        </div>
       </div>
     </MainLayout>
   );

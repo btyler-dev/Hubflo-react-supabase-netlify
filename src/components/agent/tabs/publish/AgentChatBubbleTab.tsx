@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -111,22 +110,22 @@ const AgentChatBubbleTab = ({ agent, updateAgent }: AgentChatBubbleTabProps) => 
         </Button>
       </div>
       
-      <div className="bg-muted/50 p-4 rounded-md border border-border">
-        <h4 className="text-sm font-medium mb-2">How to integrate the chat bubble</h4>
-        <ol className="list-decimal list-inside space-y-2 text-sm text-foreground">
+      <div className="bg-[#f3f5fb] p-4 rounded-md border border-[#e4e7f2]">
+        <h4 className="text-sm font-medium mb-2 text-gray-700">How to integrate the chat bubble</h4>
+        <ol className="list-decimal list-inside space-y-2 text-sm text-gray-600">
           <li>Copy the embed code above</li>
           <li>Paste it before the closing <code>&lt;/body&gt;</code> tag in your website's HTML</li>
           <li>The chat bubble will appear in the bottom right corner of your website</li>
           <li>Customize the welcome message above to personalize the initial message</li>
           <li>The chat bubble will inherit your brand color automatically</li>
         </ol>
-        <p className="text-sm text-muted-foreground mt-2">
+        <p className="text-sm text-gray-600 mt-2">
           This is ideal for websites where you want to provide instant support or information to your visitors.
         </p>
         
-        <div className="mt-4 pt-4 border-t border-border">
-          <h4 className="text-sm font-medium mb-2">Testing your chat bubble</h4>
-          <p className="text-sm text-muted-foreground mb-3">
+        <div className="mt-4 pt-4 border-t border-[#e4e7f2]">
+          <h4 className="text-sm font-medium mb-2 text-gray-700">Testing your chat bubble</h4>
+          <p className="text-sm text-gray-600 mb-3">
             Want to see how your chat bubble will look? Preview it without adding it to your website:
           </p>
           <Button variant="outline" size="sm" onClick={() => window.open(testUrl, '_blank')}>

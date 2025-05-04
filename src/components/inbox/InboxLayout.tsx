@@ -1,5 +1,6 @@
 import React from "react";
 import { cn } from "@/lib/utils";
+import PageHeader from "@/components/layout/PageHeader";
 
 interface InboxLayoutProps {
   conversationList: React.ReactNode;
@@ -16,10 +17,7 @@ const InboxLayout = ({
 }: InboxLayoutProps) => {
   return (
     <div className="flex flex-col h-full w-full">
-      {/* Header with border-bottom */}
-      <div className="p-4 border-b">
-        <h1 className="text-xl font-semibold">Inbox</h1>
-      </div>
+      <PageHeader title="Inbox" />
 
       {/* Main three-column layout */}
       <div className={cn("flex flex-1 overflow-hidden", className)}>
