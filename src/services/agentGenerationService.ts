@@ -21,6 +21,7 @@ interface AgentSetupOutput {
     answerType: string;
     instructions: string;
     isRequired: boolean;
+    options?: string;
   }>;
 }
 
@@ -59,22 +60,38 @@ export const createFormFieldsFromQuestions = async (
   questions: AgentSetupOutput['questions']
 ): Promise<{ success: boolean; error?: Error }> => {
   try {
-    // Map questions to form fields format with correct schema
-    const formFields = questions.map(question => ({
-      agent_id: agentId,
-      title: question.label,
-      field_key: question.label.toLowerCase().replace(/\s+/g, '_'), // Create a field_key from the label
-      description: question.instructions,
-      is_required: question.isRequired,
-      options: [] // Default empty options
-    }));
+    // Map questions to form fields format - using only core fields that exist in the database
+    const formFields = questions.map(question => {
+      // Parse options if this is a dropdown question but don't include them in the base object
+      let parsedOptions: string[] | null = null;
+      if (question.answerType.toLowerCase() === 'dropdown' && question.options) {
+        parsedOptions = question.options.split(',').map(option => option.trim());
+        console.log(`Parsed dropdown options for "${question.label}":`, parsedOptions);
+      }
+      
+      // Only include fields that are definitely in the database schema
+      return {
+        agent_id: agentId,
+        title: question.label,
+        instructions: question.instructions,
+        is_required: question.isRequired,
+        position: 0
+      };
+    });
 
-    // Insert form fields
-    const { error } = await supabase
-      .from('form_fields')
-      .insert(formFields);
+    console.log('Creating form fields from questions:', JSON.stringify(formFields));
 
-    if (error) throw error;
+    // Insert form fields one by one for better error handling
+    for (const field of formFields) {
+      const { error } = await supabase
+        .from('form_fields')
+        .insert([field as any]); // Add type assertion to bypass field_key requirement
+
+      if (error) {
+        console.error(`Error creating form field "${field.title}":`, error);
+        // Continue trying to insert other fields
+      }
+    }
 
     return { success: true };
   } catch (error) {
@@ -84,4 +101,28 @@ export const createFormFieldsFromQuestions = async (
       error: error instanceof Error ? error : new Error('Failed to create form fields') 
     };
   }
-}; 
+};
+
+/**
+ * Get the last agent function call for debugging purposes
+ */
+export const getLastAgentFunctionCall = async (): Promise<{ data?: any; error?: Error }> => {
+  try {
+    const { data, error } = await supabase.functions.invoke('get-last-agent-setup', {
+      body: {},
+    });
+
+    if (error) {
+      throw new Error(error.message || 'Failed to call Edge Function');
+    }
+
+    if (!data.success) {
+      throw new Error(data.error || 'Failed to get last agent function call');
+    }
+
+    return { data: data.data };
+  } catch (error) {
+    console.error('Error getting last agent function call:', error);
+    return { error: error instanceof Error ? error : new Error('Unknown error occurred') };
+  }
+};

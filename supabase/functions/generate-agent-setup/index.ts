@@ -89,7 +89,18 @@ Your function call should include:
 3. A thank you message for after interactions
 4. Detailed instructions for the agent (this is the most important part)
 5. Any restrictions the agent should follow
-6. A set of questions the agent should ask users to gather necessary information
+6. A set of questions the agent should ask users to gather necessary information (IMPORTANT: always include at least 2-3 relevant questions)
+
+IMPORTANT NOTE: Questions are a critical part of the agent setup. You MUST provide at least 2-3 relevant questions that the agent should ask to gather information from users. Each question should have:
+- label: A clear title for the question
+- answerType: The type of input expected (text, number, dropdown, etc.)
+- instructions: Guidelines for answering the question
+- isRequired: Whether the question must be answered (true/false)
+- options: If answerType is "dropdown", provide a comma-separated list of options (e.g., "Small,Medium,Large")
+
+Examples of dropdown questions:
+1. A question asking for company size might have options like "1-10 employees,11-50 employees,51-200 employees,201+ employees"
+2. A question about service preferences might have options like "Basic package,Standard package,Premium package"
 `;
 
     // Define the function for OpenAI to call
@@ -146,6 +157,10 @@ Your function call should include:
                   isRequired: {
                     type: "boolean",
                     description: "Whether this question must be answered"
+                  },
+                  options: {
+                    type: "string",
+                    description: "Options, separated by a comma, in case the question type is a dropdown only."
                   }
                 },
                 required: ["label", "answerType", "isRequired"]
@@ -176,7 +191,7 @@ Your function call should include:
           {
             type: "message",
             role: "user",
-            content: "Please help me set up an AI agent for my business. Generate appropriate settings based on the information provided."
+            content: "Please help me set up an AI agent for my business. Generate appropriate settings based on the information provided. Make sure to include at least 2-3 relevant questions that the agent should ask users to gather information."
           }
         ],
         tools: tools,
@@ -260,13 +275,52 @@ Your function call should include:
     let agentSetup: AgentSetupOutput;
     if (typeof functionCall.arguments === 'string') {
       // Direct function call format (new)
+      console.log("FULL FUNCTION CALL ARGS (JSON string format):", functionCall.arguments);
       agentSetup = JSON.parse(functionCall.arguments);
+      
+      // Store this function call for debugging
+      try {
+        // Store important debug info in a temporary Deno.env variable
+        // This data will be available until the next deployment
+        Deno.env.set('LAST_FUNCTION_CALL', functionCall.arguments);
+        Deno.env.set('LAST_FUNCTION_CALL_TIME', new Date().toISOString());
+      } catch (storeError) {
+        console.error("Failed to store function call:", storeError);
+      }
     } else {
       // Nested function call format (old)
+      console.log("FULL FUNCTION CALL ARGS (object format):", JSON.stringify(functionCall.arguments, null, 2));
       agentSetup = functionCall.arguments;
+      
+      // Store this function call for debugging
+      try {
+        // Store important debug info in a temporary Deno.env variable
+        // This data will be available until the next deployment
+        Deno.env.set('LAST_FUNCTION_CALL', JSON.stringify(functionCall.arguments));
+        Deno.env.set('LAST_FUNCTION_CALL_TIME', new Date().toISOString());
+      } catch (storeError) {
+        console.error("Failed to store function call:", storeError);
+      }
     }
 
     console.log("Agent setup generated successfully");
+    console.log("Generated agent setup data:", JSON.stringify({
+      has_welcome_message: !!agentSetup.welcomeMessage,
+      welcome_message_length: agentSetup.welcomeMessage?.length || 0,
+      starters_count: agentSetup.conversationStarters?.length || 0,
+      has_thank_you: !!agentSetup.thankYouMessage,
+      has_instructions: !!agentSetup.instructions,
+      instructions_length: agentSetup.instructions?.length || 0,
+      has_restrictions: !!agentSetup.restrictions,
+      has_questions: !!agentSetup.questions,
+      questions_count: agentSetup.questions?.length || 0
+    }));
+
+    // If we don't have questions, add empty questions array
+    if (!agentSetup.questions) {
+      console.log("WARNING: No questions found in agent setup, adding empty array");
+      agentSetup.questions = [];
+    }
 
     // Return the generated agent setup
     return new Response(
