@@ -172,6 +172,11 @@ Your function call should include:
             type: "message",
             role: "system",
             content: systemPrompt
+          },
+          {
+            type: "message",
+            role: "user",
+            content: "Please help me set up an AI agent for my business. Generate appropriate settings based on the information provided."
           }
         ],
         tools: tools,
@@ -188,6 +193,32 @@ Your function call should include:
     // Parse the response
     const responseData = await response.json();
     console.log("OpenAI response received");
+    console.log("Response data structure:", JSON.stringify({
+      id: responseData.id,
+      model: responseData.model,
+      has_output: !!responseData.output,
+      output_length: responseData.output ? responseData.output.length : 0
+    }));
+
+    // Log detailed output structure
+    if (responseData.output && Array.isArray(responseData.output)) {
+      console.log("Output items:", responseData.output.length);
+      responseData.output.forEach((item, index) => {
+        console.log(`Output[${index}]: type=${item.type}, role=${item.role || 'none'}`);
+        if (item.content) {
+          if (Array.isArray(item.content)) {
+            console.log(`  Content items: ${item.content.length}`);
+            item.content.forEach((contentItem, i) => {
+              console.log(`    Content[${i}]: type=${contentItem.type}`);
+            });
+          } else {
+            console.log(`  Content: ${typeof item.content}`);
+          }
+        }
+      });
+    } else {
+      console.log("Output is not an array or is missing");
+    }
 
     // Extract the function call result
     const assistantMessage = responseData.output?.find(
@@ -195,14 +226,24 @@ Your function call should include:
     );
 
     if (!assistantMessage) {
+      console.error("No assistant message found. Full response:", JSON.stringify(responseData));
       throw new Error("No assistant message found in response");
     }
+
+    console.log("Assistant message found:", JSON.stringify({
+      type: assistantMessage.type,
+      role: assistantMessage.role,
+      content_type: Array.isArray(assistantMessage.content) ? "array" : typeof assistantMessage.content,
+      content_length: Array.isArray(assistantMessage.content) ? assistantMessage.content.length : "n/a"
+    }));
 
     const functionCall = assistantMessage.content?.find(
       (content) => content.type === "function_call"
     );
 
     if (!functionCall || functionCall.name !== "generate_ai_agent_setup") {
+      console.error("Function call not found or invalid:", 
+        functionCall ? `name=${functionCall.name}` : "undefined");
       throw new Error("Expected function call not found in response");
     }
 
