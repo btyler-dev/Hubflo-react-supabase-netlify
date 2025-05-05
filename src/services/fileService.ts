@@ -371,6 +371,174 @@ export async function getVectorStoreIdForOrganization(organizationId: string) {
 }
 
 /**
+ * Deletes a file from OpenAI
+ */
+export async function deleteFile(fileId: string) {
+  try {
+    const { functionsUrl, anonKey } = getSupabaseUrls();
+
+    if (!functionsUrl) {
+      throw new Error("VITE_SUPABASE_URL environment variable is not set");
+    }
+
+    console.log(`[fileService] === FILE DELETION REQUEST FROM CLIENT ===`);
+    console.log(`[fileService] File ID to delete: "${fileId}"`);
+    console.log(`[fileService] File ID type: ${typeof fileId}`);
+    console.log(`[fileService] File ID length: ${fileId?.length || 0}`);
+
+    if (!fileId || fileId.trim() === "") {
+      console.error("[fileService] Attempted to delete file with empty ID");
+      return {
+        success: false,
+        error: "File ID is required and cannot be empty",
+      };
+    }
+
+    // Check if fileId has the expected format (typically starts with "file-")
+    if (!fileId.startsWith("file-")) {
+      console.warn(
+        `[fileService] Warning: File ID "${fileId}" doesn't start with "file-" prefix, which is unusual for OpenAI file IDs`
+      );
+    }
+
+    const response = await fetch(`${functionsUrl}/file-service`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${anonKey}`,
+      },
+      body: JSON.stringify({
+        action: "deleteFile",
+        fileId,
+      }),
+    });
+
+    console.log(
+      `[fileService] Delete request sent, response status: ${response.status}`
+    );
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      console.error(
+        `[fileService] Error response from file-service:`,
+        errorData
+      );
+      throw new Error(errorData.error || "Failed to delete file");
+    }
+
+    const data = await response.json();
+    console.log(`[fileService] Delete operation successful:`, data);
+
+    return {
+      success: true,
+      data,
+    };
+  } catch (error) {
+    console.error("[fileService] Error deleting file:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
+/**
+ * Lists all files from OpenAI
+ * @param purpose Optional filter by purpose (e.g. "assistants")
+ */
+export async function listFiles(purpose?: string) {
+  try {
+    const { functionsUrl, anonKey } = getSupabaseUrls();
+
+    if (!functionsUrl) {
+      throw new Error("VITE_SUPABASE_URL environment variable is not set");
+    }
+
+    console.log(
+      `[fileService] Listing files from OpenAI${purpose ? ` with purpose ${purpose}` : ""}`
+    );
+
+    const response = await fetch(`${functionsUrl}/file-service`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${anonKey}`,
+      },
+      body: JSON.stringify({
+        action: "listFiles",
+        purpose,
+      }),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.error || "Failed to list files");
+    }
+
+    const data = await response.json();
+
+    return {
+      success: true,
+      data,
+    };
+  } catch (error) {
+    console.error("[fileService] Error listing files:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
+/**
+ * Lists all files attached to a vector store
+ * @param vectorStoreId The ID of the vector store
+ */
+export async function listFilesInVectorStore(vectorStoreId: string) {
+  try {
+    const { functionsUrl, anonKey } = getSupabaseUrls();
+
+    if (!functionsUrl) {
+      throw new Error("VITE_SUPABASE_URL environment variable is not set");
+    }
+
+    console.log(`[fileService] Listing files in vector store ${vectorStoreId}`);
+
+    const response = await fetch(`${functionsUrl}/file-service`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${anonKey}`,
+      },
+      body: JSON.stringify({
+        action: "listFilesInVectorStore",
+        vectorStoreId,
+      }),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(
+        errorData.error || "Failed to list files in vector store"
+      );
+    }
+
+    const data = await response.json();
+
+    return {
+      success: true,
+      data,
+    };
+  } catch (error) {
+    console.error("[fileService] Error listing files in vector store:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
+/**
  * Syncs a single snippet to OpenAI's vector store
  */
 export async function syncSnippet(
@@ -580,12 +748,365 @@ export async function syncSnippets(
   return results;
 }
 
+/**
+ * Updates all snippets for an organization as a single consolidated JSON file
+ * This replaces the previous approach of uploading each snippet individually
+ */
+export async function updateOrganizationSnippets(
+  organizationId: string,
+  deleteExistingFiles: boolean = true
+): Promise<{
+  success: boolean;
+  error?: string;
+  data?: {
+    fileId: string;
+    snippetCount: number;
+  };
+}> {
+  try {
+    if (!organizationId) {
+      throw new Error("Organization ID is required");
+    }
+
+    console.log(
+      `[fileService] Updating snippets for organization ${organizationId}`
+    );
+
+    // 1. Fetch all snippets for this organization
+    const { data: snippets, error: fetchError } = await supabase
+      .from("knowledge_items")
+      .select("*")
+      .eq("organization_id", organizationId)
+      .eq("type", "snippet");
+
+    if (fetchError) {
+      throw new Error(`Failed to fetch snippets: ${fetchError.message}`);
+    }
+
+    if (!snippets || snippets.length === 0) {
+      console.log(
+        `[fileService] No snippets found for organization ${organizationId}`
+      );
+      return {
+        success: true,
+        data: {
+          fileId: "",
+          snippetCount: 0,
+        },
+      };
+    }
+
+    console.log(
+      `[fileService] Found ${snippets.length} snippets for organization ${organizationId}`
+    );
+
+    // 2. If requested, delete any existing snippet files
+    if (deleteExistingFiles) {
+      const fileIds = snippets
+        .filter((snippet) => (snippet as any).ai_file_id)
+        .map((snippet) => (snippet as any).ai_file_id);
+
+      console.log(
+        `[fileService] Deleting ${fileIds.length} existing snippet files`
+      );
+
+      for (const fileId of fileIds) {
+        if (fileId) {
+          await deleteFile(fileId);
+        }
+      }
+    }
+
+    // 3. Create a single JSON file with all snippets
+    const snippetsData = snippets.map((snippet) => ({
+      id: snippet.id,
+      title: snippet.title || "Untitled",
+      content: snippet.content || "",
+      updated_at: snippet.updated_at,
+      created_at: snippet.created_at,
+    }));
+
+    const jsonContent = JSON.stringify(
+      {
+        organization_id: organizationId,
+        snippet_count: snippets.length,
+        updated_at: new Date().toISOString(),
+        snippets: snippetsData,
+      },
+      null,
+      2
+    );
+
+    // 4. Upload the JSON file
+    const filename = `org_${organizationId}_snippets_${Date.now()}.json`;
+    const uploadResult = await uploadTextContent(jsonContent, filename, {
+      organization_id: organizationId,
+      type: "organization_snippets",
+      snippet_count: String(snippets.length),
+    });
+
+    if (!uploadResult.success) {
+      throw new Error(
+        `Failed to upload organization snippets: ${uploadResult.error}`
+      );
+    }
+
+    const fileId = uploadResult.data.id;
+    console.log(
+      `[fileService] Uploaded organization snippets as ${filename}, file ID: ${fileId}`
+    );
+
+    // 5. Get or create vector store for this organization
+    const vectorStoreResult = await getOrCreateVectorStore(
+      "knowledge",
+      organizationId
+    );
+
+    if (!vectorStoreResult.success) {
+      throw new Error(`Failed to get vector store: ${vectorStoreResult.error}`);
+    }
+
+    // 6. Attach the file to the vector store
+    const attachResult = await attachFileToVectorStore(
+      vectorStoreResult.data.id,
+      fileId
+    );
+
+    if (!attachResult.success) {
+      throw new Error(
+        `Failed to attach file to vector store: ${attachResult.error}`
+      );
+    }
+
+    // 7. Update all snippets' AI status
+    const { error: updateError } = await supabase
+      .from("knowledge_items")
+      .update({
+        ai_processed: true,
+        ai_file_id: fileId,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("organization_id", organizationId)
+      .eq("type", "snippet");
+
+    if (updateError) {
+      console.error(
+        `[fileService] Error updating snippets' AI status: ${updateError.message}`
+      );
+      // Continue anyway since the file is already attached
+    }
+
+    return {
+      success: true,
+      data: {
+        fileId,
+        snippetCount: snippets.length,
+      },
+    };
+  } catch (error) {
+    console.error("[fileService] Error updating organization snippets:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
+/**
+ * Utility function to check and diagnose vector store file issues
+ * This helps track down problems with file IDs and vector stores
+ */
+export async function checkFilesInVectorStore(organizationId: string) {
+  try {
+    // Step 1: Get vector store ID for this organization
+    console.log(`[fileService] === VECTOR STORE DIAGNOSTIC ===`);
+    console.log(
+      `[fileService] Checking vector store for organization: ${organizationId}`
+    );
+
+    const vectorStoreResult =
+      await getVectorStoreIdForOrganization(organizationId);
+
+    if (!vectorStoreResult.success) {
+      console.error(
+        `[fileService] No vector store found for organization ${organizationId}:`,
+        vectorStoreResult.error
+      );
+      return {
+        success: false,
+        error: vectorStoreResult.error,
+        diagnostic: {
+          organizationId,
+          vectorStoreFound: false,
+        },
+      };
+    }
+
+    const vectorStoreId = vectorStoreResult.vectorStoreId;
+    console.log(`[fileService] Found vector store ID: ${vectorStoreId}`);
+
+    // Step 2: Get all snippets for this organization from the database
+    const { data: snippets, error: snippetsError } = await supabase
+      .from("knowledge_items")
+      .select("*")
+      .eq("organization_id", organizationId)
+      .eq("type", "snippet");
+
+    if (snippetsError) {
+      console.error(`[fileService] Error fetching snippets:`, snippetsError);
+      return {
+        success: false,
+        error: snippetsError.message,
+        diagnostic: {
+          organizationId,
+          vectorStoreId,
+          vectorStoreFound: true,
+          snippetsError: snippetsError.message,
+        },
+      };
+    }
+
+    // Extract file IDs from snippets
+    const snippetFileIds = snippets
+      .filter((snippet) => (snippet as any).ai_file_id)
+      .map((snippet) => ({
+        snippetId: snippet.id,
+        fileId: (snippet as any).ai_file_id,
+        title: snippet.title,
+      }));
+
+    console.log(
+      `[fileService] Found ${snippetFileIds.length} snippets with fileIds in database`
+    );
+    if (snippetFileIds.length > 0) {
+      console.log(
+        `[fileService] Sample file IDs from database:`,
+        snippetFileIds.slice(0, 3).map((s) => `${s.fileId} (${s.title})`)
+      );
+    }
+
+    // Step 3: List all files in OpenAI
+    const allFilesResult = await listFiles();
+
+    if (!allFilesResult.success) {
+      console.error(`[fileService] Error listing files:`, allFilesResult.error);
+      return {
+        success: false,
+        error: allFilesResult.error,
+        diagnostic: {
+          organizationId,
+          vectorStoreId,
+          vectorStoreFound: true,
+          snippetsWithFileIds: snippetFileIds.length,
+          allFilesError: allFilesResult.error,
+        },
+      };
+    }
+
+    const allFiles = allFilesResult.data.data || [];
+    console.log(
+      `[fileService] Found ${allFiles.length} total files in OpenAI account`
+    );
+
+    // Step 4: List files in vector store
+    const vectorStoreFilesResult = await listFilesInVectorStore(vectorStoreId);
+
+    if (!vectorStoreFilesResult.success) {
+      console.error(
+        `[fileService] Error listing files in vector store:`,
+        vectorStoreFilesResult.error
+      );
+      return {
+        success: false,
+        error: vectorStoreFilesResult.error,
+        diagnostic: {
+          organizationId,
+          vectorStoreId,
+          vectorStoreFound: true,
+          snippetsWithFileIds: snippetFileIds.length,
+          totalFiles: allFiles.length,
+          vectorStoreFilesError: vectorStoreFilesResult.error,
+        },
+      };
+    }
+
+    const vectorStoreFiles = vectorStoreFilesResult.data.data || [];
+    console.log(
+      `[fileService] Found ${vectorStoreFiles.length} files in vector store ${vectorStoreId}`
+    );
+
+    // Step 5: Cross-check file IDs
+    const fileIdsInOpenAI = new Set(allFiles.map((file) => file.id));
+    const fileIdsInVectorStore = new Set(
+      vectorStoreFiles.map((file) => file.file_id)
+    );
+
+    // Check which snippet file IDs actually exist in OpenAI
+    const missingFileIds = snippetFileIds.filter(
+      (item) => !fileIdsInOpenAI.has(item.fileId)
+    );
+    console.log(
+      `[fileService] ${missingFileIds.length} of ${snippetFileIds.length} snippet file IDs are missing from OpenAI`
+    );
+
+    if (missingFileIds.length > 0) {
+      console.log(
+        `[fileService] Missing file IDs:`,
+        missingFileIds
+          .slice(0, 5)
+          .map((s) => `${s.fileId} (snippet: ${s.snippetId})`)
+      );
+    }
+
+    // Check which snippet file IDs are not in the vector store
+    const fileIdsNotInVectorStore = snippetFileIds.filter(
+      (item) => !fileIdsInVectorStore.has(item.fileId)
+    );
+    console.log(
+      `[fileService] ${fileIdsNotInVectorStore.length} of ${snippetFileIds.length} snippet file IDs are not in the vector store`
+    );
+
+    return {
+      success: true,
+      diagnostic: {
+        organizationId,
+        vectorStoreId,
+        vectorStoreFound: true,
+        snippetsCount: snippets.length,
+        snippetsWithFileIds: snippetFileIds.length,
+        totalFilesInOpenAI: allFiles.length,
+        filesInVectorStore: vectorStoreFiles.length,
+        missingFileIdsCount: missingFileIds.length,
+        missingFileIds: missingFileIds.slice(0, 10).map((s) => s.fileId),
+        fileIdsNotInVectorStoreCount: fileIdsNotInVectorStore.length,
+        fileIdsNotInVectorStore: fileIdsNotInVectorStore
+          .slice(0, 10)
+          .map((s) => s.fileId),
+      },
+    };
+  } catch (error) {
+    console.error("[fileService] Error in checkFilesInVectorStore:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : String(error),
+      diagnostic: {
+        error: error instanceof Error ? error.message : String(error),
+      },
+    };
+  }
+}
+
 export default {
   uploadFile,
   uploadTextContent,
   getOrCreateVectorStore,
   attachFileToVectorStore,
   getVectorStoreIdForOrganization,
+  deleteFile,
   syncSnippet,
   syncSnippets,
+  updateOrganizationSnippets,
+  listFiles,
+  listFilesInVectorStore,
+  checkFilesInVectorStore,
 };

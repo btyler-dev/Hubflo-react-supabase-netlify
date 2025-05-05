@@ -129,6 +129,7 @@ export type Database = {
       agents: {
         Row: {
           agent_name: string | null
+          ai_creation_prompt: string | null
           allow_web_search: string
           avatar_url: string | null
           banner: string | null
@@ -148,6 +149,7 @@ export type Database = {
           notification_email: string | null
           notification_webhook_url: string | null
           organization_id: string
+          persona_id: string | null
           public_id: string | null
           restrictions: string | null
           thank_you_message: string | null
@@ -157,6 +159,7 @@ export type Database = {
         }
         Insert: {
           agent_name?: string | null
+          ai_creation_prompt?: string | null
           allow_web_search?: string
           avatar_url?: string | null
           banner?: string | null
@@ -176,6 +179,7 @@ export type Database = {
           notification_email?: string | null
           notification_webhook_url?: string | null
           organization_id: string
+          persona_id?: string | null
           public_id?: string | null
           restrictions?: string | null
           thank_you_message?: string | null
@@ -185,6 +189,7 @@ export type Database = {
         }
         Update: {
           agent_name?: string | null
+          ai_creation_prompt?: string | null
           allow_web_search?: string
           avatar_url?: string | null
           banner?: string | null
@@ -204,6 +209,7 @@ export type Database = {
           notification_email?: string | null
           notification_webhook_url?: string | null
           organization_id?: string
+          persona_id?: string | null
           public_id?: string | null
           restrictions?: string | null
           thank_you_message?: string | null
@@ -217,6 +223,13 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_agent_persona"
+            columns: ["persona_id"]
+            isOneToOne: false
+            referencedRelation: "personas"
             referencedColumns: ["id"]
           },
         ]
@@ -378,6 +391,8 @@ export type Database = {
       }
       knowledge_items: {
         Row: {
+          ai_file_id: string | null
+          ai_processed: boolean | null
           content: string | null
           created_at: string | null
           created_by: string | null
@@ -395,6 +410,8 @@ export type Database = {
           url: string | null
         }
         Insert: {
+          ai_file_id?: string | null
+          ai_processed?: boolean | null
           content?: string | null
           created_at?: string | null
           created_by?: string | null
@@ -412,6 +429,8 @@ export type Database = {
           url?: string | null
         }
         Update: {
+          ai_file_id?: string | null
+          ai_processed?: boolean | null
           content?: string | null
           created_at?: string | null
           created_by?: string | null
@@ -551,6 +570,56 @@ export type Database = {
           website_content?: string | null
         }
         Relationships: []
+      }
+      personas: {
+        Row: {
+          avatar_image_url: string | null
+          avatar_name: string | null
+          catch_phrase: string | null
+          client_facing_description: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          internal_description: string | null
+          organization_id: string | null
+          type: string | null
+          updated_at: string
+        }
+        Insert: {
+          avatar_image_url?: string | null
+          avatar_name?: string | null
+          catch_phrase?: string | null
+          client_facing_description?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          internal_description?: string | null
+          organization_id?: string | null
+          type?: string | null
+          updated_at?: string
+        }
+        Update: {
+          avatar_image_url?: string | null
+          avatar_name?: string | null
+          catch_phrase?: string | null
+          client_facing_description?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          internal_description?: string | null
+          organization_id?: string | null
+          type?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "personas_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -748,6 +817,8 @@ export type Database = {
       get_public_knowledge: {
         Args: { org_id: string }
         Returns: {
+          ai_file_id: string | null
+          ai_processed: boolean | null
           content: string | null
           created_at: string | null
           created_by: string | null

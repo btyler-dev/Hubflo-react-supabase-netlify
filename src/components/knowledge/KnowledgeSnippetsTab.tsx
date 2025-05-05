@@ -51,46 +51,42 @@ const KnowledgeSnippetsTab = () => {
     setIsRefreshing(false);
   };
 
+  const handleSnippetUpdated = async () => {
+    // Refresh snippets list after editing
+    await refetch();
+    toast({
+      title: "Snippet updated",
+      description: "Knowledge snippet has been updated and processed for AI search."
+    });
+  };
+
   const handleSyncAllSnippets = async () => {
-    if (!orgId) {
-      toast({
-        title: "Error",
-        description: "No organization found. Cannot sync snippets.",
-        variant: "destructive"
-      });
-      return;
-    }
+    if (!orgId) return;
 
     setIsSyncing(true);
     try {
-      const results = await fileService.syncSnippets(unsyncedSnippets, orgId);
+      // Use our new consolidated approach to sync all snippets as one JSON file
+      const result = await fileService.updateOrganizationSnippets(orgId);
 
-      if (results.success) {
+      if (result.success) {
         toast({
-          title: "Snippets synced",
-          description: `Successfully synced ${results.successfulItems} snippets for AI search.`,
+          title: "Snippets synced successfully",
+          description: `${result.data?.snippetCount} snippets have been synced for AI search.`,
         });
-      } else if (results.successfulItems > 0 && results.failedItems > 0) {
-        toast({
-          title: "Partial sync",
-          description: `Synced ${results.successfulItems} snippets, but ${results.failedItems} failed.`,
-          variant: "default"
-        });
+        // Refresh to update the UI
+        await refetch();
       } else {
         toast({
-          title: "Sync failed",
-          description: "Failed to sync snippets. Please try again later.",
-          variant: "destructive"
+          variant: "destructive",
+          title: "Failed to sync snippets",
+          description: result.error || "An unknown error occurred.",
         });
       }
-
-      // Refresh the list to update the AI processed status
-      await refetch();
     } catch (error) {
       toast({
-        title: "Sync error",
-        description: error instanceof Error ? error.message : "An unexpected error occurred",
-        variant: "destructive"
+        variant: "destructive",
+        title: "Failed to sync snippets",
+        description: error instanceof Error ? error.message : "An unknown error occurred.",
       });
     } finally {
       setIsSyncing(false);
@@ -104,8 +100,10 @@ const KnowledgeSnippetsTab = () => {
     // Auto-sync newly created snippet
     if (item && orgId && item.type === "snippet") {
       try {
-        const syncResult = await fileService.syncSnippet(item, orgId);
-        if (syncResult.success) {
+        // Use our consolidated approach to sync all snippets as one JSON file
+        const result = await fileService.updateOrganizationSnippets(orgId);
+
+        if (result.success) {
           toast({
             title: "Snippet added and synced",
             description: "Your knowledge snippet has been added and synced for AI search."
@@ -227,6 +225,7 @@ const KnowledgeSnippetsTab = () => {
             key={item.id}
             item={item}
             onDelete={() => handleDelete(item.id)}
+            onEdit={handleSnippetUpdated}
           />
         ))}
       </div>

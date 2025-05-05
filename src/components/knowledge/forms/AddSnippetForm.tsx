@@ -55,52 +55,16 @@ const AddSnippetForm = ({ onSuccess }: AddSnippetFormProps) => {
     try {
       setIsRetrying(true);
 
-      // 1. Create a filename for the snippet
-      const filename = `snippet_${itemId}_${Date.now()}.txt`;
+      // Instead of processing just this snippet, update all snippets for the organization
+      // This will create a consolidated JSON file with all snippets
+      const result = await fileService.updateOrganizationSnippets(orgId, true);
 
-      // 2. Prepare metadata (for logging purposes)
-      const metadata = {
-        title: title,
-        organization_id: orgId,
-        item_id: itemId,
-        type: "snippet",
-      };
-
-      // 3. Upload text content as a file to OpenAI
-      const uploadResult = await fileService.uploadTextContent(
-        content,
-        filename,
-        metadata
-      );
-
-      if (!uploadResult.success) {
-        console.error("Failed to upload snippet to OpenAI:", uploadResult.error);
-        throw new Error(uploadResult.error as string);
+      if (!result.success) {
+        console.error("Failed to process organization snippets:", result.error);
+        throw new Error(result.error);
       }
 
-      // 4. Get or create vector store for this organization
-      const vectorStoreResult = await fileService.getOrCreateVectorStore(
-        "knowledge",
-        orgId
-      );
-
-      if (!vectorStoreResult.success) {
-        console.error("Failed to get/create vector store:", vectorStoreResult.error);
-        throw new Error(vectorStoreResult.error as string);
-      }
-
-      // 5. Attach snippet file to vector store
-      const attachResult = await fileService.attachFileToVectorStore(
-        vectorStoreResult.data.id,
-        uploadResult.data.id
-      );
-
-      if (!attachResult.success) {
-        console.error("Failed to attach snippet to vector store:", attachResult.error);
-        throw new Error(attachResult.error as string);
-      }
-
-      console.log("Snippet successfully added to vector store");
+      console.log(`Successfully processed ${result.data?.snippetCount} snippets for organization`);
 
       // Clear error state and saved item data
       setAiProcessingFailed(false);
@@ -115,11 +79,14 @@ const AddSnippetForm = ({ onSuccess }: AddSnippetFormProps) => {
     } catch (error) {
       console.error("Error processing snippet for AI:", error);
       setAiProcessingFailed(true);
+
       toast({
         variant: "destructive",
-        title: "AI processing failed",
-        description: error instanceof Error ? error.message : "Failed to make snippet searchable by AI",
+        title: "Error processing for AI",
+        description:
+          "Your snippet was saved, but could not be made searchable by AI. You can retry later.",
       });
+
       return false;
     } finally {
       setIsRetrying(false);
