@@ -1,8 +1,10 @@
 import ChatCompletedEmail from "@/emails/ChatCompletedEmail";
 import { Resend } from "resend";
 
-// Initialize Resend with API key from environment variable
-const resend = new Resend(import.meta.env.VITE_RESEND_API_KEY);
+// Initialize Resend with API key from environment variable if available
+const apiKey = import.meta.env.VITE_RESEND_API_KEY;
+// Create a dummy Resend instance or a real one depending on API key availability
+const resend = apiKey ? new Resend(apiKey) : null;
 
 interface SendChatCompletionEmailParams {
   agentName: string;
@@ -27,6 +29,12 @@ export const emailService = {
     toEmail,
   }: SendChatCompletionEmailParams) {
     try {
+      // Check if Resend is properly initialized
+      if (!resend) {
+        console.warn("Resend API key is missing. Email sending is disabled.");
+        return { id: "email-sending-disabled" };
+      }
+
       // Send the email using Resend
       const { data, error } = await resend.emails.send({
         from: "notifications@hubflo.app",

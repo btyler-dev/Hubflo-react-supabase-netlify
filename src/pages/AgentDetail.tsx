@@ -12,12 +12,12 @@ import AgentFormFieldsTab from "@/components/agent/tabs/AgentFormFieldsTab";
 import AgentPublishTab from "@/components/agent/tabs/AgentPublishTab";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import AgentDetailTabs from "@/components/agent/detail/AgentDetailTabs";
-import AgentChatHistoryTab from "@/components/agent/tabs/AgentChatHistoryTab";
 import AgentStats from "@/components/agent/detail/AgentStats";
 import { clearAllCaches } from "@/services/templateService";
 import { X, MessageCircle } from "lucide-react";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import ChatBubble from "@/components/agent/ChatBubble";
+import AgentSkillsTab from "@/components/agent/tabs/AgentSkillsTab";
 
 const AgentDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -162,8 +162,8 @@ const AgentDetail = () => {
           <AgentDetailTabs activeTab={activeTab} onTabChange={handleTabChange} agentId={agent.id} showPreviewTab={false} />
         </AgentDetailHeader>
 
-        <div className="flex-1 overflow-auto py-8">
-          <div className="max-w-[56rem] mx-auto px-6">
+        <div className="flex-1 overflow-auto">
+          <div className="max-w-[56rem] mx-auto px-6 py-8">
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex-1 flex flex-col h-full">
               <TabsContent value="settings" className="h-full w-full mt-0">
                 <AgentSettingsTab agent={agent} updateAgent={updateAgent} />
@@ -173,8 +173,8 @@ const AgentDetail = () => {
                 <AgentFormFieldsTab agent={agent} />
               </TabsContent>
 
-              <TabsContent value="conversations" className="h-full w-full mt-0">
-                <AgentChatHistoryTab agent={agent} />
+              <TabsContent value="skills" className="h-full w-full mt-0">
+                <AgentSkillsTab agent={agent} updateAgent={updateAgent} />
               </TabsContent>
 
               <TabsContent value="publish" className="h-full w-full mt-0">

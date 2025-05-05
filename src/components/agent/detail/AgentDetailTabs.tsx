@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Settings, Eye, FormInput, Share, MessageSquare } from "lucide-react";
+import { Settings, Eye, FormInput, Share, MessageSquare, Zap } from "lucide-react";
 import { useAgentConversations } from "@/hooks/chat/useAgentConversations";
 
 type AgentDetailTabsProps = {
@@ -58,17 +58,28 @@ const AgentDetailTabs = ({
       </div>
 
       <div
-        className={`app-header-tab ${activeTab === "conversations" ? "active" : ""}`}
-        onClick={() => handleTabClick("conversations")}
+        className={`app-header-tab ${activeTab === "skills" ? "active" : ""}`}
+        onClick={() => handleTabClick("skills")}
       >
         <span className="flex items-center">
-          <MessageSquare className="w-4 h-4 mr-1.5" />
-          Conversations
-          {!isLoading && count > 0 && (
-            <span className="app-header-tab-badge">{count}</span>
-          )}
+          <Zap className="w-4 h-4 mr-1.5" />
+          Skills
         </span>
       </div>
+
+      <Link to={`/inbox?agent=${agentId}`} className="no-underline">
+        <div
+          className={`app-header-tab ${activeTab === "conversations" ? "active" : ""}`}
+        >
+          <span className="flex items-center">
+            <MessageSquare className="w-4 h-4 mr-1.5" />
+            Conversations
+            {!isLoading && count > 0 && (
+              <span className="app-header-tab-badge">{count}</span>
+            )}
+          </span>
+        </div>
+      </Link>
 
       <div
         className={`app-header-tab ${activeTab === "publish" ? "active" : ""}`}

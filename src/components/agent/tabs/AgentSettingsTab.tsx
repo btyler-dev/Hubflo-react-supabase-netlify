@@ -78,7 +78,7 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
               updateAgent={updateAgent}
               hideTitle={true}
               enableAutoSave={true}
-              showOnly={["allow_web_search"]}
+              showOnly={[]}
             />
           </div>
         </CardContent>
