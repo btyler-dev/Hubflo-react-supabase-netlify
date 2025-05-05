@@ -1,0 +1,146 @@
+// @ts-nocheck
+import * as React from "npm:react@18.3.1";
+import { Resend } from "npm:resend@4.0.0";
+import { renderAsync } from "npm:@react-email/components@0.0.22";
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.23.0";
+import ChatCompletedEmail from "../emails/ChatCompletedEmail.tsx";
+import { corsHeaders } from "../_shared/cors.ts";
+
+const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
+const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY") || "";
+const resendApiKey = Deno.env.get("RESEND_API_KEY") || "";
+
+if (!supabaseUrl || !supabaseAnonKey || !resendApiKey) {
+  throw new Error("Missing required environment variables for Supabase or Resend");
+}
+
+const resend = new Resend(resendApiKey);
+
+serve(async (req) => {
+  // Handle CORS preflight requests
+  if (req.method === "OPTIONS") {
+    return new Response(null, {
+      headers: corsHeaders,
+    });
+  }
+  try {
+    const { conversationId } = await req.json();
+    // Create a Supabase client
+    const supabase = createClient(supabaseUrl, supabaseAnonKey);
+    // Fetch conversation details with agent and organization info
+    const { data: conversation, error: conversationError } = await supabase
+      .from("conversations")
+      .select(
+        `
+      *,
+      agent:agents (
+        *,
+        organization:organizations (
+          name,
+          website
+        )
+      ),
+      agent_chat_user:agent_chat_users (
+        name,
+        email
+      )
+    `
+      )
+      .eq("id", conversationId)
+      .maybeSingle();
+    if (conversationError) {
+      console.error("Error fetching conversation:", conversationError);
+      throw conversationError;
+    }
+    if (!conversation) {
+      console.error("Not found conversation with id:", conversationId);
+      return new Response(
+        JSON.stringify({
+          error: {
+            message: "Not found conversation with id:",
+            conversationId,
+          },
+        }),
+        {
+          status: 404,
+          headers: corsHeaders,
+        }
+      );
+    }
+    if (conversation.agent.notification_email) {
+      const html = await renderAsync(
+        React.createElement(ChatCompletedEmail, {
+          agentName: conversation.agent.agent_name || conversation.agent.title,
+          clientName: conversation.agent_chat_user?.name || "Anonymous",
+          clientEmail: conversation.agent_chat_user?.email || "Not provided",
+          summary: conversation.summary || "No summary available",
+          conversationId: conversation.id,
+          organizationName: conversation.agent.organization.name,
+          dashboardUrl:
+            conversation.agent.organization.website || "https://app.hubflo.app",
+        })
+      );
+      const { error } = await resend.emails.send({
+        from: "completed@chatflow-updates.hubflo-app.com",
+        to: conversation.agent.notification_email,
+        subject: `Chat Completed with ${conversation.agent.agent_name || conversation.agent.title}`,
+        html,
+      });
+      if (error) {
+        throw error;
+      }
+    }
+    if (conversation.agent.notification_webhook_url) {
+      const webhookData = {
+        event: "chat.completed",
+        conversation: {
+          id: conversation.id,
+          summary: conversation.summary,
+          completed_at: conversation.updated_at,
+        },
+        agent: {
+          id: conversation.agent.id,
+          name: conversation.agent.agent_name || conversation.agent.title,
+        },
+        client: {
+          name: conversation.agent_chat_user?.name || "Anonymous",
+          email: conversation.agent_chat_user?.email || "Not provided",
+        },
+        organization: {
+          name: conversation.agent.organization.name,
+        },
+      };
+      try {
+        await fetch(conversation.agent.notification_webhook_url, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(webhookData),
+        });
+      } catch (err) {
+        console.error("Error sending webhook:", err);
+        throw err;
+      }
+    }
+  } catch (error) {
+    console.log(error);
+    return new Response(
+      JSON.stringify({
+        error: {
+          http_code: error.code,
+          message: error.message,
+        },
+      }),
+      {
+        status: error.code || 500,
+        headers: corsHeaders,
+      }
+    );
+  }
+  return new Response(JSON.stringify({}), {
+    status: 200,
+    headers: corsHeaders,
+  });
+});

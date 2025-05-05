@@ -10,8 +10,8 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "update:types": "npx supabase gen types typescript --project-id \"gvaimfxjrywshlnkxrbi\" --schema public > src/types/database.types.ts",
-    "email:build": "email build",
-    "email:dev": "email dev"
+    "email:build": "email build --dir supabase/functions/emails",
+    "email:dev": "email dev --dir supabase/functions/emails"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",
