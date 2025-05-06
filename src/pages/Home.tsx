@@ -12,6 +12,7 @@ import { Line } from "react-chartjs-2";
 import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend } from 'chart.js';
 import { supabase } from "@/integrations/supabase/client";
 import { Tables } from "@/types/database.types";
+import AgentCreationModal from "@/components/agent/AgentCreationModal";
 
 // Register ChartJS components
 ChartJS.register(
@@ -55,6 +56,21 @@ interface ConversationChartData {
   }>;
 }
 
+// Define a persona type to match the supabase table
+interface Persona {
+  id: string;
+  avatar_image_url: string | null;
+  avatar_name: string | null;
+  internal_description: string | null;
+  type: string | null; 
+  catch_phrase: string | null;
+  client_facing_description: string | null;
+  organization_id: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 // Define a more general conversation type to match what Supabase returns
 interface Conversation {
   id: string;
@@ -67,7 +83,10 @@ const Home = () => {
   const { user, userProfile } = useAuth();
   const navigate = useNavigate();
   const [agents, setAgents] = useState<Agent[]>([]);
+  const [personas, setPersonas] = useState<Persona[]>([]);
   const [isLoadingAgents, setIsLoadingAgents] = useState(true);
+  const [isLoadingPersonas, setIsLoadingPersonas] = useState(true);
+  const [isAgentCreationModalOpen, setIsAgentCreationModalOpen] = useState(false);
   const [analytics, setAnalytics] = useState<AnalyticsData>({
     leadsCollected: 0,
     resolvedConversations: 0,
@@ -111,6 +130,30 @@ const Home = () => {
 
     fetchAgents();
   }, [user]);
+
+  // Fetch personas
+  useEffect(() => {
+    const fetchPersonas = async () => {
+      try {
+        setIsLoadingPersonas(true);
+        // Use direct any type casting to bypass type checking for the personas table
+        const result = await (supabase as any)
+          .from('personas')
+          .select('*');
+        const { data, error } = result;
+        
+        if (error) throw error;
+        // Cast the data to our Persona type
+        setPersonas(data || []);
+      } catch (error) {
+        console.error("Error fetching personas:", error);
+      } finally {
+        setIsLoadingPersonas(false);
+      }
+    };
+
+    fetchPersonas();
+  }, []);
 
   // Fetch analytics data
   useEffect(() => {
@@ -252,6 +295,34 @@ const Home = () => {
       .substring(0, 2);
   };
 
+  // Function to get background color based on persona type
+  const getPersonaColor = (persona: Persona) => {
+    const colors: Record<string, string> = {
+      'Lead Generator': 'from-amber-400 to-[#ecb22d]',
+      'Lead Qualifier': 'from-orange-400 to-orange-600',
+      'Workflow Manager': 'from-blue-500 to-blue-700',
+      'Customer Support': 'from-sky-400 to-sky-600',
+      'Intake Specialist': 'from-indigo-400 to-indigo-600',
+      'Offboarding Specialist': 'from-fuchsia-400 to-fuchsia-600',
+      'Copywriter': 'from-emerald-400 to-emerald-600',
+      'Business Development': 'from-cyan-400 to-cyan-600',
+      'Data Analyst': 'from-amber-400 to-amber-600',
+      'eCommerce': 'from-red-400 to-red-600',
+      'Sales Manager': 'from-purple-400 to-purple-600',
+    };
+    
+    const typeColor = persona.type && colors[persona.type] 
+      ? colors[persona.type] 
+      : 'from-blue-400 to-blue-600';
+      
+    return `bg-gradient-to-t ${typeColor}`;
+  };
+
+  // Function to handle opening the agent creation modal
+  const openAgentCreationModal = () => {
+    setIsAgentCreationModalOpen(true);
+  };
+
   // Mini-chart options without axes or legends
   const miniChartOptions = {
     responsive: true,
@@ -300,7 +371,7 @@ const Home = () => {
               </h1>
               
               <Button 
-                onClick={() => navigate("/agents/new")}
+                onClick={openAgentCreationModal}
                 size="lg" 
                 className="mb-12 bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-500 hover:to-amber-600 text-white shadow-lg hover:shadow-xl transition-all duration-300 border-0"
               >
@@ -311,7 +382,7 @@ const Home = () => {
               
               {/* Tabs and Tab Filters all in one Tabs component */}
               <Tabs defaultValue="30d" onValueChange={setTimeFrame}>
-                <div className="mt-6 flex justify-end items-center mb-16 pr-4">
+                <div className="mt-6 flex justify-start items-center mb-16 pl-4">
                   <TabsList className="bg-white bg-opacity-60 relative z-30">
                     <TabsTrigger value="30d">Last 30D</TabsTrigger>
                     <TabsTrigger value="all">All</TabsTrigger>
@@ -590,7 +661,7 @@ const Home = () => {
         </div>
 
         {/* My Agents Section */}
-        <div>
+        <div className="mb-16">
           <h2 className="text-xl font-bold mb-4">My agents</h2>
           
           {isLoadingAgents ? (
@@ -607,7 +678,7 @@ const Home = () => {
                   title="No agents yet"
                   description="Create your first AI agent to automate customer interactions and provide valuable assistance."
                   action={
-                    <Button onClick={() => navigate("/agents/new")}>
+                    <Button onClick={openAgentCreationModal}>
                       <Plus className="mr-2 h-4 w-4" />
                       Create Agent
                     </Button>
@@ -648,6 +719,102 @@ const Home = () => {
             </div>
           )}
         </div>
+
+        {/* Your next hire section */}
+        <div>
+          <h2 className="text-xl font-bold mb-4">Your next hire</h2>
+          
+          {isLoadingPersonas ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <Card key={i} className="animate-pulse h-64 bg-muted"></Card>
+              ))}
+            </div>
+          ) : personas.length === 0 ? (
+            <Card>
+              <CardContent className="py-12">
+                <EmptyState
+                  icon={Users}
+                  title="No personas available"
+                  description="We couldn't find any personas to display."
+                  action={
+                    <Button onClick={openAgentCreationModal}>
+                      <Plus className="mr-2 h-4 w-4" />
+                      Create Custom Agent
+                    </Button>
+                  }
+                />
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+              {personas.slice(0, 5).map((persona) => (
+                <div 
+                  key={persona.id}
+                  className={`flex-shrink-0 w-full h-[280px] rounded-xl shadow-md transition-all duration-300 cursor-pointer focus:outline-none hover:shadow-xl hover:scale-102 ${getPersonaColor(persona)}`}
+                  onClick={openAgentCreationModal}
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      openAgentCreationModal();
+                      e.preventDefault();
+                    }
+                  }}
+                >
+                  <div className="flex flex-col h-full relative overflow-hidden">
+                    {/* Subtle gradient overlay */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-70 z-0"></div>
+                    
+                    {/* Avatar image at the top */}
+                    <div className="flex justify-center items-center pt-6 pb-3 relative z-10">
+                      {persona.avatar_image_url ? (
+                        <div className="w-24 h-24 rounded-full border-4 border-white/90 shadow-lg overflow-hidden bg-white/10">
+                          <img 
+                            src={persona.avatar_image_url} 
+                            alt={persona.avatar_name || "Persona"} 
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                      ) : (
+                        <div className="w-24 h-24 rounded-full bg-white/20 flex items-center justify-center text-white text-3xl font-bold border-4 border-white/90 shadow-lg">
+                          {persona.avatar_name?.substring(0, 2).toUpperCase() || "P"}
+                        </div>
+                      )}
+                    </div>
+                    
+                    {/* Card content below the avatar */}
+                    <div className="px-5 text-white z-10 text-center mt-2">
+                      <h3 className="text-xl font-bold drop-shadow-sm mb-1">{persona.avatar_name}</h3>
+                      <p className="text-white/90 drop-shadow-sm text-sm mb-2">{persona.type}</p>
+                      <p className="text-white/80 text-xs italic line-clamp-3">"{persona.catch_phrase}"</p>
+                    </div>
+
+                    {/* Hire button at bottom */}
+                    <div className="mt-auto mb-4 px-5 text-center relative z-10">
+                      <Button 
+                        variant="secondary" 
+                        className="w-full bg-white/90 hover:bg-white text-gray-800"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openAgentCreationModal();
+                        }}
+                      >
+                        <Plus className="mr-2 h-4 w-4" />
+                        Hire Now
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Agent Creation Modal */}
+        <AgentCreationModal 
+          isOpen={isAgentCreationModalOpen} 
+          onClose={() => setIsAgentCreationModalOpen(false)} 
+        />
       </div>
     </MainLayout>
   );
