@@ -4,6 +4,7 @@ import { ExtractedContent } from '@/config/richContentConfig';
 import { SchedulingWidget } from './content/SchedulingWidget';
 import { IframeContent } from './content/IframeContent';
 import { LinkPreview } from './content/LinkPreview';
+import { InlineLink } from './content/InlineLink';
 
 interface RichContentRendererProps {
   content: ExtractedContent;
@@ -22,6 +23,25 @@ export const RichContentRenderer: React.FC<RichContentRendererProps> = ({
   // Switch based on content type
   switch (content.type) {
     case 'BUTTON':
+      // Check if it's a link button with target attribute
+      if (content.attributes?.target === 'blank' || content.attributes?.target === 'link') {
+        return (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => window.open(content.attributes?.url, '_blank')}
+            className="mt-2 text-white hover:bg-opacity-90"
+            style={{
+              backgroundColor: brandColor,
+              borderColor: brandColor
+            }}
+          >
+            {content.content}
+          </Button>
+        );
+      }
+      
+      // Regular button
       return (
         <Button
           variant="outline"
@@ -43,7 +63,10 @@ export const RichContentRenderer: React.FC<RichContentRendererProps> = ({
         <SchedulingWidget
           url={content.attributes?.url || ''}
           height={content.attributes?.height ? parseInt(content.attributes.height) : 600}
-          provider={content.attributes?.provider || 'calendly'}
+          provider={
+            content.attributes?.provider === 'google' ? 'google' :
+            content.attributes?.provider === 'other' ? 'other' : 'calendly'
+          }
         />
       );
 
@@ -61,6 +84,15 @@ export const RichContentRenderer: React.FC<RichContentRendererProps> = ({
         <LinkPreview
           url={content.attributes?.url || ''}
           title={content.attributes?.title || content.content}
+          brandColor={brandColor}
+        />
+      );
+
+    case 'HYPERLINK':
+      return (
+        <InlineLink
+          url={content.attributes?.url || ''}
+          text={content.content}
           brandColor={brandColor}
         />
       );

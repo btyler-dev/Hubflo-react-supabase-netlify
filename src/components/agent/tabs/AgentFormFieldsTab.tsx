@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { ChevronUp, ChevronDown, Info, Plus, Trash2 } from "lucide-react";
+import { ChevronUp, ChevronDown, Info, Plus, Trash2, User, Mail, Lock } from "lucide-react";
 import { Tables, TablesInsert, TablesUpdate } from "@/types/database.types";
 import { supabase } from "@/integrations/supabase/client";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -29,6 +29,16 @@ type DbFormField = Tables<"form_fields">;
 interface FormField extends DbFormField {
   fieldType?: string; // text, select, textarea, etc.
   options?: string[]; // For select fields
+}
+
+// System reserved fields
+interface SystemField {
+  id: string;
+  title: string;
+  fieldType: string;
+  icon: React.ReactNode;
+  is_required: boolean;
+  isSystem: true;
 }
 
 const formFieldSchema = z.object({
@@ -52,6 +62,26 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
   const [currentFieldIndex, setCurrentFieldIndex] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const { toast } = useToast();
+
+  // System fields that are always required and cannot be removed
+  const systemFields: SystemField[] = [
+    {
+      id: 'system-name',
+      title: 'Name',
+      fieldType: 'text',
+      icon: <User className="h-4 w-4 mr-2 text-gray-500" />,
+      is_required: true,
+      isSystem: true
+    },
+    {
+      id: 'system-email',
+      title: 'Email',
+      fieldType: 'email',
+      icon: <Mail className="h-4 w-4 mr-2 text-gray-500" />,
+      is_required: true,
+      isSystem: true
+    }
+  ];
 
   // Fetch form fields for this agent
   useEffect(() => {
@@ -366,6 +396,75 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
     }
   };
 
+  // Function to render a field card (system or user-defined)
+  const renderFieldCard = (field: FormField | SystemField, index?: number, isSystemField: boolean = false) => (
+    <div
+      key={field.id}
+      className={`flex items-center justify-between p-4 border rounded-lg bg-white ${isSystemField ? 'bg-gray-50' : 'hover:shadow cursor-pointer shadow-sm'} transition-all duration-200`}
+      onClick={() => !isSystemField && typeof index === 'number' && handleEditField(index)}
+    >
+      <div className="space-y-1 flex-1">
+        <div className="flex items-center gap-2">
+          {isSystemField && 'icon' in field && field.icon}
+          <h3 className="font-medium text-gray-900">{field.title}</h3>
+          {field.is_required && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">
+              Required
+            </span>
+          )}
+          {isSystemField && (
+            <span className="inline-flex items-center px-2 py-0.5 ml-auto rounded text-xs font-medium bg-gray-100 text-gray-800">
+              <Lock className="h-3 w-3 mr-1" />
+              System
+            </span>
+          )}
+        </div>
+        <div className="flex gap-3">
+          <span className="text-sm text-muted-foreground flex items-center">
+            <span className="inline-block w-2 h-2 rounded-full bg-[#060520] mr-1.5"></span>
+            {('fieldType' in field && field.fieldType) || 'Text'}
+          </span>
+          {!isSystemField && 'instructions' in field && field.instructions && (
+            <span className="text-sm text-muted-foreground flex items-center">
+              <Info className="h-3 w-3 mr-1 text-gray-400" />
+              Has instructions
+            </span>
+          )}
+        </div>
+      </div>
+      {!isSystemField && typeof index === 'number' && (
+        <div className="flex gap-2 ml-4">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={(e) => { e.stopPropagation(); handleMoveField(index, 'up'); }}
+            disabled={index === 0}
+            className="text-gray-500 hover:text-gray-700"
+          >
+            <ChevronUp className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={(e) => { e.stopPropagation(); handleMoveField(index, 'down'); }}
+            disabled={index === formFields.length - 1}
+            className="text-gray-500 hover:text-gray-700"
+          >
+            <ChevronDown className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={(e) => { e.stopPropagation(); handleDeleteField(index); }}
+            className="bg-red-50 hover:bg-red-100 border-red-200 text-red-600 hover:text-red-700 transition-colors"
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <div className="w-full">
       <div className="mb-6 bg-[#f3f5fb] p-4 rounded-lg border border-[#e4e7f2]">
@@ -382,105 +481,55 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
           Loading questions...
         </div>
       ) : !isEditing ? (
-        <div className="space-y-4">
-          {formFields.length > 0 ? (
-            <div className="grid gap-4">
-              {formFields.map((field, index) => (
-                <div
-                  key={field.id || index}
-                  className="flex items-center justify-between p-4 border rounded-lg bg-white shadow-sm hover:shadow transition-all duration-200"
-                >
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-medium text-gray-900">{field.title}</h3>
-                      {field.is_required && (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">
-                          Required
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex gap-3">
-                      <span className="text-sm text-muted-foreground flex items-center">
-                        <span className="inline-block w-2 h-2 rounded-full bg-[#060520] mr-1.5"></span>
-                        {field.fieldType || 'Text'}
-                      </span>
-                      {field.instructions && (
-                        <span className="text-sm text-muted-foreground flex items-center">
-                          <Info className="h-3 w-3 mr-1 text-gray-400" />
-                          Has instructions
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleMoveField(index, 'up')}
-                      disabled={index === 0}
-                      className="text-gray-500 hover:text-gray-700"
-                    >
-                      <ChevronUp className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleMoveField(index, 'down')}
-                      disabled={index === formFields.length - 1}
-                      className="text-gray-500 hover:text-gray-700"
-                    >
-                      <ChevronDown className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleEditField(index)}
-                      className="bg-transparent hover:bg-gray-50"
-                    >
-                      Edit
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleDeleteField(index)}
-                      className="bg-red-50 hover:bg-red-100 border-red-200 text-red-600 hover:text-red-700 transition-colors"
-                    >
-                      <Trash2 className="h-4 w-4 mr-1" />
-                      Delete
-                    </Button>
-                  </div>
-                </div>
-              ))}
+        <div className="space-y-6">
+          {/* Required System Fields */}
+          <div>
+            <h3 className="text-md font-medium text-gray-700 mb-3">Required before conversation starts</h3>
+            <div className="grid gap-3">
+              {systemFields.map(field => renderFieldCard(field, undefined, true))}
             </div>
-          ) : (
-            <div className="py-12 text-center text-muted-foreground w-full border-2 border-dashed rounded-lg bg-gray-50">
-              <div className="flex flex-col items-center justify-center space-y-3">
-                <div className="bg-white p-3 rounded-full border shadow-sm">
-                  <Plus className="h-8 w-8 text-[#060520]" />
+          </div>
+          
+          {/* User-Defined Fields */}
+          <div>
+            <h3 className="text-md font-medium text-gray-700 mb-3">To collect during the conversation</h3>
+            
+            {formFields.length > 0 ? (
+              <div className="grid gap-3">
+                {formFields.map((field, index) => renderFieldCard(field, index))}
+              </div>
+            ) : (
+              <div className="py-10 text-center text-muted-foreground w-full border-2 border-dashed rounded-lg bg-gray-50">
+                <div className="flex flex-col items-center justify-center space-y-3">
+                  <div className="bg-white p-3 rounded-full border shadow-sm">
+                    <Plus className="h-8 w-8 text-[#060520]" />
+                  </div>
+                  <h3 className="font-medium text-gray-900">No additional questions yet</h3>
+                  <p className="text-sm max-w-md mx-auto">
+                    Add questions to collect information from users during conversations with this agent.
+                  </p>
+                  <Button
+                    onClick={handleAddField}
+                    className="mt-2 gap-2 px-6 py-2 bg-[#060520] hover:bg-[#0c0c37] text-white rounded-lg font-medium transition-colors"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Add Your First Question
+                  </Button>
                 </div>
-                <h3 className="font-medium text-gray-900">No questions yet</h3>
-                <p className="text-sm max-w-md mx-auto">
-                  Add questions to collect information from users during conversations with this agent.
-                </p>
+              </div>
+            )}
+            
+            {formFields.length > 0 && (
+              <div className="mt-4 flex justify-start">
                 <Button
                   onClick={handleAddField}
-                  className="mt-2 gap-2 px-6 py-2 bg-[#060520] hover:bg-[#0c0c37] text-white rounded-lg font-medium transition-colors"
+                  className="gap-2 px-6 py-2 bg-[#060520] hover:bg-[#0c0c37] text-white rounded-lg font-medium transition-colors"
                 >
                   <Plus className="h-4 w-4" />
-                  Add Your First Question
+                  Add New Question
                 </Button>
               </div>
-            </div>
-          )}
-
-          <div className="mt-6 flex justify-start">
-            <Button
-              onClick={handleAddField}
-              className="gap-2 px-6 py-2 bg-[#060520] hover:bg-[#0c0c37] text-white rounded-lg font-medium transition-colors"
-            >
-              <Plus className="h-4 w-4" />
-              Add New Question
-            </Button>
+            )}
           </div>
         </div>
       ) : (

@@ -151,7 +151,7 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
   };
 
   return (
-    <>
+    <div className="sticky top-0 z-30 bg-white">
       {/* Top navbar with back button */}
       <div className="w-full py-3 px-6 border-b border-gray-200 flex items-center">
         <Button
@@ -293,7 +293,7 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
           )}
         </div>
       </header>
-    </>
+    </div>
   );
 };
 
