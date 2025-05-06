@@ -1,5 +1,5 @@
 // Configuration for rich content tags in AI responses
-export type RichContentTagType = 'FOLLOWUP' | 'BUTTON' | 'SCHEDULING' | 'IFRAME' | 'LINK';
+export type RichContentTagType = 'FOLLOWUP' | 'BUTTON' | 'SCHEDULING' | 'IFRAME' | 'LINK' | 'HYPERLINK';
 
 export type RichContentLocation = 'inside' | 'below' | 'bottom';
 
@@ -67,9 +67,17 @@ export const RICH_CONTENT_TAGS: Record<RichContentTagType, RichContentTag> = {
   LINK: {
     regex: /<link(\s+[^>]*)?>(.*?)<\/link>/g,
     attributeRegex: /(\w+)="([^"]*)"/g,
-    location: 'inside',
+    location: 'below',
     component: 'LinkPreview',
     requiredAttributes: ['url'],
-    description: 'Rich link previews inside the chat bubble'
+    description: 'Rich link previews displayed as cards below the chat bubble'
+  },
+  HYPERLINK: {
+    regex: /<hyperlink(\s+[^>]*)?>(.*?)<\/hyperlink>/g,
+    attributeRegex: /(\w+)="([^"]*)"/g,
+    location: 'inside',
+    component: 'InlineLink',
+    requiredAttributes: ['url'],
+    description: 'Inline hyperlinks colored with organization color'
   }
 }; 

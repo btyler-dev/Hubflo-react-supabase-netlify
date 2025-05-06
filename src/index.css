@@ -290,6 +290,7 @@ textarea::placeholder {
   font-weight: 500;
   transition: color 0.2s ease;
   cursor: pointer;
+  font-size: 14px;
 }
 
 .app-header-tab:hover {

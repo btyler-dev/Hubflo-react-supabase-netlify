@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import fileService from "@/services/fileService";
 
 export type KnowledgeItemType = "snippet" | "file" | "link";
 
@@ -128,7 +129,7 @@ export const useCreateKnowledgeItem = () => {
         file_size: item.file_size || null,
         url: item.url || null,
         created_by: user?.id || null,
-        is_active: true
+        is_active: true,
       };
 
       const { data, error: insertError } = await supabase
@@ -168,11 +169,47 @@ export const useDeleteKnowledgeItem = () => {
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
 
-  const deleteItem = async (id: string, type: KnowledgeItemType, filePath?: string) => {
+  const deleteItem = async (
+    id: string,
+    type: KnowledgeItemType,
+    filePath?: string
+  ) => {
     setIsLoading(true);
     setError(null);
 
     try {
+      // First, get the knowledge item to check if it has an OpenAI file ID
+      const { data: item, error: fetchError } = await supabase
+        .from("knowledge_items")
+        .select("*")
+        .eq("id", id)
+        .single();
+
+      if (fetchError) {
+        console.error("Error fetching knowledge item:", fetchError);
+        // Continue with deletion even if fetch fails
+      }
+
+      // If the item has been processed for AI search, delete from OpenAI
+      if (item?.ai_processed && item?.ai_file_id) {
+        console.log(`Deleting file ${item.ai_file_id} from OpenAI`);
+        try {
+          const deleteResult = await fileService.deleteFile(item.ai_file_id);
+          if (!deleteResult.success) {
+            console.error(
+              "Failed to delete file from OpenAI:",
+              deleteResult.error
+            );
+            // Continue with deletion even if OpenAI deletion fails
+          } else {
+            console.log("File successfully deleted from OpenAI");
+          }
+        } catch (openaiError) {
+          console.error("Error deleting file from OpenAI:", openaiError);
+          // Continue with deletion even if OpenAI deletion fails
+        }
+      }
+
       // If it's a file type, also delete the file from storage
       if (type === "file" && filePath) {
         const { error: storageError } = await supabase.storage
@@ -185,6 +222,7 @@ export const useDeleteKnowledgeItem = () => {
         }
       }
 
+      // Delete the knowledge item from the database
       const { error: deleteError } = await supabase
         .from("knowledge_items")
         .delete()
@@ -214,4 +252,73 @@ export const useDeleteKnowledgeItem = () => {
   };
 
   return { deleteItem, isLoading, error };
+};
+
+export const useUpdateKnowledgeItem = () => {
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { toast } = useToast();
+
+  const updateItem = async (item: Partial<KnowledgeItem> & { id: string }) => {
+    if (!item.id) {
+      setError("Item ID is required");
+      toast({
+        variant: "destructive",
+        title: "Operation failed",
+        description: "Item ID is required",
+      });
+      return null;
+    }
+
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      // Prepare the update data
+      const updateData: any = {};
+
+      if (item.title !== undefined) updateData.title = item.title;
+      if (item.description !== undefined)
+        updateData.description = item.description;
+      if (item.content !== undefined) updateData.content = item.content;
+
+      // For now, we only support updating snippet metadata
+      if (Object.keys(updateData).length === 0) {
+        throw new Error("No data provided for update");
+      }
+
+      // Add updated_at timestamp
+      updateData.updated_at = new Date().toISOString();
+
+      const { data, error: updateError } = await supabase
+        .from("knowledge_items")
+        .update(updateData)
+        .eq("id", item.id)
+        .select()
+        .single();
+
+      if (updateError) {
+        throw updateError;
+      }
+
+      toast({
+        title: "Knowledge item updated",
+        description: "Your knowledge item has been updated successfully",
+      });
+
+      return data;
+    } catch (err: any) {
+      setError(err.message || "Failed to update knowledge item");
+      toast({
+        variant: "destructive",
+        title: "Failed to update knowledge item",
+        description: err.message || "An unexpected error occurred",
+      });
+      return null;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return { updateItem, isLoading, error };
 };

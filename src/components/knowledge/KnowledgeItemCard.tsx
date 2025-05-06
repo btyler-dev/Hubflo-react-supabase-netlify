@@ -1,21 +1,24 @@
 import { useState } from "react";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { FileText, Link as LinkIcon, Trash, ExternalLink, Download, Eye } from "lucide-react";
+import { FileText, Link as LinkIcon, Trash, ExternalLink, Download, Eye, Edit } from "lucide-react";
 import { KnowledgeItem } from "@/hooks/knowledge/useKnowledgeItems";
 import { formatDistanceToNow } from "date-fns";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { supabase } from "@/integrations/supabase/client";
 import KnowledgeItemDetailDialog from "./KnowledgeItemDetailDialog";
+import EditSnippetDialog from "./EditSnippetDialog";
 
 interface KnowledgeItemCardProps {
   item: KnowledgeItem;
   onDelete: () => Promise<boolean>;
+  onEdit?: () => void;
 }
 
-const KnowledgeItemCard = ({ item, onDelete }: KnowledgeItemCardProps) => {
+const KnowledgeItemCard = ({ item, onDelete, onEdit }: KnowledgeItemCardProps) => {
   const [isDeleting, setIsDeleting] = useState(false);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
 
   const formatDate = (dateString: string | null) => {
     if (!dateString) return "Unknown date";
@@ -159,20 +162,35 @@ const KnowledgeItemCard = ({ item, onDelete }: KnowledgeItemCardProps) => {
     }
 
     return (
-      <Button 
-        variant="ghost" 
-        size="icon" 
-        className="text-muted-foreground hover:text-destructive shrink-0 ml-2"
-        onClick={(e) => {
-          e.stopPropagation();
-          const dialog = document.querySelector(`#delete-dialog-${item.id}`);
-          if (dialog instanceof HTMLDialogElement) {
-            dialog.showModal();
-          }
-        }}
-      >
-        <Trash className="h-4 w-4" />
-      </Button>
+      <div className="flex">
+        {item.type === "snippet" && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="text-muted-foreground hover:text-primary shrink-0 ml-2"
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsEditOpen(true);
+            }}
+          >
+            <Edit className="h-4 w-4" />
+          </Button>
+        )}
+        <Button
+          variant="ghost"
+          size="icon"
+          className="text-muted-foreground hover:text-destructive shrink-0 ml-2"
+          onClick={(e) => {
+            e.stopPropagation();
+            const dialog = document.querySelector(`#delete-dialog-${item.id}`);
+            if (dialog instanceof HTMLDialogElement) {
+              dialog.showModal();
+            }
+          }}
+        >
+          <Trash className="h-4 w-4" />
+        </Button>
+      </div>
     );
   };
 
@@ -199,7 +217,7 @@ const KnowledgeItemCard = ({ item, onDelete }: KnowledgeItemCardProps) => {
       )}
 
       {(item.type === "snippet" || item.type === "link") && (
-        <Card 
+        <Card
           className="shadow-sm hover:bg-white transition-all hover:shadow-md cursor-pointer w-full max-w-full"
           onClick={handleCardClick}
         >
@@ -236,8 +254,8 @@ const KnowledgeItemCard = ({ item, onDelete }: KnowledgeItemCardProps) => {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction 
-              onClick={handleDelete} 
+            <AlertDialogAction
+              onClick={handleDelete}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               disabled={isDeleting}
             >
@@ -252,6 +270,20 @@ const KnowledgeItemCard = ({ item, onDelete }: KnowledgeItemCardProps) => {
         onOpenChange={setIsDetailOpen}
         item={item}
       />
+
+      {item.type === "snippet" && (
+        <EditSnippetDialog
+          open={isEditOpen}
+          onOpenChange={setIsEditOpen}
+          item={item}
+          onSuccess={() => {
+            setIsEditOpen(false);
+            if (onEdit) {
+              onEdit();
+            }
+          }}
+        />
+      )}
     </>
   );
 };

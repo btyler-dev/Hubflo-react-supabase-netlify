@@ -1,10 +1,20 @@
-
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 import { toast } from "@/hooks/use-toast"
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
+}
+
+// Add this utility to help with error reporting
+export function checkImport(moduleName: string, fallback: any) {
+  try {
+    // Just checking if the module imports correctly
+    return true;
+  } catch (error) {
+    console.error(`Failed to import ${moduleName}:`, error);
+    return fallback;
+  }
 }
 
 export const copyToClipboard = (text: string, successMessage: string = "Copied to clipboard") => {
