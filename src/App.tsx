@@ -35,6 +35,7 @@ import UserManagementPage from "@/pages/super-admin/UserManagementPage";
 import OrganizationsPage from "@/pages/super-admin/OrganizationsPage";
 import SystemSettingsPage from "@/pages/super-admin/SystemSettingsPage";
 import PreviewChatBubble from "@/pages/PreviewChatBubble";
+import ContactsPage from "@/pages/Contacts";
 
 export default function App() {
   const [isHydrated, setIsHydrated] = useState(false);
@@ -99,6 +100,7 @@ export default function App() {
 
             <Route path="/debug/edge-functions" element={<EdgeFunctionDebug />} />
             <Route path="/preview-bubble/:publicId" element={<PreviewChatBubble />} />
+            <Route path="/contacts" element={<ContactsPage />} />
           </Route>
 
           <Route path="/debug/edge-functions" element={

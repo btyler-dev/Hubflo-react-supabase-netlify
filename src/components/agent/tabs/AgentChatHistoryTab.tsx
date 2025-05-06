@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { MessageSquare, Search, Info } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -107,8 +107,16 @@ const AgentChatHistoryTab = ({ agent }: AgentChatHistoryTabProps) => {
     }
   };
 
-  // Filter conversations based on search term
-  const filteredConversations = inboxService.filterConversations(conversations, searchTerm);
+  // Filter conversations based on search term and exclude anonymous conversations
+  const filteredConversations = useMemo(() => {
+    // First filter out anonymous conversations (those without an agent_chat_user_id)
+    const nonAnonymousConversations = conversations.filter(
+      conversation => conversation.agent_chat_user_id && conversation.agent_chat_user_id.trim() !== ''
+    );
+    
+    // Then apply search term filter
+    return inboxService.filterConversations(nonAnonymousConversations, searchTerm);
+  }, [conversations, searchTerm]);
 
   return (
     <div className="flex h-[calc(100vh-240px)] border rounded-md overflow-hidden shadow-sm">

@@ -2,6 +2,8 @@ import React from 'react';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import ReactMarkdown from 'react-markdown';
 import { Tables } from "@/types/database.types";
+import { parseRichContent } from '@/utils/richContentParser';
+import { RichContentRenderer } from './RichContentRenderer';
 
 interface ChatMessageBubbleProps {
   content: string;
@@ -12,6 +14,7 @@ interface ChatMessageBubbleProps {
   organization?: Tables<"organizations">;
   textColor?: string;
   onCloseConversation?: () => void;
+  onSendMessage?: (message: string) => void;
 }
 
 const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
@@ -22,7 +25,8 @@ const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
   isLoading = false,
   brandColor = "#060520",
   textColor = "#FFFFFF",
-  onCloseConversation
+  onCloseConversation,
+  onSendMessage
 }) => {
   if (isLoading) {
     return (
@@ -61,43 +65,79 @@ const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
     );
   }
 
+  // For agent messages, we need to process rich content
+  const processedContent = parseRichContent(content);
+  
   // Use the agent avatar for agent messages, or organization logo as fallback
   const avatarUrl = agent?.avatar_url || organization?.logo_url;
 
-  // Check if content contains the special "<b>Submit & Close</b>" marker
+  // Check if content contains the special "<b>Submit & Close</b>" marker (backward compatibility)
   const hasSubmitCloseButton = content.includes("<b>Submit & Close</b>");
 
-  // Remove the button marker from the content that will be displayed
+  // Remove the button marker from the content that will be displayed (backward compatibility)
   const displayContent = hasSubmitCloseButton
-    ? content.replace(/<b>Submit & Close<\/b>/g, '')
-    : content;
+    ? processedContent.cleanContent.replace(/<b>Submit & Close<\/b>/g, '')
+    : processedContent.cleanContent;
 
   return (
-    <div className="flex items-start gap-2">
-      <Avatar className="h-8 w-8">
-        {avatarUrl ? (
-          <AvatarImage src={avatarUrl} alt={agent?.agent_name || agent?.title || 'AI'} />
-        ) : (
-          <AvatarFallback>
-            {(agent?.agent_name || agent?.title || 'AI').substring(0, 2)}
-          </AvatarFallback>
-        )}
-      </Avatar>
-      <div className="bg-[#f2f2f2] p-3 rounded-[7px] max-w-[80%] text-black prose prose-sm border-none">
-        <ReactMarkdown>
-          {displayContent}
-        </ReactMarkdown>
+    <div className="mb-6">
+      {/* Message bubble with avatar */}
+      <div className="flex items-start gap-2">
+        <Avatar className="h-8 w-8">
+          {avatarUrl ? (
+            <AvatarImage src={avatarUrl} alt={agent?.agent_name || agent?.title || 'AI'} />
+          ) : (
+            <AvatarFallback>
+              {(agent?.agent_name || agent?.title || 'AI').substring(0, 2)}
+            </AvatarFallback>
+          )}
+        </Avatar>
+        <div className="bg-[#f2f2f2] p-3 rounded-[7px] max-w-[80%] text-black prose prose-sm border-none">
+          {/* Markdown content */}
+          <ReactMarkdown>
+            {displayContent}
+          </ReactMarkdown>
 
-        {hasSubmitCloseButton && onCloseConversation && (
-          <button
-            onClick={onCloseConversation}
-            className="mt-3 px-4 py-2 rounded-md font-medium text-white"
-            style={{ backgroundColor: brandColor }}
-          >
-            Submit & Close
-          </button>
-        )}
+          {/* Legacy Submit & Close button */}
+          {hasSubmitCloseButton && onCloseConversation && (
+            <button
+              onClick={onCloseConversation}
+              className="mt-3 px-4 py-2 rounded-md font-medium text-white"
+              style={{ backgroundColor: brandColor }}
+            >
+              Submit & Close
+            </button>
+          )}
+
+          {/* Render buttons inside the chat bubble */}
+          {processedContent.insideContent.length > 0 && (
+            <div className="flex flex-wrap gap-2 mt-3">
+              {processedContent.insideContent.map((item, index) => (
+                <RichContentRenderer
+                  key={`inside-${index}`}
+                  content={item}
+                  onButtonClick={(text) => onSendMessage?.(text)}
+                  brandColor={brandColor}
+                />
+              ))}
+            </div>
+          )}
+        </div>
       </div>
+
+      {/* Render content that should appear below the bubble */}
+      {processedContent.belowContent.length > 0 && (
+        <div className="ml-10 mt-2">
+          {processedContent.belowContent.map((item, index) => (
+            <RichContentRenderer
+              key={`below-${index}`}
+              content={item}
+              onButtonClick={(text) => onSendMessage?.(text)}
+              brandColor={brandColor}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 };

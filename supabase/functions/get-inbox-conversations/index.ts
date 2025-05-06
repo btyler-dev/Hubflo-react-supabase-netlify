@@ -18,11 +18,14 @@ interface ConversationResponse {
   updated_at: string;
   summary: string | null;
   user_id: string | null;
+  is_anonymous?: boolean;
+  first_user_message?: string;
 }
 
 interface RequestBody {
   userId: string;
   agentId?: string; // Optional agent ID to filter conversations
+  filterAnonymous?: boolean; // Option to filter out anonymous users
 }
 
 serve(async (req) => {
@@ -43,6 +46,7 @@ serve(async (req) => {
     const requestData: RequestBody = await req.json();
     const userId = requestData.userId;
     const agentId = requestData.agentId; // Get optional agent ID filter
+    const filterAnonymous = requestData.filterAnonymous === true; // Get optional filter option
 
     if (!userId) {
       return new Response(JSON.stringify({ error: "User ID is required" }), {
@@ -174,12 +178,13 @@ serve(async (req) => {
     }
 
     // Process all conversations
-    const processedConversations: ConversationResponse[] = await Promise.all(
+    let processedConversations: ConversationResponse[] = await Promise.all(
       conversationsData.map(async (conv) => {
         try {
           // Get user info
           let userName = "Anonymous User";
           let userEmail = "No email provided";
+          let isAnonymous = true; // Default to anonymous
 
           if (conv.agent_chat_user_id) {
             const { data: userData } = await supabase
@@ -189,9 +194,10 @@ serve(async (req) => {
               .single();
 
             if (userData) {
+              isAnonymous = userData.is_anonymous === true;
               userName =
                 userData.name ||
-                (userData.is_anonymous ? "Anonymous User" : "Guest");
+                (isAnonymous ? "Anonymous User" : "Guest");
               userEmail = userData.email || "No email provided";
             }
           }
@@ -200,18 +206,20 @@ serve(async (req) => {
           const messageCount = messageCountMap[conv.id] || 0;
           let lastMessage = "No messages yet";
           let lastMessageAt = conv.updated_at;
+          let firstUserMessage = "";
 
           if (messageCount > 0) {
-            const { data: messagesData } = await supabase
+            // Get the last message for display in the conversation list
+            const { data: lastMessageData } = await supabase
               .from("messages")
               .select("id, content, created_at")
               .eq("conversation_id", conv.id)
               .order("created_at", { ascending: false })
               .limit(1);
 
-            if (messagesData && messagesData.length > 0) {
-              lastMessage = messagesData[0].content || "No message content";
-              lastMessageAt = messagesData[0].created_at;
+            if (lastMessageData && lastMessageData.length > 0) {
+              lastMessage = lastMessageData[0].content || "No message content";
+              lastMessageAt = lastMessageData[0].created_at;
 
               // Clean up message content
               if (lastMessage.length > 100) {
@@ -221,6 +229,25 @@ serve(async (req) => {
               lastMessage = lastMessage.replace(/<[^>]*>?/gm, "");
             } else {
               lastMessage = `${messageCount} messages in conversation`;
+            }
+
+            // Get the first user message
+            const { data: firstUserMessageData } = await supabase
+              .from("messages")
+              .select("content, role")
+              .eq("conversation_id", conv.id)
+              .eq("role", "user")
+              .order("created_at", { ascending: true })
+              .limit(1);
+
+            if (firstUserMessageData && firstUserMessageData.length > 0) {
+              firstUserMessage = firstUserMessageData[0].content || "";
+              // Clean up message content
+              if (firstUserMessage.length > 100) {
+                firstUserMessage = firstUserMessage.substring(0, 100) + "...";
+              }
+              // Remove HTML tags
+              firstUserMessage = firstUserMessage.replace(/<[^>]*>?/gm, "");
             }
           }
 
@@ -243,6 +270,8 @@ serve(async (req) => {
             updated_at: conv.updated_at,
             summary: conv.summary,
             user_id: conv.user_id,
+            is_anonymous: isAnonymous,
+            first_user_message: firstUserMessage,
           };
         } catch (err) {
           console.error(`Error processing conversation ${conv.id}:`, err);
@@ -262,10 +291,17 @@ serve(async (req) => {
             updated_at: conv.updated_at,
             summary: conv.summary,
             user_id: conv.user_id,
+            is_anonymous: true,
+            first_user_message: "",
           };
         }
       })
     );
+
+    // Filter out anonymous users if requested
+    if (filterAnonymous) {
+      processedConversations = processedConversations.filter(conv => !conv.is_anonymous);
+    }
 
     return new Response(JSON.stringify(processedConversations), {
       status: 200,
