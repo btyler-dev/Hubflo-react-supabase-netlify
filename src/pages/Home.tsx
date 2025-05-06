@@ -384,17 +384,15 @@ const Home = () => {
             <TabsContent value="30d" className="space-y-0">
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 {/* Leads collected */}
-                <Card className="overflow-hidden border-t-4 border-blue-500">
-                  <CardHeader className="p-4 pb-0">
-                    <CardTitle className="text-sm font-medium">Leads collected</CardTitle>
-                  </CardHeader>
-                  <CardContent className="p-4 pt-2">
+                <Card className="overflow-hidden border border-gray-100 shadow-sm">
+                  <CardContent className="p-4">
+                    <div className="flex items-center gap-2 mb-1">
+                      <Users className="h-4 w-4 text-blue-500" />
+                      <p className="text-sm font-medium text-gray-600" style={{ fontSize: '14px' }}>Leads collected</p>
+                    </div>
                     <div className="flex justify-between items-end">
-                      <div className="flex items-center">
-                        <Users className="h-5 w-5 text-blue-500 mr-2" />
-                        <p className="text-2xl font-bold">{analytics.leadsCollected}</p>
-                      </div>
-                      <div className="h-12 w-20 flex items-center">
+                      <p className="text-2xl font-bold text-blue-500">{analytics.leadsCollected}</p>
+                      <div className="h-8 w-16 flex items-center">
                         <Line
                           data={{
                             labels: Array(analytics.dailyLeads.length).fill(''),
@@ -412,25 +410,19 @@ const Home = () => {
                         />
                       </div>
                     </div>
-                    <div className="mt-2 text-xs flex items-center text-blue-600">
-                      <TrendingUp className="h-3 w-3 mr-1" />
-                      <span>+{Math.floor(Math.random() * 10) + 5}% from last month</span>
-                    </div>
                   </CardContent>
                 </Card>
 
                 {/* Resolved conversations */}
-                <Card className="overflow-hidden border-t-4 border-green-500">
-                  <CardHeader className="p-4 pb-0">
-                    <CardTitle className="text-sm font-medium">Resolved conversations</CardTitle>
-                  </CardHeader>
-                  <CardContent className="p-4 pt-2">
+                <Card className="overflow-hidden border border-gray-100 shadow-sm">
+                  <CardContent className="p-4">
+                    <div className="flex items-center gap-2 mb-1">
+                      <CheckCircle className="h-4 w-4 text-green-500" />
+                      <p className="text-sm font-medium text-gray-600" style={{ fontSize: '14px' }}>Resolved conversations</p>
+                    </div>
                     <div className="flex justify-between items-end">
-                      <div className="flex items-center">
-                        <CheckCircle className="h-5 w-5 text-green-500 mr-2" />
-                        <p className="text-2xl font-bold">{analytics.resolvedConversations}</p>
-                      </div>
-                      <div className="h-12 w-20 flex items-center">
+                      <p className="text-2xl font-bold text-green-500">{analytics.resolvedConversations}</p>
+                      <div className="h-8 w-16 flex items-center">
                         <Line
                           data={{
                             labels: Array(analytics.dailyResolved.length).fill(''),
@@ -448,25 +440,19 @@ const Home = () => {
                         />
                       </div>
                     </div>
-                    <div className="mt-2 text-xs flex items-center text-green-600">
-                      <TrendingUp className="h-3 w-3 mr-1" />
-                      <span>+{Math.floor(Math.random() * 15) + 10}% from last month</span>
-                    </div>
                   </CardContent>
                 </Card>
 
                 {/* Time saved */}
-                <Card className="overflow-hidden border-t-4 border-amber-500">
-                  <CardHeader className="p-4 pb-0">
-                    <CardTitle className="text-sm font-medium">Time saved</CardTitle>
-                  </CardHeader>
-                  <CardContent className="p-4 pt-2">
+                <Card className="overflow-hidden border border-gray-100 shadow-sm">
+                  <CardContent className="p-4">
+                    <div className="flex items-center gap-2 mb-1">
+                      <Clock className="h-4 w-4 text-amber-500" />
+                      <p className="text-sm font-medium text-gray-600" style={{ fontSize: '14px' }}>Time saved</p>
+                    </div>
                     <div className="flex justify-between items-end">
-                      <div className="flex items-center">
-                        <Clock className="h-5 w-5 text-amber-500 mr-2" />
-                        <p className="text-2xl font-bold">{analytics.timeSaved}h</p>
-                      </div>
-                      <div className="h-12 w-20 flex items-center">
+                      <p className="text-2xl font-bold text-amber-500">{analytics.timeSaved}h</p>
+                      <div className="h-8 w-16 flex items-center">
                         <Line
                           data={{
                             labels: Array(analytics.dailyTimeSaved.length).fill(''),
@@ -484,25 +470,19 @@ const Home = () => {
                         />
                       </div>
                     </div>
-                    <div className="mt-2 text-xs flex items-center text-amber-600">
-                      <TrendingUp className="h-3 w-3 mr-1" />
-                      <span>+{Math.floor(Math.random() * 20) + 15}% efficiency</span>
-                    </div>
                   </CardContent>
                 </Card>
 
                 {/* Messages volume */}
-                <Card className="overflow-hidden border-t-4 border-purple-500">
-                  <CardHeader className="p-4 pb-0">
-                    <CardTitle className="text-sm font-medium">Messages volume</CardTitle>
-                  </CardHeader>
-                  <CardContent className="p-4 pt-2">
+                <Card className="overflow-hidden border border-gray-100 shadow-sm">
+                  <CardContent className="p-4">
+                    <div className="flex items-center gap-2 mb-1">
+                      <MessageSquare className="h-4 w-4 text-purple-500" />
+                      <p className="text-sm font-medium text-gray-600" style={{ fontSize: '14px' }}>Messages volume</p>
+                    </div>
                     <div className="flex justify-between items-end">
-                      <div className="flex items-center">
-                        <MessageSquare className="h-5 w-5 text-purple-500 mr-2" />
-                        <p className="text-2xl font-bold">{analytics.messagesVolume}</p>
-                      </div>
-                      <div className="h-12 w-20 flex items-center">
+                      <p className="text-2xl font-bold text-purple-500">{analytics.messagesVolume}</p>
+                      <div className="h-8 w-16 flex items-center">
                         <Line
                           data={{
                             labels: Array(analytics.dailyMessages.length).fill(''),
@@ -519,10 +499,6 @@ const Home = () => {
                           options={miniChartOptions}
                         />
                       </div>
-                    </div>
-                    <div className="mt-2 text-xs flex items-center text-purple-600">
-                      <TrendingUp className="h-3 w-3 mr-1" />
-                      <span>+{Math.floor(Math.random() * 12) + 8}% engagement</span>
                     </div>
                   </CardContent>
                 </Card>
@@ -532,17 +508,15 @@ const Home = () => {
             <TabsContent value="all" className="space-y-0">
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 {/* Leads collected */}
-                <Card className="overflow-hidden border-t-4 border-blue-500">
-                  <CardHeader className="p-4 pb-0">
-                    <CardTitle className="text-sm font-medium">Leads collected</CardTitle>
-                  </CardHeader>
-                  <CardContent className="p-4 pt-2">
+                <Card className="overflow-hidden border border-gray-100 shadow-sm">
+                  <CardContent className="p-4">
+                    <div className="flex items-center gap-2 mb-1">
+                      <Users className="h-4 w-4 text-blue-500" />
+                      <p className="text-sm font-medium text-gray-600" style={{ fontSize: '14px' }}>Leads collected</p>
+                    </div>
                     <div className="flex justify-between items-end">
-                      <div className="flex items-center">
-                        <Users className="h-5 w-5 text-blue-500 mr-2" />
-                        <p className="text-2xl font-bold">{analytics.leadsCollected}</p>
-                      </div>
-                      <div className="h-12 w-20 flex items-center">
+                      <p className="text-2xl font-bold text-blue-500">{analytics.leadsCollected}</p>
+                      <div className="h-8 w-16 flex items-center">
                         <Line
                           data={{
                             labels: Array(analytics.dailyLeads.length).fill(''),
@@ -560,7 +534,7 @@ const Home = () => {
                         />
                       </div>
                     </div>
-                    <div className="mt-2 text-xs flex items-center text-blue-600">
+                    <div className="mt-1 text-xs flex items-center text-blue-500">
                       <TrendingUp className="h-3 w-3 mr-1" />
                       <span>Total collected</span>
                     </div>
@@ -568,17 +542,15 @@ const Home = () => {
                 </Card>
 
                 {/* Resolved conversations */}
-                <Card className="overflow-hidden border-t-4 border-green-500">
-                  <CardHeader className="p-4 pb-0">
-                    <CardTitle className="text-sm font-medium">Resolved conversations</CardTitle>
-                  </CardHeader>
-                  <CardContent className="p-4 pt-2">
+                <Card className="overflow-hidden border border-gray-100 shadow-sm">
+                  <CardContent className="p-4">
+                    <div className="flex items-center gap-2 mb-1">
+                      <CheckCircle className="h-4 w-4 text-green-500" />
+                      <p className="text-sm font-medium text-gray-600" style={{ fontSize: '14px' }}>Resolved conversations</p>
+                    </div>
                     <div className="flex justify-between items-end">
-                      <div className="flex items-center">
-                        <CheckCircle className="h-5 w-5 text-green-500 mr-2" />
-                        <p className="text-2xl font-bold">{analytics.resolvedConversations}</p>
-                      </div>
-                      <div className="h-12 w-20 flex items-center">
+                      <p className="text-2xl font-bold text-green-500">{analytics.resolvedConversations}</p>
+                      <div className="h-8 w-16 flex items-center">
                         <Line
                           data={{
                             labels: Array(analytics.dailyResolved.length).fill(''),
@@ -596,25 +568,19 @@ const Home = () => {
                         />
                       </div>
                     </div>
-                    <div className="mt-2 text-xs flex items-center text-green-600">
-                      <TrendingUp className="h-3 w-3 mr-1" />
-                      <span>Success rate: {Math.floor((analytics.resolvedConversations / analytics.leadsCollected) * 100) || 0}%</span>
-                    </div>
                   </CardContent>
                 </Card>
 
                 {/* Time saved */}
-                <Card className="overflow-hidden border-t-4 border-amber-500">
-                  <CardHeader className="p-4 pb-0">
-                    <CardTitle className="text-sm font-medium">Time saved</CardTitle>
-                  </CardHeader>
-                  <CardContent className="p-4 pt-2">
+                <Card className="overflow-hidden border border-gray-100 shadow-sm">
+                  <CardContent className="p-4">
+                    <div className="flex items-center gap-2 mb-1">
+                      <Clock className="h-4 w-4 text-amber-500" />
+                      <p className="text-sm font-medium text-gray-600" style={{ fontSize: '14px' }}>Time saved</p>
+                    </div>
                     <div className="flex justify-between items-end">
-                      <div className="flex items-center">
-                        <Clock className="h-5 w-5 text-amber-500 mr-2" />
-                        <p className="text-2xl font-bold">{analytics.timeSaved}h</p>
-                      </div>
-                      <div className="h-12 w-20 flex items-center">
+                      <p className="text-2xl font-bold text-amber-500">{analytics.timeSaved}h</p>
+                      <div className="h-8 w-16 flex items-center">
                         <Line
                           data={{
                             labels: Array(analytics.dailyTimeSaved.length).fill(''),
@@ -632,25 +598,19 @@ const Home = () => {
                         />
                       </div>
                     </div>
-                    <div className="mt-2 text-xs flex items-center text-amber-600">
-                      <TrendingUp className="h-3 w-3 mr-1" />
-                      <span>≈ {Math.floor(analytics.timeSaved / 8)} work days</span>
-                    </div>
                   </CardContent>
                 </Card>
 
                 {/* Messages volume */}
-                <Card className="overflow-hidden border-t-4 border-purple-500">
-                  <CardHeader className="p-4 pb-0">
-                    <CardTitle className="text-sm font-medium">Messages volume</CardTitle>
-                  </CardHeader>
-                  <CardContent className="p-4 pt-2">
+                <Card className="overflow-hidden border border-gray-100 shadow-sm">
+                  <CardContent className="p-4">
+                    <div className="flex items-center gap-2 mb-1">
+                      <MessageSquare className="h-4 w-4 text-purple-500" />
+                      <p className="text-sm font-medium text-gray-600" style={{ fontSize: '14px' }}>Messages volume</p>
+                    </div>
                     <div className="flex justify-between items-end">
-                      <div className="flex items-center">
-                        <MessageSquare className="h-5 w-5 text-purple-500 mr-2" />
-                        <p className="text-2xl font-bold">{analytics.messagesVolume}</p>
-                      </div>
-                      <div className="h-12 w-20 flex items-center">
+                      <p className="text-2xl font-bold text-purple-500">{analytics.messagesVolume}</p>
+                      <div className="h-8 w-16 flex items-center">
                         <Line
                           data={{
                             labels: Array(analytics.dailyMessages.length).fill(''),
@@ -668,7 +628,7 @@ const Home = () => {
                         />
                       </div>
                     </div>
-                    <div className="mt-2 text-xs flex items-center text-purple-600">
+                    <div className="mt-1 text-xs flex items-center text-purple-500">
                       <TrendingUp className="h-3 w-3 mr-1" />
                       <span>Avg: {Math.round(analytics.messagesVolume / (analytics.leadsCollected || 1))} per lead</span>
                     </div>
