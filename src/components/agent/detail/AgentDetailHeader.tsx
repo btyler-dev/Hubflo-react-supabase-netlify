@@ -25,6 +25,8 @@ type AgentDetailHeaderProps = {
 const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: AgentDetailHeaderProps) => {
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [title, setTitle] = useState(agent?.title || "");
+  const [isEditingName, setIsEditingName] = useState(false);
+  const [name, setName] = useState(agent?.agent_name || "");
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -50,6 +52,17 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
       await updateAgent({ title: title.trim() });
     }
     setIsEditingTitle(false);
+  };
+
+  const handleNameEdit = () => {
+    setIsEditingName(true);
+  };
+
+  const handleNameSave = async () => {
+    if (updateAgent && name.trim() !== agent.agent_name) {
+      await updateAgent({ agent_name: name.trim() });
+    }
+    setIsEditingName(false);
   };
 
   const getInitials = (name: string) => {
@@ -138,118 +151,149 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
   };
 
   return (
-    <header className="app-header pb-0">
-      <div className="flex flex-col gap-3">
+    <>
+      {/* Top navbar with back button */}
+      <div className="w-full py-3 px-6 border-b border-gray-200 flex items-center">
         <Button
           variant="ghost"
           size="sm"
-          className="p-0 text-[#8E9196] w-fit flex items-center gap-1.5 mb-1"
+          className="text-muted-foreground font-normal flex items-center gap-1.5"
           onClick={() => navigate('/agents')}
         >
           <ArrowLeft className="h-4 w-4" />
-          <span className="text-sm font-normal">Back</span>
+          Back to agents
         </Button>
+      </div>
 
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Popover>
-              <PopoverTrigger asChild>
-                <div className="cursor-pointer relative">
-                  <Avatar className="h-10 w-10 border hover:ring-2 hover:ring-primary/20 transition-all">
-                    {agent.avatar_url ? (
-                      typeof agent.avatar_url === 'string' && IconMap[agent.avatar_url] ? (
-                        <AvatarFallback>
-                          <LucideIconByName name={agent.avatar_url} size={16} />
-                        </AvatarFallback>
+      {/* Main header section with background color */}
+      <header className="w-full bg-[#fafbfc] border-b border-gray-200 pt-8 pb-0 px-6 mb-0">
+        <div className="w-full">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-6">
+              <Popover>
+                <PopoverTrigger asChild>
+                  <div className="cursor-pointer relative">
+                    <Avatar className="h-20 w-20 border hover:ring-2 hover:ring-primary/20 transition-all">
+                      {agent.avatar_url ? (
+                        typeof agent.avatar_url === 'string' && IconMap[agent.avatar_url] ? (
+                          <AvatarFallback>
+                            <LucideIconByName name={agent.avatar_url} size={32} />
+                          </AvatarFallback>
+                        ) : (
+                          <AvatarImage src={agent.avatar_url} alt={agent.title} />
+                        )
                       ) : (
-                        <AvatarImage src={agent.avatar_url} alt={agent.title} />
-                      )
-                    ) : (
-                      <AvatarFallback>
-                        {getInitials(agent.title)}
-                      </AvatarFallback>
+                        <AvatarFallback>
+                          {getInitials(agent.title)}
+                        </AvatarFallback>
+                      )}
+                    </Avatar>
+                    {isUploadingAvatar && (
+                      <div className="absolute inset-0 bg-black/20 rounded-full flex items-center justify-center">
+                        <div className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                      </div>
                     )}
-                  </Avatar>
-                  {isUploadingAvatar && (
-                    <div className="absolute inset-0 bg-black/20 rounded-full flex items-center justify-center">
-                      <div className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                    </div>
-                  )}
-                </div>
-              </PopoverTrigger>
-              <PopoverContent className="w-56 bg-white" align="start">
-                <div className="flex flex-col gap-2">
-                  <h4 className="text-sm font-medium">Agent Image</h4>
-                  <div className="flex flex-col gap-2">
-                    <label className="flex items-center gap-2 p-2 hover:bg-muted rounded cursor-pointer">
-                      <Upload className="h-4 w-4" />
-                      <span className="text-sm">Upload image</span>
-                      <input
-                        type="file"
-                        className="hidden"
-                        accept="image/*"
-                        onChange={handleAvatarUpload}
-                        disabled={isUploadingAvatar}
-                      />
-                    </label>
-
-                    <ImageLibraryPicker
-                      onSelectImage={handleSelectFromLibrary}
-                      imageType="avatar"
-                      selectedImage={agent.avatar_url}
-                      triggerButton={
-                        <button className="flex items-center gap-2 p-2 w-full text-left hover:bg-muted rounded">
-                          <Image className="h-4 w-4" />
-                          <span className="text-sm">Select from library</span>
-                        </button>
-                      }
-                    />
                   </div>
-                </div>
-              </PopoverContent>
-            </Popover>
+                </PopoverTrigger>
+                <PopoverContent className="w-56 bg-white" align="start">
+                  <div className="flex flex-col gap-2">
+                    <h4 className="text-sm font-medium">Agent Image</h4>
+                    <div className="flex flex-col gap-2">
+                      <label className="flex items-center gap-2 p-2 hover:bg-muted rounded cursor-pointer">
+                        <Upload className="h-4 w-4" />
+                        <span className="text-sm">Upload image</span>
+                        <input
+                          type="file"
+                          className="hidden"
+                          accept="image/*"
+                          onChange={handleAvatarUpload}
+                          disabled={isUploadingAvatar}
+                        />
+                      </label>
 
-            {isEditingTitle ? (
-              <div className="flex items-center">
-                <Input
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  className="text-xl font-semibold h-auto py-1 mr-2"
-                  autoFocus
-                  onBlur={handleTitleSave}
-                  onKeyDown={(e) => e.key === 'Enter' && handleTitleSave()}
-                />
-                <Button size="sm" onClick={handleTitleSave}>
-                  <Check className="h-4 w-4" />
-                </Button>
+                      <ImageLibraryPicker
+                        onSelectImage={handleSelectFromLibrary}
+                        imageType="avatar"
+                        selectedImage={agent.avatar_url}
+                        triggerButton={
+                          <button className="flex items-center gap-2 p-2 w-full text-left hover:bg-muted rounded">
+                            <Image className="h-4 w-4" />
+                            <span className="text-sm">Select from library</span>
+                          </button>
+                        }
+                      />
+                    </div>
+                  </div>
+                </PopoverContent>
+              </Popover>
+
+              <div className="flex flex-col">
+                {isEditingName ? (
+                  <div className="flex items-center">
+                    <Input
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      className="text-2xl font-semibold h-auto py-1 mr-2"
+                      autoFocus
+                      placeholder="Choose a name for your agent"
+                      onBlur={handleNameSave}
+                      onKeyDown={(e) => e.key === 'Enter' && handleNameSave()}
+                    />
+                    <Button size="sm" onClick={handleNameSave}>
+                      <Check className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ) : (
+                  <h1
+                    onClick={handleNameEdit}
+                    className="text-2xl font-semibold flex items-center group cursor-pointer mb-1"
+                  >
+                    {agent.agent_name ? agent.agent_name : <span className="text-gray-400">Choose a name for your agent</span>}
+                    <Edit className="h-5 w-5 ml-2 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  </h1>
+                )}
+
+                {isEditingTitle ? (
+                  <div className="flex items-center">
+                    <Input
+                      value={title}
+                      onChange={(e) => setTitle(e.target.value)}
+                      className="text-sm text-gray-600 h-auto py-1 mr-2"
+                      autoFocus
+                      onBlur={handleTitleSave}
+                      onKeyDown={(e) => e.key === 'Enter' && handleTitleSave()}
+                    />
+                    <Button size="sm" onClick={handleTitleSave}>
+                      <Check className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ) : (
+                  <div
+                    className="text-gray-600 text-sm flex items-center group cursor-pointer"
+                    onClick={handleTitleEdit}
+                  >
+                    {agent.title}
+                    <Edit className="h-4 w-4 ml-2 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  </div>
+                )}
               </div>
-            ) : (
-              <h1
-                className="app-header-title flex items-center group cursor-pointer mb-0"
-                onClick={handleTitleEdit}
-              >
-                {agent.title}
-                <Edit className="h-4 w-4 ml-2 opacity-0 group-hover:opacity-100 transition-opacity" />
-              </h1>
+            </div>
+
+            {actions && (
+              <div className="app-header-actions">
+                {actions}
+              </div>
             )}
           </div>
 
-          {actions && (
-            <div className="app-header-actions">
-              {actions}
+          {children && (
+            <div className="app-header-tabs mt-10 mb-0 pb-0 w-full">
+              {children}
             </div>
           )}
         </div>
-      </div>
-
-      {children && (
-        <div className="app-header-tabs mt-6 mb-0 pb-0">
-          {children}
-        </div>
-      )}
-
-      <div className="app-header-divider mt-0 mb-0"></div>
-    </header>
+      </header>
+    </>
   );
 };
 

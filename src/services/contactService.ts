@@ -1,0 +1,134 @@
+import { supabase } from "@/integrations/supabase/client";
+import { Tables } from "@/types/database.types";
+
+// Define the contact type used by the Contacts page
+export interface Contact {
+  id: string; // agent_chat_user_id
+  name: string;
+  email: string;
+  conversation_id: string;
+  conversation_date: string;
+  agent_id: string;
+  agent_name: string; // Display name
+  agent_title: string; // Internal name
+  state: "open" | "completed";
+}
+
+/**
+ * Service for handling operations related to agent chat user contacts
+ */
+export const contactService = {
+  /**
+   * Fetches contacts (agent_chat_users with their latest conversations) for the current user's organization
+   */
+  async getContacts(): Promise<{
+    data: Contact[] | null;
+    error: Error | null;
+  }> {
+    try {
+      // Get current session / user
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!session?.user?.id) {
+        return { data: null, error: new Error("No authenticated user found") };
+      }
+
+      const userId = session.user.id;
+
+      // 1. Retrieve organization_id for the user
+      const { data: profileData, error: profileError } = await supabase
+        .from("profiles")
+        .select("organization_id")
+        .eq("id", userId)
+        .single();
+
+      if (profileError || !profileData?.organization_id) {
+        throw profileError || new Error("Could not find organization for user");
+      }
+
+      const organizationId = profileData.organization_id as string;
+
+      // 2. Retrieve agents that belong to the organization
+      const { data: agentsData, error: agentsError } = await supabase
+        .from("agents")
+        .select("id, agent_name, title") // Fetch title as well
+        .eq("organization_id", organizationId);
+
+      if (agentsError) throw agentsError;
+      if (!agentsData || agentsData.length === 0) {
+        return { data: [], error: null };
+      }
+
+      const agentIds = agentsData.map((a) => a.id);
+      // Update agentMap to store both name and title
+      const agentMap: Record<string, { name: string; title: string }> = agentsData.reduce(
+        (acc, agent) => {
+          acc[agent.id] = {
+            name: agent.agent_name ?? "Unknown Agent",
+            title: agent.title ?? "Unknown Agent Title"
+          };
+          return acc;
+        },
+        {} as Record<string, { name: string; title: string }>
+      );
+
+      // 3. Fetch conversations joined with agent_chat_users
+      const { data: convData, error: convError } = await supabase
+        .from("conversations")
+        .select(
+          `id, created_at, state, agent_id, agent_chat_user_id,
+            agent_chat_users ( id, name, email )`
+        )
+        .in("agent_id", agentIds)
+        .order("created_at", { ascending: false });
+
+      if (convError) throw convError;
+
+      if (!convData) return { data: [], error: null };
+
+      // Filter conversations to only include those with valid email users
+      const validConversations = convData.filter(conv => {
+        const chatUser = conv.agent_chat_users as Tables<"agent_chat_users"> | null;
+        return chatUser && chatUser.email && chatUser.email !== "No email provided";
+      });
+
+      // Transform to Contact[]
+      const contacts: Contact[] = validConversations.map((conv) => {
+        const chatUser = conv.agent_chat_users as Tables<"agent_chat_users">; // Already filtered, so we know it exists
+        const agentInfo = agentMap[conv.agent_id] ?? { name: "Unknown Agent", title: "Unknown Agent Title" };
+        return {
+          id: chatUser.id,
+          name: chatUser.name ?? "Anonymous User",
+          email: chatUser.email as string, // Already filtered, so we know it's a string
+          conversation_id: conv.id,
+          conversation_date: conv.created_at,
+          agent_id: conv.agent_id,
+          agent_name: agentInfo.name,
+          agent_title: agentInfo.title, // Use internal title
+          state: conv.state as "open" | "completed",
+        };
+      });
+
+      return { data: contacts, error: null };
+    } catch (error) {
+      console.error("Error in getContacts:", error);
+      return {
+        data: null,
+        error: error instanceof Error ? error : new Error("Unknown error"),
+      };
+    }
+  },
+
+  /**
+   * Filters contacts by search term (name or email)
+   */
+  filterContacts(contacts: Contact[], term: string): Contact[] {
+    if (!term) return contacts;
+    const lower = term.toLowerCase();
+    return contacts.filter(
+      (c) => c.name.toLowerCase().includes(lower) || c.email.toLowerCase().includes(lower)
+    );
+  },
+}; 

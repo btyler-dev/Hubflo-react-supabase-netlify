@@ -31,8 +31,18 @@ html,body,#root,#__next{
 /* Global styles */
 body {
   font-family: 'Inter', 'Helvetica Neue', sans-serif;
-  background-color: #f0f0f0;
+  background-color: #ffffff;
   color: #060520;
+}
+
+/* Add this to ensure cards still have white background */
+.card, 
+.bg-card,
+.bg-popover,
+.bg-white,
+[class*="bg-white"],
+.rounded-md.border {
+  background-color: white !important;
 }
 
 :root {
@@ -51,7 +61,8 @@ body {
   /* Form component variables */
   --ring: #60a5fa;
   --ring-offset: #fff;
-  --primary: #3b82f6;
+  --primary: 242 73% 7%;
+  --primary-foreground: 0 0% 100%;
   --input: #eaecf0;
   --background: #fff;
 }
@@ -61,11 +72,13 @@ body {
 .form-description,
 .text-sm[class*="text-muted-foreground"] {
   color: #666;
+  font-size: 14px;
 }
 
 /* Form field descriptions */
 .text-sm.text-muted-foreground {
   color: #666;
+  font-size: 14px;
 }
 
 /* Page titles and headings */
@@ -327,4 +340,14 @@ textarea::placeholder {
 .app-header-actions {
   display: flex;
   gap: 0.75rem;
+}
+
+/* Form label styles for Agent Detail pages */
+.form-item .form-item-label,
+.form-control-label,
+.agent-form label,
+.form-label,
+label.text-sm {
+  font-size: 14px !important;
+  font-weight: 500 !important;
 }

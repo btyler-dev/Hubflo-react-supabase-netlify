@@ -1,4 +1,3 @@
-
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
@@ -59,7 +58,7 @@ const GeneralInstructionsForm = ({ agent, updateAgent }: GeneralInstructionsForm
           name="instructions"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-base font-normal text-gray-700">Instructions</FormLabel>
+              <FormLabel className="text-sm font-normal text-gray-700">Instructions</FormLabel>
               <FormControl>
                 <Textarea
                   placeholder="Enter specific instructions for your agent"
@@ -78,7 +77,7 @@ const GeneralInstructionsForm = ({ agent, updateAgent }: GeneralInstructionsForm
           name="restrictions"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-base font-normal text-gray-700">Restrictions</FormLabel>
+              <FormLabel className="text-sm font-normal text-gray-700">Restrictions</FormLabel>
               <FormControl>
                 <Textarea
                   placeholder="Enter restrictions for your agent"

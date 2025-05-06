@@ -6,7 +6,8 @@ import {
   FormField,
   FormItem,
   FormLabel,
-  FormMessage
+  FormMessage,
+  FormDescription
 } from "@/components/ui/form";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -19,6 +20,7 @@ import { ChevronUp, ChevronDown, Info, Plus, Trash2 } from "lucide-react";
 import { Tables, TablesInsert, TablesUpdate } from "@/types/database.types";
 import { supabase } from "@/integrations/supabase/client";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Checkbox } from "@/components/ui/checkbox";
 
 type Agent = Tables<"agents">;
 type DbFormField = Tables<"form_fields">;
@@ -366,9 +368,9 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
 
   return (
     <div className="w-full">
-      <div className="mb-6 bg-blue-50 p-4 rounded-lg border border-blue-100">
-        <h3 className="text-md font-medium text-blue-800 mb-2">About Form Questions</h3>
-        <p className="text-sm text-blue-700">
+      <div className="mb-6 bg-[#f3f5fb] p-4 rounded-lg border border-[#e4e7f2]">
+        <h3 className="text-md font-medium text-gray-700 mb-2">About Form Questions</h3>
+        <p className="text-sm text-gray-600">
           Questions configured here will be collected during conversations with this agent. The AI will naturally
           ask for this information during the chat, and the responses will be stored for your reference.
           <span className="block mt-1 font-medium">Required questions must be answered before a conversation can be completed.</span>
@@ -399,7 +401,7 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
                     </div>
                     <div className="flex gap-3">
                       <span className="text-sm text-muted-foreground flex items-center">
-                        <span className="inline-block w-2 h-2 rounded-full bg-blue-400 mr-1.5"></span>
+                        <span className="inline-block w-2 h-2 rounded-full bg-[#060520] mr-1.5"></span>
                         {field.fieldType || 'Text'}
                       </span>
                       {field.instructions && (
@@ -454,7 +456,7 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
             <div className="py-12 text-center text-muted-foreground w-full border-2 border-dashed rounded-lg bg-gray-50">
               <div className="flex flex-col items-center justify-center space-y-3">
                 <div className="bg-white p-3 rounded-full border shadow-sm">
-                  <Plus className="h-8 w-8 text-blue-500" />
+                  <Plus className="h-8 w-8 text-[#060520]" />
                 </div>
                 <h3 className="font-medium text-gray-900">No questions yet</h3>
                 <p className="text-sm max-w-md mx-auto">
@@ -462,7 +464,7 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
                 </p>
                 <Button
                   onClick={handleAddField}
-                  className="mt-2 gap-2 px-6 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg font-medium transition-colors"
+                  className="mt-2 gap-2 px-6 py-2 bg-[#060520] hover:bg-[#0c0c37] text-white rounded-lg font-medium transition-colors"
                 >
                   <Plus className="h-4 w-4" />
                   Add Your First Question
@@ -474,7 +476,7 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
           <div className="mt-6 flex justify-start">
             <Button
               onClick={handleAddField}
-              className="gap-2 px-6 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg font-medium transition-colors"
+              className="gap-2 px-6 py-2 bg-[#060520] hover:bg-[#0c0c37] text-white rounded-lg font-medium transition-colors"
             >
               <Plus className="h-4 w-4" />
               Add New Question
@@ -509,7 +511,7 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
                   name="title"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-gray-700">Question Label</FormLabel>
+                      <FormLabel>Question Label</FormLabel>
                       <FormControl>
                         <Input
                           placeholder="Enter question label"
@@ -527,25 +529,25 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
                   name="fieldType"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-gray-700">Answer Type</FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        defaultValue={field.value}
-                      >
-                        <FormControl>
+                      <FormLabel>Answer Type</FormLabel>
+                      <FormControl>
+                        <Select
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                        >
                           <SelectTrigger className="border-gray-200 focus:border-blue-400 focus:ring-blue-400/20">
                             <SelectValue placeholder="Select answer type" />
                           </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="text">Text</SelectItem>
-                          <SelectItem value="textarea">Text Area</SelectItem>
-                          <SelectItem value="email">Email</SelectItem>
-                          <SelectItem value="select">Dropdown</SelectItem>
-                          <SelectItem value="number">Number</SelectItem>
-                          <SelectItem value="phone">Phone</SelectItem>
-                        </SelectContent>
-                      </Select>
+                          <SelectContent>
+                            <SelectItem value="text">Text</SelectItem>
+                            <SelectItem value="textarea">Text Area</SelectItem>
+                            <SelectItem value="email">Email</SelectItem>
+                            <SelectItem value="select">Dropdown</SelectItem>
+                            <SelectItem value="number">Number</SelectItem>
+                            <SelectItem value="phone">Phone</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </FormControl>
                       <FormMessage className="text-xs" />
                     </FormItem>
                   )}
@@ -557,7 +559,7 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
                 name="instructions"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-gray-700">Instructions</FormLabel>
+                    <FormLabel>Instructions</FormLabel>
                     <FormControl>
                       <Input
                         placeholder="Enter instructions for this question"
@@ -576,7 +578,7 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
                   name="options"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-gray-700">Options</FormLabel>
+                      <FormLabel>Options</FormLabel>
                       <FormControl>
                         <Textarea
                           placeholder="Enter options, one per line"
@@ -612,7 +614,7 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
               />
 
               <div className="flex gap-3 pt-5">
-                <Button type="submit" className="bg-blue-500 hover:bg-blue-600 text-white">
+                <Button type="submit" className="bg-[#060520] hover:bg-[#0c0c37] text-white">
                   {currentFieldIndex !== null ? "Update Question" : "Add Question"}
                 </Button>
                 <Button

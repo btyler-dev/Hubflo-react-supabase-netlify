@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { supabase } from "@/integrations/supabase/client";
 import { Tables, TablesInsert } from "@/types/database.types";
+import { emailService } from "@/services/emailService";
 
 /**
  * IMPORTANT NOTE: There is a mismatch between the TypeScript types and the actual database schema.
@@ -372,6 +373,86 @@ const updateConversationTimestamp = async (conversationId: string) => {
 };
 
 /**
+ * Notifies via email and webhook when a conversation is completed
+ */
+async function notifyOnChatCompletion(conversationId: string) {
+  // Fetch conversation details with agent and organization info
+  const { data: conversation, error: conversationError } = await supabase
+    .from("conversations")
+    .select(`
+      *,
+      agent:agents (
+        *,
+        organization:organizations (
+          name,
+          website
+        )
+      ),
+      agent_chat_user:agent_chat_users (
+        name,
+        email
+      )
+    `)
+    .eq("id", conversationId)
+    .single();
+
+  if (conversationError || !conversation) {
+    console.error("[NOTIFY] Error fetching conversation:", conversationError);
+    return;
+  }
+
+  // Send email if configured
+  if (conversation.agent.notification_email) {
+    try {
+      await emailService.sendChatCompletionEmail({
+        agentName: conversation.agent.agent_name || conversation.agent.title,
+        clientName: conversation.agent_chat_user?.name || "Anonymous",
+        clientEmail: conversation.agent_chat_user?.email || "Not provided",
+        summary: conversation.summary || "No summary available",
+        conversationId: conversation.id,
+        organizationName: conversation.agent.organization.name,
+        dashboardUrl: conversation.agent.organization.website || "https://app.hubflo.app",
+        toEmail: conversation.agent.notification_email,
+      });
+    } catch (err) {
+      console.error("[NOTIFY] Error sending completion email:", err);
+    }
+  }
+
+  // Send webhook if configured
+  if (conversation.agent.notification_webhook_url) {
+    const webhookData = {
+      event: "chat.completed",
+      conversation: {
+        id: conversation.id,
+        summary: conversation.summary,
+        completed_at: conversation.updated_at,
+      },
+      agent: {
+        id: conversation.agent.id,
+        name: conversation.agent.agent_name || conversation.agent.title,
+      },
+      client: {
+        name: conversation.agent_chat_user?.name || "Anonymous",
+        email: conversation.agent_chat_user?.email || "Not provided",
+      },
+      organization: {
+        name: conversation.agent.organization.name,
+      },
+    };
+    try {
+      await fetch(conversation.agent.notification_webhook_url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(webhookData),
+      });
+    } catch (err) {
+      console.error("[NOTIFY] Error sending webhook:", err);
+    }
+  }
+}
+
+/**
  * Updates a conversation's state (open/completed)
  */
 export const updateConversationState = async (
@@ -392,6 +473,15 @@ export const updateConversationState = async (
     if (error) {
       console.error("Error updating conversation state:", error);
       return { error };
+    }
+
+    // If the conversation is being marked as completed, handle notifications directly
+    if (state === "completed") {
+      try {
+        await notifyOnChatCompletion(conversationId);
+      } catch (err) {
+        console.error("Error in chat completion notification:", err);
+      }
     }
 
     return { data };
