@@ -286,14 +286,74 @@ const Home = () => {
     <MainLayout>
       <div className="container mx-auto py-8 px-4 max-w-7xl">
         {/* Welcome Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold">
-            Welcome to your team's HQ{' '}
-            <span className="bg-clip-text text-transparent bg-gradient-to-r from-yellow-400 to-amber-500">
-              {firstName}
-            </span>
-            <span className="inline-block ml-1 animate-wave origin-bottom-right">👋</span>
-          </h1>
+        <div className="mb-12 relative mx-auto max-w-5xl">
+          <div className="bg-gradient-to-br from-amber-100 via-amber-50 to-white p-8 md:p-12 rounded-2xl shadow-lg border border-amber-200 text-center relative overflow-hidden">
+            <div className="absolute -left-16 -top-16 w-32 h-32 bg-gradient-to-br from-yellow-400 to-amber-300 rounded-full opacity-20 blur-2xl"></div>
+            <div className="absolute -right-16 -bottom-16 w-32 h-32 bg-gradient-to-br from-amber-400 to-yellow-300 rounded-full opacity-20 blur-2xl"></div>
+            
+            <div className="relative z-10">              
+              <h1 className="text-3xl md:text-5xl font-bold mb-6 tracking-tight">
+                What will you{' '}
+                <span className="bg-clip-text text-transparent bg-gradient-to-r from-yellow-500 to-amber-500">
+                  build
+                </span>
+                {' '}today?
+              </h1>
+              
+              <div className="relative max-w-2xl mx-auto">
+                <input 
+                  type="text" 
+                  placeholder="Describe what you want your agent to do..." 
+                  className="w-full px-6 py-3 text-gray-700 border rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent"
+                />
+                <button 
+                  className="absolute right-1.5 top-1.5 bg-gradient-to-r from-yellow-400 to-amber-500 text-white px-4 py-1.5 rounded-md hover:opacity-90 transition-all duration-200 flex items-center"
+                >
+                  <span className="mr-1">Start</span>
+                  <span className="text-xs">⌘+↵</span>
+                </button>
+              </div>
+              
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mt-8 text-sm text-gray-600 max-w-3xl mx-auto">
+                <div className="flex items-center justify-center md:justify-start gap-2">
+                  <div className="w-5 h-5 flex items-center justify-center rounded-full border border-gray-300">
+                    <span className="w-2 h-2 bg-amber-400 rounded-full"></span>
+                  </div>
+                  <span>Qualify leads by taking company name, lead...</span>
+                </div>
+                <div className="flex items-center justify-center md:justify-start gap-2">
+                  <div className="w-5 h-5 flex items-center justify-center rounded-full bg-amber-100">
+                    <span className="text-yellow-600 text-xs">✦</span>
+                  </div>
+                  <span>Score contract risk</span>
+                </div>
+                <div className="flex items-center justify-center md:justify-start gap-2">
+                  <div className="w-5 h-5 flex items-center justify-center rounded-full bg-amber-100">
+                    <span className="text-yellow-600 text-xs">✦</span>
+                  </div>
+                  <span>Write specs for product problems</span>
+                </div>
+                <div className="flex items-center justify-center md:justify-start gap-2">
+                  <div className="w-5 h-5 flex items-center justify-center rounded-full bg-amber-100">
+                    <span className="text-yellow-600 text-xs">✦</span>
+                  </div>
+                  <span>Identify repeat issue patterns</span>
+                </div>
+                <div className="flex items-center justify-center md:justify-start gap-2">
+                  <div className="w-5 h-5 flex items-center justify-center rounded-full bg-amber-100">
+                    <span className="text-yellow-600 text-xs">✦</span>
+                  </div>
+                  <span>Flag high-risk deals</span>
+                </div>
+                <div className="flex items-center justify-center md:justify-start gap-2">
+                  <div className="w-5 h-5 flex items-center justify-center rounded-full bg-amber-100">
+                    <span className="text-yellow-600 text-xs">✦</span>
+                  </div>
+                  <span>Identify feature adoption trends</span>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Hire New Team Member Button */}
