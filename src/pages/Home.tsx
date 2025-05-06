@@ -7,9 +7,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Plus, Clock, MessageSquare, Users, PieChart, ArrowUpRight } from "lucide-react";
+import { Plus, Clock, MessageSquare, Users, PieChart, ArrowUpRight, Building, CheckCircle } from "lucide-react";
 import { Line } from "react-chartjs-2";
-import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend } from 'chart.js';
+import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, Filler } from 'chart.js';
 import { supabase } from "@/integrations/supabase/client";
 import { Tables } from "@/types/database.types";
 
@@ -21,7 +21,8 @@ ChartJS.register(
   LineElement,
   Title,
   Tooltip,
-  Legend
+  Legend,
+  Filler
 );
 
 // Types for our analytics and agents
@@ -48,6 +49,7 @@ interface ConversationChartData {
     borderColor: string;
     backgroundColor: string;
     tension: number;
+    fill?: boolean;
   }>;
 }
 
@@ -71,9 +73,11 @@ const Home = () => {
     messagesVolume: 0
   });
   const [timeFrame, setTimeFrame] = useState("30d");
-  const [conversationData, setConversationData] = useState<ConversationChartData>({
-    labels: [],
-    datasets: []
+  const [conversationData, setConversationData] = useState<Record<string, ConversationChartData>>({
+    leads: { labels: [], datasets: [] },
+    resolved: { labels: [], datasets: [] },
+    messages: { labels: [], datasets: [] },
+    time: { labels: [], datasets: [] },
   });
 
   // Get first name from userProfile
@@ -135,10 +139,11 @@ const Home = () => {
         // Get message count
         const msgResult = await supabase
           .from("messages")
-          .select("id", { count: "exact" })
+          .select("id, created_at", { count: "exact" })
           .in("conversation_id", conversations.map(c => c.id))
           .gte("created_at", filterDate.toISOString());
         
+        const messages = msgResult.data || [];
         const messagesCount = msgResult.count || 0;
         const msgError = msgResult.error;
 
@@ -159,29 +164,84 @@ const Home = () => {
           return acc;
         }, {} as Record<string, { total: number; resolved: number }>);
 
-        // Convert to arrays for chart
+        // Process messages data for chart
+        // @ts-ignore - Avoid TypeScript deep instantiation error
+        const messagesByDate = messages.reduce((acc, msg) => {
+          const date = new Date(msg.created_at).toLocaleDateString();
+          if (!acc[date]) {
+            acc[date] = 0;
+          }
+          acc[date]++;
+          return acc;
+        }, {} as Record<string, number>);
+
+        // Convert to arrays for charts
         const sortedDates = Object.keys(conversationsByDate).sort((a, b) => new Date(a).getTime() - new Date(b).getTime());
-        const chartData: ConversationChartData = {
+        
+        // Create small datasets for each card
+        const leadChartData: ConversationChartData = {
           labels: sortedDates,
           datasets: [
             {
-              label: 'Total Conversations',
+              label: 'Leads',
               data: sortedDates.map(date => conversationsByDate[date].total),
               borderColor: 'rgb(53, 162, 235)',
-              backgroundColor: 'rgba(53, 162, 235, 0.5)',
-              tension: 0.3
-            },
-            {
-              label: 'Resolved Conversations',
-              data: sortedDates.map(date => conversationsByDate[date].resolved),
-              borderColor: 'rgb(75, 192, 192)',
-              backgroundColor: 'rgba(75, 192, 192, 0.5)',
-              tension: 0.3
+              backgroundColor: 'rgba(53, 162, 235, 0.1)',
+              tension: 0.3,
+              fill: true
             }
           ]
         };
 
-        setConversationData(chartData);
+        const resolvedChartData: ConversationChartData = {
+          labels: sortedDates,
+          datasets: [
+            {
+              label: 'Resolved',
+              data: sortedDates.map(date => conversationsByDate[date].resolved),
+              borderColor: 'rgb(75, 192, 192)',
+              backgroundColor: 'rgba(75, 192, 192, 0.1)',
+              tension: 0.3,
+              fill: true
+            }
+          ]
+        };
+
+        const messagesChartData: ConversationChartData = {
+          labels: sortedDates,
+          datasets: [
+            {
+              label: 'Messages',
+              data: sortedDates.map(date => messagesByDate[date] || 0),
+              borderColor: 'rgb(255, 159, 64)',
+              backgroundColor: 'rgba(255, 159, 64, 0.1)',
+              tension: 0.3,
+              fill: true
+            }
+          ]
+        };
+
+        // Time saved chart (simplified calculation)
+        const timeChartData: ConversationChartData = {
+          labels: sortedDates,
+          datasets: [
+            {
+              label: 'Time Saved',
+              data: sortedDates.map(date => conversationsByDate[date].resolved * 10 / 60), // 10 minutes per resolution converted to hours
+              borderColor: 'rgb(153, 102, 255)',
+              backgroundColor: 'rgba(153, 102, 255, 0.1)',
+              tension: 0.3,
+              fill: true
+            }
+          ]
+        };
+
+        setConversationData({
+          leads: leadChartData,
+          resolved: resolvedChartData,
+          messages: messagesChartData,
+          time: timeChartData
+        });
 
         // Calculate analytics
         const leadsCollected = conversations.length;
@@ -228,6 +288,35 @@ const Home = () => {
       .substring(0, 2);
   };
 
+  const miniChartOptions = {
+    responsive: true,
+    maintainAspectRatio: true,
+    scales: {
+      x: {
+        display: false,
+      },
+      y: {
+        display: false,
+      }
+    },
+    plugins: {
+      legend: {
+        display: false,
+      },
+      tooltip: {
+        enabled: false,
+      }
+    },
+    elements: {
+      point: {
+        radius: 0,
+      },
+      line: {
+        borderWidth: 2,
+      }
+    }
+  };
+
   return (
     <MainLayout>
       <div className="container mx-auto py-8 px-4 max-w-7xl">
@@ -268,153 +357,301 @@ const Home = () => {
             </div>
 
             <TabsContent value="30d" className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-sm font-medium text-muted-foreground">Leads collected</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="flex items-center">
-                      <Users className="h-5 w-5 text-muted-foreground mr-2" />
-                      <p className="text-2xl font-bold">{analytics.leadsCollected}</p>
-                    </div>
-                  </CardContent>
-                </Card>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* FINANCE SECTION */}
+                <div>
+                  <h3 className="text-lg font-semibold mb-3 text-gray-500">FINANCE</h3>
+                  <Card className="border">
+                    <CardContent className="p-6">
+                      <div className="flex items-start justify-between">
+                        <div>
+                          <div className="flex items-center gap-2 mb-1">
+                            <Users className="h-5 w-5 text-blue-500" />
+                            <h4 className="text-sm font-medium text-gray-600">Leads collected ({analytics.leadsCollected})</h4>
+                          </div>
+                          <p className="text-2xl font-bold text-blue-500 mb-2">${analytics.leadsCollected * 10}</p>
+                          <p className="text-xs text-gray-500">Remaining ({analytics.leadsCollected + 5}) → ${(analytics.leadsCollected + 5) * 10}</p>
+                        </div>
+                        <div className="w-20 h-16">
+                          {conversationData.leads.labels.length > 0 && (
+                            <Line 
+                              data={conversationData.leads} 
+                              options={miniChartOptions}
+                            />
+                          )}
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card className="border mt-4">
+                    <CardContent className="p-6">
+                      <div className="flex items-start justify-between">
+                        <div>
+                          <div className="flex items-center gap-2 mb-1">
+                            <Building className="h-5 w-5 text-amber-500" />
+                            <h4 className="text-sm font-medium text-gray-600">Completed projects</h4>
+                          </div>
+                          <p className="text-2xl font-bold text-amber-500 mb-2">{analytics.resolvedConversations}</p>
+                          <p className="text-xs text-gray-500">Active projects ({analytics.leadsCollected - analytics.resolvedConversations})</p>
+                        </div>
+                        <div className="w-20 h-16">
+                          {conversationData.resolved.labels.length > 0 && (
+                            <Line 
+                              data={conversationData.resolved} 
+                              options={miniChartOptions}
+                            />
+                          )}
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
 
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-sm font-medium text-muted-foreground">Resolved conversations</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="flex items-center">
-                      <PieChart className="h-5 w-5 text-muted-foreground mr-2" />
-                      <p className="text-2xl font-bold">{analytics.resolvedConversations}</p>
-                    </div>
-                  </CardContent>
-                </Card>
+                {/* NEW BUSINESS SECTION */}
+                <div>
+                  <h3 className="text-lg font-semibold mb-3 text-gray-500">NEW BUSINESS</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <Card className="border col-span-3 sm:col-span-1">
+                      <CardContent className="p-6">
+                        <div className="flex flex-col">
+                          <div className="flex items-center gap-2 mb-1">
+                            <CheckCircle className="h-5 w-5 text-purple-500" />
+                            <h4 className="text-sm font-medium text-gray-600">Accepted proposals (1)</h4>
+                          </div>
+                          <p className="text-xl font-bold text-purple-500 mb-2">$1,788.75</p>
+                          <p className="text-xs text-gray-500">Remaining (2) → $3,824.75</p>
+                        </div>
+                      </CardContent>
+                    </Card>
 
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-sm font-medium text-muted-foreground">Time saved</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="flex items-center">
-                      <Clock className="h-5 w-5 text-muted-foreground mr-2" />
-                      <p className="text-2xl font-bold">{analytics.timeSaved}h</p>
-                    </div>
-                  </CardContent>
-                </Card>
+                    <Card className="border col-span-3 sm:col-span-1">
+                      <CardContent className="p-6">
+                        <div className="flex flex-col">
+                          <div className="flex items-center gap-2 mb-1">
+                            <PieChart className="h-5 w-5 text-green-500" />
+                            <h4 className="text-sm font-medium text-gray-600">New projects (3)</h4>
+                          </div>
+                          <p className="text-xl font-bold text-green-500 mb-2">$2,036</p>
+                          <p className="text-xs text-gray-500">Completed (0) → $0</p>
+                        </div>
+                      </CardContent>
+                    </Card>
 
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-sm font-medium text-muted-foreground">Messages volume</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="flex items-center">
-                      <MessageSquare className="h-5 w-5 text-muted-foreground mr-2" />
-                      <p className="text-2xl font-bold">{analytics.messagesVolume}</p>
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle>Conversations Evolution</CardTitle>
-                  <CardDescription>Total conversations and resolution rate</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="h-80">
-                    <Line 
-                      data={conversationData} 
-                      options={{
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        scales: {
-                          y: {
-                            beginAtZero: true
-                          }
-                        }
-                      }} 
-                    />
+                    <Card className="border col-span-3 sm:col-span-1">
+                      <CardContent className="p-6">
+                        <div className="flex flex-col">
+                          <div className="flex items-center gap-2 mb-1">
+                            <Users className="h-5 w-5 text-indigo-500" />
+                            <h4 className="text-sm font-medium text-gray-600">New contacts</h4>
+                          </div>
+                          <p className="text-xl font-bold text-indigo-500 mb-2">1</p>
+                          <p className="text-xs text-gray-500">Including clients (1)</p>
+                        </div>
+                      </CardContent>
+                    </Card>
                   </div>
-                </CardContent>
-              </Card>
+
+                  {/* WORK SECTION */}
+                  <h3 className="text-lg font-semibold mb-3 mt-4 text-gray-500">WORK</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <Card className="border">
+                      <CardContent className="p-6">
+                        <div className="flex items-start justify-between">
+                          <div>
+                            <div className="flex items-center gap-2 mb-1">
+                              <CheckCircle className="h-5 w-5 text-blue-500" />
+                              <h4 className="text-sm font-medium text-gray-600">Completed tasks</h4>
+                            </div>
+                            <p className="text-2xl font-bold text-blue-500 mb-2">{analytics.resolvedConversations}</p>
+                            <p className="text-xs text-gray-500">Remaining (4)</p>
+                          </div>
+                          <div className="w-20 h-16">
+                            {conversationData.resolved.labels.length > 0 && (
+                              <Line 
+                                data={conversationData.resolved} 
+                                options={miniChartOptions}
+                              />
+                            )}
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+
+                    <Card className="border">
+                      <CardContent className="p-6">
+                        <div className="flex items-start justify-between">
+                          <div>
+                            <div className="flex items-center gap-2 mb-1">
+                              <Clock className="h-5 w-5 text-violet-500" />
+                              <h4 className="text-sm font-medium text-gray-600">Time worked</h4>
+                            </div>
+                            <p className="text-2xl font-bold text-violet-500 mb-2">{analytics.timeSaved}h</p>
+                            <p className="text-xs text-gray-500">Billable ({analytics.timeSaved}h) → $0</p>
+                          </div>
+                          <div className="w-20 h-16">
+                            {conversationData.time.labels.length > 0 && (
+                              <Line 
+                                data={conversationData.time} 
+                                options={miniChartOptions}
+                              />
+                            )}
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </div>
+                </div>
+              </div>
             </TabsContent>
 
             <TabsContent value="all" className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-sm font-medium text-muted-foreground">Leads collected</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="flex items-center">
-                      <Users className="h-5 w-5 text-muted-foreground mr-2" />
-                      <p className="text-2xl font-bold">{analytics.leadsCollected}</p>
-                    </div>
-                  </CardContent>
-                </Card>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* FINANCE SECTION */}
+                <div>
+                  <h3 className="text-lg font-semibold mb-3 text-gray-500">FINANCE</h3>
+                  <Card className="border">
+                    <CardContent className="p-6">
+                      <div className="flex items-start justify-between">
+                        <div>
+                          <div className="flex items-center gap-2 mb-1">
+                            <Users className="h-5 w-5 text-blue-500" />
+                            <h4 className="text-sm font-medium text-gray-600">Leads collected ({analytics.leadsCollected})</h4>
+                          </div>
+                          <p className="text-2xl font-bold text-blue-500 mb-2">${analytics.leadsCollected * 10}</p>
+                          <p className="text-xs text-gray-500">Remaining ({analytics.leadsCollected + 5}) → ${(analytics.leadsCollected + 5) * 10}</p>
+                        </div>
+                        <div className="w-20 h-16">
+                          {conversationData.leads.labels.length > 0 && (
+                            <Line 
+                              data={conversationData.leads} 
+                              options={miniChartOptions}
+                            />
+                          )}
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card className="border mt-4">
+                    <CardContent className="p-6">
+                      <div className="flex items-start justify-between">
+                        <div>
+                          <div className="flex items-center gap-2 mb-1">
+                            <Building className="h-5 w-5 text-amber-500" />
+                            <h4 className="text-sm font-medium text-gray-600">Completed projects</h4>
+                          </div>
+                          <p className="text-2xl font-bold text-amber-500 mb-2">{analytics.resolvedConversations}</p>
+                          <p className="text-xs text-gray-500">Active projects ({analytics.leadsCollected - analytics.resolvedConversations})</p>
+                        </div>
+                        <div className="w-20 h-16">
+                          {conversationData.resolved.labels.length > 0 && (
+                            <Line 
+                              data={conversationData.resolved} 
+                              options={miniChartOptions}
+                            />
+                          )}
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
 
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-sm font-medium text-muted-foreground">Resolved conversations</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="flex items-center">
-                      <PieChart className="h-5 w-5 text-muted-foreground mr-2" />
-                      <p className="text-2xl font-bold">{analytics.resolvedConversations}</p>
-                    </div>
-                  </CardContent>
-                </Card>
+                {/* NEW BUSINESS SECTION */}
+                <div>
+                  <h3 className="text-lg font-semibold mb-3 text-gray-500">NEW BUSINESS</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <Card className="border col-span-3 sm:col-span-1">
+                      <CardContent className="p-6">
+                        <div className="flex flex-col">
+                          <div className="flex items-center gap-2 mb-1">
+                            <CheckCircle className="h-5 w-5 text-purple-500" />
+                            <h4 className="text-sm font-medium text-gray-600">Accepted proposals (1)</h4>
+                          </div>
+                          <p className="text-xl font-bold text-purple-500 mb-2">$1,788.75</p>
+                          <p className="text-xs text-gray-500">Remaining (2) → $3,824.75</p>
+                        </div>
+                      </CardContent>
+                    </Card>
 
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-sm font-medium text-muted-foreground">Time saved</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="flex items-center">
-                      <Clock className="h-5 w-5 text-muted-foreground mr-2" />
-                      <p className="text-2xl font-bold">{analytics.timeSaved}h</p>
-                    </div>
-                  </CardContent>
-                </Card>
+                    <Card className="border col-span-3 sm:col-span-1">
+                      <CardContent className="p-6">
+                        <div className="flex flex-col">
+                          <div className="flex items-center gap-2 mb-1">
+                            <PieChart className="h-5 w-5 text-green-500" />
+                            <h4 className="text-sm font-medium text-gray-600">New projects (3)</h4>
+                          </div>
+                          <p className="text-xl font-bold text-green-500 mb-2">$2,036</p>
+                          <p className="text-xs text-gray-500">Completed (0) → $0</p>
+                        </div>
+                      </CardContent>
+                    </Card>
 
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-sm font-medium text-muted-foreground">Messages volume</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="flex items-center">
-                      <MessageSquare className="h-5 w-5 text-muted-foreground mr-2" />
-                      <p className="text-2xl font-bold">{analytics.messagesVolume}</p>
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle>Conversations Evolution</CardTitle>
-                  <CardDescription>Total conversations and resolution rate</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="h-80">
-                    <Line 
-                      data={conversationData} 
-                      options={{
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        scales: {
-                          y: {
-                            beginAtZero: true
-                          }
-                        }
-                      }} 
-                    />
+                    <Card className="border col-span-3 sm:col-span-1">
+                      <CardContent className="p-6">
+                        <div className="flex flex-col">
+                          <div className="flex items-center gap-2 mb-1">
+                            <Users className="h-5 w-5 text-indigo-500" />
+                            <h4 className="text-sm font-medium text-gray-600">New contacts</h4>
+                          </div>
+                          <p className="text-xl font-bold text-indigo-500 mb-2">1</p>
+                          <p className="text-xs text-gray-500">Including clients (1)</p>
+                        </div>
+                      </CardContent>
+                    </Card>
                   </div>
-                </CardContent>
-              </Card>
+
+                  {/* WORK SECTION */}
+                  <h3 className="text-lg font-semibold mb-3 mt-4 text-gray-500">WORK</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <Card className="border">
+                      <CardContent className="p-6">
+                        <div className="flex items-start justify-between">
+                          <div>
+                            <div className="flex items-center gap-2 mb-1">
+                              <CheckCircle className="h-5 w-5 text-blue-500" />
+                              <h4 className="text-sm font-medium text-gray-600">Completed tasks</h4>
+                            </div>
+                            <p className="text-2xl font-bold text-blue-500 mb-2">{analytics.resolvedConversations}</p>
+                            <p className="text-xs text-gray-500">Remaining (4)</p>
+                          </div>
+                          <div className="w-20 h-16">
+                            {conversationData.resolved.labels.length > 0 && (
+                              <Line 
+                                data={conversationData.resolved} 
+                                options={miniChartOptions}
+                              />
+                            )}
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+
+                    <Card className="border">
+                      <CardContent className="p-6">
+                        <div className="flex items-start justify-between">
+                          <div>
+                            <div className="flex items-center gap-2 mb-1">
+                              <Clock className="h-5 w-5 text-violet-500" />
+                              <h4 className="text-sm font-medium text-gray-600">Time worked</h4>
+                            </div>
+                            <p className="text-2xl font-bold text-violet-500 mb-2">{analytics.timeSaved}h</p>
+                            <p className="text-xs text-gray-500">Billable ({analytics.timeSaved}h) → $0</p>
+                          </div>
+                          <div className="w-20 h-16">
+                            {conversationData.time.labels.length > 0 && (
+                              <Line 
+                                data={conversationData.time} 
+                                options={miniChartOptions}
+                              />
+                            )}
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </div>
+                </div>
+              </div>
             </TabsContent>
           </Tabs>
         </div>
