@@ -286,8 +286,8 @@ const Home = () => {
     <MainLayout>
       <div className="container mx-auto py-8 px-4 max-w-7xl">
         {/* Welcome Header with Stats inside */}
-        <div className="mb-12 relative w-full">
-          <div className="bg-gradient-to-br from-amber-100 via-amber-50 to-white p-8 md:p-12 rounded-2xl shadow-lg border border-amber-200 text-center relative overflow-hidden w-full">
+        <div className="mb-20 relative w-full">
+          <div className="bg-gradient-to-br from-amber-100 via-amber-50 to-white p-8 md:p-12 pt-16 rounded-2xl relative overflow-hidden w-full">
             <div className="absolute -left-16 -top-16 w-32 h-32 bg-gradient-to-br from-yellow-400 to-amber-300 rounded-full opacity-20 blur-2xl"></div>
             <div className="absolute -right-16 -bottom-16 w-32 h-32 bg-gradient-to-br from-amber-400 to-yellow-300 rounded-full opacity-20 blur-2xl"></div>
             
@@ -304,289 +304,288 @@ const Home = () => {
                 size="lg" 
                 className="mb-12 bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-500 hover:to-amber-600 text-white shadow-lg hover:shadow-xl transition-all duration-300 border-0"
               >
-                <span className="text-lg flex items-center gap-2">
+                <span className="text-lg">
                   Hire a new AI employee
-                  <ArrowUpRight className="h-5 w-5" />
                 </span>
               </Button>
               
-              {/* Monitoring Section */}
-              <div className="mt-6">
-                <Tabs defaultValue="30d" onValueChange={setTimeFrame}>
-                  <div className="flex justify-between items-center mb-4">
-                    <h2 className="text-xl font-bold text-left">Monitoring</h2>
-                    <TabsList className="bg-white bg-opacity-60">
-                      <TabsTrigger value="30d">Last 30D</TabsTrigger>
-                      <TabsTrigger value="all">All</TabsTrigger>
-                    </TabsList>
-                  </div>
-
-                  <TabsContent value="30d" className="space-y-0">
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                      {/* Leads collected */}
-                      <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white bg-opacity-50">
-                        <CardContent className="p-4">
-                          <div className="flex items-center gap-2 mb-1">
-                            <Users className="h-4 w-4 text-blue-500" />
-                            <p className="text-sm font-medium text-gray-600" style={{ fontSize: '14px' }}>Leads collected</p>
-                          </div>
-                          <div className="flex justify-between items-end">
-                            <p className="text-2xl font-bold text-blue-500">{analytics.leadsCollected}</p>
-                            <div className="h-8 w-16 flex items-center">
-                              <Line
-                                data={{
-                                  labels: Array(analytics.dailyLeads.length).fill(''),
-                                  datasets: [
-                                    {
-                                      data: analytics.dailyLeads,
-                                      borderColor: 'rgb(59, 130, 246)',
-                                      backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                                      fill: true,
-                                      tension: 0.4,
-                                    },
-                                  ],
-                                }}
-                                options={miniChartOptions}
-                              />
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-
-                      {/* Resolved conversations */}
-                      <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white bg-opacity-50">
-                        <CardContent className="p-4">
-                          <div className="flex items-center gap-2 mb-1">
-                            <CheckCircle className="h-4 w-4 text-green-500" />
-                            <p className="text-sm font-medium text-gray-600" style={{ fontSize: '14px' }}>Resolved conversations</p>
-                          </div>
-                          <div className="flex justify-between items-end">
-                            <p className="text-2xl font-bold text-green-500">{analytics.resolvedConversations}</p>
-                            <div className="h-8 w-16 flex items-center">
-                              <Line
-                                data={{
-                                  labels: Array(analytics.dailyResolved.length).fill(''),
-                                  datasets: [
-                                    {
-                                      data: analytics.dailyResolved,
-                                      borderColor: 'rgb(34, 197, 94)',
-                                      backgroundColor: 'rgba(34, 197, 94, 0.1)',
-                                      fill: true,
-                                      tension: 0.4,
-                                    },
-                                  ],
-                                }}
-                                options={miniChartOptions}
-                              />
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-
-                      {/* Time saved */}
-                      <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white bg-opacity-50">
-                        <CardContent className="p-4">
-                          <div className="flex items-center gap-2 mb-1">
-                            <Clock className="h-4 w-4 text-amber-500" />
-                            <p className="text-sm font-medium text-gray-600" style={{ fontSize: '14px' }}>Time saved</p>
-                          </div>
-                          <div className="flex justify-between items-end">
-                            <p className="text-2xl font-bold text-amber-500">{analytics.timeSaved}h</p>
-                            <div className="h-8 w-16 flex items-center">
-                              <Line
-                                data={{
-                                  labels: Array(analytics.dailyTimeSaved.length).fill(''),
-                                  datasets: [
-                                    {
-                                      data: analytics.dailyTimeSaved,
-                                      borderColor: 'rgb(245, 158, 11)',
-                                      backgroundColor: 'rgba(245, 158, 11, 0.1)',
-                                      fill: true,
-                                      tension: 0.4,
-                                    },
-                                  ],
-                                }}
-                                options={miniChartOptions}
-                              />
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-
-                      {/* Messages volume */}
-                      <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white bg-opacity-50">
-                        <CardContent className="p-4">
-                          <div className="flex items-center gap-2 mb-1">
-                            <MessageSquare className="h-4 w-4 text-purple-500" />
-                            <p className="text-sm font-medium text-gray-600" style={{ fontSize: '14px' }}>Messages volume</p>
-                          </div>
-                          <div className="flex justify-between items-end">
-                            <p className="text-2xl font-bold text-purple-500">{analytics.messagesVolume}</p>
-                            <div className="h-8 w-16 flex items-center">
-                              <Line
-                                data={{
-                                  labels: Array(analytics.dailyMessages.length).fill(''),
-                                  datasets: [
-                                    {
-                                      data: analytics.dailyMessages,
-                                      borderColor: 'rgb(168, 85, 247)',
-                                      backgroundColor: 'rgba(168, 85, 247, 0.1)',
-                                      fill: true,
-                                      tension: 0.4,
-                                    },
-                                  ],
-                                }}
-                                options={miniChartOptions}
-                              />
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    </div>
-                  </TabsContent>
-
-                  <TabsContent value="all" className="space-y-0">
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                      {/* Leads collected */}
-                      <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white bg-opacity-50">
-                        <CardContent className="p-4">
-                          <div className="flex items-center gap-2 mb-1">
-                            <Users className="h-4 w-4 text-blue-500" />
-                            <p className="text-sm font-medium text-gray-600" style={{ fontSize: '14px' }}>Leads collected</p>
-                          </div>
-                          <div className="flex justify-between items-end">
-                            <p className="text-2xl font-bold text-blue-500">{analytics.leadsCollected}</p>
-                            <div className="h-8 w-16 flex items-center">
-                              <Line
-                                data={{
-                                  labels: Array(analytics.dailyLeads.length).fill(''),
-                                  datasets: [
-                                    {
-                                      data: analytics.dailyLeads,
-                                      borderColor: 'rgb(59, 130, 246)',
-                                      backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                                      fill: true,
-                                      tension: 0.4,
-                                    },
-                                  ],
-                                }}
-                                options={miniChartOptions}
-                              />
-                            </div>
-                          </div>
-                          <div className="mt-1 text-xs flex items-center text-blue-500">
-                            <TrendingUp className="h-3 w-3 mr-1" />
-                            <span>Total collected</span>
-                          </div>
-                        </CardContent>
-                      </Card>
-
-                      {/* Resolved conversations */}
-                      <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white bg-opacity-50">
-                        <CardContent className="p-4">
-                          <div className="flex items-center gap-2 mb-1">
-                            <CheckCircle className="h-4 w-4 text-green-500" />
-                            <p className="text-sm font-medium text-gray-600" style={{ fontSize: '14px' }}>Resolved conversations</p>
-                          </div>
-                          <div className="flex justify-between items-end">
-                            <p className="text-2xl font-bold text-green-500">{analytics.resolvedConversations}</p>
-                            <div className="h-8 w-16 flex items-center">
-                              <Line
-                                data={{
-                                  labels: Array(analytics.dailyResolved.length).fill(''),
-                                  datasets: [
-                                    {
-                                      data: analytics.dailyResolved,
-                                      borderColor: 'rgb(34, 197, 94)',
-                                      backgroundColor: 'rgba(34, 197, 94, 0.1)',
-                                      fill: true,
-                                      tension: 0.4,
-                                    },
-                                  ],
-                                }}
-                                options={miniChartOptions}
-                              />
-                            </div>
-                          </div>
-                          <div className="mt-1 text-xs flex items-center text-green-500">
-                            <TrendingUp className="h-3 w-3 mr-1" />
-                            <span>Success rate: {Math.floor((analytics.resolvedConversations / analytics.leadsCollected) * 100) || 0}%</span>
-                          </div>
-                        </CardContent>
-                      </Card>
-
-                      {/* Time saved */}
-                      <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white bg-opacity-50">
-                        <CardContent className="p-4">
-                          <div className="flex items-center gap-2 mb-1">
-                            <Clock className="h-4 w-4 text-amber-500" />
-                            <p className="text-sm font-medium text-gray-600" style={{ fontSize: '14px' }}>Time saved</p>
-                          </div>
-                          <div className="flex justify-between items-end">
-                            <p className="text-2xl font-bold text-amber-500">{analytics.timeSaved}h</p>
-                            <div className="h-8 w-16 flex items-center">
-                              <Line
-                                data={{
-                                  labels: Array(analytics.dailyTimeSaved.length).fill(''),
-                                  datasets: [
-                                    {
-                                      data: analytics.dailyTimeSaved,
-                                      borderColor: 'rgb(245, 158, 11)',
-                                      backgroundColor: 'rgba(245, 158, 11, 0.1)',
-                                      fill: true,
-                                      tension: 0.4,
-                                    },
-                                  ],
-                                }}
-                                options={miniChartOptions}
-                              />
-                            </div>
-                          </div>
-                          <div className="mt-1 text-xs flex items-center text-amber-500">
-                            <TrendingUp className="h-3 w-3 mr-1" />
-                            <span>≈ {Math.floor(analytics.timeSaved / 8)} work days</span>
-                          </div>
-                        </CardContent>
-                      </Card>
-
-                      {/* Messages volume */}
-                      <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white bg-opacity-50">
-                        <CardContent className="p-4">
-                          <div className="flex items-center gap-2 mb-1">
-                            <MessageSquare className="h-4 w-4 text-purple-500" />
-                            <p className="text-sm font-medium text-gray-600" style={{ fontSize: '14px' }}>Messages volume</p>
-                          </div>
-                          <div className="flex justify-between items-end">
-                            <p className="text-2xl font-bold text-purple-500">{analytics.messagesVolume}</p>
-                            <div className="h-8 w-16 flex items-center">
-                              <Line
-                                data={{
-                                  labels: Array(analytics.dailyMessages.length).fill(''),
-                                  datasets: [
-                                    {
-                                      data: analytics.dailyMessages,
-                                      borderColor: 'rgb(168, 85, 247)',
-                                      backgroundColor: 'rgba(168, 85, 247, 0.1)',
-                                      fill: true,
-                                      tension: 0.4,
-                                    },
-                                  ],
-                                }}
-                                options={miniChartOptions}
-                              />
-                            </div>
-                          </div>
-                          <div className="mt-1 text-xs flex items-center text-purple-500">
-                            <TrendingUp className="h-3 w-3 mr-1" />
-                            <span>Avg: {Math.round(analytics.messagesVolume / (analytics.leadsCollected || 1))} per lead</span>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    </div>
-                  </TabsContent>
-                </Tabs>
+              {/* Tab Filters */}
+              <div className="mt-6 flex justify-center items-center mb-8">
+                <TabsList className="bg-white bg-opacity-60">
+                  <TabsTrigger value="30d">Last 30D</TabsTrigger>
+                  <TabsTrigger value="all">All</TabsTrigger>
+                </TabsList>
               </div>
             </div>
+          </div>
+          
+          {/* Stat Cards - positioned to overlap */}
+          <div className="relative -mt-[7%] z-20">
+            <Tabs defaultValue="30d" onValueChange={setTimeFrame}>
+              <TabsContent value="30d" className="space-y-0">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  {/* Leads collected */}
+                  <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
+                    <CardContent className="p-4">
+                      <div className="flex items-center gap-2 mb-1">
+                        <Users className="h-4 w-4 text-blue-500" />
+                        <p className="text-sm font-medium text-gray-600" style={{ fontSize: '14px' }}>Leads collected</p>
+                      </div>
+                      <div className="flex justify-between items-end">
+                        <p className="text-2xl font-bold text-blue-500">{analytics.leadsCollected}</p>
+                        <div className="h-8 w-16 flex items-center">
+                          <Line
+                            data={{
+                              labels: Array(analytics.dailyLeads.length).fill(''),
+                              datasets: [
+                                {
+                                  data: analytics.dailyLeads,
+                                  borderColor: 'rgb(59, 130, 246)',
+                                  backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                                  fill: true,
+                                  tension: 0.4,
+                                },
+                              ],
+                            }}
+                            options={miniChartOptions}
+                          />
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Resolved conversations */}
+                  <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
+                    <CardContent className="p-4">
+                      <div className="flex items-center gap-2 mb-1">
+                        <CheckCircle className="h-4 w-4 text-green-500" />
+                        <p className="text-sm font-medium text-gray-600" style={{ fontSize: '14px' }}>Resolved conversations</p>
+                      </div>
+                      <div className="flex justify-between items-end">
+                        <p className="text-2xl font-bold text-green-500">{analytics.resolvedConversations}</p>
+                        <div className="h-8 w-16 flex items-center">
+                          <Line
+                            data={{
+                              labels: Array(analytics.dailyResolved.length).fill(''),
+                              datasets: [
+                                {
+                                  data: analytics.dailyResolved,
+                                  borderColor: 'rgb(34, 197, 94)',
+                                  backgroundColor: 'rgba(34, 197, 94, 0.1)',
+                                  fill: true,
+                                  tension: 0.4,
+                                },
+                              ],
+                            }}
+                            options={miniChartOptions}
+                          />
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Time saved */}
+                  <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
+                    <CardContent className="p-4">
+                      <div className="flex items-center gap-2 mb-1">
+                        <Clock className="h-4 w-4 text-amber-500" />
+                        <p className="text-sm font-medium text-gray-600" style={{ fontSize: '14px' }}>Time saved</p>
+                      </div>
+                      <div className="flex justify-between items-end">
+                        <p className="text-2xl font-bold text-amber-500">{analytics.timeSaved}h</p>
+                        <div className="h-8 w-16 flex items-center">
+                          <Line
+                            data={{
+                              labels: Array(analytics.dailyTimeSaved.length).fill(''),
+                              datasets: [
+                                {
+                                  data: analytics.dailyTimeSaved,
+                                  borderColor: 'rgb(245, 158, 11)',
+                                  backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                                  fill: true,
+                                  tension: 0.4,
+                                },
+                              ],
+                            }}
+                            options={miniChartOptions}
+                          />
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Messages volume */}
+                  <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
+                    <CardContent className="p-4">
+                      <div className="flex items-center gap-2 mb-1">
+                        <MessageSquare className="h-4 w-4 text-purple-500" />
+                        <p className="text-sm font-medium text-gray-600" style={{ fontSize: '14px' }}>Messages volume</p>
+                      </div>
+                      <div className="flex justify-between items-end">
+                        <p className="text-2xl font-bold text-purple-500">{analytics.messagesVolume}</p>
+                        <div className="h-8 w-16 flex items-center">
+                          <Line
+                            data={{
+                              labels: Array(analytics.dailyMessages.length).fill(''),
+                              datasets: [
+                                {
+                                  data: analytics.dailyMessages,
+                                  borderColor: 'rgb(168, 85, 247)',
+                                  backgroundColor: 'rgba(168, 85, 247, 0.1)',
+                                  fill: true,
+                                  tension: 0.4,
+                                },
+                              ],
+                            }}
+                            options={miniChartOptions}
+                          />
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="all" className="space-y-0">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  {/* Leads collected */}
+                  <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
+                    <CardContent className="p-4">
+                      <div className="flex items-center gap-2 mb-1">
+                        <Users className="h-4 w-4 text-blue-500" />
+                        <p className="text-sm font-medium text-gray-600" style={{ fontSize: '14px' }}>Leads collected</p>
+                      </div>
+                      <div className="flex justify-between items-end">
+                        <p className="text-2xl font-bold text-blue-500">{analytics.leadsCollected}</p>
+                        <div className="h-8 w-16 flex items-center">
+                          <Line
+                            data={{
+                              labels: Array(analytics.dailyLeads.length).fill(''),
+                              datasets: [
+                                {
+                                  data: analytics.dailyLeads,
+                                  borderColor: 'rgb(59, 130, 246)',
+                                  backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                                  fill: true,
+                                  tension: 0.4,
+                                },
+                              ],
+                            }}
+                            options={miniChartOptions}
+                          />
+                        </div>
+                      </div>
+                      <div className="mt-1 text-xs flex items-center text-blue-500">
+                        <TrendingUp className="h-3 w-3 mr-1" />
+                        <span>Total collected</span>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Resolved conversations */}
+                  <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
+                    <CardContent className="p-4">
+                      <div className="flex items-center gap-2 mb-1">
+                        <CheckCircle className="h-4 w-4 text-green-500" />
+                        <p className="text-sm font-medium text-gray-600" style={{ fontSize: '14px' }}>Resolved conversations</p>
+                      </div>
+                      <div className="flex justify-between items-end">
+                        <p className="text-2xl font-bold text-green-500">{analytics.resolvedConversations}</p>
+                        <div className="h-8 w-16 flex items-center">
+                          <Line
+                            data={{
+                              labels: Array(analytics.dailyResolved.length).fill(''),
+                              datasets: [
+                                {
+                                  data: analytics.dailyResolved,
+                                  borderColor: 'rgb(34, 197, 94)',
+                                  backgroundColor: 'rgba(34, 197, 94, 0.1)',
+                                  fill: true,
+                                  tension: 0.4,
+                                },
+                              ],
+                            }}
+                            options={miniChartOptions}
+                          />
+                        </div>
+                      </div>
+                      <div className="mt-1 text-xs flex items-center text-green-500">
+                        <TrendingUp className="h-3 w-3 mr-1" />
+                        <span>Success rate: {Math.floor((analytics.resolvedConversations / analytics.leadsCollected) * 100) || 0}%</span>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Time saved */}
+                  <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
+                    <CardContent className="p-4">
+                      <div className="flex items-center gap-2 mb-1">
+                        <Clock className="h-4 w-4 text-amber-500" />
+                        <p className="text-sm font-medium text-gray-600" style={{ fontSize: '14px' }}>Time saved</p>
+                      </div>
+                      <div className="flex justify-between items-end">
+                        <p className="text-2xl font-bold text-amber-500">{analytics.timeSaved}h</p>
+                        <div className="h-8 w-16 flex items-center">
+                          <Line
+                            data={{
+                              labels: Array(analytics.dailyTimeSaved.length).fill(''),
+                              datasets: [
+                                {
+                                  data: analytics.dailyTimeSaved,
+                                  borderColor: 'rgb(245, 158, 11)',
+                                  backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                                  fill: true,
+                                  tension: 0.4,
+                                },
+                              ],
+                            }}
+                            options={miniChartOptions}
+                          />
+                        </div>
+                      </div>
+                      <div className="mt-1 text-xs flex items-center text-amber-500">
+                        <TrendingUp className="h-3 w-3 mr-1" />
+                        <span>≈ {Math.floor(analytics.timeSaved / 8)} work days</span>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Messages volume */}
+                  <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
+                    <CardContent className="p-4">
+                      <div className="flex items-center gap-2 mb-1">
+                        <MessageSquare className="h-4 w-4 text-purple-500" />
+                        <p className="text-sm font-medium text-gray-600" style={{ fontSize: '14px' }}>Messages volume</p>
+                      </div>
+                      <div className="flex justify-between items-end">
+                        <p className="text-2xl font-bold text-purple-500">{analytics.messagesVolume}</p>
+                        <div className="h-8 w-16 flex items-center">
+                          <Line
+                            data={{
+                              labels: Array(analytics.dailyMessages.length).fill(''),
+                              datasets: [
+                                {
+                                  data: analytics.dailyMessages,
+                                  borderColor: 'rgb(168, 85, 247)',
+                                  backgroundColor: 'rgba(168, 85, 247, 0.1)',
+                                  fill: true,
+                                  tension: 0.4,
+                                },
+                              ],
+                            }}
+                            options={miniChartOptions}
+                          />
+                        </div>
+                      </div>
+                      <div className="mt-1 text-xs flex items-center text-purple-500">
+                        <TrendingUp className="h-3 w-3 mr-1" />
+                        <span>Avg: {Math.round(analytics.messagesVolume / (analytics.leadsCollected || 1))} per lead</span>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </TabsContent>
+            </Tabs>
           </div>
         </div>
 
