@@ -311,7 +311,7 @@ const Home = () => {
               
               {/* Tabs and Tab Filters all in one Tabs component */}
               <Tabs defaultValue="30d" onValueChange={setTimeFrame}>
-                <div className="mt-6 flex justify-center items-center mb-10">
+                <div className="mt-6 flex justify-end items-center mb-16 pr-4">
                   <TabsList className="bg-white bg-opacity-60 relative z-30">
                     <TabsTrigger value="30d">Last 30D</TabsTrigger>
                     <TabsTrigger value="all">All</TabsTrigger>
