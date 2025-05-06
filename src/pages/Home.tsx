@@ -13,6 +13,8 @@ import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement
 import { supabase } from "@/integrations/supabase/client";
 import { Tables } from "@/types/database.types";
 import AgentCreationModal from "@/components/agent/AgentCreationModal";
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
+import { fetchAgents } from "@/services/templateService";
 
 // Register ChartJS components
 ChartJS.register(
@@ -80,13 +82,15 @@ interface Conversation {
 }
 
 const Home = () => {
-  const { user, userProfile } = useAuth();
+  const { user, userProfile, organization } = useAuth();
   const navigate = useNavigate();
   const [agents, setAgents] = useState<Agent[]>([]);
+  const [activeAgents, setActiveAgents] = useState<Agent[]>([]);
   const [personas, setPersonas] = useState<Persona[]>([]);
   const [isLoadingAgents, setIsLoadingAgents] = useState(true);
   const [isLoadingPersonas, setIsLoadingPersonas] = useState(true);
   const [isAgentCreationModalOpen, setIsAgentCreationModalOpen] = useState(false);
+  const [conversationCounts, setConversationCounts] = useState<Record<string, number>>({});
   const [analytics, setAnalytics] = useState<AnalyticsData>({
     leadsCollected: 0,
     resolvedConversations: 0,
@@ -106,21 +110,30 @@ const Home = () => {
   // Get first name from userProfile
   const firstName = userProfile?.full_name?.split(' ')[0] || 'there';
 
-  // Fetch agents
+  // Fetch agents with conversation counts
   useEffect(() => {
-    const fetchAgents = async () => {
+    const fetchAgentData = async () => {
       setIsLoadingAgents(true);
-      if (!user) return;
+      if (!user || !organization) return;
 
       try {
-        const { data, error } = await supabase
-          .from("agents")
-          .select("id, title, agent_name, avatar_url, is_active")
-          .eq("user_id", user.id)
-          .order("created_at", { ascending: false });
+        // Use fetchAgents from templateService to get agents with conversation counts
+        const { data, conversationCounts, error } = await fetchAgents(organization.id, {
+          includeConversationCounts: true
+        });
 
         if (error) throw error;
-        setAgents(data || []);
+        
+        // Set all agents
+        setAgents(data as Agent[]);
+        
+        // Set active agents only
+        const typedData = (data || []) as any[];
+        const active = typedData.filter(agent => agent.is_active === true) as Agent[];
+        setActiveAgents(active);
+        
+        // Set conversation counts
+        setConversationCounts(conversationCounts || {});
       } catch (error) {
         console.error("Error fetching agents:", error);
       } finally {
@@ -128,8 +141,8 @@ const Home = () => {
       }
     };
 
-    fetchAgents();
-  }, [user]);
+    fetchAgentData();
+  }, [user, organization]);
 
   // Fetch personas
   useEffect(() => {
@@ -660,22 +673,33 @@ const Home = () => {
           </div>
         </div>
 
-        {/* My Agents Section */}
+        {/* My Agents Section - Only show active agents with carousel */}
         <div className="mb-16">
-          <h2 className="text-xl font-bold mb-4">My agents</h2>
+          <div className="flex justify-between items-center mb-6">
+            <h2 className="text-xl font-bold">My active agents</h2>
+            {activeAgents.length > 0 && (
+              <Button 
+                variant="outline" 
+                onClick={() => navigate("/agents")}
+                className="text-sm"
+              >
+                View all
+              </Button>
+            )}
+          </div>
           
           {isLoadingAgents ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
               {[1, 2, 3, 4, 5].map((i) => (
-                <Card key={i} className="animate-pulse h-32 bg-muted"></Card>
+                <Card key={i} className="animate-pulse h-64 bg-muted"></Card>
               ))}
             </div>
-          ) : agents.length === 0 ? (
+          ) : activeAgents.length === 0 ? (
             <Card>
               <CardContent className="py-12">
                 <EmptyState
                   icon={Users}
-                  title="No agents yet"
+                  title="No active agents yet"
                   description="Create your first AI agent to automate customer interactions and provide valuable assistance."
                   action={
                     <Button onClick={openAgentCreationModal}>
@@ -687,45 +711,86 @@ const Home = () => {
               </CardContent>
             </Card>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-              {agents.map((agent) => (
-                <Card 
-                  key={agent.id}
-                  className="hover:shadow-md transition-shadow duration-300 cursor-pointer"
-                  onClick={() => navigate(`/agents/${agent.id}`)}
-                >
-                  <CardContent className="p-4">
-                    <div className="flex flex-col items-center text-center">
-                      <Avatar className="h-14 w-14 mb-3">
-                        {agent.avatar_url ? (
-                          <AvatarImage src={agent.avatar_url} />
-                        ) : (
-                          <AvatarFallback className={`${getRandomColor(agent.id)} text-white`}>
-                            {getInitials(agent.title)}
-                          </AvatarFallback>
-                        )}
-                      </Avatar>
-                      
-                      <CardTitle className="text-sm mb-1 line-clamp-1">{agent.title}</CardTitle>
-                      <CardDescription className="text-xs line-clamp-1">{agent.agent_name || "Assistant"}</CardDescription>
-                      
-                      <div className={`mt-2 text-xs px-2 py-0.5 rounded-full ${agent.is_active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}>
-                        {agent.is_active ? 'Active' : 'Inactive'}
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
+            <div className="relative mx-4">
+              <Carousel
+                opts={{
+                  align: "start",
+                  loop: false,
+                }}
+                className="w-full"
+              >
+                <CarouselContent>
+                  {activeAgents.map((agent) => (
+                    <CarouselItem key={agent.id} className="basis-full sm:basis-1/2 md:basis-1/3 lg:basis-1/5 pl-4">
+                      <Card className="h-64 hover:shadow-md transition-shadow duration-300">
+                        <CardContent className="p-6 flex flex-col h-full">
+                          <div className="flex flex-col items-center text-center mb-4">
+                            <Avatar className="h-16 w-16 mb-3">
+                              {agent.avatar_url ? (
+                                <AvatarImage src={agent.avatar_url} />
+                              ) : (
+                                <AvatarFallback className={`${getRandomColor(agent.id)} text-white`}>
+                                  {getInitials(agent.title)}
+                                </AvatarFallback>
+                              )}
+                            </Avatar>
+                            
+                            <CardTitle className="text-base mb-1 line-clamp-1">{agent.title}</CardTitle>
+                            <CardDescription className="text-xs line-clamp-1">{agent.agent_name || "Assistant"}</CardDescription>
+                            
+                            <div className={`mt-2 text-xs px-2 py-0.5 rounded-full bg-green-100 text-green-800`}>
+                              Active
+                            </div>
+                          </div>
+                          
+                          {/* Conversation stats */}
+                          <div className="bg-gray-50 rounded-lg p-3 mt-1 mb-auto">
+                            <div className="flex items-center gap-2 mb-1">
+                              <MessageSquare className="h-4 w-4 text-gray-500" />
+                              <span className="text-sm text-gray-600">Conversations</span>
+                            </div>
+                            <p className="text-lg font-semibold">{conversationCounts[agent.id] || 0}</p>
+                          </div>
+                          
+                          {/* Manage button */}
+                          <Button 
+                            variant="secondary" 
+                            className="w-full mt-3"
+                            onClick={() => navigate(`/agents/${agent.id}`)}
+                          >
+                            Manage
+                          </Button>
+                        </CardContent>
+                      </Card>
+                    </CarouselItem>
+                  ))}
+                </CarouselContent>
+                {activeAgents.length > 5 && (
+                  <>
+                    <CarouselPrevious className="absolute left-0 top-1/2" />
+                    <CarouselNext className="absolute right-0 top-1/2" />
+                  </>
+                )}
+              </Carousel>
             </div>
           )}
         </div>
 
-        {/* Your next hire section */}
-        <div>
-          <h2 className="text-xl font-bold mb-4">Your next hire</h2>
+        {/* Your next hire section - with carousel */}
+        <div className="mb-8">
+          <div className="flex justify-between items-center mb-6">
+            <h2 className="text-xl font-bold">Your next hire</h2>
+            <Button 
+              variant="outline" 
+              onClick={openAgentCreationModal}
+              className="text-sm"
+            >
+              View all personas
+            </Button>
+          </div>
           
           {isLoadingPersonas ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
               {[1, 2, 3, 4, 5].map((i) => (
                 <Card key={i} className="animate-pulse h-64 bg-muted"></Card>
               ))}
@@ -747,65 +812,82 @@ const Home = () => {
               </CardContent>
             </Card>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-              {personas.slice(0, 5).map((persona) => (
-                <div 
-                  key={persona.id}
-                  className={`flex-shrink-0 w-full h-[280px] rounded-xl shadow-md transition-all duration-300 cursor-pointer focus:outline-none hover:shadow-xl hover:scale-102 ${getPersonaColor(persona)}`}
-                  onClick={openAgentCreationModal}
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      openAgentCreationModal();
-                      e.preventDefault();
-                    }
-                  }}
-                >
-                  <div className="flex flex-col h-full relative overflow-hidden">
-                    {/* Subtle gradient overlay */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-70 z-0"></div>
-                    
-                    {/* Avatar image at the top */}
-                    <div className="flex justify-center items-center pt-6 pb-3 relative z-10">
-                      {persona.avatar_image_url ? (
-                        <div className="w-24 h-24 rounded-full border-4 border-white/90 shadow-lg overflow-hidden bg-white/10">
-                          <img 
-                            src={persona.avatar_image_url} 
-                            alt={persona.avatar_name || "Persona"} 
-                            className="w-full h-full object-cover"
-                          />
-                        </div>
-                      ) : (
-                        <div className="w-24 h-24 rounded-full bg-white/20 flex items-center justify-center text-white text-3xl font-bold border-4 border-white/90 shadow-lg">
-                          {persona.avatar_name?.substring(0, 2).toUpperCase() || "P"}
-                        </div>
-                      )}
-                    </div>
-                    
-                    {/* Card content below the avatar */}
-                    <div className="px-5 text-white z-10 text-center mt-2">
-                      <h3 className="text-xl font-bold drop-shadow-sm mb-1">{persona.avatar_name}</h3>
-                      <p className="text-white/90 drop-shadow-sm text-sm mb-2">{persona.type}</p>
-                      <p className="text-white/80 text-xs italic line-clamp-3">"{persona.catch_phrase}"</p>
-                    </div>
-
-                    {/* Hire button at bottom */}
-                    <div className="mt-auto mb-4 px-5 text-center relative z-10">
-                      <Button 
-                        variant="secondary" 
-                        className="w-full bg-white/90 hover:bg-white text-gray-800"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          openAgentCreationModal();
+            <div className="relative mx-4">
+              <Carousel
+                opts={{
+                  align: "start",
+                  loop: false,
+                }}
+                className="w-full"
+              >
+                <CarouselContent>
+                  {personas.map((persona) => (
+                    <CarouselItem key={persona.id} className="basis-full sm:basis-1/2 md:basis-1/3 lg:basis-1/5 pl-4">
+                      <div 
+                        className={`flex-shrink-0 h-[280px] rounded-xl shadow-md transition-all duration-300 cursor-pointer focus:outline-none hover:shadow-xl hover:scale-102 ${getPersonaColor(persona)}`}
+                        onClick={openAgentCreationModal}
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            openAgentCreationModal();
+                            e.preventDefault();
+                          }
                         }}
                       >
-                        <Plus className="mr-2 h-4 w-4" />
-                        Hire Now
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              ))}
+                        <div className="flex flex-col h-full relative overflow-hidden">
+                          {/* Subtle gradient overlay */}
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-70 z-0"></div>
+                          
+                          {/* Avatar image at the top */}
+                          <div className="flex justify-center items-center pt-6 pb-3 relative z-10">
+                            {persona.avatar_image_url ? (
+                              <div className="w-24 h-24 rounded-full border-4 border-white/90 shadow-lg overflow-hidden bg-white/10">
+                                <img 
+                                  src={persona.avatar_image_url} 
+                                  alt={persona.avatar_name || "Persona"} 
+                                  className="w-full h-full object-cover"
+                                />
+                              </div>
+                            ) : (
+                              <div className="w-24 h-24 rounded-full bg-white/20 flex items-center justify-center text-white text-3xl font-bold border-4 border-white/90 shadow-lg">
+                                {persona.avatar_name?.substring(0, 2).toUpperCase() || "P"}
+                              </div>
+                            )}
+                          </div>
+                          
+                          {/* Card content below the avatar */}
+                          <div className="px-5 text-white z-10 text-center mt-2">
+                            <h3 className="text-xl font-bold drop-shadow-sm mb-1">{persona.avatar_name}</h3>
+                            <p className="text-white/90 drop-shadow-sm text-sm mb-2">{persona.type}</p>
+                            <p className="text-white/80 text-xs italic line-clamp-3">"{persona.catch_phrase}"</p>
+                          </div>
+
+                          {/* Hire button at bottom */}
+                          <div className="mt-auto mb-4 px-5 text-center relative z-10">
+                            <Button 
+                              variant="secondary" 
+                              className="w-full bg-white/90 hover:bg-white text-gray-800"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openAgentCreationModal();
+                              }}
+                            >
+                              <Plus className="mr-2 h-4 w-4" />
+                              Hire Now
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    </CarouselItem>
+                  ))}
+                </CarouselContent>
+                {personas.length > 5 && (
+                  <>
+                    <CarouselPrevious className="absolute left-0 top-1/2" />
+                    <CarouselNext className="absolute right-0 top-1/2" />
+                  </>
+                )}
+              </Carousel>
             </div>
           )}
         </div>
