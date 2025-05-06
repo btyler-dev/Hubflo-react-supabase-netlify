@@ -70,7 +70,7 @@ serve(async (req) => {
       throw new Error("No user message found in the conversation");
     }
 
-    // Build system message using all available context
+    // Build system message
     let systemMessage = "You are a helpful assistant.";
 
     // Add agent instructions if available
@@ -178,6 +178,30 @@ serve(async (req) => {
 
       systemMessage += `\n\n--- RESPONSE LENGTH ---\n${lengthDescription}`;
     }
+
+    // ------------------------------------------------------------
+    // Define tools for OpenAI Responses API
+    // ------------------------------------------------------------
+
+    const tools: any[] = [
+      {
+        type: "function",
+        name: "close_conversation",
+        description:
+          "Close the current conversation with a farewell message when the conversation has reached its natural conclusion",
+        parameters: {
+          type: "object",
+          properties: {
+            farewell_message: {
+              type: "string",
+              description:
+                "A friendly farewell message to end the conversation",
+            },
+          },
+          required: ["farewell_message"],
+        },
+      },
+    ];
 
     // Add knowledge context if available
     if (knowledgeItems && knowledgeItems.length > 0) {
@@ -319,37 +343,46 @@ serve(async (req) => {
       "extract the form fields information and store it for further processing. This extraction process " +
       "relies on your clear, consistent responses to user queries.";
 
-    // Format messages for OpenAI Responses API
-    const formattedMessages = messages.map((message) => ({
-      type: "message",
-      role: message.type === "user" ? "user" : "assistant",
-      content: message.content,
-    }));
+    // Check if organization has a vector store for document search
+    let vectorStoreId = null;
+    if (agent.organization_id && supabaseUrl && supabaseKey) {
+      try {
+        // Query vector_store_mappings table to get the vector store ID
+        const vectorStoreResponse = await fetch(
+          `${supabaseUrl}/rest/v1/vector_store_mappings?organization_id=eq.${agent.organization_id}&select=vector_store_id`,
+          {
+            headers: {
+              Authorization: `Bearer ${supabaseKey}`,
+              apikey: supabaseKey,
+            },
+          }
+        );
 
-    console.log(
-      `Sending request to OpenAI API with ${formattedMessages.length} messages`
-    );
+        if (vectorStoreResponse.ok) {
+          const vectorStoreData = await vectorStoreResponse.json();
+          if (vectorStoreData && vectorStoreData.length > 0) {
+            vectorStoreId = vectorStoreData[0].vector_store_id;
+            console.log(`[DEBUG-RAG] Found vector store ID: ${vectorStoreId}`);
+          }
+        }
+      } catch (error) {
+        console.error("[DEBUG-RAG] Error fetching vector store ID:", error);
+      }
+    }
 
-    // Define close conversation tool for OpenAI
-    const closeConversationTool = {
-      type: "function",
-      name: "close_conversation",
-      description:
-        "Close the current conversation with a farewell message when the conversation has reached its natural conclusion",
-      parameters: {
-        type: "object",
-        properties: {
-          farewell_message: {
-            type: "string",
-            description: "A friendly farewell message to end the conversation",
-          },
-        },
-        required: ["farewell_message"],
-      },
-    };
+    // Add built-in file_search tool if vector store ID was found
+    if (vectorStoreId) {
+      tools.push({
+        type: "file_search",
+        vector_store_ids: [vectorStoreId],
+      });
 
-    // Add the OpenAI web search tool if enabled for this agent
-    const tools = [closeConversationTool];
+      // Add concise instruction about file_search to the system prompt
+      systemMessage +=
+        "\n\nYou have access to the file_search tool. When you need info from the organisation's documents, call file_search with a clear query. Cite results as [source: <filename>].";
+
+      console.log("[DEBUG-RAG] Added built-in file_search capability");
+    }
 
     // Check if web search is enabled for this agent
     if (agent.allow_web_search === "enabled") {
@@ -375,19 +408,30 @@ serve(async (req) => {
       systemMessage += "\n4. Properly attribute quoted content to its source";
     }
 
-    const openAIRequestBody = {
+    // Prepare messages for OpenAI Responses API
+    const formattedMessages = messages.map((message) => ({
+      role: message.type === "user" ? "user" : "assistant",
+      content: message.content,
+    }));
+
+    console.log(
+      `Sending request to OpenAI API with ${formattedMessages.length} messages`
+    );
+
+    // Build request body for OpenAI Responses API
+    const openAIRequestBody: Record<string, unknown> = {
       model: "gpt-4o-mini",
       input: [
-        {
+        { type: "message", role: "system", content: systemMessage },
+        ...formattedMessages.map((m) => ({
           type: "message",
-          role: "system", // Changed from 'developer' to 'system'
-          content: systemMessage,
-        },
-        ...formattedMessages,
+          role: m.role,
+          content: m.content,
+        })),
       ],
-      tools: tools,
+      tools,
+      tool_choice: "auto",
       temperature: 0.7,
-      //max_tokens: 1000, // Moved to top-level
     };
 
     // Call OpenAI Responses API
