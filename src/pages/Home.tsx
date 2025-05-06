@@ -287,11 +287,11 @@ const Home = () => {
       <div className="container mx-auto py-8 px-4 max-w-7xl">
         {/* Welcome Header with Stats inside */}
         <div className="mb-20 relative w-full">
-          <div className="bg-gradient-to-br from-amber-100 via-amber-50 to-white p-8 md:p-12 pt-16 rounded-2xl relative overflow-hidden w-full">
-            <div className="absolute -left-16 -top-16 w-32 h-32 bg-gradient-to-br from-yellow-400 to-amber-300 rounded-full opacity-20 blur-2xl"></div>
-            <div className="absolute -right-16 -bottom-16 w-32 h-32 bg-gradient-to-br from-amber-400 to-yellow-300 rounded-full opacity-20 blur-2xl"></div>
+          <div className="bg-gradient-to-t from-amber-100 via-amber-50 to-white p-8 md:p-12 pt-16 rounded-2xl relative overflow-hidden w-full">
+            <div className="absolute -left-16 -top-16 w-32 h-32 bg-gradient-to-t from-yellow-400 to-amber-300 rounded-full opacity-20 blur-2xl"></div>
+            <div className="absolute -right-16 -bottom-16 w-32 h-32 bg-gradient-to-t from-amber-400 to-yellow-300 rounded-full opacity-20 blur-2xl"></div>
             
-            <div className="relative z-10">              
+            <div className="relative z-10 flex flex-col items-center text-center">              
               <h1 className="text-3xl md:text-5xl font-bold mb-8 tracking-tight">
                 Welcome to your{' '}
                 <span className="bg-clip-text text-transparent bg-gradient-to-r from-yellow-500 to-amber-500">
@@ -311,15 +311,15 @@ const Home = () => {
               
               {/* Tabs and Tab Filters all in one Tabs component */}
               <Tabs defaultValue="30d" onValueChange={setTimeFrame}>
-                <div className="mt-6 flex justify-center items-center mb-8">
-                  <TabsList className="bg-white bg-opacity-60">
+                <div className="mt-6 flex justify-center items-center mb-10">
+                  <TabsList className="bg-white bg-opacity-60 relative z-30">
                     <TabsTrigger value="30d">Last 30D</TabsTrigger>
                     <TabsTrigger value="all">All</TabsTrigger>
                   </TabsList>
                 </div>
               
-                {/* Stat Cards - positioned to overlap */}
-                <div className="relative -mt-[7%] z-20">
+                {/* Stat Cards - positioned to overlap but not hide filters */}
+                <div className="relative -mt-[4%] z-20">
                   <TabsContent value="30d" className="space-y-0">
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                       {/* Leads collected */}
