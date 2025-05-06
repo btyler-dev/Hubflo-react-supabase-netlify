@@ -26,9 +26,8 @@ const KnowledgeBase = () => {
     setIsAddDialogOpen(false);
     toast({
       title: "Item added",
-      description: `Your knowledge ${
-        activeTab === "snippets" ? "snippet" : activeTab === "links" ? "link" : "file"
-      } has been added successfully`,
+      description: `Your knowledge ${activeTab === "snippets" ? "snippet" : activeTab === "links" ? "link" : "file"
+        } has been added successfully`,
     });
   };
 
@@ -60,11 +59,15 @@ const KnowledgeBase = () => {
                 <Link className="mr-2 h-4 w-4" />
                 Links
               </TabsTrigger>
+              <TabsTrigger value="files">
+                <File className="mr-2 h-4 w-4" />
+                Files
+              </TabsTrigger>
             </TabsList>
 
             <Button onClick={() => setIsAddDialogOpen(true)} size="sm">
               <Plus className="mr-2 h-4 w-4" />
-              Add {activeTab === "snippets" ? "Snippet" : "Link"}
+              Add {activeTab === "snippets" ? "Snippet" : activeTab === "links" ? "Link" : "File"}
             </Button>
           </div>
 
