@@ -289,13 +289,19 @@ const Home = () => {
   // Function to get a random color for agent cards
   const getRandomColor = (id: string): string => {
     const colors = [
-      "bg-blue-500", "bg-purple-500", "bg-pink-500", "bg-green-500", 
-      "bg-amber-500", "bg-cyan-500", "bg-indigo-500", "bg-rose-500"
+      "from-blue-500 to-blue-700", 
+      "from-purple-500 to-purple-700", 
+      "from-pink-500 to-pink-700", 
+      "from-green-500 to-green-700", 
+      "from-amber-400 to-amber-600", 
+      "from-cyan-500 to-cyan-700", 
+      "from-indigo-500 to-indigo-700", 
+      "from-rose-500 to-rose-700"
     ];
     
     // Generate a consistent index based on the id string
     const index = id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0) % colors.length;
-    return colors[index];
+    return `bg-gradient-to-t ${colors[index]}`;
   };
 
   // Function to get initials
@@ -722,44 +728,45 @@ const Home = () => {
                 <CarouselContent>
                   {activeAgents.map((agent) => (
                     <CarouselItem key={agent.id} className="basis-full sm:basis-1/2 md:basis-1/3 lg:basis-1/5 pl-4">
-                      <Card className="h-64 hover:shadow-md transition-shadow duration-300">
-                        <CardContent className="p-6 flex flex-col h-full">
-                          <div className="flex flex-col items-center text-center mb-4">
-                            <Avatar className="h-16 w-16 mb-3">
-                              {agent.avatar_url ? (
-                                <AvatarImage src={agent.avatar_url} />
-                              ) : (
-                                <AvatarFallback className={`${getRandomColor(agent.id)} text-white`}>
-                                  {getInitials(agent.title)}
-                                </AvatarFallback>
-                              )}
-                            </Avatar>
-                            
-                            <CardTitle className="text-base mb-1 line-clamp-1">{agent.title}</CardTitle>
-                            <CardDescription className="text-xs line-clamp-1">{agent.agent_name || "Assistant"}</CardDescription>
-                            
-                            <div className={`mt-2 text-xs px-2 py-0.5 rounded-full bg-green-100 text-green-800`}>
-                              Active
-                            </div>
-                          </div>
+                      <Card className={`h-[280px] overflow-hidden border-0 shadow-md hover:shadow-xl transition-all duration-300 ${getRandomColor(agent.id)}`}>
+                        <CardContent className="p-6 flex flex-col h-full relative">
+                          {/* Subtle gradient overlay */}
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-70 z-0"></div>
                           
-                          {/* Conversation stats */}
-                          <div className="bg-gray-50 rounded-lg p-3 mt-1 mb-auto">
-                            <div className="flex items-center gap-2 mb-1">
-                              <MessageSquare className="h-4 w-4 text-gray-500" />
-                              <span className="text-sm text-gray-600">Conversations</span>
+                          <div className="flex flex-col items-center text-center mb-4 relative z-10">
+                            <div className="w-24 h-24 rounded-full border-4 border-white/90 shadow-lg overflow-hidden bg-white/10 mb-3">
+                              {agent.avatar_url ? (
+                                <img 
+                                  src={agent.avatar_url} 
+                                  alt={agent.title} 
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <div className="w-full h-full flex items-center justify-center text-white text-3xl font-bold">
+                                  {getInitials(agent.title)}
+                                </div>
+                              )}
                             </div>
-                            <p className="text-lg font-semibold">{conversationCounts[agent.id] || 0}</p>
+                            
+                            <CardTitle className="text-xl mb-1 line-clamp-1 text-white">{agent.title}</CardTitle>
+                            <CardDescription className="text-sm line-clamp-1 text-white/80">{agent.agent_name || "Assistant"}</CardDescription>
+                            
+                            <div className="mt-2 text-sm px-3 py-1 rounded-full bg-white/90 text-gray-800 flex items-center gap-1">
+                              <MessageSquare className="h-3.5 w-3.5" />
+                              <span>{conversationCounts[agent.id] || 0}</span>
+                            </div>
                           </div>
                           
                           {/* Manage button */}
-                          <Button 
-                            variant="secondary" 
-                            className="w-full mt-3"
-                            onClick={() => navigate(`/agents/${agent.id}`)}
-                          >
-                            Manage
-                          </Button>
+                          <div className="mt-auto mb-4 px-5 text-center relative z-10">
+                            <Button 
+                              variant="secondary" 
+                              className="w-full bg-white/90 hover:bg-white text-gray-800"
+                              onClick={() => navigate(`/agents/${agent.id}`)}
+                            >
+                              Manage
+                            </Button>
+                          </div>
                         </CardContent>
                       </Card>
                     </CarouselItem>
