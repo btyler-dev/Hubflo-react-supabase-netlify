@@ -19,7 +19,6 @@ type AgentSettingsTabProps = {
 // Create schema for the webhook URL field
 const endChatSchema = z.object({
   thank_you_message: z.string().optional(),
-  webhook_url: z.string().url("Please enter a valid URL").optional().or(z.literal('')),
 });
 
 type EndChatFormValues = z.infer<typeof endChatSchema>;
@@ -29,7 +28,6 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
     resolver: zodResolver(endChatSchema),
     defaultValues: {
       thank_you_message: agent.thank_you_message || "",
-      webhook_url: agent.webhook_url || "",
     },
   });
 
@@ -126,31 +124,13 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
                     </FormItem>
                   )}
                 />
-
-                <FormField
-                  control={endChatForm.control}
-                  name="webhook_url"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-sm font-medium text-gray-700">Webhook URL</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="url"
-                          placeholder="https://example.com/webhook"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
                 
                 <AgentBasicSettingsForm
                   agent={agent}
                   updateAgent={updateAgent}
                   hideTitle={true}
                   enableAutoSave={true}
-                  showOnly={["notification_email"]}
+                  showOnly={["notification_email", "notification_webhook_url"]}
                 />
               </form>
             </Form>
