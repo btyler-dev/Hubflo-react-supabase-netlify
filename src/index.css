@@ -352,3 +352,17 @@ label.text-sm {
   font-size: 14px !important;
   font-weight: 500 !important;
 }
+
+/* Add wave animation for the hand emoji */
+@keyframes wave {
+  0% { transform: rotate(0deg); }
+  20% { transform: rotate(20deg); }
+  40% { transform: rotate(10deg); }
+  60% { transform: rotate(20deg); }
+  80% { transform: rotate(10deg); }
+  100% { transform: rotate(0deg); }
+}
+
+.animate-wave {
+  animation: wave 1.5s ease-in-out infinite;
+}

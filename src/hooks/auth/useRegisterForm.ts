@@ -168,9 +168,9 @@ export function useRegisterForm() {
           "Your account and organization have been created. Please check your email to verify your account.",
       });
 
-      // Redirect directly to onboarding now that everything is confirmed
-      console.log("Registration complete. Redirecting to onboarding.");
-      navigate("/onboarding", {
+      // Redirect directly to home now that everything is confirmed
+      console.log("Registration complete. Redirecting to home.");
+      navigate("/home", {
         state: {
           message:
             "Account created successfully! Please check your email to verify your account.",
