@@ -728,7 +728,7 @@ const Home = () => {
                 <CarouselContent>
                   {activeAgents.map((agent) => (
                     <CarouselItem key={agent.id} className="basis-full sm:basis-1/2 md:basis-1/3 lg:basis-1/5 pl-4">
-                      <Card className={`h-[340px] overflow-hidden border-0 shadow-md hover:shadow-xl transition-all duration-300 ${getRandomColor(agent.id)}`}>
+                      <Card className={`h-[340px] overflow-hidden border-0 shadow-md hover:shadow-xl hover:scale-105 hover:brightness-105 transition-all duration-300 ${getRandomColor(agent.id)}`}>
                         <CardContent className="p-6 flex flex-col h-full relative">
                           {/* Subtle gradient overlay */}
                           <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-70 z-0"></div>
@@ -831,7 +831,7 @@ const Home = () => {
                   {personas.map((persona) => (
                     <CarouselItem key={persona.id} className="basis-full sm:basis-1/2 md:basis-1/3 lg:basis-1/5 pl-4">
                       <div 
-                        className={`flex-shrink-0 h-[340px] rounded-xl shadow-md transition-all duration-300 cursor-pointer focus:outline-none hover:shadow-xl hover:scale-102 ${getPersonaColor(persona)}`}
+                        className={`flex-shrink-0 h-[340px] rounded-xl shadow-md transition-all duration-300 cursor-pointer focus:outline-none hover:shadow-xl hover:scale-105 hover:brightness-105 hover:rotate-1 ${getPersonaColor(persona)}`}
                         onClick={openAgentCreationModal}
                         tabIndex={0}
                         onKeyDown={(e) => {
