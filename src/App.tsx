@@ -36,6 +36,7 @@ import OrganizationsPage from "@/pages/super-admin/OrganizationsPage";
 import SystemSettingsPage from "@/pages/super-admin/SystemSettingsPage";
 import PreviewChatBubble from "@/pages/PreviewChatBubble";
 import ContactsPage from "@/pages/Contacts";
+import Home from "@/pages/Home";
 
 export default function App() {
   const [isHydrated, setIsHydrated] = useState(false);
@@ -63,9 +64,10 @@ export default function App() {
           <Route path="/api/agents/:publicId/public" element={<PublicAgentAPI />} />
 
           <Route path="/" element={<ProtectedRoute><Outlet /></ProtectedRoute>}>
-            <Route index element={<Navigate to="/onboarding" replace />} />
-            <Route path="/onboarding" element={<Onboarding />} />
+            <Route index element={<Navigate to="/home" replace />} />
+            <Route path="/onboarding" element={<Navigate to="/home" replace />} />
             <Route path="/organization-setup" element={<OrganizationSetup />} />
+            <Route path="/home" element={<Home />} />
 
             <Route path="/settings/general" element={<GeneralSetupPage />} />
             <Route path="/settings/appearance" element={<AppearanceSettingsPage />} />
