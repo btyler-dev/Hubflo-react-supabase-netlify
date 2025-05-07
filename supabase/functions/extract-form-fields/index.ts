@@ -20,7 +20,7 @@ serve(async (req) => {
       throw new Error("OpenAI API key is not configured");
     }
 
-    const { conversationId, agentId } = await req.json();
+    const { conversationId, agentId, format = "json_object" } = await req.json();
 
     console.log(
       `extract-form-fields: Starting extraction process for conversation: ${conversationId}, agent: ${
@@ -139,9 +139,8 @@ serve(async (req) => {
       };
     });
 
-    // This mapping is not used anywhere in the code and can be removed
-
     let extractedFields = {};
+    let extractedEntities = {};
     const fieldValues: Record<string, unknown>[] = [];
 
     if (formFields.length > 0) {
@@ -153,9 +152,10 @@ serve(async (req) => {
         `extract-form-fields: Required fields: ${requiredFields || "None"}`
       );
 
+      // Enhanced system message with better instructions for field extraction
       const systemMessage =
         "## ROLE\n" +
-        "You are a data-extraction assistant.\n\n" +
+        "You are a data-extraction assistant specialized in identifying key information from conversations.\n\n" +
         "## INPUTS\n" +
         "<CONVERSATION>\n" +
         "# Array of messages, oldest → newest, each as:\n" +
@@ -181,7 +181,8 @@ serve(async (req) => {
         "2. Preserve user wording—no re-formatting or summarising.\n" +
         "3. Include **every** id from <FIELDS>.\n" +
         '4. Required fields missing from the chat must still appear with "Not provided".\n' +
-        "5. **Output must be valid JSON and nothing else** (no code-blocks, no prose).\n\n" +
+        "5. If multiple potential values exist for a field, choose the most recent or most complete one.\n" +
+        "6. **Output must be valid JSON and nothing else** (no code-blocks, no prose).\n\n" +
         "## OUTPUT EXAMPLE\n" +
         "{\n" +
         '  "abc-123": "John Smith",\n' +
@@ -264,98 +265,16 @@ serve(async (req) => {
         JSON.stringify(extractedFields)
       );
 
-      // Additional debugging to track if we're entering the field processing loop
-      console.log(
-        `[DEBUG-CRITICAL] Starting field processing loop with ${formFields.length} fields`
-      );
-      console.log(
-        `[DEBUG-CRITICAL] Extracted field keys: ${Object.keys(
-          extractedFields
-        ).join(", ")}`
-      );
-
-      // Check if there's a field key mismatch between form fields and extracted fields
-      const formFieldIds = formFields.map((f) => f.id);
-      console.log(
-        `[DEBUG-CRITICAL] Form field IDs: ${formFieldIds.join(", ")}`
-      );
-
-      let loopCounter = 0;
-      for (const field of formFields) {
-        loopCounter++;
-        console.log(
-          `[DEBUG-CRITICAL] Processing field ${loopCounter}/${formFields.length}: Title: "${field.title}" (ID: ${field.id})`
-        );
-
-        // Use field.id directly instead of field_key
-        const extractedValue = extractedFields[field.id];
-
-        console.log(
-          `[DEBUG-CRITICAL] Extracted value for field ID ${field.id}: ${
-            extractedValue ? `"${extractedValue}"` : "undefined/null"
-          }`
-        );
-        console.log(
-          `[DEBUG-CRITICAL] Will ${
-            extractedValue && extractedValue !== "Not provided"
-              ? "PROCESS"
-              : "SKIP"
-          } this field`
-        );
-
-        if (extractedValue && extractedValue !== "Not provided") {
-          console.log(
-            `[FIELD-SAVE-DEBUG] Preparing to save field: "${
-              field.title
-            }" (ID: ${field.id}) with value: "${extractedValue.substring(
-              0,
-              50
-            )}${
-              extractedValue.length > 50 ? "..." : ""
-            }" for conversation: ${conversationId}`
-          );
-
+      // Process and store the extracted field values
+      const fieldInsertPromises = formFields
+        .filter(field => {
+          const extractedValue = extractedFields[field.id];
+          return extractedValue && extractedValue !== "Not provided";
+        })
+        .map(async (field) => {
+          const extractedValue = extractedFields[field.id];
+          
           try {
-            console.log(
-              `[FIELD-SAVE-DEBUG] Creating POST request to ${supabaseUrl}/rest/v1/conversation_field_values`
-            );
-
-            // Check if table exists by making a HEAD request
-            try {
-              console.log(
-                `[DEBUG-CRITICAL] Verifying table exists with HEAD request`
-              );
-              const tableCheckResponse = await fetch(
-                `${supabaseUrl}/rest/v1/conversation_field_values?limit=1`,
-                {
-                  method: "HEAD",
-                  headers: {
-                    Authorization: `Bearer ${supabaseKey}`,
-                    apikey: supabaseKey,
-                  },
-                }
-              );
-
-              console.log(
-                `[DEBUG-CRITICAL] Table check response status: ${tableCheckResponse.status}`
-              );
-
-              if (!tableCheckResponse.ok) {
-                console.error(
-                  `[DEBUG-CRITICAL] *** TABLE CHECK FAILED! Table 'conversation_field_values' may not exist! ***`
-                );
-              } else {
-                console.log(
-                  `[DEBUG-CRITICAL] Table check successful, table exists`
-                );
-              }
-            } catch (tableCheckError) {
-              console.error(
-                `[DEBUG-CRITICAL] Error checking if table exists:`,
-                tableCheckError
-              );
-            }
-
             const requestBody = {
               conversation_id: conversationId,
               field_id: field.id,
@@ -364,13 +283,6 @@ serve(async (req) => {
               updated_at: new Date().toISOString(),
             };
 
-            console.log(
-              `[FIELD-SAVE-DEBUG] Request body: ${JSON.stringify(requestBody)}`
-            );
-
-            console.log(
-              `[DEBUG-CRITICAL] *** ATTEMPTING DATABASE INSERT NOW ***`
-            );
             const fieldValueResponse = await fetch(
               `${supabaseUrl}/rest/v1/conversation_field_values`,
               {
@@ -385,66 +297,36 @@ serve(async (req) => {
               }
             );
 
-            console.log(
-              `[FIELD-SAVE-DEBUG] Response status: ${fieldValueResponse.status}`
-            );
-
             if (!fieldValueResponse.ok) {
               const errorText = await fieldValueResponse.text();
               console.error(
-                `[FIELD-SAVE-DEBUG] ERROR: Failed to store field value for "${field.title}" (ID: ${field.id}). Status: ${fieldValueResponse.status}, Response: ${errorText}`
+                `Failed to store field value for "${field.title}" (ID: ${field.id}): ${errorText}`
               );
-
-              // Try to parse the error response if it's JSON
-              try {
-                const errorJson = JSON.parse(errorText);
-                console.error(
-                  `[FIELD-SAVE-DEBUG] Parsed error details: ${JSON.stringify(
-                    errorJson
-                  )}`
-                );
-              } catch (parseErr) {
-                // Not JSON, continue with the text response
-              }
-            } else {
-              const fieldValueData = await fieldValueResponse.json();
-              console.log(
-                `[FIELD-SAVE-DEBUG] SUCCESS: Value saved for field "${
-                  field.title
-                }" (ID: ${field.id}). Response: ${JSON.stringify(
-                  fieldValueData
-                )}`
-              );
-              console.log(`[DEBUG-CRITICAL] *** INSERT SUCCESSFUL! ***`);
-              fieldValues.push(fieldValueData[0]);
+              return null;
             }
+
+            const fieldValueData = await fieldValueResponse.json();
+            console.log(
+              `SUCCESS: Value saved for field "${field.title}" (ID: ${field.id})`
+            );
+            return fieldValueData[0];
           } catch (saveError) {
             console.error(
-              `[FIELD-SAVE-DEBUG] EXCEPTION during save operation for field "${field.title}" (ID: ${field.id}):`,
+              `Exception during save operation for field "${field.title}" (ID: ${field.id}):`,
               saveError
             );
-            console.error(
-              `[FIELD-SAVE-DEBUG] Error stack: ${
-                saveError.stack || "No stack trace available"
-              }`
-            );
+            return null;
           }
-        } else {
-          console.log(
-            `[FIELD-SAVE-DEBUG] Skipping field "${field.title}" (ID: ${
-              field.id
-            }) - value is "${extractedValue || "undefined"}"`
-          );
-        }
-      }
-      console.log(
-        `[DEBUG-CRITICAL] Field processing loop COMPLETED. Values saved: ${fieldValues.length}`
-      );
+        });
+
+      const savedValues = await Promise.all(fieldInsertPromises);
+      fieldValues.push(...savedValues.filter(Boolean));
     }
 
-    const summarySystemMessage = `
+    // Entity extraction - extract named entities from the conversation
+    const entityExtractionMessage = `
 ## ROLE
-You are a conversation summarizer.
+You are an entity extraction specialist.
 
 ## INPUT
 <CONVERSATION>
@@ -454,35 +336,148 @@ You are a conversation summarizer.
 </CONVERSATION>
 
 ## TASK
-Create a factual summary that captures the KEY CONTENT of the conversation.
-DO NOT use generic phrases like "feel free to reach out" or "have a great day".
-Instead, focus specifically on:
+Identify and extract named entities from the conversation. Look for:
 
-1. The user's primary question or request
-2. Important information discovered or provided
-3. Specific facts, data points, or entities mentioned
-4. Any conclusions or decisions made
+1. People (names, titles)
+2. Organizations (companies, institutions)
+3. Locations (addresses, cities, countries)
+4. Dates and Times (meetings, deadlines, appointments)
+5. Contact Information (emails, phone numbers, websites)
+6. Products or Services mentioned
+7. Amounts (prices, quantities)
 
 ## OUTPUT FORMAT
-- Create 3-5 bullet points
-- Start each with "– " (en-dash + space)  
-- Keep each bullet ≤ 30 words; total summary ≤ 120 words
-- FOCUS ON CONTENT, NOT PLEASANTRIES
-- Include specific names, facts, or topics discussed
-- DO NOT include generic closing statements
+Return a valid JSON object with these categories as keys. For each entity found,
+include the exact text as it appears in the conversation.
 
-## EXAMPLES
-INCORRECT: "If anything else comes up, feel free to reach out. Have a great day!"
-CORRECT: "– User inquired about top real estate agents in South Africa 2024
-– Identified RE/MAX Southern Africa as Best Luxury Real Estate Agency
-– Provided information on Century 21 agents including Lalian Fourie"
+Example:
+{
+  "people": ["John Smith", "Dr. Sarah Johnson"],
+  "organizations": ["Acme Corp", "Stanford University"],
+  "locations": ["123 Main St", "San Francisco", "California"],
+  "dates_times": ["next Tuesday at 3pm", "January 15th, 2024"],
+  "contact_info": ["john@example.com", "555-123-4567", "www.example.com"],
+  "products_services": ["Premium Plan", "consulting services"],
+  "amounts": ["$1,500", "3 licenses"]
+}
 
-## CONTEXT
-Database 'sender_type' values "ai" and "user" have been mapped to roles
-"assistant" and "user"; every AI message therefore carries role "assistant".
+If no entities are found in a category, include an empty array.
 `;
 
-    console.log("extract-form-fields: Generating conversation summary...");
+    const entityResponse = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${openAIApiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "gpt-4o",
+        response_format: {
+          type: "json_object",
+        },
+        input: [
+          {
+            type: "message",
+            role: "developer",
+            content: entityExtractionMessage,
+          },
+          ...formattedConversation.map((msg) => ({
+            type: "message",
+            role: msg.role,
+            content: msg.content,
+          })),
+        ],
+        text: {
+          format: {
+            type: "json_object",
+          },
+        },
+      }),
+    });
+
+    if (!entityResponse.ok) {
+      console.error(`Error extracting entities: ${await entityResponse.text()}`);
+      // Continue with summary generation even if entity extraction fails
+    } else {
+      try {
+        const entityData = await entityResponse.json();
+        const entityAssistantMessage = entityData.output?.find(
+          (item) => item.type === "message" && item.role === "assistant"
+        );
+        
+        const entityTextContent = entityAssistantMessage?.content?.find(
+          (content) => content.type === "output_text"
+        );
+        
+        if (entityTextContent?.text) {
+          extractedEntities = JSON.parse(entityTextContent.text);
+          console.log("Extracted entities:", JSON.stringify(extractedEntities));
+          
+          // Store extracted entities in metadata field of conversation
+          const updateEntityResponse = await fetch(
+            `${supabaseUrl}/rest/v1/conversations?id=eq.${conversationId}`,
+            {
+              method: "PATCH",
+              headers: {
+                Authorization: `Bearer ${supabaseKey}`,
+                apikey: supabaseKey,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                metadata: { extracted_entities: extractedEntities },
+              }),
+            }
+          );
+          
+          if (!updateEntityResponse.ok) {
+            console.error(`Failed to store entities: ${await updateEntityResponse.text()}`);
+          } else {
+            console.log("Entities stored in conversation metadata");
+          }
+        }
+      } catch (entityError) {
+        console.error("Error processing entity extraction:", entityError);
+      }
+    }
+
+    // Enhanced summary generation with more structure and context
+    const enhancedSummaryMessage = `
+## ROLE
+You are a conversation summarizer with expertise in business contexts.
+
+## INPUT
+<CONVERSATION>
+# Array of messages, oldest → newest:
+# { role:"user" | "assistant", content:string }
+{{conversation}}
+</CONVERSATION>
+
+## TASK
+Create a comprehensive yet concise summary of this conversation that captures:
+
+1. PRIMARY TOPIC - The main subject or inquiry (1 sentence)
+2. KEY POINTS - Important information exchanged (3-5 bullet points)
+3. OUTCOME - Any decisions made, next steps, or resolution (1-2 sentences)
+
+## OUTPUT FORMAT
+Format the summary with clear sections:
+
+TOPIC: [One sentence describing the main subject]
+
+POINTS:
+- [First key point - up to 25 words]
+- [Second key point - up to 25 words]
+- [Additional points as needed]
+
+OUTCOME: [Conclusion, decisions, or next steps - up to 50 words]
+
+## GUIDELINES
+- Focus on factual information, not conversational pleasantries
+- Include specific details, numbers, names, and dates when present
+- Keep the summary under 200 words total
+- Use neutral, professional language
+- DO NOT include generic statements or filler text
+`;
 
     const summaryResponse = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
@@ -496,7 +491,7 @@ Database 'sender_type' values "ai" and "user" have been mapped to roles
           {
             type: "message",
             role: "developer",
-            content: summarySystemMessage,
+            content: enhancedSummaryMessage,
           },
           ...formattedConversation.map((msg) => ({
             type: "message",
@@ -530,27 +525,99 @@ Database 'sender_type' values "ai" and "user" have been mapped to roles
     const conversationSummary = summaryTextContent?.text || "";
 
     console.log("Generated conversation summary:", conversationSummary);
-    console.log(
-      "[SUMMARY-DEBUG] Raw summary from OpenAI:",
-      conversationSummary
-    );
-    console.log("[SUMMARY-DEBUG] Summary length:", conversationSummary.length);
-    console.log(
-      "[SUMMARY-DEBUG] First 50 characters:",
-      conversationSummary.substring(0, 50)
-    );
 
-    // Check if summary looks like it contains bullets as required
-    const hasBullets = conversationSummary.includes("– ");
-    console.log("[SUMMARY-DEBUG] Contains bullet points:", hasBullets);
+    // Classification of conversation intent/type
+    const classificationMessage = `
+## ROLE
+You are a conversation classifier.
 
-    if (!hasBullets) {
-      console.error(
-        "[SUMMARY-DEBUG] WARNING: Summary does not contain bullet points as required in the prompt"
-      );
+## INPUT
+<CONVERSATION>
+# Array of messages, oldest → newest:
+# { role:"user" | "assistant", content:string }
+{{conversation}}
+</CONVERSATION>
+
+## TASK
+Classify the primary intent or purpose of this conversation. Choose the SINGLE most appropriate category:
+
+- INQUIRY: General information seeking
+- SALES_LEAD: Potential customer expressing buying interest
+- SUPPORT: Technical or customer support issue
+- COMPLAINT: Expression of dissatisfaction 
+- FEEDBACK: Providing opinions or suggestions
+- CONSULTATION: Seeking professional advice
+- SCHEDULING: Setting up meetings or appointments
+- OTHER: None of the above categories fit
+
+Also, estimate the priority level:
+- HIGH: Urgent matter requiring immediate attention
+- MEDIUM: Important but not time-critical
+- LOW: Routine or informational only
+
+## OUTPUT FORMAT
+Return a valid JSON object with exactly two fields:
+{
+  "intent": "ONE_OF_THE_CATEGORIES_ABOVE",
+  "priority": "HIGH|MEDIUM|LOW"
+}
+`;
+
+    const classificationResponse = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${openAIApiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "gpt-4o",
+        response_format: {
+          type: "json_object",
+        },
+        input: [
+          {
+            type: "message",
+            role: "developer",
+            content: classificationMessage,
+          },
+          ...formattedConversation.map((msg) => ({
+            type: "message",
+            role: msg.role,
+            content: msg.content,
+          })),
+        ],
+        text: {
+          format: {
+            type: "json_object",
+          },
+        },
+      }),
+    });
+
+    let classification = { intent: "OTHER", priority: "MEDIUM" };
+    
+    if (classificationResponse.ok) {
+      try {
+        const classData = await classificationResponse.json();
+        const classAssistantMessage = classData.output?.find(
+          (item) => item.type === "message" && item.role === "assistant"
+        );
+        
+        const classTextContent = classAssistantMessage?.content?.find(
+          (content) => content.type === "output_text"
+        );
+        
+        if (classTextContent?.text) {
+          classification = JSON.parse(classTextContent.text);
+          console.log("Conversation classification:", JSON.stringify(classification));
+        }
+      } catch (classError) {
+        console.error("Error processing classification:", classError);
+      }
     }
 
-    const updateSummaryResponse = await fetch(
+    // Store all enhanced data in the conversation record
+    const updateConversationResponse = await fetch(
       `${supabaseUrl}/rest/v1/conversations?id=eq.${conversationId}`,
       {
         method: "PATCH",
@@ -562,115 +629,29 @@ Database 'sender_type' values "ai" and "user" have been mapped to roles
         },
         body: JSON.stringify({
           summary: conversationSummary,
+          metadata: {
+            extracted_entities: extractedEntities,
+            classification: classification,
+            last_processed: new Date().toISOString()
+          }
         }),
       }
     );
 
-    console.log(
-      "[SUMMARY-SAVE-DEBUG] Summary update request sent with payload:",
-      JSON.stringify({
-        summary:
-          conversationSummary.substring(0, 100) +
-          (conversationSummary.length > 100 ? "..." : ""),
-      })
-    );
-    console.log(
-      "[SUMMARY-SAVE-DEBUG] Response status:",
-      updateSummaryResponse.status
-    );
-
-    if (!updateSummaryResponse.ok) {
-      const summaryErrorText = await updateSummaryResponse.text();
+    if (!updateConversationResponse.ok) {
       console.error(
-        `[SUMMARY-SAVE-DEBUG] ERROR: Failed to store conversation summary. Status: ${updateSummaryResponse.status}, Response: ${summaryErrorText}`
+        `Failed to update conversation with summary and metadata: ${await updateConversationResponse.text()}`
       );
-    } else {
-      try {
-        const updateResponse = await updateSummaryResponse.json();
-        console.log(
-          "[SUMMARY-SAVE-DEBUG] Update response:",
-          JSON.stringify(updateResponse)
-        );
-      } catch (e) {
-        console.log(
-          "[SUMMARY-SAVE-DEBUG] Could not parse JSON response, but update was successful"
-        );
-      }
-      console.log(
-        "[SUMMARY-SAVE-DEBUG] SUCCESS: Conversation summary saved successfully"
-      );
-
-      // Add a verification check to confirm the summary was saved correctly
-      try {
-        console.log(
-          "[SUMMARY-VERIFY] Performing verification check to confirm summary was saved correctly"
-        );
-
-        const verifyResponse = await fetch(
-          `${supabaseUrl}/rest/v1/conversations?id=eq.${conversationId}&select=id,summary`,
-          {
-            headers: {
-              Authorization: `Bearer ${supabaseKey}`,
-              apikey: supabaseKey,
-            },
-          }
-        );
-
-        if (verifyResponse.ok) {
-          const verifyData = await verifyResponse.json();
-          if (verifyData && verifyData.length > 0) {
-            const savedSummary = verifyData[0].summary;
-            console.log(
-              "[SUMMARY-VERIFY] Retrieved saved summary:",
-              savedSummary
-            );
-
-            if (savedSummary === conversationSummary) {
-              console.log(
-                "[SUMMARY-VERIFY] SUCCESS: Summary verification passed - saved correctly"
-              );
-            } else {
-              console.error(
-                "[SUMMARY-VERIFY] ERROR: Summary verification failed!"
-              );
-              console.error(
-                "[SUMMARY-VERIFY] Original summary:",
-                conversationSummary
-              );
-              console.error("[SUMMARY-VERIFY] Saved summary:", savedSummary);
-            }
-          } else {
-            console.error(
-              "[SUMMARY-VERIFY] ERROR: Could not retrieve conversation data for verification"
-            );
-          }
-        } else {
-          console.error(
-            "[SUMMARY-VERIFY] ERROR: Failed to retrieve conversation for verification"
-          );
-        }
-      } catch (verifyError) {
-        console.error(
-          "[SUMMARY-VERIFY] EXCEPTION during verification:",
-          verifyError
-        );
-      }
     }
-
-    // Add a comprehensive final log to show all data being returned
-    console.log("[FIELD-SAVE-DEBUG] Function completed. Returning data:", {
-      success: true,
-      extractedFieldsCount: Object.keys(extractedFields).length,
-      storedValuesCount: fieldValues.length,
-      summaryLength: conversationSummary?.length || 0,
-    });
 
     return new Response(
       JSON.stringify({
         success: true,
-        extractedFields: extractedFields,
+        extractedFields,
         storedValues: fieldValues,
         summary: conversationSummary,
+        entities: extractedEntities,
+        classification,
       }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
