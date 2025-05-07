@@ -15,7 +15,7 @@ import { useAutoSave } from "@/hooks/useAutoSave";
 
 const businessSchema = z.object({
   name: z.string().min(2, { message: "Organization name must be at least 2 characters" }),
-  hubflo_api_key: z.string().optional(),
+  // hubflo_api_key: z.string().optional(),
   business_overview: z.string().optional(),
   services_overview: z.string().optional(),
   contact_email: z.string().email("Invalid email").optional().or(z.literal("")),
@@ -34,7 +34,7 @@ const BusinessSettings = () => {
     resolver: zodResolver(businessSchema),
     defaultValues: {
       name: organization?.name || "",
-      hubflo_api_key: organization?.hubflo_api_key || "",
+      // hubflo_api_key: organization?.hubflo_api_key || "",
       business_overview: organization?.business_overview || "",
       services_overview: organization?.services_overview || "",
       contact_email: organization?.contact_info?.email || "",
@@ -48,7 +48,7 @@ const BusinessSettings = () => {
     if (organization) {
       form.reset({
         name: organization.name || "",
-        hubflo_api_key: organization.hubflo_api_key || "",
+        // hubflo_api_key: organization.hubflo_api_key || "",
         business_overview: organization.business_overview || "",
         services_overview: organization.services_overview || "",
         contact_email: organization.contact_info?.email || "",
@@ -74,7 +74,7 @@ const BusinessSettings = () => {
         .from("organizations")
         .update({ 
           name: data.name,
-          hubflo_api_key: data.hubflo_api_key || null,
+          // hubflo_api_key: data.hubflo_api_key || null,
           business_overview: data.business_overview || null,
           services_overview: data.services_overview || null,
           contact_info
@@ -142,7 +142,7 @@ const BusinessSettings = () => {
                 )}
               />
               
-              <FormField
+              {/* <FormField
                 control={form.control}
                 name="hubflo_api_key"
                 render={({ field }) => (
@@ -159,7 +159,7 @@ const BusinessSettings = () => {
                     <FormMessage />
                   </FormItem>
                 )}
-              />
+              /> */}
             </CardContent>
           </Card>
 

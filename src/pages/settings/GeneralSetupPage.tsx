@@ -26,7 +26,7 @@ import { Switch } from "@/components/ui/switch";
 
 const generalSetupSchema = z.object({
   name: z.string().min(2, { message: "Organization name must be at least 2 characters" }),
-  hubflo_api_key: z.string().optional(),
+  // hubflo_api_key: z.string().optional(),
   brand_color: z.string().regex(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/, {
     message: "Please enter a valid hex color code (e.g., #3B82F6)",
   }).default("#3B82F6").optional(),
@@ -73,12 +73,13 @@ const GeneralSetupPage = () => {
   const [isGenerationComplete, setIsGenerationComplete] = useState(false);
   const [isCrawling, setIsCrawling] = useState(false);
   const [showWebsiteContent, setShowWebsiteContent] = useState(false);
+  const [initialFormValues, setInitialFormValues] = useState<FormValues | null>(null);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(generalSetupSchema),
     defaultValues: {
       name: "",
-      hubflo_api_key: "",
+      // hubflo_api_key: "",
       brand_color: "#3B82F6",
       business_overview: "",
       services_overview: "",
@@ -94,14 +95,45 @@ const GeneralSetupPage = () => {
     },
   });
 
+  const { isSaving, setDirty } = useAutoSave({
+    onSave: async () => {
+      const values = form.getValues();
+      return await onSubmit(values);
+    },
+    successMessage: "Settings saved automatically",
+    errorMessage: "Failed to auto-save settings",
+  });
+
+  // Set up form change subscriptions for auto-save
+  useEffect(() => {
+    const subscription = form.watch((value, { name, type }) => {
+      if (!initialFormValues) return; // Don't trigger auto-save until initial values are set
+      
+      // Get the current form values
+      const currentValues = form.getValues();
+      
+      // Check if any value has actually changed from initial values
+      const hasChanges = Object.keys(currentValues).some(key => {
+        return currentValues[key as keyof FormValues] !== initialFormValues[key as keyof FormValues];
+      });
+
+      // Only trigger auto-save if there are actual changes
+      if (hasChanges) {
+        setDirty();
+      }
+    });
+    
+    return () => subscription.unsubscribe();
+  }, [form, setDirty, initialFormValues]);
+
   useEffect(() => {
     if (organization) {
       const contactInfo = organization.contact_info as { email?: string; phone?: string; website?: string } | null;
-      const hubfloApiKey = (organization as any)?.hubflo_api_key || "";
+      // const hubfloApiKey = (organization as any)?.hubflo_api_key || "";
       
-      form.reset({
+      const formValues = {
         name: organization.name || "",
-        hubflo_api_key: hubfloApiKey,
+        // hubflo_api_key: hubfloApiKey,
         brand_color: organization.brand_color || "#3B82F6",
         business_overview: organization.business_overview || "",
         services_overview: organization.services_overview || "",
@@ -114,7 +146,13 @@ const GeneralSetupPage = () => {
         general_instructions: organization.general_instructions || "",
         general_restrictions: organization.general_restrictions || "",
         website_content: organization.website_content || "",
-      });
+      };
+
+      // Set initial form values
+      setInitialFormValues(formValues);
+      
+      // Reset form with new values
+      form.reset(formValues);
       setIsLoading(false);
     } else {
       console.log("Waiting for organization data...");
@@ -171,7 +209,7 @@ const GeneralSetupPage = () => {
 
       const updatePayload: any = {
         name: data.name,
-        hubflo_api_key: data.hubflo_api_key || null,
+        // hubflo_api_key: data.hubflo_api_key || null,
         brand_color: data.brand_color || null,
         logo_url: logoUrl,
         banner_url: bannerUrl,
@@ -421,9 +459,10 @@ const GeneralSetupPage = () => {
       <PageHeader title="General Setup" />
       <div className="container mx-auto py-6 max-w-4xl">
         <p className="text-muted-foreground text-sm mb-6">
-           Configure your organization's general settings, business information, and AI behavior
+          Configure your organization's general settings, business information,
+          and AI behavior
         </p>
-        
+
         <Form {...form}>
           <div className="space-y-6">
             <Card>
@@ -433,9 +472,15 @@ const GeneralSetupPage = () => {
                   name="name"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="text-base font-medium">Organization Name *</FormLabel>
+                      <FormLabel className="text-base font-medium">
+                        Organization Name *
+                      </FormLabel>
                       <FormControl>
-                        <Input placeholder="Acme Inc." {...field} disabled={isGenerating || isSubmitting} />
+                        <Input
+                          placeholder="Acme Inc."
+                          {...field}
+                          disabled={isGenerating || isSubmitting || isSaving}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -454,7 +499,12 @@ const GeneralSetupPage = () => {
                     <FormItem>
                       <FormLabel>Website URL</FormLabel>
                       <FormControl>
-                        <Input placeholder="https://example.com" {...field} value={field.value || ''} disabled={isGenerating || isCrawling} />
+                        <Input
+                          placeholder="https://example.com"
+                          {...field}
+                          value={field.value || ""}
+                          disabled={isGenerating || isCrawling || isSaving}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -464,38 +514,66 @@ const GeneralSetupPage = () => {
                   <Button
                     type="button"
                     onClick={handleGenerateWithAI}
-                    disabled={isGenerating || isSubmitting}
+                    disabled={isGenerating || isSubmitting || isSaving}
                     className="w-full flex items-center gap-2"
                   >
-                    {isGenerating ? 
+                    {isGenerating ? (
                       <span className="flex items-center gap-2">
-                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> 
+                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
                         {isCrawling ? "Crawling Website..." : "Generating..."}
                       </span>
-                      : isGenerationComplete ?
+                    ) : isGenerationComplete ? (
                       <span className="flex items-center gap-2">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="h-4 w-4"
+                        >
                           <path d="M20 6L9 17l-5-5" />
                         </svg>
                         Done
                       </span>
-                      : 
+                    ) : (
                       <span className="flex items-center gap-2">
-                        <Sparkles className="h-4 w-4" /> 
+                        <Sparkles className="h-4 w-4" />
                         Generate Setup with AI
                       </span>
-                    }
+                    )}
                   </Button>
                 </div>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2">
                     <FormLabel className="text-sm">Website Content</FormLabel>
-                    <Button type="button" variant="ghost" size="sm" className="h-6 p-0" onClick={() => setShowWebsiteContent(!showWebsiteContent)}>
-                      {showWebsiteContent ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                      <span className="sr-only">{showWebsiteContent ? "Hide content" : "Show content"}</span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-6 p-0"
+                      onClick={() => setShowWebsiteContent(!showWebsiteContent)}
+                      disabled={isGenerating || isSubmitting || isSaving}
+                    >
+                      {showWebsiteContent ? (
+                        <ChevronUp className="h-4 w-4" />
+                      ) : (
+                        <ChevronDown className="h-4 w-4" />
+                      )}
+                      <span className="sr-only">
+                        {showWebsiteContent ? "Hide content" : "Show content"}
+                      </span>
                     </Button>
                   </div>
-                  <Switch checked={showWebsiteContent} onCheckedChange={setShowWebsiteContent} disabled={isGenerating || isSubmitting}/>
+                  <Switch
+                    checked={showWebsiteContent}
+                    onCheckedChange={setShowWebsiteContent}
+                    disabled={isGenerating || isSubmitting || isSaving}
+                  />
                 </div>
                 {showWebsiteContent && (
                   <FormField
@@ -504,7 +582,13 @@ const GeneralSetupPage = () => {
                     render={({ field }) => (
                       <FormItem>
                         <FormControl>
-                          <Textarea placeholder="Content extracted from your website" className="min-h-32" {...field} value={field.value || ''} disabled={isGenerating || isSubmitting} />
+                          <Textarea
+                            placeholder="Content extracted from your website"
+                            className="min-h-32"
+                            {...field}
+                            value={field.value || ""}
+                            disabled={isGenerating || isSubmitting || isSaving}
+                          />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -524,7 +608,13 @@ const GeneralSetupPage = () => {
                     <FormItem>
                       <FormLabel>Business Overview</FormLabel>
                       <FormControl>
-                        <Textarea placeholder="General information about your company" className="min-h-32" {...field} value={field.value || ''} disabled={isGenerating || isSubmitting} />
+                        <Textarea
+                          placeholder="General information about your company"
+                          className="min-h-32"
+                          {...field}
+                          value={field.value || ""}
+                          disabled={isGenerating || isSubmitting || isSaving}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -537,7 +627,13 @@ const GeneralSetupPage = () => {
                     <FormItem>
                       <FormLabel>Services Overview</FormLabel>
                       <FormControl>
-                        <Textarea placeholder="Description of products or services your company offers" className="min-h-32" {...field} value={field.value || ''} disabled={isGenerating || isSubmitting} />
+                        <Textarea
+                          placeholder="Description of products or services your company offers"
+                          className="min-h-32"
+                          {...field}
+                          value={field.value || ""}
+                          disabled={isGenerating || isSubmitting || isSaving}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -556,7 +652,13 @@ const GeneralSetupPage = () => {
                     <FormItem>
                       <FormLabel>Contact Email</FormLabel>
                       <FormControl>
-                        <Input placeholder="contact@example.com" type="email" {...field} value={field.value || ''} disabled={isGenerating || isSubmitting} />
+                        <Input
+                          placeholder="contact@example.com"
+                          type="email"
+                          {...field}
+                          value={field.value || ""}
+                          disabled={isGenerating || isSubmitting || isSaving}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -569,7 +671,12 @@ const GeneralSetupPage = () => {
                     <FormItem>
                       <FormLabel>Contact Phone</FormLabel>
                       <FormControl>
-                        <Input placeholder="+1 (555) 123-4567" {...field} value={field.value || ''} disabled={isGenerating || isSubmitting} />
+                        <Input
+                          placeholder="+1 (555) 123-4567"
+                          {...field}
+                          value={field.value || ""}
+                          disabled={isGenerating || isSubmitting || isSaving}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -577,7 +684,7 @@ const GeneralSetupPage = () => {
                 />
               </CardContent>
             </Card>
-            
+
             <Card>
               <CardContent className="p-6 space-y-4">
                 <h3 className="text-base font-medium">AI Behavior</h3>
@@ -587,22 +694,31 @@ const GeneralSetupPage = () => {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Tone of Voice</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value} disabled={isGenerating || isSubmitting}>
+                      <Select
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                        value={field.value}
+                        disabled={isGenerating || isSubmitting || isSaving}
+                      >
                         <FormControl>
                           <SelectTrigger>
                             <SelectValue placeholder="Select tone of voice" />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {toneOptions.map(option => (
+                          {toneOptions.map((option) => (
                             <SelectItem key={option.value} value={option.value}>
                               {option.label}
                             </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
-                       <p className="text-xs text-muted-foreground mt-1">
-                        {toneOptions.find(option => option.value === field.value)?.description}
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {
+                          toneOptions.find(
+                            (option) => option.value === field.value
+                          )?.description
+                        }
                       </p>
                       <FormMessage />
                     </FormItem>
@@ -614,14 +730,19 @@ const GeneralSetupPage = () => {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Response Length</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value} disabled={isGenerating || isSubmitting}>
+                      <Select
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                        value={field.value}
+                        disabled={isGenerating || isSubmitting || isSaving}
+                      >
                         <FormControl>
                           <SelectTrigger>
                             <SelectValue placeholder="Select response length" />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {responseOptions.map(option => (
+                          {responseOptions.map((option) => (
                             <SelectItem key={option.value} value={option.value}>
                               {option.label}
                             </SelectItem>
@@ -629,20 +750,30 @@ const GeneralSetupPage = () => {
                         </SelectContent>
                       </Select>
                       <p className="text-xs text-muted-foreground mt-1">
-                        {responseOptions.find(option => option.value === field.value)?.description}
+                        {
+                          responseOptions.find(
+                            (option) => option.value === field.value
+                          )?.description
+                        }
                       </p>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-                 <FormField
+                <FormField
                   control={form.control}
                   name="general_instructions"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>General Instructions</FormLabel>
                       <FormControl>
-                        <Textarea placeholder="Enter general instructions for all agents" className="min-h-32" {...field} value={field.value || ''} disabled={isGenerating || isSubmitting} />
+                        <Textarea
+                          placeholder="Enter general instructions for all agents"
+                          className="min-h-32"
+                          {...field}
+                          value={field.value || ""}
+                          disabled={isGenerating || isSubmitting || isSaving}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -650,7 +781,7 @@ const GeneralSetupPage = () => {
                 />
               </CardContent>
             </Card>
-            
+
             <Card>
               <CardContent className="p-6 space-y-4">
                 <h3 className="text-base font-medium">Legal Information</h3>
@@ -661,10 +792,17 @@ const GeneralSetupPage = () => {
                     <FormItem>
                       <FormLabel>Legal Disclaimer</FormLabel>
                       <FormControl>
-                        <Textarea placeholder="Enter a legal disclaimer that will appear in the chat interface" className="min-h-24" {...field} value={field.value || ''} disabled={isGenerating || isSubmitting} />
+                        <Textarea
+                          placeholder="Enter a legal disclaimer that will appear in the chat interface"
+                          className="min-h-24"
+                          {...field}
+                          value={field.value || ""}
+                          disabled={isGenerating || isSubmitting || isSaving}
+                        />
                       </FormControl>
                       <p className="text-xs text-muted-foreground mt-1">
-                        This text will appear at the bottom of the chat interface.
+                        This text will appear at the bottom of the chat
+                        interface.
                       </p>
                       <FormMessage />
                     </FormItem>
@@ -672,19 +810,6 @@ const GeneralSetupPage = () => {
                 />
               </CardContent>
             </Card>
-            
-            <div className="sticky bottom-0 bg-white py-4 border-t -mx-6 px-6">
-              <Button type="submit" className="w-full" disabled={isSubmitting}>
-                {isSubmitting ? (
-                  <span className="flex items-center gap-1">
-                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                    Saving...
-                  </span>
-                ) : (
-                  <span>Save Changes</span>
-                )}
-              </Button>
-            </div>
           </div>
         </Form>
       </div>
