@@ -1,4 +1,3 @@
-
 import { useKnowledgeItems, useDeleteKnowledgeItem } from "@/hooks/knowledge/useKnowledgeItems";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Link as LinkIcon, Plus, RefreshCw } from "lucide-react";
@@ -79,28 +78,6 @@ const KnowledgeLinksTab = () => {
 
   return (
     <>
-      <div className="flex justify-between items-center mb-6">
-        <h2 className="text-lg font-medium">Links</h2>
-        <div className="flex gap-2">
-          <Button 
-            variant="outline" 
-            size="sm" 
-            onClick={handleRefresh}
-            disabled={isRefreshing}
-          >
-            <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
-          <Button 
-            size="sm" 
-            onClick={() => setIsAddDialogOpen(true)}
-          >
-            <Plus className="mr-2 h-4 w-4" />
-            Add Link
-          </Button>
-        </div>
-      </div>
-      
       <div className="space-y-3">
         {items.map((item) => (
           <KnowledgeItemCard
