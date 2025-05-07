@@ -80,8 +80,8 @@ const Login = () => {
         <div className="absolute left-1/3 bottom-0 w-72 h-72 bg-gradient-to-tr from-blue-200 to-cyan-200 rounded-full opacity-10 blur-3xl"></div>
       </div>
 
-      {/* Main content container with 75% width and height */}
-      <div className="w-[75%] h-[75vh] flex rounded-3xl shadow-lg overflow-hidden z-10">
+      {/* Main content container with 75% width and 80%height */}
+      <div className="w-[75%] h-[80vh] flex rounded-3xl shadow-lg overflow-hidden z-10">
         {/* Left side with image and gradient background */}
         <div className="hidden md:block md:w-1/2 bg-gradient-to-t from-amber-100 via-amber-50 to-white p-8 relative">
           <div className="absolute inset-0 z-0 opacity-20">
@@ -128,100 +128,99 @@ const Login = () => {
             </div>
 
             {/* Google Sign In */}
-            <div className="space-y-4">
+            <div className="space-y-4 mb-6">
               <GoogleSignInButton />
-
               <div className="relative">
                 <div className="absolute inset-0 flex items-center">
                   <span className="w-full border-t" />
                 </div>
                 <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-background px-2 text-muted-foreground">
-                    Or continue with
+                  <span className="bg-white px-2 text-muted-foreground">
+                    Or sign in with
                   </span>
                 </div>
               </div>
+            </div>
 
-              {/* Form */}
-              <Form {...form}>
-                <form
-                  onSubmit={form.handleSubmit(onSubmit)}
-                  className="space-y-5"
-                >
+            {/* Form */}
+            <Form {...form}>
+              <form
+                onSubmit={form.handleSubmit(onSubmit)}
+                className="space-y-5"
+              >
+                <FormField
+                  control={form.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-slate-700">Email</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="you@example.com"
+                          className="bg-white/70"
+                          {...field}
+                          disabled={isLoading}
+                          autoComplete="email"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <PasswordField
+                  form={form}
+                  name="password"
+                  label="Password"
+                  disabled={isLoading}
+                />
+
+                <div className="flex items-center justify-between">
                   <FormField
                     control={form.control}
-                    name="email"
+                    name="rememberMe"
                     render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-slate-700">Email</FormLabel>
+                      <FormItem className="flex flex-row items-center space-x-2 space-y-0">
                         <FormControl>
-                          <Input
-                            placeholder="you@example.com"
-                            className="bg-white/70"
-                            {...field}
+                          <Checkbox
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
                             disabled={isLoading}
-                            autoComplete="email"
                           />
                         </FormControl>
-                        <FormMessage />
+                        <FormLabel className="text-sm font-normal cursor-pointer text-slate-600">
+                          Remember me
+                        </FormLabel>
                       </FormItem>
                     )}
                   />
-
-                  <PasswordField
-                    form={form}
-                    name="password"
-                    label="Password"
-                    disabled={isLoading}
-                  />
-
-                  <div className="flex items-center justify-between">
-                    <FormField
-                      control={form.control}
-                      name="rememberMe"
-                      render={({ field }) => (
-                        <FormItem className="flex flex-row items-center space-x-2 space-y-0">
-                          <FormControl>
-                            <Checkbox
-                              checked={field.value}
-                              onCheckedChange={field.onChange}
-                              disabled={isLoading}
-                            />
-                          </FormControl>
-                          <FormLabel className="text-sm font-normal cursor-pointer text-slate-600">
-                            Remember me
-                          </FormLabel>
-                        </FormItem>
-                      )}
-                    />
-                    <Link
-                      to="/forgot-password"
-                      className="text-sm text-amber-600 hover:text-amber-700 hover:underline"
-                    >
-                      Forgot password?
-                    </Link>
-                  </div>
-
-                  <Button
-                    type="submit"
-                    className="w-full bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-white"
-                    disabled={isLoading}
+                  <Link
+                    to="/forgot-password"
+                    className="text-sm text-amber-600 hover:text-amber-700 hover:underline"
                   >
-                    {isLoading ? (
-                      <span className="flex items-center gap-1">
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        Signing in...
-                      </span>
-                    ) : (
-                      <span className="flex items-center gap-2">
-                        <LogIn className="h-4 w-4" />
-                        Sign In
-                      </span>
-                    )}
-                  </Button>
-                </form>
-              </Form>
-            </div>
+                    Forgot password?
+                  </Link>
+                </div>
+
+                <Button
+                  type="submit"
+                  className="w-full bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-white"
+                  disabled={isLoading}
+                >
+                  {isLoading ? (
+                    <span className="flex items-center gap-1">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Signing in...
+                    </span>
+                  ) : (
+                    <span className="flex items-center gap-2">
+                      <LogIn className="h-4 w-4" />
+                      Sign In
+                    </span>
+                  )}
+                </Button>
+              </form>
+            </Form>
 
             {/* Footer */}
             <div className="mt-8">
