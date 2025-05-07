@@ -392,7 +392,7 @@ const Home = () => {
               <Button 
                 onClick={openAgentCreationModal}
                 size="lg" 
-                className="mb-12 bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-500 hover:to-amber-600 text-white shadow-lg hover:shadow-xl transition-all duration-300 border-0"
+                className="mb-12 bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-500 hover:to-amber-600 text-white border-0"
               >
                 <span className="text-lg">
                   Hire a new AI employee
@@ -728,7 +728,7 @@ const Home = () => {
                 <CarouselContent>
                   {activeAgents.map((agent) => (
                     <CarouselItem key={agent.id} className="basis-full sm:basis-1/2 md:basis-1/3 lg:basis-1/5 pl-4">
-                      <Card className={`h-[280px] overflow-hidden border-0 shadow-md hover:shadow-xl transition-all duration-300 ${getRandomColor(agent.id)}`}>
+                      <Card className={`h-[340px] overflow-hidden border-0 shadow-md hover:shadow-xl transition-all duration-300 ${getRandomColor(agent.id)}`}>
                         <CardContent className="p-6 flex flex-col h-full relative">
                           {/* Subtle gradient overlay */}
                           <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-70 z-0"></div>
@@ -774,8 +774,8 @@ const Home = () => {
                 </CarouselContent>
                 {activeAgents.length > 5 && (
                   <>
-                    <CarouselPrevious className="absolute left-0 top-1/2" />
-                    <CarouselNext className="absolute right-0 top-1/2" />
+                    <CarouselPrevious className="absolute left-0 top-1/2 bg-white hover:bg-white/90" />
+                    <CarouselNext className="absolute right-0 top-1/2 bg-white hover:bg-white/90" />
                   </>
                 )}
               </Carousel>
@@ -831,7 +831,7 @@ const Home = () => {
                   {personas.map((persona) => (
                     <CarouselItem key={persona.id} className="basis-full sm:basis-1/2 md:basis-1/3 lg:basis-1/5 pl-4">
                       <div 
-                        className={`flex-shrink-0 h-[280px] rounded-xl shadow-md transition-all duration-300 cursor-pointer focus:outline-none hover:shadow-xl hover:scale-102 ${getPersonaColor(persona)}`}
+                        className={`flex-shrink-0 h-[340px] rounded-xl shadow-md transition-all duration-300 cursor-pointer focus:outline-none hover:shadow-xl hover:scale-102 ${getPersonaColor(persona)}`}
                         onClick={openAgentCreationModal}
                         tabIndex={0}
                         onKeyDown={(e) => {
@@ -890,8 +890,8 @@ const Home = () => {
                 </CarouselContent>
                 {personas.length > 5 && (
                   <>
-                    <CarouselPrevious className="absolute left-0 top-1/2" />
-                    <CarouselNext className="absolute right-0 top-1/2" />
+                    <CarouselPrevious className="absolute left-0 top-1/2 bg-white hover:bg-white/90" />
+                    <CarouselNext className="absolute right-0 top-1/2 bg-white hover:bg-white/90" />
                   </>
                 )}
               </Carousel>
