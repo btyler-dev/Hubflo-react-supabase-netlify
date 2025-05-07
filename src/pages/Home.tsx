@@ -7,7 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Plus, Clock, MessageSquare, Users, PieChart, ArrowUpRight, TrendingUp, CheckCircle } from "lucide-react";
+import { Plus, Clock, MessageSquare, Users, PieChart, ArrowUpRight, TrendingUp, CheckCircle, User } from "lucide-react";
 import { Line } from "react-chartjs-2";
 import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend } from 'chart.js';
 import { supabase } from "@/integrations/supabase/client";
@@ -401,7 +401,7 @@ const Home = () => {
               
               {/* Tabs and Tab Filters all in one Tabs component */}
               <Tabs defaultValue="30d" onValueChange={setTimeFrame}>
-                <div className="mt-6 flex justify-start items-center mb-16 pl-4">
+                <div className="mt-6 flex justify-start items-center mb-16">
                   <TabsList className="bg-white bg-opacity-60 relative z-30">
                     <TabsTrigger value="30d">Last 30D</TabsTrigger>
                     <TabsTrigger value="all">All</TabsTrigger>
@@ -742,8 +742,8 @@ const Home = () => {
                                   className="w-full h-full object-cover"
                                 />
                               ) : (
-                                <div className="w-full h-full flex items-center justify-center text-white text-3xl font-bold">
-                                  {getInitials(agent.title)}
+                                <div className="w-full h-full flex items-center justify-center bg-slate-400/40">
+                                  <User className="h-12 w-12 text-white" />
                                 </div>
                               )}
                             </div>
@@ -879,7 +879,6 @@ const Home = () => {
                                 openAgentCreationModal();
                               }}
                             >
-                              <Plus className="mr-2 h-4 w-4" />
                               Hire Now
                             </Button>
                           </div>
