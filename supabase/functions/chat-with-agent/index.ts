@@ -78,6 +78,25 @@ serve(async (req) => {
       systemMessage = agent.instructions;
     }
 
+    // Add user information if authenticated
+    if (agentChatUser) {
+      let userInfo = `\n\n--- USER INFORMATION ---\nYou're chatting with ${agentChatUser.name || "Anonymous"}`;
+      
+      // Add email if available
+      if (agentChatUser.email) {
+        userInfo += ` (${agentChatUser.email}`;
+        
+        // Add phone if available
+        if (agentChatUser.phone) {
+          userInfo += ` - ${agentChatUser.phone}`;
+        }
+        
+        userInfo += `)`;
+      }
+      
+      systemMessage += userInfo;
+    }
+
     // Add agent organization general instructions if available
     const orgInstructions =
       agent.organizations?.general_instructions ||
@@ -184,6 +203,8 @@ serve(async (req) => {
     // ------------------------------------------------------------
 
     const tools: any[] = [
+      // Commenting out close_conversation function to avoid issues with new model
+      /*
       {
         type: "function",
         name: "close_conversation",
@@ -201,6 +222,7 @@ serve(async (req) => {
           required: ["farewell_message"],
         },
       },
+      */
     ];
 
     // Add knowledge context if available
@@ -236,7 +258,7 @@ serve(async (req) => {
     if (supabaseUrl && supabaseKey) {
       try {
         const formFieldsResponse = await fetch(
-          `${supabaseUrl}/rest/v1/form_fields?agent_id=eq.${agent.id}&order=position.asc`,
+          `${supabaseUrl}/rest/v1/form_fields?agent_id=eq.${agent.id}&field_type=eq.in_conversation&order=position.asc`,
           {
             headers: {
               Authorization: `Bearer ${supabaseKey}`,
@@ -321,6 +343,8 @@ serve(async (req) => {
 
     // Add instructions for conversation closing and the Submit & Close button
     systemMessage += "\n\n--- CONVERSATION MANAGEMENT ---\n";
+    // Commenting out close_conversation function instructions
+    /*
     systemMessage +=
       "You have the ability and responsibility to close conversations when they've reached a natural conclusion. To close a conversation, use the close_conversation function with an appropriate farewell message. Close the conversation when:";
     systemMessage += "\n1. The user's inquiry has been fully addressed";
@@ -333,6 +357,10 @@ serve(async (req) => {
       "\n5. You have collected ALL required form fields (if any)";
     systemMessage +=
       "\nAfter providing a farewell message that indicates the conversation is ending, ALWAYS use the close_conversation function.";
+    */
+    // Replace with simplified instructions
+    systemMessage +=
+      "When the conversation has reached its natural conclusion and you want to end it, include a friendly farewell message.";
     systemMessage +=
       "\n\nWhen you are ready to close the conversation in the next interaction or believe the conversation is nearing its conclusion, add the text '<b>Submit & Close</b>' at the end of your message. This will display a button for the user to close the conversation. Do not explain what the button does, simply include the text marker at the end of your message when the conversation is ready to conclude.";
 
@@ -377,10 +405,6 @@ serve(async (req) => {
         vector_store_ids: [vectorStoreId],
       });
 
-      // Add concise instruction about file_search to the system prompt
-      systemMessage +=
-        "\n\nYou have access to the file_search tool. When you need info from the organisation's documents, call file_search with a clear query. Cite results as [source: <filename>].";
-
       console.log("[DEBUG-RAG] Added built-in file_search capability");
     }
 
@@ -420,7 +444,7 @@ serve(async (req) => {
 
     // Build request body for OpenAI Responses API
     const openAIRequestBody: Record<string, unknown> = {
-      model: "gpt-4o-mini",
+      model: "gpt-4.1-mini-2025-04-14",
       input: [
         { type: "message", role: "system", content: systemMessage },
         ...formattedMessages.map((m) => ({
@@ -431,7 +455,7 @@ serve(async (req) => {
       ],
       tools,
       tool_choice: "auto",
-      temperature: 0.7,
+      temperature: 0.1,
     };
 
     // Call OpenAI Responses API
@@ -497,7 +521,27 @@ serve(async (req) => {
     }
 
     if (!assistantMessage) {
-      throw new Error("No assistant message found in response");
+      console.error("No assistant message found in response. Response data:", JSON.stringify(data.output));
+      // Instead of throwing an error, create a default response
+      return new Response(
+        JSON.stringify({
+          response: "I'm sorry, but I couldn't generate a proper response. Please try again.",
+          conversation_id: conversationId,
+          responseId: data.id || null,
+          usage: data.usage ? {
+            prompt_tokens: data.usage.prompt_tokens,
+            completion_tokens: data.usage.completion_tokens,
+            total_tokens: data.usage.total_tokens,
+          } : null,
+          conversationState: "open",
+        }),
+        {
+          headers: {
+            ...corsHeaders,
+            "Content-Type": "application/json",
+          },
+        }
+      );
     }
 
     // Extract text content from assistant message
@@ -550,6 +594,8 @@ serve(async (req) => {
 
     // Process tool calls
     if (functionCalls.length > 0 && conversationId) {
+      // Comment out function call processing since we removed the function definition
+      /*
       try {
         const supabaseUrl = Deno.env.get("SUPABASE_URL");
         const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -616,6 +662,8 @@ serve(async (req) => {
           error
         );
       }
+      */
+      console.log(`[DEBUG] Function calls were found but are now disabled: ${functionCalls.length}`);
     }
 
     // Create the final response to the user
@@ -679,10 +727,10 @@ serve(async (req) => {
       // If the response contains a farewell phrase and looks like a conclusion
       if (containsFarewell) {
         console.log(
-          "[DEBUG-FORM-FIELDS] Response contains farewell phrase. Auto-closing to trigger form field extraction."
+          "[DEBUG-FORM-FIELDS] Response contains farewell phrase, but auto-closing is now disabled."
         );
 
-        // Automatically close the conversation
+        /* Auto-closing is disabled
         try {
           if (conversationId) {
             const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -728,6 +776,7 @@ serve(async (req) => {
             err
           );
         }
+        */
       }
     }
 
