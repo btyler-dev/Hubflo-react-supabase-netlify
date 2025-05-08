@@ -36,6 +36,7 @@ import OrganizationsPage from "@/pages/super-admin/OrganizationsPage";
 import SystemSettingsPage from "@/pages/super-admin/SystemSettingsPage";
 import PreviewChatBubble from "@/pages/PreviewChatBubble";
 import ContactsPage from "@/pages/Contacts";
+import AuthCallback from "@/pages/AuthCallback";
 import Home from "@/pages/Home";
 
 export default function App() {
@@ -57,6 +58,7 @@ export default function App() {
           <Route path="/register" element={<Register />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/auth/callback" element={<AuthCallback />} />
 
           {/* Public facing agent routes - these should be outside the ProtectedRoute */}
           <Route path="/chat/:publicId" element={<PublicAgentChat />} />

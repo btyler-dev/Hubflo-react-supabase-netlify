@@ -3,17 +3,27 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { LogIn, Loader2, Sparkles } from "lucide-react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Checkbox } from "@/components/ui/checkbox";
 import { PasswordField } from "@/components/auth/PasswordField";
+import GoogleSignInButton from "@/components/GoogleSignInButton";
 
 const loginSchema = z.object({
   email: z.string().email({ message: "Please enter a valid email address" }),
-  password: z.string().min(6, { message: "Password must be at least 6 characters" }),
+  password: z
+    .string()
+    .min(6, { message: "Password must be at least 6 characters" }),
   rememberMe: z.boolean().default(true),
 });
 
@@ -24,10 +34,10 @@ const Login = () => {
   const { user, signIn } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  
+
   // Get the redirect path from location state, or default to "/home"
   const from = location.state?.from?.pathname || "/home";
-  
+
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
@@ -36,7 +46,7 @@ const Login = () => {
       rememberMe: true,
     },
   });
-  
+
   // If user is already logged in, redirect to where they came from
   if (user) {
     navigate(from, { replace: true });
@@ -45,10 +55,14 @@ const Login = () => {
 
   const onSubmit = async (values: LoginValues) => {
     setIsLoading(true);
-    
+
     try {
-      const { error, redirectTo } = await signIn(values.email, values.password, values.rememberMe);
-      
+      const { error, redirectTo } = await signIn(
+        values.email,
+        values.password,
+        values.rememberMe
+      );
+
       if (!error) {
         navigate(redirectTo || from, { replace: true });
       }
@@ -66,21 +80,25 @@ const Login = () => {
         <div className="absolute left-1/3 bottom-0 w-72 h-72 bg-gradient-to-tr from-blue-200 to-cyan-200 rounded-full opacity-10 blur-3xl"></div>
       </div>
 
-      {/* Main content container with 75% width and height */}
-      <div className="w-[75%] h-[75vh] flex rounded-3xl shadow-lg overflow-hidden z-10">
+      {/* Main content container with 75% width and 80%height */}
+      <div className="w-[75%] h-[80vh] flex rounded-3xl shadow-lg overflow-hidden z-10">
         {/* Left side with image and gradient background */}
         <div className="hidden md:block md:w-1/2 bg-gradient-to-t from-amber-100 via-amber-50 to-white p-8 relative">
           <div className="absolute inset-0 z-0 opacity-20">
             {/* Decorative grid pattern */}
-            <div className="absolute inset-0" style={{ 
-              backgroundImage: 'radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px)', 
-              backgroundSize: '24px 24px' 
-            }}></div>
+            <div
+              className="absolute inset-0"
+              style={{
+                backgroundImage:
+                  "radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px)",
+                backgroundSize: "24px 24px",
+              }}
+            ></div>
           </div>
           <div className="relative z-10 flex flex-col items-center justify-center h-full">
-            <img 
-              src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/success%20team.png" 
-              alt="AI Team" 
+            <img
+              src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/success%20team.png"
+              alt="AI Team"
               className="w-full max-w-md object-contain rounded-xl"
             />
             <div className="mt-8 text-center">
@@ -88,7 +106,8 @@ const Login = () => {
                 Your AI Team Awaits
               </h2>
               <p className="mt-2 text-slate-600 max-w-sm">
-                Build your virtual workforce with cutting-edge AI agents ready to transform your business
+                Build your virtual workforce with cutting-edge AI agents ready
+                to transform your business
               </p>
             </div>
           </div>
@@ -107,10 +126,28 @@ const Login = () => {
                 Sign in to access your AI workforce
               </p>
             </div>
-            
+
+            {/* Google Sign In */}
+            <div className="space-y-4 mb-6">
+              <GoogleSignInButton />
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-white px-2 text-muted-foreground">
+                    Or sign in with
+                  </span>
+                </div>
+              </div>
+            </div>
+
             {/* Form */}
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+              <form
+                onSubmit={form.handleSubmit(onSubmit)}
+                className="space-y-5"
+              >
                 <FormField
                   control={form.control}
                   name="email"
@@ -118,11 +155,11 @@ const Login = () => {
                     <FormItem>
                       <FormLabel className="text-slate-700">Email</FormLabel>
                       <FormControl>
-                        <Input 
-                          placeholder="you@example.com" 
-                          className="bg-white/70" 
-                          {...field} 
-                          disabled={isLoading} 
+                        <Input
+                          placeholder="you@example.com"
+                          className="bg-white/70"
+                          {...field}
+                          disabled={isLoading}
                           autoComplete="email"
                         />
                       </FormControl>
@@ -131,13 +168,13 @@ const Login = () => {
                   )}
                 />
 
-                <PasswordField 
-                  form={form} 
-                  name="password" 
-                  label="Password" 
+                <PasswordField
+                  form={form}
+                  name="password"
+                  label="Password"
                   disabled={isLoading}
                 />
-                
+
                 <div className="flex items-center justify-between">
                   <FormField
                     control={form.control}
@@ -145,9 +182,9 @@ const Login = () => {
                     render={({ field }) => (
                       <FormItem className="flex flex-row items-center space-x-2 space-y-0">
                         <FormControl>
-                          <Checkbox 
-                            checked={field.value} 
-                            onCheckedChange={field.onChange} 
+                          <Checkbox
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
                             disabled={isLoading}
                           />
                         </FormControl>
@@ -157,13 +194,16 @@ const Login = () => {
                       </FormItem>
                     )}
                   />
-                  <Link to="/forgot-password" className="text-sm text-amber-600 hover:text-amber-700 hover:underline">
+                  <Link
+                    to="/forgot-password"
+                    className="text-sm text-amber-600 hover:text-amber-700 hover:underline"
+                  >
                     Forgot password?
                   </Link>
                 </div>
-                
-                <Button 
-                  type="submit" 
+
+                <Button
+                  type="submit"
                   className="w-full bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-white"
                   disabled={isLoading}
                 >
@@ -181,12 +221,15 @@ const Login = () => {
                 </Button>
               </form>
             </Form>
-            
+
             {/* Footer */}
             <div className="mt-8">
               <div className="text-center text-sm text-slate-600">
                 Don't have an account?{" "}
-                <Link to="/register" className="text-amber-600 hover:text-amber-700 hover:underline font-medium">
+                <Link
+                  to="/register"
+                  className="text-amber-600 hover:text-amber-700 hover:underline font-medium"
+                >
                   Sign up
                 </Link>
               </div>

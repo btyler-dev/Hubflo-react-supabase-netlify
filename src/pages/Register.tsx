@@ -7,6 +7,7 @@ import { UserPlus, Loader2, Sparkles } from "lucide-react";
 import { PasswordField } from "@/components/auth/PasswordField";
 import { useRegisterForm } from "@/hooks/auth/useRegisterForm";
 import { FullScreenLoader } from "@/components/ui/full-screen-loader";
+import GoogleSignInButton from "@/components/GoogleSignInButton";
 
 // Registration component
 const Register = () => {
@@ -45,8 +46,8 @@ const Register = () => {
         <div className="absolute left-1/3 bottom-0 w-72 h-72 bg-gradient-to-tr from-blue-200 to-cyan-200 rounded-full opacity-10 blur-3xl"></div>
       </div>
 
-      {/* Main content container with 75% width and height */}
-      <div className="w-[75%] h-[75vh] flex rounded-3xl shadow-lg overflow-hidden z-10">
+      {/* Main content container with 75% width and 80% height */}
+      <div className="w-[75%] h-[80vh] flex rounded-3xl shadow-lg overflow-hidden z-10">
         {/* Left side with image and gradient background */}
         <div className="hidden md:block md:w-1/2 bg-gradient-to-t from-amber-100 via-amber-50 to-white p-8 relative">
           <div className="absolute inset-0 z-0 opacity-20">
@@ -85,6 +86,21 @@ const Register = () => {
               <p className="text-base text-slate-600">
                 Get started with your AI agents in minutes
               </p>
+            </div>
+            
+            {/* Google Sign In Button */}
+            <div className="space-y-4 mb-6">
+              <GoogleSignInButton />
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-white px-2 text-muted-foreground">
+                    Or sign up with
+                  </span>
+                </div>
+              </div>
             </div>
             
             {/* Form */}
