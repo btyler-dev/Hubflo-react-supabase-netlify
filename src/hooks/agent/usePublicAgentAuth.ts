@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 interface UserInfo {
   name?: string;
   email?: string;
+  phone?: string;
 }
 
 export const usePublicAgentAuth = (
@@ -12,7 +13,42 @@ export const usePublicAgentAuth = (
 ) => {
   const [userInfo, setUserInfo] = useState<UserInfo | null>(null);
   const [agentChatUserId, setAgentChatUserId] = useState<string | null>(null);
+  const [agentData, setAgentData] = useState<any>(null);
+  const [requirePhoneNumber, setRequirePhoneNumber] = useState<boolean>(false);
+  const [needsReauthentication, setNeedsReauthentication] = useState<boolean>(false);
 
+  // First, fetch the agent to check if phone is required
+  useEffect(() => {
+    const fetchAgent = async () => {
+      if (!publicId) return;
+
+      try {
+        const { data, error } = await supabase
+          .from("agents")
+          .select("contact_info")
+          .eq("public_id", publicId)
+          .single();
+
+        if (error) {
+          console.error("Error fetching agent:", error);
+          return;
+        }
+
+        setAgentData(data);
+        
+        // Check if phone number is required
+        const contactInfo = data?.contact_info as Record<string, unknown> || {};
+        setRequirePhoneNumber(contactInfo.requirePhoneNumber === true);
+        console.log("Phone number required:", contactInfo.requirePhoneNumber === true);
+      } catch (error) {
+        console.error("Error in fetchAgent:", error);
+      }
+    };
+
+    fetchAgent();
+  }, [publicId]);
+
+  // This effect depends on requirePhoneNumber being set from the previous effect
   useEffect(() => {
     if (!publicId) return;
 
@@ -23,7 +59,15 @@ export const usePublicAgentAuth = (
       try {
         const parsedUserData = JSON.parse(savedUserData);
         console.log("Found saved user data:", parsedUserData);
-        setUserInfo(parsedUserData);
+        
+        // Check if phone is required but missing from saved data
+        if (requirePhoneNumber && !parsedUserData.phone) {
+          console.log("Phone required but not found in saved data. Will need to reauthenticate.");
+          setNeedsReauthentication(true);
+          // Don't set userInfo to force reauthentication
+        } else {
+          setUserInfo(parsedUserData);
+        }
 
         // If we have a saved agent_chat_user_id, set that too
         const savedUserId = localStorage.getItem(
@@ -36,18 +80,27 @@ export const usePublicAgentAuth = (
         console.error("Error parsing saved user data:", error);
       }
     }
-  }, [publicId]);
+  }, [publicId, requirePhoneNumber]);
 
   // Determine if authentication is required
-  const needsAuth = !isEmbedded && !userInfo;
+  // If phone is required but not provided, consider user as not authenticated
+  const needsAuth = !isEmbedded && 
+    (!userInfo || needsReauthentication);
 
   // Add a function to save user info
   const saveUserInfo = async (data: UserInfo) => {
     if (!publicId) return false;
 
+    // If phone is required but not provided, reject the save
+    if (requirePhoneNumber && !data.phone) {
+      console.error("Phone number is required but not provided");
+      return false;
+    }
+
     try {
-      // Save to state
+      // Save to state - clear reauthentication flag
       setUserInfo(data);
+      setNeedsReauthentication(false);
 
       // Save to localStorage
       localStorage.setItem(`agent_chat_user_${publicId}`, JSON.stringify(data));
@@ -62,6 +115,7 @@ export const usePublicAgentAuth = (
           .insert({
             name: data.name || "Anonymous User",
             email: data.email || null,
+            phone: data.phone || null,
             is_anonymous: true,
           })
           .select()
@@ -84,6 +138,7 @@ export const usePublicAgentAuth = (
           .update({
             name: data.name || "Anonymous User",
             email: data.email || null,
+            phone: data.phone || null,
             updated_at: new Date().toISOString(),
           })
           .eq("id", userId);
@@ -102,5 +157,11 @@ export const usePublicAgentAuth = (
     }
   };
 
-  return { userInfo, needsAuth, saveUserInfo, agentChatUserId };
+  return { 
+    userInfo, 
+    needsAuth, 
+    saveUserInfo, 
+    agentChatUserId,
+    requirePhoneNumber
+  };
 };

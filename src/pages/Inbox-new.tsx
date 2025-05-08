@@ -55,7 +55,6 @@ export type Conversation = Partial<Tables<"conversations">> & {
     is_anonymous?: boolean;
     title?: string; // Agent title
     first_user_message?: string; // First message from the user
-    metadata?: Record<string, any>; // Adding metadata field for extracted entities and classification
 };
 
 // Define message type to match exactly what we need

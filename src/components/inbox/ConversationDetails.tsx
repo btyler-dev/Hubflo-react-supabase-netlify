@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { SendHorizontal } from "lucide-react";
+import { SendHorizontal, ChevronDown, ChevronUp, Clipboard, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -13,6 +13,9 @@ import { Spinner } from "@/components/ui/spinner";
 import ReactMarkdown from 'react-markdown';
 import { Badge } from "@/components/ui/badge";
 import { AUTO_CLOSE_TIMEOUT_MINUTES } from "@/components/agent/chat/types";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Separator } from "@/components/ui/separator";
+import { Tables } from "@/types/database.types";
 
 // Message type
 type Message = {
@@ -21,6 +24,23 @@ type Message = {
   sender: "user" | "agent" | "system";
   timestamp: string;
 };
+
+// Field value type
+type FieldValue = {
+  id: string;
+  field_id: string;
+  conversation_id: string;
+  value: string;
+  created_at: string;
+  field?: {
+    title: string;
+    instructions?: string;
+    field_type?: string;
+  };
+};
+
+// Discovered value type
+type DiscoveredValue = Tables<"conversation_discovered_values">;
 
 interface ConversationDetailsProps {
   conversation?: Conversation | null;
@@ -31,8 +51,12 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
   const { toast } = useToast();
   const [newMessage, setNewMessage] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
+  const [fieldValues, setFieldValues] = useState<FieldValue[]>([]);
+  const [discoveredValues, setDiscoveredValues] = useState<DiscoveredValue[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isLoadingFields, setIsLoadingFields] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  const [copied, setCopied] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // Fetch messages when conversation changes
@@ -90,6 +114,63 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
       fetchMessages();
     } else {
       setMessages([]);
+    }
+  }, [conversation, toast]);
+
+  // Fetch field values and discovered values
+  useEffect(() => {
+    const fetchFieldValues = async () => {
+      if (!conversation) return;
+
+      try {
+        setIsLoadingFields(true);
+
+        // Fetch form field values with field details
+        const { data: fieldData, error: fieldError } = await supabase
+          .from('conversation_field_values')
+          .select(`
+            *,
+            field:field_id (
+              title,
+              instructions,
+              field_type
+            )
+          `)
+          .eq('conversation_id', conversation.id);
+
+        if (fieldError) throw fieldError;
+
+        // Fetch discovered values
+        // Use type assertion to specify the table name
+        // @ts-ignore - The table exists but TypeScript doesn't recognize it yet
+        const { data: discoveredData, error: discoveredError } = await supabase
+          .from('conversation_discovered_values')
+          .select('*')
+          .eq('conversation_id', conversation.id)
+          .order('created_at', { ascending: true });
+
+        if (discoveredError) throw discoveredError;
+
+        // Use type assertions to help TypeScript understand the structure
+        setFieldValues(fieldData as FieldValue[] || []);
+        setDiscoveredValues(discoveredData as DiscoveredValue[] || []);
+      } catch (error: unknown) {
+        console.error("Error fetching field values:", error);
+        toast({
+          variant: "destructive", 
+          title: "Failed to load conversation data",
+          description: error instanceof Error ? error.message : "An unexpected error occurred"
+        });
+      } finally {
+        setIsLoadingFields(false);
+      }
+    };
+
+    if (conversation) {
+      fetchFieldValues();
+    } else {
+      setFieldValues([]);
+      setDiscoveredValues([]);
     }
   }, [conversation, toast]);
 
@@ -280,6 +361,58 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
     );
   };
 
+  // Group field values by field type
+  const inConversationFields = fieldValues.filter(fv => fv.field?.field_type === 'in_conversation' || !fv.field?.field_type);
+  const postConversationFields = fieldValues.filter(fv => fv.field?.field_type === 'post_conversation');
+
+  // Format data for clipboard copy
+  const formatFieldData = () => {
+    let text = `Conversation with ${conversation?.user_name} (${conversation?.user_email})\n`;
+    text += `Date: ${new Date(conversation?.created_at || '').toLocaleString()}\n\n`;
+    
+    if (inConversationFields.length > 0) {
+      text += "Form Fields:\n";
+      inConversationFields.forEach(field => {
+        text += `${field.field?.title || 'Unknown Field'}: ${field.value}\n`;
+      });
+      text += "\n";
+    }
+    
+    if (postConversationFields.length > 0) {
+      text += "Extracted Fields:\n";
+      postConversationFields.forEach(field => {
+        text += `${field.field?.title || 'Unknown Field'}: ${field.value}\n`;
+      });
+      text += "\n";
+    }
+    
+    if (discoveredValues.length > 0) {
+      text += "Discovered Information:\n";
+      discoveredValues.forEach(item => {
+        text += `${item.key_name}: ${item.value}\n`;
+      });
+    }
+    
+    return text;
+  };
+
+  // Copy field data to clipboard
+  const copyToClipboard = () => {
+    navigator.clipboard.writeText(formatFieldData())
+      .then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      })
+      .catch(err => {
+        console.error('Failed to copy: ', err);
+        toast({
+          variant: "destructive",
+          title: "Failed to copy",
+          description: "Could not copy information to clipboard"
+        });
+      });
+  };
+
   if (!conversation) {
     return <InboxEmptyState />;
   }
@@ -332,6 +465,99 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
           </div>
         )}
       </ScrollArea>
+
+      {/* Conversation Information Panel */}
+      {conversation.state === 'completed' && (
+        <div className="border-t bg-gray-50">
+          <Accordion type="single" collapsible defaultValue="info">
+            <AccordionItem value="info" className="border-none">
+              <AccordionTrigger className="px-4 py-2 text-sm font-medium hover:no-underline">
+                <div className="flex items-center">
+                  Conversation Information
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="ml-2 h-6 w-6"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      copyToClipboard();
+                    }}
+                  >
+                    {copied ? (
+                      <Check className="h-4 w-4 text-green-600" />
+                    ) : (
+                      <Clipboard className="h-4 w-4" />
+                    )}
+                  </Button>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent className="px-4 pb-3">
+                {isLoadingFields ? (
+                  <div className="flex justify-center items-center py-4">
+                    <Spinner size="sm" />
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {/* Form Fields Section */}
+                    {inConversationFields.length > 0 && (
+                      <div>
+                        <h4 className="text-sm font-medium mb-2">Form Fields</h4>
+                        <div className="space-y-2">
+                          {inConversationFields.map((field) => (
+                            <div key={field.id} className="grid grid-cols-3 text-sm border-b pb-1">
+                              <div className="font-medium">{field.field?.title || 'Unknown Field'}</div>
+                              <div className="col-span-2">{field.value}</div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Extracted Fields Section */}
+                    {postConversationFields.length > 0 && (
+                      <div>
+                        <h4 className="text-sm font-medium mb-2">Extracted Fields</h4>
+                        <div className="space-y-2">
+                          {postConversationFields.map((field) => (
+                            <div key={field.id} className="grid grid-cols-3 text-sm border-b pb-1">
+                              <div className="font-medium">{field.field?.title || 'Unknown Field'}</div>
+                              <div className="col-span-2">{field.value}</div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Discovered Values Section */}
+                    {discoveredValues.length > 0 && (
+                      <div>
+                        <h4 className="text-sm font-medium mb-2">Discovered Information</h4>
+                        <div className="space-y-2">
+                          {discoveredValues.map((item) => (
+                            <div key={item.id} className="grid grid-cols-3 text-sm border-b pb-1">
+                              <div className="font-medium capitalize">{item.key_name.replace(/_/g, ' ')}</div>
+                              <div className="col-span-2">{item.value}</div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Show message if no data is available */}
+                    {inConversationFields.length === 0 && 
+                     postConversationFields.length === 0 && 
+                     discoveredValues.length === 0 && (
+                      <div className="text-center text-muted-foreground py-2">
+                        No conversation data collected
+                      </div>
+                    )}
+                  </div>
+                )}
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
+        </div>
+      )}
 
       <div className="p-4 border-t mt-auto">
         <div className="flex gap-2">

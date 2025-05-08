@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -8,13 +8,26 @@ import { Button } from "@/components/ui/button";
 import { useSearchParams } from "react-router-dom";
 import { X, Loader2 } from "lucide-react";
 
-const formSchema = z.object({
+// Create base schema with required fields
+const baseSchema = {
   name: z.string().min(2, "Name must be at least 2 characters"),
   email: z.string().email("Please enter a valid email address"),
-});
+};
+
+// We'll dynamically create the schema based on whether phone is required
+const createFormSchema = (requirePhone = false) => {
+  return z.object({
+    ...baseSchema,
+    ...(requirePhone ? {
+      phone: z.string().min(7, "Please enter a valid phone number")
+    } : {
+      phone: z.string().optional()
+    })
+  });
+};
 
 interface PublicAgentAuthFormProps {
-  onSubmit: (data: z.infer<typeof formSchema>) => Promise<void>;
+  onSubmit: (data: any) => Promise<void>;
   agent?: any;
   organization?: any;
   isEmbedded?: boolean;
@@ -35,14 +48,27 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
   const shouldHideHeader = hideHeaderParam || (isEmbedded || isEmbeddedParam); // Hide header if embedded or explicitly requested
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-
+  
+  // Check if phone number is required based on agent settings
+  const requirePhoneNumber = agent?.contact_info?.requirePhoneNumber === true;
+  
+  // Create the appropriate form schema based on phone requirement
+  const formSchema = createFormSchema(requirePhoneNumber);
+  
+  // Set up form with dynamic schema
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: "",
       email: "",
+      phone: ""
     },
   });
+
+  // If the requirement changes, reset the validation
+  useEffect(() => {
+    form.reset(form.getValues());
+  }, [requirePhoneNumber]);
 
   const handleSubmit = async (data: z.infer<typeof formSchema>) => {
     try {
@@ -150,6 +176,28 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
                       <Input
                         type="email"
                         placeholder="Enter your email"
+                        {...field}
+                        className="text-black"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              {/* Phone number field - shown always but only required if requirePhoneNumber is true */}
+              <FormField
+                control={form.control}
+                name="phone"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-gray-700 font-medium">
+                      Your Phone Number {requirePhoneNumber && <span className="text-red-500">*</span>}
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        type="tel"
+                        placeholder={requirePhoneNumber ? "Enter your phone number (required)" : "Enter your phone number (optional)"}
                         {...field}
                         className="text-black"
                       />

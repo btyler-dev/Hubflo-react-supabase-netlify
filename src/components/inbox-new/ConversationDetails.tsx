@@ -3,7 +3,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Spinner } from "@/components/ui/spinner";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { SendHorizontal, ChevronRight, ChevronDown, UserRound, Building, MapPin, Calendar, Mail, Package, DollarSign, ClipboardList, BarChart } from "lucide-react";
+import { SendHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
@@ -12,10 +12,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { Conversation } from "@/pages/Inbox-new";
 import ReactMarkdown from 'react-markdown';
 import { format } from "date-fns";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { useDataFetching, FormFieldValue } from "@/hooks/chat/useDataFetching";
 
 // Define different colors for message types
 const colors = {
@@ -31,25 +27,6 @@ const colors = {
     systemText: "text-muted-foreground",
 };
 
-// Priority badge colors
-const priorityColors = {
-    HIGH: "bg-red-100 text-red-800 border-red-200",
-    MEDIUM: "bg-yellow-100 text-yellow-800 border-yellow-200",
-    LOW: "bg-green-100 text-green-800 border-green-200",
-};
-
-// Classification badge colors
-const intentColors = {
-    INQUIRY: "bg-blue-100 text-blue-800",
-    SALES_LEAD: "bg-purple-100 text-purple-800",
-    SUPPORT: "bg-amber-100 text-amber-800",
-    COMPLAINT: "bg-red-100 text-red-800",
-    FEEDBACK: "bg-green-100 text-green-800",
-    CONSULTATION: "bg-teal-100 text-teal-800",
-    SCHEDULING: "bg-indigo-100 text-indigo-800",
-    OTHER: "bg-gray-100 text-gray-800",
-};
-
 // Message type with clear sender identification
 interface Message {
     id: string;
@@ -58,217 +35,17 @@ interface Message {
     timestamp: string;
 }
 
-// Form field interface
-interface FormField {
-    id: string;
-    title: string;
-    value: string;
-}
-
-// Interface for conversation metadata containing extracted entities and classification
-interface ConversationMetadata {
-    extracted_entities?: {
-        people: string[];
-        organizations: string[];
-        locations: string[];
-        dates_times: string[];
-        contact_info: string[];
-        products_services: string[];
-        amounts: string[];
-        [key: string]: string[];
-    };
-    classification?: {
-        intent: 'INQUIRY' | 'SALES_LEAD' | 'SUPPORT' | 'COMPLAINT' | 'FEEDBACK' | 'CONSULTATION' | 'SCHEDULING' | 'OTHER';
-        priority: 'HIGH' | 'MEDIUM' | 'LOW';
-    };
-    last_processed?: string;
-}
-
 interface ConversationDetailsProps {
     conversation?: Conversation | null;
 }
 
-// Component to display extracted entities with collapsible sections
-const EntityList = ({ entities }: { entities?: Record<string, string[]> }) => {
-    if (!entities) return null;
-
-    const entitySections = [
-        { key: 'people', icon: <UserRound className="h-4 w-4" />, title: 'People' },
-        { key: 'organizations', icon: <Building className="h-4 w-4" />, title: 'Organizations' },
-        { key: 'locations', icon: <MapPin className="h-4 w-4" />, title: 'Locations' },
-        { key: 'dates_times', icon: <Calendar className="h-4 w-4" />, title: 'Dates & Times' },
-        { key: 'contact_info', icon: <Mail className="h-4 w-4" />, title: 'Contact Info' },
-        { key: 'products_services', icon: <Package className="h-4 w-4" />, title: 'Products & Services' },
-        { key: 'amounts', icon: <DollarSign className="h-4 w-4" />, title: 'Amounts' },
-    ];
-
-    const hasEntities = Object.values(entities).some(arr => arr && arr.length > 0);
-    
-    if (!hasEntities) {
-        return <p className="text-sm text-muted-foreground">No entities detected in this conversation.</p>;
-    }
-
-    return (
-        <div className="space-y-2">
-            {entitySections.map(section => {
-                const items = entities[section.key] || [];
-                if (items.length === 0) return null;
-                
-                return (
-                    <Collapsible key={section.key} className="border rounded-md">
-                        <CollapsibleTrigger className="flex items-center justify-between w-full p-3 text-sm hover:bg-muted/50">
-                            <div className="flex items-center gap-2">
-                                {section.icon}
-                                <span className="font-medium">{section.title}</span>
-                                <Badge variant="outline" className="ml-2">{items.length}</Badge>
-                            </div>
-                            <ChevronRight className="h-4 w-4 shrink-0 transition-transform duration-200 ui-open:rotate-90" />
-                        </CollapsibleTrigger>
-                        <CollapsibleContent>
-                            <div className="p-3 pt-0 border-t">
-                                <ul className="space-y-1">
-                                    {items.map((item, i) => (
-                                        <li key={i} className="text-sm py-1 pl-6">
-                                            {item}
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-                        </CollapsibleContent>
-                    </Collapsible>
-                );
-            })}
-        </div>
-    );
-};
-
-// Component to display conversation summary, classification, and form fields
-const ExtractedDataPanel = ({ 
-    conversation, 
-    formFields 
-}: { 
-    conversation?: Conversation | null;
-    formFields: FormField[];
-}) => {
-    // Skip rendering if no conversation
-    if (!conversation) return null;
-
-    // Parse metadata from conversation
-    const metadata = conversation?.metadata as ConversationMetadata || {};
-    const { classification, extracted_entities } = metadata;
-
-    return (
-        <Tabs defaultValue="summary" className="w-full">
-            <TabsList className="grid grid-cols-3 mb-4">
-                <TabsTrigger value="summary">Summary</TabsTrigger>
-                <TabsTrigger value="entities">Entities</TabsTrigger>
-                <TabsTrigger value="formFields">Form Data</TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="summary" className="space-y-4">
-                <Card>
-                    <CardHeader className="pb-2">
-                        <CardTitle className="text-lg flex items-center gap-2">
-                            <ClipboardList className="h-5 w-5" />
-                            Conversation Summary
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        {conversation.summary ? (
-                            <div className="prose prose-sm max-w-none">
-                                <ReactMarkdown>
-                                    {conversation.summary}
-                                </ReactMarkdown>
-                            </div>
-                        ) : (
-                            <p className="text-sm text-muted-foreground">No summary available for this conversation.</p>
-                        )}
-                    </CardContent>
-                </Card>
-
-                {classification && (
-                    <Card>
-                        <CardHeader className="pb-2">
-                            <CardTitle className="text-lg flex items-center gap-2">
-                                <BarChart className="h-5 w-5" />
-                                Classification
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent className="space-y-2">
-                            <div className="flex items-center justify-between">
-                                <span className="text-sm font-medium">Intent:</span>
-                                <Badge className={intentColors[classification.intent]}>
-                                    {classification.intent.replace('_', ' ')}
-                                </Badge>
-                            </div>
-                            <div className="flex items-center justify-between">
-                                <span className="text-sm font-medium">Priority:</span>
-                                <Badge className={priorityColors[classification.priority]}>
-                                    {classification.priority}
-                                </Badge>
-                            </div>
-                            {metadata.last_processed && (
-                                <div className="text-xs text-muted-foreground mt-2 text-right">
-                                    Last processed: {new Date(metadata.last_processed).toLocaleString()}
-                                </div>
-                            )}
-                        </CardContent>
-                    </Card>
-                )}
-            </TabsContent>
-
-            <TabsContent value="entities">
-                <Card>
-                    <CardHeader className="pb-2">
-                        <CardTitle className="text-lg">Named Entities</CardTitle>
-                        <CardDescription>
-                            Key information extracted from the conversation
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <EntityList entities={extracted_entities} />
-                    </CardContent>
-                </Card>
-            </TabsContent>
-
-            <TabsContent value="formFields">
-                <Card>
-                    <CardHeader className="pb-2">
-                        <CardTitle className="text-lg">Form Data</CardTitle>
-                        <CardDescription>
-                            Structured data extracted from the conversation
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        {formFields.length > 0 ? (
-                            <div className="space-y-3">
-                                {formFields.map((field) => (
-                                    <div key={field.id} className="border rounded-md p-3">
-                                        <div className="font-medium text-sm">{field.title}</div>
-                                        <div className="mt-1 text-sm break-words">{field.value}</div>
-                                    </div>
-                                ))}
-                            </div>
-                        ) : (
-                            <p className="text-sm text-muted-foreground">No form data extracted from this conversation.</p>
-                        )}
-                    </CardContent>
-                </Card>
-            </TabsContent>
-        </Tabs>
-    );
-};
-
 const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
     const { user } = useAuth();
     const { toast } = useToast();
-    const { getConversationDetails } = useDataFetching();
     const [newMessage, setNewMessage] = useState("");
     const [messages, setMessages] = useState<Message[]>([]);
-    const [formFields, setFormFields] = useState<FormField[]>([]);
     const [isLoading, setIsLoading] = useState(false);
     const [isSending, setIsSending] = useState(false);
-    const [showExtractedData, setShowExtractedData] = useState(false);
     const messagesEndRef = useRef<HTMLDivElement>(null);
 
     // Debug helper function
@@ -276,15 +53,16 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
         console.log(`${prefix}: id=${msg.id}, sender=${msg.sender || msg.role}, content="${msg.content.substring(0, 30)}${msg.content.length > 30 ? '...' : ''}"`);
     };
 
-    // Fetch messages and form fields when conversation changes
+    // Fetch messages when conversation changes
     useEffect(() => {
-        const fetchConversationData = async () => {
-            if (!conversation?.id) return;
+        const fetchMessages = async () => {
+            if (!conversation) return;
 
             try {
                 setIsLoading(true);
 
-                // Fetch messages
+                console.log("Fetching messages for conversation:", conversation.id);
+
                 const { data, error } = await supabase
                     .from('messages')
                     .select('*')
@@ -293,10 +71,24 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
 
                 if (error) throw error;
 
+                console.log("Retrieved messages:", data?.length || 0);
+
                 if (data) {
+                    // Log the raw message data to see what we're working with
+                    console.log("Raw message data sample:", data.slice(0, 2));
+
+                    // Map database roles to sender types with clear logging
                     const formattedMessages: Message[] = data.map(msg => {
+                        // Determine sender type from message role
                         const sender = msg.role === 'user' ? 'user' :
                             msg.role === 'assistant' ? 'agent' : 'system';
+
+                        logMessageInfo("Message mapping", {
+                            ...msg,
+                            sender,
+                            originalRole: msg.role
+                        });
+
                         return {
                             id: msg.id,
                             content: msg.content,
@@ -304,26 +96,15 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
                             timestamp: msg.created_at
                         };
                     });
+
+                    console.log(`Formatted ${formattedMessages.length} messages with proper sender types`);
                     setMessages(formattedMessages);
                 }
-
-                // Fetch form fields and conversation details
-                const result = await getConversationDetails(conversation.id);
-                if (result.success && result.data) {
-                    // Process form field values
-                    const fieldValues = result.data.fieldValues;
-                    const extractedFields = Object.values(fieldValues).map(field => ({
-                        id: field.id,
-                        title: field.title,
-                        value: field.value
-                    }));
-                    setFormFields(extractedFields);
-                }
             } catch (error: unknown) {
-                console.error("Error fetching conversation data:", error);
+                console.error("Error fetching messages:", error);
                 toast({
                     variant: "destructive",
-                    title: "Failed to load conversation data",
+                    title: "Failed to load messages",
                     description: error instanceof Error ? error.message : "An unexpected error occurred"
                 });
             } finally {
@@ -332,12 +113,11 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
         };
 
         if (conversation) {
-            fetchConversationData();
+            fetchMessages();
         } else {
             setMessages([]);
-            setFormFields([]);
         }
-    }, [conversation, toast, getConversationDetails]);
+    }, [conversation, toast]);
 
     // Scroll to bottom when messages change
     useEffect(() => {
@@ -599,49 +379,27 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
                 <div className="flex items-center gap-3">
                     <Avatar className="h-8 w-8">
                         <div className="bg-primary text-primary-foreground rounded-full h-full w-full flex items-center justify-center font-semibold text-sm">
-                            {conversation.user_name?.substring(0, 1).toUpperCase() || "?"}
+                            {conversation.user_name.substring(0, 1).toUpperCase()}
                         </div>
                     </Avatar>
                     <div>
-                        <h3 className="font-semibold text-foreground">{conversation.user_name || "Anonymous"}</h3>
+                        <h3 className="font-semibold text-foreground">{conversation.user_name}</h3>
                         <div className="flex items-center gap-2">
                             <p className="text-xs text-muted-foreground">
-                                {conversation.user_email || "No email"} •
+                                {conversation.user_email} •
                             </p>
                             <p className="text-xs text-muted-foreground">
-                                Last active: {new Date(conversation.last_message_at || conversation.updated_at).toLocaleString()}
+                                Last active: {new Date(conversation.last_message_at).toLocaleString()}
                             </p>
                         </div>
                     </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div>
                     {conversation.state === 'completed' && (
                         <Badge variant="secondary">Completed</Badge>
                     )}
-                    <Button 
-                        variant="ghost" 
-                        size="sm" 
-                        onClick={() => setShowExtractedData(!showExtractedData)}
-                    >
-                        {showExtractedData ? (
-                            <ChevronDown className="h-4 w-4 mr-1" />
-                        ) : (
-                            <ChevronRight className="h-4 w-4 mr-1" />
-                        )}
-                        {showExtractedData ? "Hide Details" : "Show Details"}
-                    </Button>
                 </div>
             </div>
-
-            {/* Extracted data panel */}
-            {showExtractedData && (
-                <div className="border-b p-4 bg-muted/10">
-                    <ExtractedDataPanel 
-                        conversation={conversation} 
-                        formFields={formFields} 
-                    />
-                </div>
-            )}
 
             {/* Messages section */}
             <ScrollArea className="flex-1 px-4 py-4">

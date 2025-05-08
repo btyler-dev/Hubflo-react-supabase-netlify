@@ -26,8 +26,10 @@ serve(async (req) => {
   }
   try {
     const { conversationId } = await req.json();
+    
     // Create a Supabase client
     const supabase = createClient(supabaseUrl, supabaseAnonKey);
+    
     // Fetch conversation details with agent and organization info
     const { data: conversation, error: conversationError } = await supabase
       .from("conversations")
@@ -49,10 +51,12 @@ serve(async (req) => {
       )
       .eq("id", conversationId)
       .maybeSingle();
+    
     if (conversationError) {
       console.error("Error fetching conversation:", conversationError);
       throw conversationError;
     }
+    
     if (!conversation) {
       console.error("Not found conversation with id:", conversationId);
       return new Response(
@@ -68,6 +72,56 @@ serve(async (req) => {
         }
       );
     }
+
+    // Fetch form field values for this conversation
+    const { data: formFieldValues, error: formFieldError } = await supabase
+      .from("conversation_field_values")
+      .select(`
+        value,
+        field:form_fields (
+          id,
+          title,
+          field_key,
+          field_type
+        )
+      `)
+      .eq("conversation_id", conversationId);
+
+    if (formFieldError) {
+      console.error("Error fetching form field values:", formFieldError);
+    }
+
+    // Fetch discovered values for this conversation
+    const { data: discoveredValues, error: discoveredError } = await supabase
+      .from("conversation_discovered_values")
+      .select("key_name, value")
+      .eq("conversation_id", conversationId);
+
+    if (discoveredError) {
+      console.error("Error fetching discovered values:", discoveredError);
+    }
+
+    // Organize form fields and discovered values into a structured format
+    const formattedFieldValues = formFieldValues ? formFieldValues.reduce((acc, item) => {
+      if (item.field) {
+        acc[item.field.field_key || item.field.id] = {
+          title: item.field.title,
+          value: item.value,
+          type: item.field.field_type
+        };
+      }
+      return acc;
+    }, {}) : {};
+
+    const formattedDiscoveredValues = discoveredValues ? discoveredValues.reduce((acc, item) => {
+      acc[item.key_name] = {
+        title: item.key_name,
+        value: item.value,
+        type: "discovered"
+      };
+      return acc;
+    }, {}) : {};
+    
     if (conversation.agent.notification_email) {
       const html = await renderAsync(
         React.createElement(ChatCompletedEmail, {
@@ -79,18 +133,23 @@ serve(async (req) => {
           organizationName: conversation.agent.organization.name,
           dashboardUrl:
             conversation.agent.organization.website || "https://app.hubflo.app",
+          formFieldValues: formattedFieldValues,
+          discoveredValues: formattedDiscoveredValues
         })
       );
+      
       const { error } = await resend.emails.send({
         from: "completed@chatflow-updates.hubflo-app.com",
         to: conversation.agent.notification_email,
         subject: `Chat Completed with ${conversation.agent.agent_name || conversation.agent.title}`,
         html,
       });
+      
       if (error) {
         throw error;
       }
     }
+    
     if (conversation.agent.notification_webhook_url) {
       const webhookData = {
         event: "chat.completed",
@@ -110,7 +169,10 @@ serve(async (req) => {
         organization: {
           name: conversation.agent.organization.name,
         },
+        form_fields: formattedFieldValues,
+        discovered_values: formattedDiscoveredValues
       };
+      
       try {
         await fetch(conversation.agent.notification_webhook_url, {
           method: "POST",

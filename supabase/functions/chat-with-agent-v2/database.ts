@@ -38,17 +38,24 @@ export async function fetchFormFields(agentId) {
     return [];
   }
   try {
-    const response = await fetch(`${supabaseUrl}/rest/v1/form_fields?agent_id=eq.${agentId}&order=position.asc`, {
-      headers: {
-        'Authorization': `Bearer ${supabaseKey}`,
-        'apikey': supabaseKey
+    const response = await fetch(
+      `${supabaseUrl}/rest/v1/form_fields?agent_id=eq.${agentId}&field_type=eq.in_conversation&order=position.asc`, 
+      {
+        headers: {
+          'Authorization': `Bearer ${supabaseKey}`,
+          'apikey': supabaseKey
+        }
       }
-    });
+    );
+    
     if (!response.ok) {
       console.error(`Failed to fetch form fields: ${await response.text()}`);
       return [];
     }
-    return await response.json();
+    
+    const fields = await response.json();
+    console.log(`Fetched ${fields.length} in-conversation form fields for agent ${agentId}`);
+    return fields;
   } catch (err) {
     console.error("Error fetching form fields:", err);
     return [];

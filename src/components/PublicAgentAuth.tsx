@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -79,13 +78,72 @@ const PublicAgentAuth = () => {
     fetchAgentAndOrganization();
   }, [publicId]);
 
-  const handleSubmit = async (data: { name: string; email: string }) => {
+  const handleSubmit = async (data: { name: string; email: string; phone?: string }) => {
     try {
+      console.log("Saving user data:", data);
+      
+      // Get phone number requirement from agent
+      const requirePhone = agent?.contact_info?.requirePhoneNumber === true;
+      
+      // Validate phone if required
+      if (requirePhone && !data.phone) {
+        toast({
+          variant: "destructive",
+          title: "Phone Required",
+          description: "Please provide a phone number to continue."
+        });
+        return;
+      }
+      
       // Save user info to localStorage for the chat page to use
       localStorage.setItem(`agent_chat_user_${publicId}`, JSON.stringify({
         name: data.name.trim() || "Anonymous User",
-        email: data.email.trim() || undefined
+        email: data.email.trim() || undefined,
+        phone: data.phone || undefined
       }));
+      
+      // Also create or update the agent_chat_user in the database
+      try {
+        // First get the existing user ID if available
+        const existingUserId = localStorage.getItem(`agent_chat_user_id_${publicId}`);
+        
+        if (existingUserId) {
+          // Update existing record
+          const { error } = await supabase
+            .from("agent_chat_users")
+            .update({
+              name: data.name.trim() || "Anonymous User",
+              email: data.email.trim() || null,
+              phone: data.phone || null,
+              updated_at: new Date().toISOString(),
+            })
+            .eq("id", existingUserId);
+            
+          if (error) throw error;
+        } else {
+          // Create new record
+          const { data: newUser, error } = await supabase
+            .from("agent_chat_users")
+            .insert({
+              name: data.name.trim() || "Anonymous User",
+              email: data.email.trim() || null,
+              phone: data.phone || null,
+              is_anonymous: true,
+            })
+            .select()
+            .single();
+            
+          if (error) throw error;
+          
+          // Save the user ID for future use
+          if (newUser?.id) {
+            localStorage.setItem(`agent_chat_user_id_${publicId}`, newUser.id);
+          }
+        }
+      } catch (dbError) {
+        console.error("Error saving user to database:", dbError);
+        // Continue anyway since we at least have localStorage
+      }
       
       // Redirect to chat page with embed parameter if needed
       const redirectUrl = `/chat/${publicId}${isEmbedded ? '?embed=true' : ''}`;
