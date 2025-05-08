@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { createAgentFromTemplate } from "@/services/templateService";
@@ -11,8 +11,11 @@ const AgentCreate = () => {
   const { toast } = useToast();
   const templateData = location.state?.templateData;
   const [status, setStatus] = useState("Processing template...");
+  const hasCreated = useRef(false);
 
   useEffect(() => {
+    if (hasCreated.current) return;
+    hasCreated.current = true;
     const initAgentCreation = async () => {
       if (!templateData || !user || !organization) {
         console.log("Missing required data:", {
