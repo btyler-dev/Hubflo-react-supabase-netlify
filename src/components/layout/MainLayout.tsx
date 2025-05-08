@@ -8,8 +8,8 @@ const MainLayout = ({ children }: { children: React.ReactNode }) => {
       <div className="flex min-h-screen h-full w-full bg-white">
         <AppSidebar />
         <SidebarRail />
-        <SidebarInset className="p-0 w-full flex-1">
-          <div className="w-full h-full flex flex-col min-h-screen">
+        <SidebarInset className="p-0 w-full flex-1 overflow-x-hidden">
+          <div className="w-full h-full flex flex-col min-h-screen max-w-full overflow-x-hidden">
             {children}
           </div>
         </SidebarInset>

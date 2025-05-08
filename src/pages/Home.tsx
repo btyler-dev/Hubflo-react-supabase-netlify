@@ -374,34 +374,34 @@ const Home = () => {
 
   return (
     <MainLayout>
-      <div className="container mx-auto py-8 px-4 max-w-7xl">
+      <div className="container mx-auto py-4 sm:py-8 px-2 sm:px-4 w-full max-w-full">
         {/* Welcome Header with Stats inside */}
-        <div className="mb-20 relative w-full">
-          <div className="bg-gradient-to-t from-amber-100 via-amber-50 to-white p-8 md:p-12 pt-16 rounded-2xl relative overflow-hidden w-full">
+        <div className="mb-8 sm:mb-20 relative w-full">
+          <div className="bg-gradient-to-t from-amber-100 via-amber-50 to-white p-4 sm:p-8 md:p-12 pt-[3rem] sm:pt-[3rem] rounded-2xl relative overflow-hidden w-full">
             <div className="absolute -left-16 -top-16 w-32 h-32 bg-gradient-to-t from-yellow-400 to-amber-300 rounded-full opacity-20 blur-2xl"></div>
             <div className="absolute -right-16 -bottom-16 w-32 h-32 bg-gradient-to-t from-amber-400 to-yellow-300 rounded-full opacity-20 blur-2xl"></div>
             
-            <div className="relative z-10 flex flex-col items-center text-center">              
-              <h1 className="text-3xl md:text-5xl font-bold mb-8 tracking-tight">
+            <div className="relative z-10 flex flex-col items-center text-center pt-[3rem]">              
+              <h1 className="text-2xl sm:text-3xl md:text-5xl font-bold mb-4 sm:mb-8 tracking-tight">
                 Welcome to your{' '}
                 <span className="bg-clip-text text-transparent bg-gradient-to-r from-yellow-500 to-amber-500">
-                  team HQ
+                  team's HQ
                 </span>
               </h1>
               
               <Button 
                 onClick={openAgentCreationModal}
                 size="lg" 
-                className="mb-12 bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-500 hover:to-amber-600 text-white border-0"
+                className="mb-6 sm:mb-12 bg-[rgb(6,5,32)] hover:bg-[rgb(6,5,32)]/90 text-white border-0"
               >
-                <span className="text-lg">
+                <span className="text-base sm:text-lg">
                   Hire a new AI employee
                 </span>
               </Button>
               
               {/* Tabs and Tab Filters all in one Tabs component */}
               <Tabs defaultValue="30d" onValueChange={setTimeFrame}>
-                <div className="mt-6 flex justify-start items-center mb-16">
+                <div className="mt-4 sm:mt-6 flex justify-start items-center mb-8 sm:mb-16">
                   <TabsList className="bg-white bg-opacity-60 relative z-30">
                     <TabsTrigger value="30d">Last 30D</TabsTrigger>
                     <TabsTrigger value="all">All</TabsTrigger>
@@ -409,18 +409,18 @@ const Home = () => {
                 </div>
               
                 {/* Stat Cards - positioned to overlap but not hide filters */}
-                <div className="relative -mt-[4%] z-20">
-                  <TabsContent value="30d" className="space-y-0">
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div className="relative -mt-[4%] z-20 w-full overflow-x-auto md:overflow-visible">
+                  <TabsContent value="30d" className="space-y-0 min-w-[600px] sm:min-w-0 px-2">
+                    <div className="grid grid-cols-1 xs:grid-cols-2 md:grid-cols-4 gap-2 sm:gap-4">
                       {/* Leads collected */}
                       <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
-                        <CardContent className="p-4">
+                        <CardContent className="p-3 sm:p-4">
                           <div className="flex items-center gap-2 mb-1">
                             <Users className="h-4 w-4 text-blue-500" />
-                            <p className="text-sm font-medium text-gray-600" style={{ fontSize: '14px' }}>Leads collected</p>
+                            <p className="text-xs sm:text-sm font-medium text-gray-600">Leads collected</p>
                           </div>
                           <div className="flex justify-between items-end">
-                            <p className="text-2xl font-bold text-blue-500">{analytics.leadsCollected}</p>
+                            <p className="text-xl sm:text-2xl font-bold text-blue-500">{analytics.leadsCollected}</p>
                             <div className="h-8 w-16 flex items-center">
                               <Line
                                 data={{
@@ -444,13 +444,13 @@ const Home = () => {
 
                       {/* Resolved conversations */}
                       <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
-                        <CardContent className="p-4">
+                        <CardContent className="p-3 sm:p-4">
                           <div className="flex items-center gap-2 mb-1">
                             <CheckCircle className="h-4 w-4 text-green-500" />
-                            <p className="text-sm font-medium text-gray-600" style={{ fontSize: '14px' }}>Resolved conversations</p>
+                            <p className="text-xs sm:text-sm font-medium text-gray-600">Resolved conversations</p>
                           </div>
                           <div className="flex justify-between items-end">
-                            <p className="text-2xl font-bold text-green-500">{analytics.resolvedConversations}</p>
+                            <p className="text-xl sm:text-2xl font-bold text-green-500">{analytics.resolvedConversations}</p>
                             <div className="h-8 w-16 flex items-center">
                               <Line
                                 data={{
@@ -474,13 +474,13 @@ const Home = () => {
 
                       {/* Time saved */}
                       <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
-                        <CardContent className="p-4">
+                        <CardContent className="p-3 sm:p-4">
                           <div className="flex items-center gap-2 mb-1">
                             <Clock className="h-4 w-4 text-amber-500" />
-                            <p className="text-sm font-medium text-gray-600" style={{ fontSize: '14px' }}>Time saved</p>
+                            <p className="text-xs sm:text-sm font-medium text-gray-600">Time saved</p>
                           </div>
                           <div className="flex justify-between items-end">
-                            <p className="text-2xl font-bold text-amber-500">{analytics.timeSaved}h</p>
+                            <p className="text-xl sm:text-2xl font-bold text-amber-500">{analytics.timeSaved}h</p>
                             <div className="h-8 w-16 flex items-center">
                               <Line
                                 data={{
@@ -504,13 +504,13 @@ const Home = () => {
 
                       {/* Messages volume */}
                       <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
-                        <CardContent className="p-4">
+                        <CardContent className="p-3 sm:p-4">
                           <div className="flex items-center gap-2 mb-1">
                             <MessageSquare className="h-4 w-4 text-purple-500" />
-                            <p className="text-sm font-medium text-gray-600" style={{ fontSize: '14px' }}>Messages volume</p>
+                            <p className="text-xs sm:text-sm font-medium text-gray-600">Messages volume</p>
                           </div>
                           <div className="flex justify-between items-end">
-                            <p className="text-2xl font-bold text-purple-500">{analytics.messagesVolume}</p>
+                            <p className="text-xl sm:text-2xl font-bold text-purple-500">{analytics.messagesVolume}</p>
                             <div className="h-8 w-16 flex items-center">
                               <Line
                                 data={{
@@ -534,17 +534,17 @@ const Home = () => {
                     </div>
                   </TabsContent>
 
-                  <TabsContent value="all" className="space-y-0">
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <TabsContent value="all" className="space-y-0 min-w-[600px] sm:min-w-0 px-2">
+                    <div className="grid grid-cols-1 xs:grid-cols-2 md:grid-cols-4 gap-2 sm:gap-4">
                       {/* Leads collected */}
                       <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
-                        <CardContent className="p-4">
+                        <CardContent className="p-3 sm:p-4">
                           <div className="flex items-center gap-2 mb-1">
                             <Users className="h-4 w-4 text-blue-500" />
-                            <p className="text-sm font-medium text-gray-600" style={{ fontSize: '14px' }}>Leads collected</p>
+                            <p className="text-xs sm:text-sm font-medium text-gray-600">Leads collected</p>
                           </div>
                           <div className="flex justify-between items-end">
-                            <p className="text-2xl font-bold text-blue-500">{analytics.leadsCollected}</p>
+                            <p className="text-xl sm:text-2xl font-bold text-blue-500">{analytics.leadsCollected}</p>
                             <div className="h-8 w-16 flex items-center">
                               <Line
                                 data={{
@@ -572,13 +572,13 @@ const Home = () => {
 
                       {/* Resolved conversations */}
                       <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
-                        <CardContent className="p-4">
+                        <CardContent className="p-3 sm:p-4">
                           <div className="flex items-center gap-2 mb-1">
                             <CheckCircle className="h-4 w-4 text-green-500" />
-                            <p className="text-sm font-medium text-gray-600" style={{ fontSize: '14px' }}>Resolved conversations</p>
+                            <p className="text-xs sm:text-sm font-medium text-gray-600">Resolved conversations</p>
                           </div>
                           <div className="flex justify-between items-end">
-                            <p className="text-2xl font-bold text-green-500">{analytics.resolvedConversations}</p>
+                            <p className="text-xl sm:text-2xl font-bold text-green-500">{analytics.resolvedConversations}</p>
                             <div className="h-8 w-16 flex items-center">
                               <Line
                                 data={{
@@ -606,13 +606,13 @@ const Home = () => {
 
                       {/* Time saved */}
                       <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
-                        <CardContent className="p-4">
+                        <CardContent className="p-3 sm:p-4">
                           <div className="flex items-center gap-2 mb-1">
                             <Clock className="h-4 w-4 text-amber-500" />
-                            <p className="text-sm font-medium text-gray-600" style={{ fontSize: '14px' }}>Time saved</p>
+                            <p className="text-xs sm:text-sm font-medium text-gray-600">Time saved</p>
                           </div>
                           <div className="flex justify-between items-end">
-                            <p className="text-2xl font-bold text-amber-500">{analytics.timeSaved}h</p>
+                            <p className="text-xl sm:text-2xl font-bold text-amber-500">{analytics.timeSaved}h</p>
                             <div className="h-8 w-16 flex items-center">
                               <Line
                                 data={{
@@ -640,13 +640,13 @@ const Home = () => {
 
                       {/* Messages volume */}
                       <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
-                        <CardContent className="p-4">
+                        <CardContent className="p-3 sm:p-4">
                           <div className="flex items-center gap-2 mb-1">
                             <MessageSquare className="h-4 w-4 text-purple-500" />
-                            <p className="text-sm font-medium text-gray-600" style={{ fontSize: '14px' }}>Messages volume</p>
+                            <p className="text-xs sm:text-sm font-medium text-gray-600">Messages volume</p>
                           </div>
                           <div className="flex justify-between items-end">
-                            <p className="text-2xl font-bold text-purple-500">{analytics.messagesVolume}</p>
+                            <p className="text-xl sm:text-2xl font-bold text-purple-500">{analytics.messagesVolume}</p>
                             <div className="h-8 w-16 flex items-center">
                               <Line
                                 data={{
@@ -680,14 +680,14 @@ const Home = () => {
         </div>
 
         {/* My Agents Section - Only show active agents with carousel */}
-        <div className="mb-16">
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-xl font-bold">My active agents</h2>
+        <div className="mb-8 sm:mb-16">
+          <div className="flex justify-between items-center mb-4 sm:mb-6 px-2">
+            <h2 className="text-lg sm:text-xl font-bold">My active agents</h2>
             {activeAgents.length > 0 && (
               <Button 
                 variant="outline" 
                 onClick={() => navigate("/agents")}
-                className="text-sm"
+                className="text-xs sm:text-sm"
               >
                 View all
               </Button>
@@ -695,14 +695,14 @@ const Home = () => {
           </div>
           
           {isLoadingAgents ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
               {[1, 2, 3, 4, 5].map((i) => (
                 <Card key={i} className="animate-pulse h-64 bg-muted"></Card>
               ))}
             </div>
           ) : activeAgents.length === 0 ? (
             <Card>
-              <CardContent className="py-12">
+              <CardContent className="py-8 sm:py-12">
                 <EmptyState
                   icon={Users}
                   title="No active agents yet"
@@ -717,19 +717,22 @@ const Home = () => {
               </CardContent>
             </Card>
           ) : (
-            <div className="relative mx-4">
+            <div className="relative mx-0 sm:mx-4 overflow-visible">
               <Carousel
                 opts={{
                   align: "start",
                   loop: false,
                 }}
-                className="w-full"
+                className="w-full overflow-hidden"
               >
-                <CarouselContent>
+                <CarouselContent className="ml-0 sm:ml-2">
                   {activeAgents.map((agent) => (
-                    <CarouselItem key={agent.id} className="basis-full sm:basis-1/2 md:basis-1/3 lg:basis-1/5 pl-4">
-                      <Card className={`h-[340px] overflow-hidden border-0 shadow-md hover:shadow-xl hover:scale-105 hover:brightness-105 transition-all duration-300 ${getRandomColor(agent.id)}`}>
-                        <CardContent className="p-6 flex flex-col h-full relative">
+                    <CarouselItem key={agent.id} className="basis-full xs:basis-4/5 sm:basis-1/2 md:basis-1/3 lg:basis-1/4 xl:basis-1/5 pl-2 sm:pl-4">
+                      <Card 
+                        className={`h-[250px] sm:h-[280px] overflow-hidden border-0 shadow-md hover:shadow-xl hover:scale-105 hover:brightness-105 transition-all duration-300 ${getRandomColor(agent.id)} cursor-pointer`}
+                        onClick={() => navigate(`/agents/${agent.id}`)}
+                      >
+                        <CardContent className="p-4 sm:p-6 flex flex-col h-full relative">
                           {/* Subtle gradient overlay */}
                           <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-70 z-0"></div>
                           
@@ -757,16 +760,7 @@ const Home = () => {
                             </div>
                           </div>
                           
-                          {/* Manage button */}
-                          <div className="mt-auto mb-4 px-5 text-center relative z-10">
-                            <Button 
-                              variant="secondary" 
-                              className="w-full bg-white/90 hover:bg-white text-gray-800"
-                              onClick={() => navigate(`/agents/${agent.id}`)}
-                            >
-                              Manage
-                            </Button>
-                          </div>
+                          {/* Removed Manage button */}
                         </CardContent>
                       </Card>
                     </CarouselItem>
@@ -785,26 +779,26 @@ const Home = () => {
 
         {/* Your next hire section - with carousel */}
         <div className="mb-8">
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-xl font-bold">Your next hire</h2>
+          <div className="flex justify-between items-center mb-4 sm:mb-6 px-2">
+            <h2 className="text-lg sm:text-xl font-bold">Your next hire</h2>
             <Button 
               variant="outline" 
               onClick={openAgentCreationModal}
-              className="text-sm"
+              className="text-xs sm:text-sm"
             >
               View all personas
             </Button>
           </div>
           
           {isLoadingPersonas ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
               {[1, 2, 3, 4, 5].map((i) => (
                 <Card key={i} className="animate-pulse h-64 bg-muted"></Card>
               ))}
             </div>
           ) : personas.length === 0 ? (
             <Card>
-              <CardContent className="py-12">
+              <CardContent className="py-8 sm:py-12">
                 <EmptyState
                   icon={Users}
                   title="No personas available"
@@ -819,19 +813,19 @@ const Home = () => {
               </CardContent>
             </Card>
           ) : (
-            <div className="relative mx-4">
+            <div className="relative mx-0 sm:mx-4 overflow-visible">
               <Carousel
                 opts={{
                   align: "start",
                   loop: false,
                 }}
-                className="w-full"
+                className="w-full overflow-hidden"
               >
-                <CarouselContent>
+                <CarouselContent className="ml-0 sm:ml-2">
                   {personas.map((persona) => (
-                    <CarouselItem key={persona.id} className="basis-full sm:basis-1/2 md:basis-1/3 lg:basis-1/5 pl-4">
+                    <CarouselItem key={persona.id} className="basis-full xs:basis-4/5 sm:basis-1/2 md:basis-1/3 lg:basis-1/4 xl:basis-1/5 pl-2 sm:pl-4">
                       <div 
-                        className={`flex-shrink-0 h-[340px] rounded-xl shadow-md transition-all duration-300 cursor-pointer focus:outline-none hover:shadow-xl hover:scale-105 hover:brightness-105 hover:rotate-1 ${getPersonaColor(persona)}`}
+                        className={`flex-shrink-0 h-[250px] sm:h-[280px] rounded-xl shadow-md transition-all duration-300 cursor-pointer focus:outline-none hover:shadow-xl hover:scale-105 hover:brightness-105 hover:rotate-1 ${getPersonaColor(persona)}`}
                         onClick={openAgentCreationModal}
                         tabIndex={0}
                         onKeyDown={(e) => {
@@ -865,23 +859,13 @@ const Home = () => {
                           {/* Card content below the avatar */}
                           <div className="px-5 text-white z-10 text-center mt-2">
                             <h3 className="text-xl font-bold drop-shadow-sm mb-1">{persona.avatar_name}</h3>
-                            <p className="text-white/90 drop-shadow-sm text-sm mb-2">{persona.type}</p>
-                            <p className="text-white/80 text-xs italic line-clamp-3">"{persona.catch_phrase}"</p>
+                            {persona.type && (
+                              <p className="text-white/90 drop-shadow-sm text-sm mb-2 truncate">{persona.type}</p>
+                            )}
+                            <p className="text-white/80 text-xs italic line-clamp-2 sm:line-clamp-3">"{persona.catch_phrase}"</p>
                           </div>
 
-                          {/* Hire button at bottom */}
-                          <div className="mt-auto mb-4 px-5 text-center relative z-10">
-                            <Button 
-                              variant="secondary" 
-                              className="w-full bg-white/90 hover:bg-white text-gray-800"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                openAgentCreationModal();
-                              }}
-                            >
-                              Hire Now
-                            </Button>
-                          </div>
+                          {/* Removed Hire Now button */}
                         </div>
                       </div>
                     </CarouselItem>

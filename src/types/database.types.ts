@@ -62,6 +62,7 @@ export type Database = {
           is_anonymous: boolean | null
           metadata: Json | null
           name: string | null
+          phone: string | null
           updated_at: string | null
         }
         Insert: {
@@ -71,6 +72,7 @@ export type Database = {
           is_anonymous?: boolean | null
           metadata?: Json | null
           name?: string | null
+          phone?: string | null
           updated_at?: string | null
         }
         Update: {
@@ -80,6 +82,7 @@ export type Database = {
           is_anonymous?: boolean | null
           metadata?: Json | null
           name?: string | null
+          phone?: string | null
           updated_at?: string | null
         }
         Relationships: []
@@ -152,6 +155,7 @@ export type Database = {
           persona_id: string | null
           public_id: string | null
           restrictions: string | null
+          skills_scheduling: Json | null
           thank_you_message: string | null
           title: string
           updated_at: string
@@ -182,6 +186,7 @@ export type Database = {
           persona_id?: string | null
           public_id?: string | null
           restrictions?: string | null
+          skills_scheduling?: Json | null
           thank_you_message?: string | null
           title: string
           updated_at?: string
@@ -212,6 +217,7 @@ export type Database = {
           persona_id?: string | null
           public_id?: string | null
           restrictions?: string | null
+          skills_scheduling?: Json | null
           thank_you_message?: string | null
           title?: string
           updated_at?: string
@@ -230,6 +236,41 @@ export type Database = {
             columns: ["persona_id"]
             isOneToOne: false
             referencedRelation: "personas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conversation_discovered_values: {
+        Row: {
+          conversation_id: string
+          created_at: string | null
+          id: string
+          key_name: string
+          updated_at: string | null
+          value: string
+        }
+        Insert: {
+          conversation_id: string
+          created_at?: string | null
+          id?: string
+          key_name: string
+          updated_at?: string | null
+          value: string
+        }
+        Update: {
+          conversation_id?: string
+          created_at?: string | null
+          id?: string
+          key_name?: string
+          updated_at?: string | null
+          value?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversation_discovered_values_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
             referencedColumns: ["id"]
           },
         ]
@@ -352,6 +393,7 @@ export type Database = {
         Row: {
           agent_id: string | null
           created_at: string | null
+          field_type: string
           id: string
           instructions: string | null
           is_required: boolean | null
@@ -362,6 +404,7 @@ export type Database = {
         Insert: {
           agent_id?: string | null
           created_at?: string | null
+          field_type?: string
           id?: string
           instructions?: string | null
           is_required?: boolean | null
@@ -372,6 +415,7 @@ export type Database = {
         Update: {
           agent_id?: string | null
           created_at?: string | null
+          field_type?: string
           id?: string
           instructions?: string | null
           is_required?: boolean | null
