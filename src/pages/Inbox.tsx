@@ -26,6 +26,7 @@ export type Conversation = Partial<Tables<"conversations">> & {
   state: 'open' | 'completed';
   message_count?: number;
   is_anonymous?: boolean;
+  event_scheduled?: boolean;
 };
 
 // Define types for the database responses

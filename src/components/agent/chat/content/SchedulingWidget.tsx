@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useChatContext } from '@/hooks/useChatContext';
-import { Tables } from '@/types/database.types';
+import { inboxService } from '@/services/inboxService';
 
 interface SchedulingWidgetProps {
   url?: string;
@@ -9,64 +9,154 @@ interface SchedulingWidgetProps {
   buttonText?: string;
 }
 
-interface SkillsScheduling {
-  enabled?: boolean;
-  booking_type?: string;
-  scheduling_link?: string;
-  instructions?: string;
-}
-
 export const SchedulingWidget: React.FC<SchedulingWidgetProps> = ({
   url,
-  buttonText = "Schedule a meeting",
-  provider = 'calendly'
+  buttonText = 'Schedule a meeting',
+  provider = 'calendly',
+  height = 650,
 }) => {
   const [error, setError] = useState<string | null>(null);
-  const { agent, organization, agentChatUser } = useChatContext();
-  
-  // Get the scheduling link from the agent if not provided directly
-  // First check if the skills_scheduling object exists and has scheduling_link
-  const agentSchedulingLink = agent?.skills_scheduling as SkillsScheduling | undefined;
-  const schedulingLink = url || agentSchedulingLink?.scheduling_link;
-  
-  // Use organization primary color for button styling
-  const primaryColor = organization?.brand_color || "#4F46E5";
+  const [isInlineOpen, setIsInlineOpen] = useState(false);
+  const [scriptLoaded, setScriptLoaded] = useState(false);
+  const [bookingComplete, setBookingComplete] = useState(false);
+  const { agent, organization, agentChatUser, conversationId, handleSendMessage } = useChatContext();
+
+  // Use provided link or agent-level link
+  const schedulingLink = url || (agent?.skills_scheduling as any)?.scheduling_link;
+
+  const primaryColor = organization?.brand_color || '#4F46E5';
   const darkerColor = adjustColor(primaryColor, -20);
+
+  // Load Calendly script once (popup widget)
+  useEffect(() => {
+    if (scriptLoaded || typeof window === 'undefined') return;
+
+    const existing = document.getElementById('calendly-widget-script');
+    if (existing) {
+      setScriptLoaded(true);
+      return;
+    }
+
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = 'https://assets.calendly.com/assets/external/widget.css';
+    link.id = 'calendly-widget-style';
+    document.head.appendChild(link);
+
+    const script = document.createElement('script');
+    script.id = 'calendly-widget-script';
+    script.src = 'https://assets.calendly.com/assets/external/widget.js';
+    script.async = true;
+    script.onload = () => setScriptLoaded(true);
+    document.body.appendChild(script);
+  }, [scriptLoaded]);
+
+  // Process a completed booking
+  const processBookingCompletion = async (eventData: any) => {
+    // Set UI state
+    setBookingComplete(true);
+    setIsInlineOpen(false);
+    
+    // Only proceed with API calls if we have a conversationId
+    if (!conversationId) {
+      console.warn('No conversation ID available, cannot update booking status');
+      return;
+    }
+    
+    console.log('Processing booking completion for conversation:', conversationId);
+    
+    try {
+      // 1. Update the conversation in the database
+      const { success, error } = await inboxService.updateEventScheduled(conversationId, true);
+      
+      if (error) {
+        console.error('Failed to update conversation event_scheduled status:', error);
+      } else {
+        console.log('Successfully updated event_scheduled status to true');
+      }
+      
+      // 2. Send "I booked" message to continue the conversation
+      if (handleSendMessage) {
+        setTimeout(() => {
+          handleSendMessage('I booked a meeting');
+        }, 1000); // Small delay to ensure UI updates first
+      }
+    } catch (err) {
+      console.error('Error during booking completion handling:', err);
+    }
+  };
+
+  // Listen for Calendly booking completion events
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const handleMessage = (e: MessageEvent) => {
+      if (e.origin !== 'https://calendly.com') return;
+      
+      try {
+        // Handle both string JSON and object formats
+        const data = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+        
+        if (data.event === 'calendly.event_scheduled') {
+          // Log all available data for debugging
+          console.log('Calendly booking completed!');
+          console.log('Full event data:', data);
+          console.log('Event URI:', data.payload.event.uri);
+          console.log('Invitee URI:', data.payload.invitee.uri);
+          
+          // Process the completed booking
+          processBookingCompletion(data.payload);
+        }
+      } catch (err) {
+        console.error('Error processing Calendly message:', err);
+      }
+    };
+
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, [conversationId, handleSendMessage]);
 
   const handleButtonClick = () => {
     if (!schedulingLink) {
       setError('No scheduling link available');
       return;
     }
-    
-    // Get user info for prefilling
-    const prefillParams: Record<string, string> = {};
-    
-    if (agentChatUser?.name) {
-      prefillParams.name = agentChatUser.name;
+
+    // Prefer Calendly popup if script is loaded, else fallback to inline iframe
+    if (scriptLoaded && (window as any).Calendly) {
+      const params: Record<string, string> = {};
+      if (agentChatUser?.name) params.name = agentChatUser.name;
+      if (agentChatUser?.email) params.email = agentChatUser.email;
+
+      const urlWithParams = Object.keys(params).length
+        ? `${schedulingLink}${schedulingLink.includes('?') ? '&' : '?'}${new URLSearchParams(params).toString()}`
+        : schedulingLink;
+
+      try {
+        (window as any).Calendly.initPopupWidget({ url: urlWithParams });
+        return;
+      } catch (e) {
+        console.warn('Calendly popup failed, falling back to inline.', e);
+      }
     }
-    
-    if (agentChatUser?.email) {
-      prefillParams.email = agentChatUser.email;
-    }
-    
-    // Check if phone exists before using it (not in the type definition)
-    const phone = (agentChatUser as any)?.phone;
-    if (phone) {
-      prefillParams.phone = phone;
-    }
-    
-    // Build the URL with prefill parameters
-    let fullUrl = schedulingLink;
-    if (Object.keys(prefillParams).length > 0) {
-      const separator = schedulingLink.includes('?') ? '&' : '?';
-      const params = new URLSearchParams(prefillParams);
-      fullUrl = `${schedulingLink}${separator}${params.toString()}`;
-    }
-    
-    // Open in new tab/window (works even with strict CSP)
-    window.open(fullUrl, '_blank');
+
+    // Fallback
+    setIsInlineOpen(true);
   };
+
+  // Build embed URL for Calendly (for inline version)
+  let embedUrl = schedulingLink;
+  if (provider === 'calendly') {
+    const params = new URLSearchParams();
+    params.set('embed_domain', typeof window !== 'undefined' ? window.location.hostname : '');
+    params.set('embed_type', 'Inline');
+
+    // Prefill user info if available
+    if (agentChatUser?.name) params.set('name', agentChatUser.name);
+    if (agentChatUser?.email) params.set('email', agentChatUser.email);
+
+    embedUrl = `${schedulingLink}${schedulingLink.includes('?') ? '&' : '?'}${params.toString()}`;
+  }
 
   if (error) {
     return (
@@ -76,49 +166,72 @@ export const SchedulingWidget: React.FC<SchedulingWidgetProps> = ({
     );
   }
 
+  if (bookingComplete) {
+    return (
+      <div className="w-full p-4 my-4 bg-green-50 border border-green-200 rounded-md text-green-800">
+        <div className="flex items-center">
+          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
+            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+          </svg>
+          <span className="font-medium">Meeting scheduled successfully!</span>
+        </div>
+        <p className="mt-2 text-sm">
+          You'll receive a confirmation email with all the details. We look forward to speaking with you!
+        </p>
+      </div>
+    );
+  }
+
   return (
-    <div className="w-full my-4 flex justify-center">
-      <button 
-        className="scheduling-button"
-        onClick={handleButtonClick}
-        style={{
-          backgroundColor: primaryColor,
-          color: 'white',
-          padding: '12px 24px',
-          border: 'none',
-          borderRadius: '4px',
-          fontSize: '16px',
-          fontWeight: 600,
-          cursor: 'pointer',
-          transition: 'background-color 0.3s ease',
-          display: 'inline-block',
-          textDecoration: 'none',
-          fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif'
-        }}
-        onMouseOver={(e) => (e.currentTarget.style.backgroundColor = darkerColor)}
-        onMouseOut={(e) => (e.currentTarget.style.backgroundColor = primaryColor)}
-      >
-        {buttonText}
-      </button>
+    <div className="w-full my-4 flex flex-col items-center">
+      {!isInlineOpen && (
+        <button
+          className="scheduling-button"
+          onClick={handleButtonClick}
+          style={{
+            backgroundColor: primaryColor,
+            color: 'white',
+            padding: '12px 24px',
+            border: 'none',
+            borderRadius: '4px',
+            fontSize: '16px',
+            fontWeight: 600,
+            cursor: 'pointer',
+            transition: 'background-color 0.3s ease',
+            textDecoration: 'none',
+            fontFamily:
+              '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif',
+          }}
+          onMouseOver={(e) => (e.currentTarget.style.backgroundColor = darkerColor)}
+          onMouseOut={(e) => (e.currentTarget.style.backgroundColor = primaryColor)}
+        >
+          {buttonText}
+        </button>
+      )}
+
+      {isInlineOpen && (
+        <iframe
+          src={embedUrl}
+          title="Scheduling Widget"
+          width="100%"
+          height={height}
+          frameBorder="0"
+          className="mt-4 rounded-md border"
+          allow="camera; microphone; fullscreen"
+        ></iframe>
+      )}
     </div>
   );
 };
 
-// Helper function to adjust color brightness
+// Helper function to darken/lighten color
 function adjustColor(color: string, amount: number): string {
-  // Remove # if present
   color = color.replace(/^#/, '');
-  
-  // Parse the color
   let r = parseInt(color.substring(0, 2), 16);
   let g = parseInt(color.substring(2, 4), 16);
   let b = parseInt(color.substring(4, 6), 16);
-  
-  // Adjust each channel
   r = Math.max(0, Math.min(255, r + amount));
   g = Math.max(0, Math.min(255, g + amount));
   b = Math.max(0, Math.min(255, b + amount));
-  
-  // Convert back to hex
   return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
 } 

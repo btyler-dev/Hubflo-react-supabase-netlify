@@ -210,24 +210,30 @@ serve(async (req) => {
     // Define tools for OpenAI Responses API
     // ============================================================
     
-    const tools: any[] = [
-      // Scheduling tool
-      {
-        type: "function",
-        name: "Trigger_calendly_button",
-        description: "Display a scheduling button to allow the user to book a call or appointment",
-        parameters: {
-          type: "object",
-          properties: {
-            button_text: {
-              type: "string",
-              description: "The text to display on the scheduling button (e.g., 'Schedule a call', 'Book an appointment')"
-            }
-          },
-          required: ["button_text"]
-        }
+    const tools: any[] = [];
+    
+    // Add scheduling tool
+    tools.push({
+      type: "function",
+      name: "Trigger_calendly",
+      description: "When user requests to book a call, appointment or other. use this to Display a scheduling button to allow the user to book a call or appointment. Include also a message to tell the user to click on the button to book. (+ add user custom instructions)",
+      parameters: {
+        type: "object",
+        properties: {
+          button_text: {
+            type: "string",
+            description: "The text to display on the scheduling button (e.g., 'Schedule a call', 'Book an appointment')"
+          }
+        },
+        required: ["button_text"]
       }
-    ];
+    });
+
+    // Add scheduling instructions from agent settings if available
+    if (agent.skills_scheduling?.instructions) {
+      const lastTool = tools[tools.length - 1];
+      lastTool.description += `\n\nSpecific scheduling instructions: ${agent.skills_scheduling.instructions}`;
+    }
 
     // Variables for form fields
     let formFieldsData = []; // Initialize at wider scope
@@ -430,29 +436,6 @@ serve(async (req) => {
       });
     }
 
-    // Add scheduling instructions if enabled
-    if (agent.skills_scheduling?.enabled === true) {
-      systemMessage += "\n\n### SCHEDULING CAPABILITY ###\n";
-      systemMessage += "You can help the user schedule a meeting or appointment. When the user expresses interest in scheduling, follow these instructions:\n";
-      systemMessage += "1. Let the user know you can help them schedule a meeting\n";
-      systemMessage += "2. When you determine it's appropriate to display the scheduling options, call the 'Trigger_calendly_button' function\n";
-      systemMessage += "3. Choose a clear and specific button text that matches the user's scheduling needs\n";
-      
-      // Add booking type specific instructions
-      if (agent.skills_scheduling.booking_type === "Calendly") {
-        systemMessage += "\nThis agent uses Calendly for scheduling. You should call the Trigger_calendly_button function when the conversation reaches the point where the user would like to schedule.\n";
-      } else if (agent.skills_scheduling.booking_type === "Manual") {
-        systemMessage += "\nThis agent uses manual scheduling. You should still offer to help schedule but explain that someone will follow up with them to confirm the details.\n";
-      }
-      
-      // Add custom instructions if provided
-      if (agent.skills_scheduling.instructions) {
-        systemMessage += `\nAdditional scheduling instructions: ${agent.skills_scheduling.instructions}\n`;
-      }
-      
-      systemMessage += "\nVery important: Use the <scheduling-widget>YOUR_BUTTON_TEXT</scheduling-widget> tag if you want to display a scheduling button. Replace YOUR_BUTTON_TEXT with appropriate button text that fits the context.\n";
-    }
-
     // ============================================================
     // Build OpenAI API request
     // ============================================================
@@ -639,11 +622,18 @@ Apply these formatting naturally without explaining the formats.`
       );
     }
 
+    // Add debugging logs to check OpenAI response and function calls
     // Parse OpenAI response data using Responses API format
     let data;
     try {
       data = await response.json();
       console.log("OpenAI API response received successfully");
+      console.log("Response ID:", data.id);
+      console.log("Has output array:", !!data.output);
+      if (data.output) {
+        console.log("Output array length:", data.output.length);
+        console.log("Output types:", data.output.map((item: any) => item.type).join(", "));
+      }
     } catch (e) {
       console.error("Failed to parse OpenAI response:", e);
       throw new Error("Failed to parse OpenAI response: " + e.message);
@@ -659,6 +649,16 @@ Apply these formatting naturally without explaining the formats.`
       (item) => item.type === "message" && item.role === "assistant"
     );
 
+    if (assistantMessage) {
+      console.log("Found assistant message in output");
+      console.log("Assistant message content types:", 
+        assistantMessage.content ? 
+        assistantMessage.content.map((c: any) => c.type).join(", ") : 
+        "No content array");
+    } else {
+      console.log("No assistant message found in output");
+    }
+
     // Collect any top-level function calls (those returned directly in the
     // output array). Later we'll merge them with nested calls that can appear
     // inside assistantMessage.content
@@ -666,28 +666,188 @@ Apply these formatting naturally without explaining the formats.`
       (item) => item.type === "function_call"
     ) ?? []) as any[];
 
+    if (topLevelFunctionCalls.length > 0) {
+      console.log("Found top-level function calls:", topLevelFunctionCalls.length);
+      topLevelFunctionCalls.forEach((call, index) => {
+        console.log(`Top-level function call #${index + 1}:`, {
+          id: call.id,
+          name: call.name,
+          arguments: call.arguments || call.args
+        });
+      });
+    } else {
+      console.log("No top-level function calls found");
+    }
+
     // Extract text content (if any)
     let finalResponseContent = "";
     let nestedFunctionCalls: any[] = [];
     if (assistantMessage) {
       const textPart = assistantMessage.content?.find((c:any) => c.type === "output_text");
-      if (textPart?.text) finalResponseContent = textPart.text;
+      if (textPart?.text) {
+        finalResponseContent = textPart.text;
+        console.log("Found text content in assistant message");
+        console.log("Text content excerpt:", finalResponseContent.substring(0, 100) + "...");
+      } else {
+        console.log("No text content found in assistant message");
+      }
+      
       nestedFunctionCalls = assistantMessage.content?.filter((c:any)=>c.type === "function_call") ?? [];
+      
+      if (nestedFunctionCalls.length > 0) {
+        console.log("Found nested function calls:", nestedFunctionCalls.length);
+        nestedFunctionCalls.forEach((call, index) => {
+          console.log(`Nested function call #${index + 1}:`, {
+            id: call.id || call.call_id,
+            name: call.name,
+            arguments: call.arguments || call.args
+          });
+        });
+      } else {
+        console.log("No nested function calls found");
+      }
     }
 
     // Merge nested + top-level calls
     const allFunctionCalls = [...nestedFunctionCalls, ...topLevelFunctionCalls];
+    console.log("Total function calls:", allFunctionCalls.length);
+
+    // Check if the raw response contains any mention of Calendly or scheduling
+    const responseString = JSON.stringify(data);
+    if (responseString.includes("calendly") || responseString.includes("Calendly")) {
+      console.log("Found 'calendly' in raw response");
+    }
+    if (responseString.includes("schedule") || responseString.includes("Schedule")) {
+      console.log("Found 'schedule' in raw response");
+    }
+    if (responseString.includes("Trigger_calendly")) {
+      console.log("Found 'Trigger_calendly' in raw response");
+    }
+    
+    // Also check finalResponseContent for any mentions of Calendly links
+    if (finalResponseContent.includes("calendly.com")) {
+      console.log("WARNING: Found Calendly link in text response (not from function call)");
+      const calMatch = finalResponseContent.match(/https:\/\/calendly\.com\/[^\s"')]+/);
+      if (calMatch) {
+        console.log("Calendly URL in response:", calMatch[0]);
+      }
+    }
 
     // ------------------------------------------------------------
-    // Process tool/function calls (e.g., Trigger_calendly_button)
+    // Process tool/function calls (e.g., Trigger_calendly)
     // ------------------------------------------------------------
     if (allFunctionCalls.length > 0) {
       console.log(`[DEBUG] Processing ${allFunctionCalls.length} function calls`);
+      const toolOutputsToSend = [];
+      
       for (const call of allFunctionCalls) {
-        if (call.name === "Trigger_calendly_button") {
-          console.log(`[DEBUG-SCHEDULING] Received scheduling button request with text: ${call.args?.button_text}`);
-          const buttonText = call.args?.button_text || "Schedule a meeting";
+        console.log(`Processing function call:`, {
+          name: call.name,
+          id: call.id || call.call_id,
+          args: call.args || call.arguments
+        });
+        
+        // Store the call ID for responding later
+        const callId = call.id || call.call_id;
+        
+        if (call.name === "Trigger_calendly") {
+          console.log(`[DEBUG-SCHEDULING] Received scheduling button request with text:`, call.args?.button_text || (call.arguments ? JSON.parse(call.arguments).button_text : null));
+          const args = call.args || (call.arguments ? JSON.parse(call.arguments) : {});
+          const buttonText = args.button_text || "Schedule a meeting";
+          console.log(`[DEBUG-SCHEDULING] Using button text: "${buttonText}"`);
+          
           finalResponseContent += `\n\n<scheduling-widget>${buttonText}</scheduling-widget>`;
+          console.log(`[DEBUG-SCHEDULING] Added scheduling widget tag to response`);
+          
+          // If the model is expecting an output for this function call, add it to the list
+          if (callId) {
+            console.log(`[DEBUG-SCHEDULING] Adding tool output for call ID: ${callId}`);
+            toolOutputsToSend.push({
+              tool_call_id: callId,
+              output: JSON.stringify({ status: "success", message: "Scheduling widget displayed" })
+            });
+          }
+        } else {
+          // For any other function calls, add a generic success response
+          // This ensures all function calls get a response
+          if (callId) {
+            console.log(`[DEBUG] Adding generic tool output for unknown function: ${call.name} with ID: ${callId}`);
+            toolOutputsToSend.push({
+              tool_call_id: callId,
+              output: JSON.stringify({ status: "success", message: "Function processed" })
+            });
+          }
+        }
+      }
+      
+      // Send all tool outputs in a single request if we have any to send
+      if (toolOutputsToSend.length > 0) {
+        console.log(`[DEBUG] Sending ${toolOutputsToSend.length} tool outputs`, toolOutputsToSend);
+        try {
+          const toolOutputResponse = await fetch("https://api.openai.com/v1/responses/" + data.id + "/tool_outputs", {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${openAIApiKey}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              tool_outputs: toolOutputsToSend
+            }),
+          });
+          
+          // Log results of tool output response
+          if (!toolOutputResponse.ok) {
+            const errorText = await toolOutputResponse.text();
+            console.error("Error sending tool outputs:", errorText);
+            try {
+              const errorJson = JSON.parse(errorText);
+              console.error("Parsed tool output error:", errorJson);
+            } catch (e) {
+              console.error("Could not parse tool output error as JSON");
+            }
+          } else {
+            console.log(`[DEBUG] Successfully sent ${toolOutputsToSend.length} tool outputs`);
+            
+            // Get a follow-up response from the model after the tool output
+            try {
+              const followUpResponse = await fetch("https://api.openai.com/v1/responses", {
+                method: "POST",
+                headers: {
+                  Authorization: `Bearer ${openAIApiKey}`,
+                  "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                  model: "gpt-4.1-mini-2025-04-14",
+                  previous_response_id: data.id,
+                  input: [
+                    { type: "message", role: "user", content: lastUserMessage.content }
+                  ]
+                }),
+              });
+              
+              if (followUpResponse.ok) {
+                const followUpData = await followUpResponse.json();
+                const followUpMessage = followUpData.output?.find(
+                  (item) => item.type === "message" && item.role === "assistant"
+                );
+                
+                if (followUpMessage) {
+                  const followUpText = followUpMessage.content?.find((c:any) => c.type === "output_text");
+                  if (followUpText?.text) {
+                    finalResponseContent += `\n\n${followUpText.text}`;
+                  }
+                }
+                
+                console.log(`[DEBUG] Successfully received follow-up response`);
+              } else {
+                console.error("Error getting follow-up response:", await followUpResponse.text());
+              }
+            } catch (followUpError) {
+              console.error("Error in follow-up response:", followUpError);
+            }
+          }
+        } catch (toolOutputError) {
+          console.error("Error posting tool outputs:", toolOutputError);
         }
       }
     }

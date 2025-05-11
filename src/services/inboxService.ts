@@ -192,6 +192,33 @@ export const inboxService = {
   },
 
   /**
+   * Updates a conversation's event_scheduled status
+   */
+  async updateEventScheduled(
+    conversationId: string,
+    eventScheduled: boolean = true
+  ): Promise<{ success: boolean; error: Error | null }> {
+    try {
+      const { error } = await supabase
+        .from("conversations")
+        .update({ event_scheduled: eventScheduled, updated_at: new Date().toISOString() })
+        .eq("id", conversationId);
+
+      if (error) throw error;
+      return { success: true, error: null };
+    } catch (error) {
+      console.error("Error updating event_scheduled status:", error);
+      return {
+        success: false,
+        error:
+          error instanceof Error
+            ? error
+            : new Error("An unknown error occurred"),
+      };
+    }
+  },
+
+  /**
    * Gets conversation details including messages and form fields
    */
   async getConversationDetails(conversationId: string): Promise<{
