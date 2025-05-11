@@ -1,12 +1,19 @@
 import React, { useEffect, useState } from 'react';
 import { useChatContext } from '@/hooks/useChatContext';
-import { useAgentChatUser } from '@/hooks/useAgentChatUser';
+import { Tables } from '@/types/database.types';
 
 interface SchedulingWidgetProps {
   url?: string;
   height?: number;
   provider?: 'calendly' | 'google' | 'other';
   buttonText?: string;
+}
+
+interface SkillsScheduling {
+  enabled?: boolean;
+  booking_type?: string;
+  scheduling_link?: string;
+  instructions?: string;
 }
 
 export const SchedulingWidget: React.FC<SchedulingWidgetProps> = ({
@@ -16,11 +23,12 @@ export const SchedulingWidget: React.FC<SchedulingWidgetProps> = ({
 }) => {
   const [isLoaded, setIsLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { agent, organization } = useChatContext();
-  const { user: agentChatUser } = useAgentChatUser();
+  const { agent, organization, agentChatUser } = useChatContext();
   
   // Get the scheduling link from the agent if not provided directly
-  const schedulingLink = url || agent?.skills_scheduling?.scheduling_link;
+  // First check if the skills_scheduling object exists and has scheduling_link
+  const agentSchedulingLink = agent?.skills_scheduling as SkillsScheduling | undefined;
+  const schedulingLink = url || agentSchedulingLink?.scheduling_link;
   
   // Use organization primary color for button styling
   const primaryColor = organization?.brand_color || "#4F46E5";
@@ -61,16 +69,18 @@ export const SchedulingWidget: React.FC<SchedulingWidgetProps> = ({
     // Get user info for prefilling
     const prefillParams: Record<string, string> = {};
     
-    if (agentChatUser?.full_name) {
-      prefillParams.name = agentChatUser.full_name;
+    if (agentChatUser?.name) {
+      prefillParams.name = agentChatUser.name;
     }
     
     if (agentChatUser?.email) {
       prefillParams.email = agentChatUser.email;
     }
     
-    if (agentChatUser?.phone) {
-      prefillParams.phone = agentChatUser.phone;
+    // Check if phone exists before using it (not in the type definition)
+    const phone = (agentChatUser as any)?.phone;
+    if (phone) {
+      prefillParams.phone = phone;
     }
     
     // Build the URL with prefill parameters
