@@ -1,3 +1,8 @@
+/**
+ * @deprecated This module is part of the deprecated chat-with-agent-v2 function.
+ * Please use chat-with-agent instead.
+ */
+
 // Database interactions
 export async function updateConversationState(conversationId, state) {
   const supabaseUrl = Deno.env.get('SUPABASE_URL');

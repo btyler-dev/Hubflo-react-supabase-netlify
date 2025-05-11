@@ -4,6 +4,11 @@ import { buildSystemMessage } from "./context-builder.ts";
 import { buildTools } from "./tools.ts";
 import { updateConversationState } from "./database.ts";
 import { parseAssistantResponse } from "./response-parser.ts";
+
+/**
+ * @deprecated This function is deprecated. Please use 'chat-with-agent' instead.
+ * This is kept for backward compatibility only.
+ */
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -129,6 +134,7 @@ serve(async (req)=>{
     console.log("System message length:", systemMessage.length);
     const openAIRequestBody = {
       model: 'gpt-4o',
+      temperature: 0.35,
       input: [
         // System message (using developer role for highest precedence)
         {
