@@ -47,7 +47,7 @@ export interface SchedulingSkillConfig {
 
 const schedulingSchema = z.object({
   booking_type: z.string().min(1, "Booking type is required"),
-  scheduling_link: z.string().url("Must be a valid URL").optional(),
+  scheduling_link: z.string().url("Must be a valid URL").optional().or(z.string().length(0)),
   instructions: z.string().optional(),
 });
 
@@ -70,6 +70,7 @@ const SchedulingSkillModal = ({
   const form = useForm<FormValues>({
     resolver: zodResolver(schedulingSchema),
     defaultValues,
+    mode: "onChange",
   });
 
   // Update form when initialValues change
@@ -110,8 +111,13 @@ const SchedulingSkillModal = ({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[550px] bg-white">
+    <Dialog 
+      open={isOpen} 
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <DialogContent className="sm:max-w-[550px] bg-white overflow-auto max-h-[90vh]">
         <DialogHeader>
           <DialogTitle>Configure Scheduling Settings</DialogTitle>
           <DialogDescription>
@@ -120,7 +126,11 @@ const SchedulingSkillModal = ({
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <form 
+            onSubmit={form.handleSubmit(onSubmit)} 
+            className="space-y-6"
+            onClick={(e) => e.stopPropagation()}
+          >
             <FormField
               control={form.control}
               name="booking_type"
@@ -133,9 +143,10 @@ const SchedulingSkillModal = ({
                   <Select
                     value={field.value}
                     onValueChange={field.onChange}
+                    disabled={isSaving}
                   >
                     <FormControl>
-                      <SelectTrigger>
+                      <SelectTrigger className="bg-white">
                         <SelectValue placeholder="Select booking type" />
                       </SelectTrigger>
                     </FormControl>
@@ -162,6 +173,8 @@ const SchedulingSkillModal = ({
                     <Input
                       placeholder="https://calendly.com/yourusername"
                       {...field}
+                      className="bg-white"
+                      disabled={isSaving}
                     />
                   </FormControl>
                   <FormMessage />
@@ -181,7 +194,8 @@ const SchedulingSkillModal = ({
                   <FormControl>
                     <Textarea
                       placeholder="e.g., Ask about the preferred time zone, collect meeting agenda items, etc."
-                      className="min-h-[80px] resize-y"
+                      className="min-h-[80px] resize-y bg-white"
+                      disabled={isSaving}
                       {...field}
                     />
                   </FormControl>
