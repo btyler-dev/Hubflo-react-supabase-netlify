@@ -21,7 +21,6 @@ export const SchedulingWidget: React.FC<SchedulingWidgetProps> = ({
   buttonText = "Schedule a meeting",
   provider = 'calendly'
 }) => {
-  const [isLoaded, setIsLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { agent, organization, agentChatUser } = useChatContext();
   
@@ -33,34 +32,8 @@ export const SchedulingWidget: React.FC<SchedulingWidgetProps> = ({
   // Use organization primary color for button styling
   const primaryColor = organization?.brand_color || "#4F46E5";
   const darkerColor = adjustColor(primaryColor, -20);
-  
-  useEffect(() => {
-    // Load the Calendly script for popup widget
-    const scriptId = 'calendly-script';
-    let script = document.getElementById(scriptId) as HTMLScriptElement;
-
-    if (!script) {
-      script = document.createElement('script');
-      script.id = scriptId;
-      script.src = 'https://assets.calendly.com/assets/external/widget.js';
-      script.async = true;
-      script.onload = () => {
-        setIsLoaded(true);
-      };
-      document.body.appendChild(script);
-    } else {
-      // Script already exists
-      setIsLoaded(true);
-    }
-  }, []);
 
   const handleButtonClick = () => {
-    // Ensure Calendly is loaded
-    if (!isLoaded) {
-      setError('Scheduling service is still loading. Please try again in a moment.');
-      return;
-    }
-    
     if (!schedulingLink) {
       setError('No scheduling link available');
       return;
@@ -91,15 +64,8 @@ export const SchedulingWidget: React.FC<SchedulingWidgetProps> = ({
       fullUrl = `${schedulingLink}${separator}${params.toString()}`;
     }
     
-    // Open Calendly popup
-    if ((window as any).Calendly) {
-      (window as any).Calendly.initPopupWidget({
-        url: fullUrl
-      });
-    } else {
-      // Fallback - open in new window
-      window.open(fullUrl, '_blank');
-    }
+    // Open in new tab/window (works even with strict CSP)
+    window.open(fullUrl, '_blank');
   };
 
   if (error) {
