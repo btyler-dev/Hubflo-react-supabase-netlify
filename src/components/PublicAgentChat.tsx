@@ -17,6 +17,7 @@ const PublicAgentChat = () => {
   const [searchParams] = useSearchParams();
   const isEmbedded = searchParams.get('embed') === 'true';
   const hideHeader = searchParams.get('hideHeader') === 'true' || isEmbedded;
+  const hideNavBar = searchParams.get('hideNavBar') === 'true';
   const navigate = useNavigate();
   const { toast } = useToast();
   const isMobile = useIsMobile();
@@ -72,6 +73,7 @@ const PublicAgentChat = () => {
     <PublicAgentLayout 
       brandColor={brandColor} 
       isEmbedded={isEmbedded}
+      hideNavBar={hideNavBar}
     >
       <div className={containerClass}>
         <AgentPreviewTab 
