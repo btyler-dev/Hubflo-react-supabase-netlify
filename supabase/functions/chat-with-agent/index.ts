@@ -210,7 +210,24 @@ serve(async (req) => {
     // Define tools for OpenAI Responses API
     // ============================================================
     
-    const tools: any[] = [];
+    const tools: any[] = [
+      // Scheduling tool
+      {
+        type: "function",
+        name: "Trigger_calendly_button",
+        description: "Display a scheduling button to allow the user to book a call or appointment",
+        parameters: {
+          type: "object",
+          properties: {
+            button_text: {
+              type: "string",
+              description: "The text to display on the scheduling button (e.g., 'Schedule a call', 'Book an appointment')"
+            }
+          },
+          required: ["button_text"]
+        }
+      }
+    ];
 
     // Variables for form fields
     let formFieldsData = []; // Initialize at wider scope
@@ -411,6 +428,29 @@ serve(async (req) => {
         systemMessage += `When: ${rule.when_condition}\n`;
         systemMessage += `Then: ${rule.then_action}\n`;
       });
+    }
+
+    // Add scheduling instructions if enabled
+    if (agent.skills_scheduling?.enabled === true) {
+      systemMessage += "\n\n### SCHEDULING CAPABILITY ###\n";
+      systemMessage += "You can help the user schedule a meeting or appointment. When the user expresses interest in scheduling, follow these instructions:\n";
+      systemMessage += "1. Let the user know you can help them schedule a meeting\n";
+      systemMessage += "2. When you determine it's appropriate to display the scheduling options, call the 'Trigger_calendly_button' function\n";
+      systemMessage += "3. Choose a clear and specific button text that matches the user's scheduling needs\n";
+      
+      // Add booking type specific instructions
+      if (agent.skills_scheduling.booking_type === "Calendly") {
+        systemMessage += "\nThis agent uses Calendly for scheduling. You should call the Trigger_calendly_button function when the conversation reaches the point where the user would like to schedule.\n";
+      } else if (agent.skills_scheduling.booking_type === "Manual") {
+        systemMessage += "\nThis agent uses manual scheduling. You should still offer to help schedule but explain that someone will follow up with them to confirm the details.\n";
+      }
+      
+      // Add custom instructions if provided
+      if (agent.skills_scheduling.instructions) {
+        systemMessage += `\nAdditional scheduling instructions: ${agent.skills_scheduling.instructions}\n`;
+      }
+      
+      systemMessage += "\nVery important: Use the <scheduling-widget>YOUR_BUTTON_TEXT</scheduling-widget> tag if you want to display a scheduling button. Replace YOUR_BUTTON_TEXT with appropriate button text that fits the context.\n";
     }
 
     // ============================================================
@@ -700,7 +740,17 @@ Apply these formatting naturally without explaining the formats.`
 
     // Process tool calls
     if (functionCalls.length > 0 && conversationId) {
-      console.log(`[DEBUG] Function calls were found but are now disabled: ${functionCalls.length}`);
+      console.log(`[DEBUG] Processing ${functionCalls.length} function calls`);
+      
+      for (const call of functionCalls) {
+        if (call.name === "Trigger_calendly_button") {
+          console.log(`[DEBUG-SCHEDULING] Received scheduling button request with text: ${call.args.button_text}`);
+          // The button will be displayed by the frontend using the scheduling-widget tag
+          // We'll add the tag to the response content
+          const buttonText = call.args.button_text || "Schedule a meeting";
+          finalResponseContent += `\n\n<scheduling-widget>${buttonText}</scheduling-widget>`;
+        }
+      }
     }
 
     // Create the final response to the user
