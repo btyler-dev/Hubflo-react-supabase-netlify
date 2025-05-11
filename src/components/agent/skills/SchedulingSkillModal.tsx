@@ -110,6 +110,10 @@ const SchedulingSkillModal = ({
     }
   };
 
+  const handleInputKeyDown = (e: React.KeyboardEvent) => {
+    e.stopPropagation();
+  };
+
   return (
     <Dialog 
       open={isOpen} 
@@ -117,7 +121,11 @@ const SchedulingSkillModal = ({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="sm:max-w-[550px] bg-white overflow-auto max-h-[90vh]">
+      <DialogContent 
+        className="sm:max-w-[550px] bg-white overflow-auto max-h-[90vh]"
+        onPointerDownCapture={(e) => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
+      >
         <DialogHeader>
           <DialogTitle>Configure Scheduling Settings</DialogTitle>
           <DialogDescription>
@@ -130,6 +138,7 @@ const SchedulingSkillModal = ({
             onSubmit={form.handleSubmit(onSubmit)} 
             className="space-y-6"
             onClick={(e) => e.stopPropagation()}
+            onPointerDown={(e) => e.stopPropagation()}
           >
             <FormField
               control={form.control}
@@ -144,9 +153,24 @@ const SchedulingSkillModal = ({
                     value={field.value}
                     onValueChange={field.onChange}
                     disabled={isSaving}
+                    onOpenChange={(open) => {
+                      if (open) {
+                        // Prevent event bubbling when opening the select
+                        setTimeout(() => {
+                          const content = document.querySelector('[role="listbox"]');
+                          if (content) {
+                            content.addEventListener('click', (e) => e.stopPropagation(), { capture: true });
+                          }
+                        }, 0);
+                      }
+                    }}
                   >
                     <FormControl>
-                      <SelectTrigger className="bg-white">
+                      <SelectTrigger 
+                        className="bg-white" 
+                        onKeyDown={handleInputKeyDown}
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <SelectValue placeholder="Select booking type" />
                       </SelectTrigger>
                     </FormControl>
@@ -175,6 +199,13 @@ const SchedulingSkillModal = ({
                       {...field}
                       className="bg-white"
                       disabled={isSaving}
+                      onKeyDown={handleInputKeyDown}
+                      onClick={(e) => e.stopPropagation()}
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onInput={(e) => {
+                        field.onChange(e);
+                        e.stopPropagation();
+                      }}
                     />
                   </FormControl>
                   <FormMessage />
@@ -196,6 +227,13 @@ const SchedulingSkillModal = ({
                       placeholder="e.g., Ask about the preferred time zone, collect meeting agenda items, etc."
                       className="min-h-[80px] resize-y bg-white"
                       disabled={isSaving}
+                      onKeyDown={handleInputKeyDown}
+                      onClick={(e) => e.stopPropagation()}
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onInput={(e) => {
+                        field.onChange(e);
+                        e.stopPropagation();
+                      }}
                       {...field}
                     />
                   </FormControl>
@@ -205,10 +243,13 @@ const SchedulingSkillModal = ({
             />
 
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={onClose} disabled={isSaving}>
+              <Button type="button" variant="outline" onClick={(e) => {
+                e.stopPropagation();
+                onClose();
+              }} disabled={isSaving}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={isSaving}>
+              <Button type="submit" disabled={isSaving} onClick={(e) => e.stopPropagation()}>
                 {isSaving ? "Saving..." : "Save Settings"}
               </Button>
             </DialogFooter>
