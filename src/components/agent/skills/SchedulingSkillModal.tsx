@@ -40,17 +40,15 @@ interface SchedulingSkillModalProps {
 
 export interface SchedulingSkillConfig {
   enabled: boolean;
-  scheduling_link: string;
-  before_scheduling?: string;
-  after_scheduling?: string;
-  terminology: string;
+  booking_type: string;
+  scheduling_link?: string;
+  instructions?: string;
 }
 
 const schedulingSchema = z.object({
-  scheduling_link: z.string().url("Must be a valid URL").min(1, "Scheduling link is required"),
-  before_scheduling: z.string().optional(),
-  after_scheduling: z.string().optional(),
-  terminology: z.string(),
+  booking_type: z.string().min(1, "Booking type is required"),
+  scheduling_link: z.string().url("Must be a valid URL").optional(),
+  instructions: z.string().optional(),
 });
 
 type FormValues = Omit<SchedulingSkillConfig, 'enabled'>;
@@ -64,10 +62,9 @@ const SchedulingSkillModal = ({
   const [isSaving, setIsSaving] = useState(false);
 
   const defaultValues: FormValues = {
+    booking_type: initialValues?.booking_type || "Calendly",
     scheduling_link: initialValues?.scheduling_link || "",
-    before_scheduling: initialValues?.before_scheduling || "",
-    after_scheduling: initialValues?.after_scheduling || "",
-    terminology: initialValues?.terminology || "call",
+    instructions: initialValues?.instructions || "",
   };
 
   const form = useForm<FormValues>({
@@ -79,10 +76,9 @@ const SchedulingSkillModal = ({
   useEffect(() => {
     if (initialValues) {
       form.reset({
+        booking_type: initialValues.booking_type || "Calendly",
         scheduling_link: initialValues.scheduling_link || "",
-        before_scheduling: initialValues.before_scheduling || "",
-        after_scheduling: initialValues.after_scheduling || "",
-        terminology: initialValues.terminology || "call",
+        instructions: initialValues.instructions || "",
       });
     } else {
       form.reset(defaultValues);
@@ -127,10 +123,38 @@ const SchedulingSkillModal = ({
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             <FormField
               control={form.control}
+              name="booking_type"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Booking Type</FormLabel>
+                  <FormDescription>
+                    Choose how you want the agent to handle scheduling requests
+                  </FormDescription>
+                  <Select
+                    value={field.value}
+                    onValueChange={field.onChange}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select booking type" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="Manual">Manual</SelectItem>
+                      <SelectItem value="Calendly">Calendly</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
               name="scheduling_link"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Scheduling Link (Required)</FormLabel>
+                  <FormLabel>Scheduling Link (Optional)</FormLabel>
                   <FormDescription>
                     Your public calendar link from Calendly, Cal.com, or similar services. The agent will display this calendar directly within the chat conversation, with visitor email and name automatically pre-filled.
                   </FormDescription>
@@ -145,84 +169,26 @@ const SchedulingSkillModal = ({
               )}
             />
 
-            <div className="border-t pt-4">
-              <h3 className="text-sm font-medium mb-4">Advanced Options</h3>
-
-              <FormField
-                control={form.control}
-                name="before_scheduling"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Before Scheduling (Optional)</FormLabel>
-                    <FormDescription>
-                      Instructions for what the agent should check or ask before displaying the calendar to the user
-                    </FormDescription>
-                    <FormControl>
-                      <Textarea
-                        placeholder="Check if they are an existing client before displaying the calendar"
-                        className="min-h-[80px] resize-y"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="after_scheduling"
-                render={({ field }) => (
-                  <FormItem className="mt-4">
-                    <FormLabel>After Scheduling (Optional)</FormLabel>
-                    <FormDescription>
-                      Instructions for what the agent should say after the user completes scheduling
-                    </FormDescription>
-                    <FormControl>
-                      <Textarea
-                        placeholder="Remind them to accept the calendar invite"
-                        className="min-h-[80px] resize-y"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="terminology"
-                render={({ field }) => (
-                  <FormItem className="mt-4">
-                    <FormLabel>Terminology</FormLabel>
-                    <FormDescription>
-                      How the agent should refer to calendar events when talking to users
-                    </FormDescription>
-                    <Select
-                      value={field.value}
-                      onValueChange={field.onChange}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select a term" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="call">Call</SelectItem>
-                        <SelectItem value="meeting">Meeting</SelectItem>
-                        <SelectItem value="appointment">Appointment</SelectItem>
-                        <SelectItem value="session">Session</SelectItem>
-                        <SelectItem value="consultation">Consultation</SelectItem>
-                        <SelectItem value="interview">Interview</SelectItem>
-                        <SelectItem value="demo">Demo</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
+            <FormField
+              control={form.control}
+              name="instructions"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Instructions (Optional)</FormLabel>
+                  <FormDescription>
+                    Provide any specific instructions for how the agent should handle scheduling requests
+                  </FormDescription>
+                  <FormControl>
+                    <Textarea
+                      placeholder="e.g., Ask about the preferred time zone, collect meeting agenda items, etc."
+                      className="min-h-[80px] resize-y"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={onClose} disabled={isSaving}>
