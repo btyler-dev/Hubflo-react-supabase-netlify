@@ -22,7 +22,7 @@ export const FollowUpSuggestions: React.FC<FollowUpSuggestionsProps> = ({
   console.log('Rendering follow-up suggestions:', suggestions);
 
   return (
-    <div className="w-full overflow-x-auto py-3 px-4 border-b border-gray-100 bg-white"
+    <div className="overflow-x-auto py-2" 
       style={{
         scrollbarWidth: 'none',
         msOverflowStyle: 'none',

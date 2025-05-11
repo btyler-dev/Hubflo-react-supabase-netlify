@@ -8,8 +8,8 @@ import { Tables } from "@/types/database.types";
 import { AgentChatUser } from "@/components/agent/chat/types";
 import { PublicAgentNavBar } from "@/components/agent/chat/PublicAgentNavBar";
 import { FollowUpSuggestions } from '@/components/agent/chat/FollowUpSuggestions';
-import { parseFollowUpSuggestions } from '@/utils/followUpSuggestions';
 import { parseRichContent } from '@/utils/richContentParser';
+import { useSearchParams } from "react-router-dom";
 
 // Define custom organization type for UI-specific properties
 type OrganizationWithUI = Tables<"organizations"> & {
@@ -47,6 +47,9 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
     textColor,
     conversationState
   } = useChatContext();
+  
+  const [searchParams] = useSearchParams();
+  const hideNavBar = searchParams.get('hideNavBar') === 'true';
 
   // Get the first name of the user
   const firstName = userInfo?.name?.split(' ')[0] || "there";
@@ -64,17 +67,12 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
     ? parseRichContent(lastAgentMessage.content) 
     : { bottomContent: [], belowContent: [] };
   
-  const legacyFollowUpSuggestions = lastAgentMessage 
-    ? parseFollowUpSuggestions(lastAgentMessage.content) 
-    : [];
-  
   // Check if there's a scheduling widget
   const hasSchedulingWidget = richContent.belowContent?.some(item => item.type === 'SCHEDULING');
   
   // Combine all suggestions
   const followUpSuggestions = [
     ...richContent.bottomContent.filter(item => item.type === 'FOLLOWUP').map(item => item.content),
-    ...legacyFollowUpSuggestions,
     ...(hasSchedulingWidget ? ["I've booked a slot"] : [])
   ];
   
@@ -89,12 +87,14 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
 
   return (
     <div className="flex flex-col h-screen w-full overflow-hidden">
-      {/* Navbar */}
-      <PublicAgentNavBar 
-        organization={organization}
-        agent={agent}
-        brandColor={brandColor}
-      />
+      {/* Navbar - only shown if not explicitly hidden */}
+      {!hideNavBar && (
+        <PublicAgentNavBar 
+          organization={organization}
+          agent={agent}
+          brandColor={brandColor}
+        />
+      )}
 
       {/* Main Chat Area */}
       <div className="flex-1 flex flex-col overflow-hidden">
@@ -132,7 +132,6 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
                         <span style={{ color: brandColor }}>{firstName}</span>
                         <span className="text-xl">👋</span>
                       </h2>
-                      <p className="text-lg text-gray-600">How can I help you today?</p>
                     </div>
                   </div>
                 </div>
@@ -158,10 +157,10 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
 
               {/* Bottom chat controls */}
               <div className="flex-none">
-                {/* Conversation Starters */}
+                {/* Conversation Starters - right aligned, no full-width border */}
                 {showConversationStarters && (
-                  <div className="border-t">
-                    <div className="max-w-[770px] mx-auto p-4">
+                  <div className="max-w-[770px] mx-auto p-4">
+                    <div className="flex justify-end">
                       <ConversationStarters
                         starters={agent.conversation_starters}
                         onStarterClick={handleSendMessage}
@@ -171,10 +170,10 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
                   </div>
                 )}
                 
-                {/* Follow-up suggestions */}
+                {/* Follow-up suggestions - right aligned, no full-width border */}
                 {showFollowUps && (
-                  <div>
-                    <div className="max-w-[770px] mx-auto">
+                  <div className="max-w-[770px] mx-auto p-4">
+                    <div className="flex justify-end">
                       <FollowUpSuggestions 
                         suggestions={followUpSuggestions} 
                         onSuggestionClick={handleSendMessage} 

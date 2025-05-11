@@ -1,4 +1,3 @@
-
 import React from "react";
 
 interface ConversationStartersProps {
@@ -15,7 +14,7 @@ export const ConversationStarters: React.FC<ConversationStartersProps> = ({
   if (!starters || starters.length === 0) return null;
   
   return (
-    <div className="flex flex-wrap gap-2 p-3 justify-center">
+    <div className="flex flex-wrap gap-2 py-2 justify-end">
       {starters.map((starter, index) => (
         <button
           key={index}

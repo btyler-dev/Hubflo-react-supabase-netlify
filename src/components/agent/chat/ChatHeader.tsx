@@ -28,12 +28,17 @@ export const ChatHeader = ({
   isPublic,
   conversationId
 }: ChatHeaderProps) => {
-  // Determine display name - prioritize organization name over agent name
+  // Always prioritize organization name and logo over agent
   const displayName = organization?.name || agent.agent_name || agent.title;
-  // Determine avatar - prioritize organization logo over agent avatar
+  // Always prioritize organization logo over agent avatar
   const avatarUrl = organization?.logo_url || agent.avatar_url;
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
+
+  // Agent specific setting for phone number display
+  // Show phone if requirePhoneNumber is true or undefined (default), hide if false.
+  const agentContactInfo = agent?.contact_info as { requirePhoneNumber?: boolean } | undefined;
+  const shouldShowPhoneNumber = agentContactInfo?.requirePhoneNumber !== false;
 
   const handleDebugClick = async () => {
     if (!conversationId || !agent?.id) {
@@ -111,7 +116,6 @@ export const ChatHeader = ({
           ) : null}
           <div>
             <h2 className="font-bold text-lg text-white">{displayName}</h2>
-            {isPublic && <p className="text-xs opacity-90 text-white">How can we help you today?</p>}
           </div>
         </div>
 
@@ -120,7 +124,7 @@ export const ChatHeader = ({
           {isPublic && organization?.contact_info && (
             <>
               {/* Cast the JSON to our ContactInfo type */}
-              {((organization.contact_info as unknown) as ContactInfo)?.phone && (
+              {shouldShowPhoneNumber && ((organization.contact_info as unknown) as ContactInfo)?.phone && (
                 <a
                   href={`tel:${((organization.contact_info as unknown) as ContactInfo).phone}`}
                   className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center hover:bg-white/30 transition-colors"
