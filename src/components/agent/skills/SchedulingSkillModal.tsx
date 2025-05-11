@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -64,11 +64,12 @@ const SchedulingSkillModal = ({
 }: SchedulingSkillModalProps) => {
   const [isSaving, setIsSaving] = useState(false);
 
-  const defaultValues: FormValues = {
+  // Memoize default values to avoid recreation on every render
+  const defaultValues: FormValues = useMemo(() => ({
     booking_type: initialValues?.booking_type || "Calendly",
     scheduling_link: initialValues?.scheduling_link || "",
     instructions: initialValues?.instructions || "",
-  };
+  }), [initialValues]);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schedulingSchema),
@@ -86,7 +87,7 @@ const SchedulingSkillModal = ({
     } else {
       form.reset(defaultValues);
     }
-  }, [initialValues, form, defaultValues]);
+  }, [initialValues, form]);
 
   const onSubmit = async (data: FormValues) => {
     setIsSaving(true);
