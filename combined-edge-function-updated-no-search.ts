@@ -142,16 +142,11 @@ function addRules(systemMessage, rules) {
 }
 
 function addUIInstructions(systemMessage) {
-  try {
-    systemMessage += "\n\nAfter providing your main answer, suggest up to 3 follow-up questions or topics that the user might want to explore next. Wrap each follow-up suggestion in <f> tags. For example: '<f>What are your hours?</f>', '<f>Do you offer delivery?</f>'. Keep your follow-up suggestions concise and relevant to the preceding conversation.";
-    
-    systemMessage += "\n\nWhen you are ready to close the conversation in the next interaction or believe the conversation is nearing its conclusion, add the text '<b>Submit & Close</b>' at the end of your message. This will display a button for the user to close the conversation.";
-    
-    return systemMessage;
-  } catch (error) {
-    console.error("Error adding UI instructions:", error);
-    return systemMessage; // Return the original message on error
-  }
+  systemMessage += "\n\nIf relevant, you'll end your answer by suggesting a few quick follow up inputs to the user and format it with <f> tags. For example if asking a question like \"Do you live in NYC\" you can suggest <f>Yes</f> <f>No</f>. Keep in mind that the suggest answers or follow up should be kept short and look like it's a message written by the user not you as an answer or follow up. And only use if it makes sense";
+  
+  systemMessage += "\n\nWhen you are ready to close the conversation in the next interaction or believe the conversation is nearing its conclusion, add the text '<b>Submit & Close</b>' at the end of your message. This will display a button for the user to close the conversation.";
+  
+  return systemMessage;
 }
 
 function addConversationManagementInstructions(systemMessage) {

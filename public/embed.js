@@ -428,7 +428,7 @@
     // Create iframe pointing to the auth page
     const iframe = document.createElement("iframe");
     iframe.className = "ai-chat-widget-iframe";
-    iframe.src = `${origin}/auth/${agentId}?embed=true`;
+    iframe.src = `${origin}/auth/${agentId}?embed=true&hideNavBar=true`;
     iframe.title = "Authentication";
 
     // Listen for messages from the iframe
@@ -456,9 +456,11 @@
 
     // Create iframe - NOTE: We now pass hideHeader=true to hide the built-in header
     const iframe = document.createElement("iframe");
-    iframe.className = "ai-chat-widget-iframe";
-    iframe.src = `${origin}/chat/${agentId}?embed=true&hideHeader=true&embedBubble=true`;
-    iframe.title = "Chat";
+    iframe.style.width = "100%";
+    iframe.style.height = "100%";
+    iframe.style.border = "none";
+    iframe.src = `${origin}/chat/${agentId}?embed=true&hideHeader=true&embedBubble=true&hideNavBar=true`;
+    iframe.title = `Chat with ${agentDisplayName}`;
 
     contentContainer.appendChild(iframe);
     iframeCreated = true;
@@ -523,11 +525,9 @@
         agentData = data.agent;
         organizationData = data.organization;
 
-        // Use agent's title and avatar first, organization info second
-        const displayName =
-          data.agent.title || data.organization?.name || "Assistant";
-        const displayLogo =
-          data.agent.avatar_url || data.organization?.logo_url || "";
+        // Use organization info first, then agent info as fallback
+        const displayName = data.organization?.name || data.agent.title || "Assistant";
+        const displayLogo = data.organization?.logo_url || data.agent.avatar_url || "";
         const brandColor = data.organization?.brand_color || "#060520";
         const agentGreeting = data.agent.welcome_message || welcomeMessage;
 
