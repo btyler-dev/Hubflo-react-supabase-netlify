@@ -649,137 +649,83 @@ Apply these formatting naturally without explaining the formats.`
       throw new Error("Failed to parse OpenAI response: " + e.message);
     }
 
-    // Find assistant message in output array
+    // ------------------------------------------------------------
+    // Handle assistant messages and top-level function calls
+    // ------------------------------------------------------------
+
+    // Find assistant message in output array (may be undefined if the model
+    // only returned tool/function calls)
     const assistantMessage = data.output?.find(
       (item) => item.type === "message" && item.role === "assistant"
     );
 
-    // Find web search calls if any
-    const webSearchCall = data.output?.find(
-      (item) => item.type === "web_search_call"
-    );
+    // Collect any top-level function calls (those returned directly in the
+    // output array). Later we'll merge them with nested calls that can appear
+    // inside assistantMessage.content
+    const topLevelFunctionCalls = (data.output?.filter(
+      (item) => item.type === "function_call"
+    ) ?? []) as any[];
 
-    // Log web search usage if found
-    if (webSearchCall) {
-      console.log(
-        `[DEBUG-WEB-SEARCH] Web search was used in this response. Search ID: ${webSearchCall.id}`
-      );
+    // Extract text content (if any)
+    let finalResponseContent = "";
+    let nestedFunctionCalls: any[] = [];
+    if (assistantMessage) {
+      const textPart = assistantMessage.content?.find((c:any) => c.type === "output_text");
+      if (textPart?.text) finalResponseContent = textPart.text;
+      nestedFunctionCalls = assistantMessage.content?.filter((c:any)=>c.type === "function_call") ?? [];
     }
 
-    if (!assistantMessage) {
-      console.error("No assistant message found in response. Response data:", JSON.stringify(data.output));
-      // Instead of throwing an error, create a default response
-      return new Response(
-        JSON.stringify({
-          response: "I'm sorry, but I couldn't generate a proper response. Please try again.",
-          conversation_id: conversationId,
-          responseId: data.id || null,
-          usage: data.usage ? {
-            prompt_tokens: data.usage.prompt_tokens,
-            completion_tokens: data.usage.completion_tokens,
-            total_tokens: data.usage.total_tokens,
-          } : null,
-          conversationState: "open",
-        }),
-        {
-          headers: {
-            ...corsHeaders,
-            "Content-Type": "application/json",
-          },
-        }
-      );
-    }
+    // Merge nested + top-level calls
+    const allFunctionCalls = [...nestedFunctionCalls, ...topLevelFunctionCalls];
 
-    // Extract text content from assistant message
-    const textContent = assistantMessage.content?.find(
-      (content) => content.type === "output_text"
-    );
-
-    // Extract any URL citations from annotations
-    const annotations = textContent?.annotations || [];
-
-    // Process annotations (will be used for future UI enhancements)
-    const urlCitations = annotations
-      .filter((annotation) => annotation.type === "url_citation")
-      .map((citation) => ({
-        url: citation.url,
-        title: citation.title,
-        startIndex: citation.start_index,
-        endIndex: citation.end_index,
-      }));
-
-    // Log citations if found
-    if (urlCitations.length > 0) {
-      console.log(
-        `[DEBUG-WEB-SEARCH] Found ${urlCitations.length} URL citations in the response`
-      );
-      urlCitations.forEach((citation, index) => {
-        console.log(
-          `[DEBUG-WEB-SEARCH] Citation ${index + 1}: ${citation.title} - ${
-            citation.url
-          }`
-        );
-      });
-    }
-
-    // Extract function calls
-    const functionCalls =
-      assistantMessage.content?.filter(
-        (content) => content.type === "function_call"
-      ) || [];
-
-    // Get the response content
-    const responseContent = textContent?.text || "";
-
-    // Get the response ID
-    const responseId = data.id || null;
-
-    // Track if conversation was closed
-    let conversationClosed = false;
-    let farewellMessage = "";
-
-    // Process tool calls
-    if (functionCalls.length > 0 && conversationId) {
-      console.log(`[DEBUG] Processing ${functionCalls.length} function calls`);
-      
-      for (const call of functionCalls) {
+    // ------------------------------------------------------------
+    // Process tool/function calls (e.g., Trigger_calendly_button)
+    // ------------------------------------------------------------
+    if (allFunctionCalls.length > 0) {
+      console.log(`[DEBUG] Processing ${allFunctionCalls.length} function calls`);
+      for (const call of allFunctionCalls) {
         if (call.name === "Trigger_calendly_button") {
-          console.log(`[DEBUG-SCHEDULING] Received scheduling button request with text: ${call.args.button_text}`);
-          // The button will be displayed by the frontend using the scheduling-widget tag
-          // We'll add the tag to the response content
-          const buttonText = call.args.button_text || "Schedule a meeting";
+          console.log(`[DEBUG-SCHEDULING] Received scheduling button request with text: ${call.args?.button_text}`);
+          const buttonText = call.args?.button_text || "Schedule a meeting";
           finalResponseContent += `\n\n<scheduling-widget>${buttonText}</scheduling-widget>`;
         }
       }
     }
 
-    // Create the final response to the user
-    let finalResponseContent = responseContent;
-
-    // Add usage data if available
-    let usage = null;
-    if (data.usage) {
-      usage = {
-        prompt_tokens: data.usage.prompt_tokens,
-        completion_tokens: data.usage.completion_tokens,
-        total_tokens: data.usage.total_tokens,
-      };
+    // If the model only returned function calls with no text, add a short intro
+    if (!finalResponseContent.trim()) {
+      finalResponseContent = "Sure! Here's an option you can choose:";
     }
 
-    // Return the response with conversation always open
+    // Extract web-search calls (for logging only)
+    const webSearchCall = data.output?.find((item:any) => item.type === "web_search_call");
+    if (webSearchCall) {
+      console.log(`[DEBUG-WEB-SEARCH] Web search was used in this response. Search ID: ${webSearchCall.id}`);
+    }
+
+    // Get the response ID
+    const responseId = data.id || null;
+
+    // ------------------------------------------------------------
+    // Build and return response to client
+    // ------------------------------------------------------------
+
+    const usage = data.usage ? {
+      prompt_tokens: data.usage.prompt_tokens,
+      completion_tokens: data.usage.completion_tokens,
+      total_tokens: data.usage.total_tokens,
+    } : null;
+
     return new Response(
       JSON.stringify({
         response: finalResponseContent,
         conversation_id: conversationId,
-        responseId: responseId,
-        usage: usage,
-        conversationState: "open", // Always keep the conversation open, never complete it
+        responseId,
+        usage,
+        conversationState: "open",
       }),
       {
-        headers: {
-          ...corsHeaders,
-          "Content-Type": "application/json",
-        },
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
       }
     );
   } catch (error) {
