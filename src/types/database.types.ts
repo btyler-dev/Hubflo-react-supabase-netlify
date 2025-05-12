@@ -322,6 +322,7 @@ export type Database = {
           agent_chat_user_id: string | null
           agent_id: string
           created_at: string
+          event_scheduled: boolean | null
           id: string
           state: string
           summary: string | null
@@ -332,6 +333,7 @@ export type Database = {
           agent_chat_user_id?: string | null
           agent_id: string
           created_at?: string
+          event_scheduled?: boolean | null
           id?: string
           state?: string
           summary?: string | null
@@ -342,6 +344,7 @@ export type Database = {
           agent_chat_user_id?: string | null
           agent_id?: string
           created_at?: string
+          event_scheduled?: boolean | null
           id?: string
           state?: string
           summary?: string | null
@@ -548,21 +551,32 @@ export type Database = {
       }
       organizations: {
         Row: {
+          active_agents_count: number | null
           banner_url: string | null
           brand_color: string | null
           business_overview: string | null
           contact_info: Json | null
+          conversations_reset_date: string | null
+          conversations_this_month: number | null
           created_at: string | null
+          current_period_end: string | null
+          files_count: number | null
           general_instructions: string | null
           general_restrictions: string | null
           id: string
           is_super_admin: boolean | null
+          knowledge_items_count: number | null
           legal_disclaimer: string | null
           logo_url: string | null
           name: string
+          plan_id: string | null
           response_length: string | null
           response_length_description: string | null
           services_overview: string | null
+          storage_usage_mb: number | null
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          subscription_status: string | null
           tone_of_voice: string | null
           tone_of_voice_description: string | null
           updated_at: string | null
@@ -570,21 +584,32 @@ export type Database = {
           website_content: string | null
         }
         Insert: {
+          active_agents_count?: number | null
           banner_url?: string | null
           brand_color?: string | null
           business_overview?: string | null
           contact_info?: Json | null
+          conversations_reset_date?: string | null
+          conversations_this_month?: number | null
           created_at?: string | null
+          current_period_end?: string | null
+          files_count?: number | null
           general_instructions?: string | null
           general_restrictions?: string | null
           id?: string
           is_super_admin?: boolean | null
+          knowledge_items_count?: number | null
           legal_disclaimer?: string | null
           logo_url?: string | null
           name: string
+          plan_id?: string | null
           response_length?: string | null
           response_length_description?: string | null
           services_overview?: string | null
+          storage_usage_mb?: number | null
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          subscription_status?: string | null
           tone_of_voice?: string | null
           tone_of_voice_description?: string | null
           updated_at?: string | null
@@ -592,28 +617,47 @@ export type Database = {
           website_content?: string | null
         }
         Update: {
+          active_agents_count?: number | null
           banner_url?: string | null
           brand_color?: string | null
           business_overview?: string | null
           contact_info?: Json | null
+          conversations_reset_date?: string | null
+          conversations_this_month?: number | null
           created_at?: string | null
+          current_period_end?: string | null
+          files_count?: number | null
           general_instructions?: string | null
           general_restrictions?: string | null
           id?: string
           is_super_admin?: boolean | null
+          knowledge_items_count?: number | null
           legal_disclaimer?: string | null
           logo_url?: string | null
           name?: string
+          plan_id?: string | null
           response_length?: string | null
           response_length_description?: string | null
           services_overview?: string | null
+          storage_usage_mb?: number | null
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          subscription_status?: string | null
           tone_of_voice?: string | null
           tone_of_voice_description?: string | null
           updated_at?: string | null
           website?: string | null
           website_content?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "organizations_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       personas: {
         Row: {
@@ -664,6 +708,110 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      plan_features: {
+        Row: {
+          can_collect_files: boolean | null
+          can_collect_phone: boolean | null
+          can_custom_domain: boolean | null
+          can_human_escalation: boolean | null
+          can_multi_language: boolean | null
+          can_remove_powered_by: boolean | null
+          can_web_search: boolean | null
+          created_at: string
+          has_custom_onboarding: boolean | null
+          id: string
+          max_active_agents: number | null
+          max_conversations_per_month: number | null
+          max_files: number | null
+          max_knowledge_items: number | null
+          max_storage_mb: number | null
+          plan_id: string
+          updated_at: string
+        }
+        Insert: {
+          can_collect_files?: boolean | null
+          can_collect_phone?: boolean | null
+          can_custom_domain?: boolean | null
+          can_human_escalation?: boolean | null
+          can_multi_language?: boolean | null
+          can_remove_powered_by?: boolean | null
+          can_web_search?: boolean | null
+          created_at?: string
+          has_custom_onboarding?: boolean | null
+          id?: string
+          max_active_agents?: number | null
+          max_conversations_per_month?: number | null
+          max_files?: number | null
+          max_knowledge_items?: number | null
+          max_storage_mb?: number | null
+          plan_id: string
+          updated_at?: string
+        }
+        Update: {
+          can_collect_files?: boolean | null
+          can_collect_phone?: boolean | null
+          can_custom_domain?: boolean | null
+          can_human_escalation?: boolean | null
+          can_multi_language?: boolean | null
+          can_remove_powered_by?: boolean | null
+          can_web_search?: boolean | null
+          created_at?: string
+          has_custom_onboarding?: boolean | null
+          id?: string
+          max_active_agents?: number | null
+          max_conversations_per_month?: number | null
+          max_files?: number | null
+          max_knowledge_items?: number | null
+          max_storage_mb?: number | null
+          plan_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plan_features_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      plans: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean | null
+          monthly_price: number
+          name: string
+          stripe_price_id: string
+          stripe_product_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          monthly_price: number
+          name: string
+          stripe_price_id: string
+          stripe_product_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          monthly_price?: number
+          name?: string
+          stripe_price_id?: string
+          stripe_product_id?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       profiles: {
         Row: {
@@ -833,24 +981,57 @@ export type Database = {
         Args: { org_name: string; user_id: string }
         Returns: undefined
       }
+      get_conversation_discovered_values: {
+        Args: { conv_id: string }
+        Returns: {
+          id: string
+          conversation_id: string
+          key_name: string
+          value: string
+          created_at: string
+          updated_at: string
+        }[]
+      }
+      get_discovered_values: {
+        Args: { conv_id: string }
+        Returns: {
+          id: string
+          conversation_id: string
+          key_name: string
+          value: string
+          created_at: string
+          updated_at: string
+        }[]
+      }
       get_organization_by_id: {
         Args: { org_id: string }
         Returns: {
+          active_agents_count: number | null
           banner_url: string | null
           brand_color: string | null
           business_overview: string | null
           contact_info: Json | null
+          conversations_reset_date: string | null
+          conversations_this_month: number | null
           created_at: string | null
+          current_period_end: string | null
+          files_count: number | null
           general_instructions: string | null
           general_restrictions: string | null
           id: string
           is_super_admin: boolean | null
+          knowledge_items_count: number | null
           legal_disclaimer: string | null
           logo_url: string | null
           name: string
+          plan_id: string | null
           response_length: string | null
           response_length_description: string | null
           services_overview: string | null
+          storage_usage_mb: number | null
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          subscription_status: string | null
           tone_of_voice: string | null
           tone_of_voice_description: string | null
           updated_at: string | null
@@ -910,6 +1091,10 @@ export type Database = {
           organization_id: string
           similarity: number
         }[]
+      }
+      reset_monthly_conversations: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
       user_belongs_to_organization: {
         Args: { org_id: string }
