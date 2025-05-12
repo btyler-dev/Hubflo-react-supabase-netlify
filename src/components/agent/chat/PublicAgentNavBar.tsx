@@ -30,6 +30,11 @@ export const PublicAgentNavBar: React.FC<PublicAgentNavBarProps> = ({
   const phone = typeof contactInfo.phone === 'string' ? contactInfo.phone : undefined;
   const email = typeof contactInfo.email === 'string' ? contactInfo.email : undefined;
 
+  // Agent specific setting for phone number display
+  // Show phone if requirePhoneNumber is true or undefined (default), hide if false.
+  const agentContactInfo = agent?.contact_info as { requirePhoneNumber?: boolean } | undefined;
+  const shouldShowPhoneNumber = agentContactInfo?.requirePhoneNumber !== false;
+
   return (
     <nav 
       className="w-full flex items-center justify-between px-4 py-2 shadow-sm"
@@ -51,7 +56,7 @@ export const PublicAgentNavBar: React.FC<PublicAgentNavBarProps> = ({
 
       {/* Contact Icons */}
       <div className="flex gap-4">
-        {phone && (
+        {shouldShowPhoneNumber && phone && (
           <a
             href={`tel:${phone}`}
             className="flex items-center justify-center w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 transition-colors"

@@ -58,15 +58,11 @@ export const RichContentRenderer: React.FC<RichContentRendererProps> = ({
       );
 
     case 'SCHEDULING':
-      console.log('Rendering scheduling widget with attributes:', content.attributes);
+      console.log('Rendering scheduling widget with content:', content.content);
       return (
-        <SchedulingWidget
-          url={content.attributes?.url || ''}
-          height={content.attributes?.height ? parseInt(content.attributes.height) : 600}
-          provider={
-            content.attributes?.provider === 'google' ? 'google' :
-            content.attributes?.provider === 'other' ? 'other' : 'calendly'
-          }
+        <SchedulingWidget 
+          buttonText={content.content}
+          provider="calendly"
         />
       );
 

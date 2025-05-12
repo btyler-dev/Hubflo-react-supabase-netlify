@@ -37,14 +37,11 @@ export const RICH_CONTENT_TAGS: Record<RichContentTagType, RichContentTag> = {
     description: 'Interactive buttons inside the chat bubble'
   },
   SCHEDULING: {
-    regex: /<scheduling-widget(?:\s+url="([^"]*)".*?(?:height="([^"]*)")?.*?>.*?|>([^<]+)|>(https?:\/\/[^<]+))<\/scheduling-widget>/gs,
+    regex: /<scheduling-widget>([^<]+)<\/scheduling-widget>/g,
     attributeRegex: /(\w+)="([^"]*)"/g,
     location: 'below',
     component: 'SchedulingWidget',
-    requiredAttributes: ['url'],
-    // For security, only allow calendly.com domain
-    allowedDomains: ['calendly.com'],
-    description: 'Scheduling widgets displayed below the chat bubble'
+    description: 'Scheduling buttons displayed below the chat bubble'
   },
   IFRAME: {
     regex: /<iframe(\s+[^>]*)?>(.*?)<\/iframe>/g,

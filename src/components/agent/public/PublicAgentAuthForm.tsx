@@ -6,7 +6,10 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useSearchParams } from "react-router-dom";
-import { X, Loader2 } from "lucide-react";
+import { X, Loader2, Phone, Mail } from "lucide-react";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { ChatHeader } from "../chat/ChatHeader";
+import { LucideIconByName, IconMap } from "@/components/ui/lucide-icons";
 
 // Create base schema with required fields
 const baseSchema = {
@@ -44,6 +47,7 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
   const [searchParams] = useSearchParams();
   const isEmbeddedParam = searchParams.get('embed') === 'true';
   const hideHeaderParam = searchParams.get('hideHeader') === 'true';
+  const hideNavBar = searchParams.get('hideNavBar') === 'true';
   const actuallyEmbedded = isEmbedded || isEmbeddedParam;
   const shouldHideHeader = hideHeaderParam || (isEmbedded || isEmbeddedParam); // Hide header if embedded or explicitly requested
 
@@ -96,137 +100,220 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
 
   // Get organization name for display or fallback to agent name
   const displayName = organization?.name || agent?.title || "AI Assistant";
+  
+  // Get avatar URL - always prioritize organization logo over agent avatar
+  const avatarUrl = organization?.logo_url || agent?.avatar_url;
 
-  return (
-    <div
-      className="flex items-center justify-center min-h-screen w-full px-4"
-      style={{
-        background: `linear-gradient(to bottom, ${brandColor}20 0%, #ffffff 100%)`
-      }}
-    >
-      {/* Container */}
-      <div className="w-full max-w-md mx-auto rounded-[7px] overflow-hidden bg-white shadow-lg">
-        {/* Header with close button - only show if not hidden */}
-        {!shouldHideHeader && (
-          <div
-            className="w-full flex items-center justify-between p-4"
-            style={{
-              backgroundColor: brandColor,
-              color: brandColor === "#ffffff" || brandColor === "#fff" ? "#000000" : "#ffffff"
-            }}
-          >
-            <div className="flex items-center gap-3">
-              <span className="font-medium text-xl">{displayName}</span>
+  // Create a modified version of the ChatHeader component that doesn't show the tagline
+  const CustomChatHeader = () => {
+    // Always prioritize organization name over agent name
+    const displayName = organization?.name || agent?.agent_name || agent?.title;
+    // Always prioritize organization logo over agent avatar
+    const headerAvatarUrl = organization?.logo_url || agent?.avatar_url;
+
+    // Agent specific setting for phone number display
+    const agentContactInfo = agent?.contact_info as { requirePhoneNumber?: boolean } | undefined;
+    const shouldShowPhoneNumber = agentContactInfo?.requirePhoneNumber !== false;
+
+    return (
+      <div className="flex flex-col">
+        <div
+          className="text-white p-4 flex items-center justify-between"
+          style={{ backgroundColor: brandColor }}
+        >
+          <div className="flex items-center gap-4">
+            {headerAvatarUrl ? (
+              typeof headerAvatarUrl === 'string' && IconMap[headerAvatarUrl] ? (
+                // If avatar_url is a Lucide icon name
+                <div className="h-10 w-10 rounded-full bg-white p-1 flex items-center justify-center">
+                  <LucideIconByName name={headerAvatarUrl} size={20} className="text-gray-700" />
+                </div>
+              ) : (
+                // If avatar_url is an image URL
+                <img
+                  src={headerAvatarUrl}
+                  alt={displayName}
+                  className="h-10 w-10 object-contain rounded-full bg-white p-1"
+                />
+              )
+            ) : null}
+            <div>
+              <h2 className="font-bold text-lg text-white">{displayName}</h2>
+              {/* Tagline removed */}
             </div>
-            {onClose && (
-              <button
-                onClick={onClose}
-                className="p-2 rounded-full hover:bg-white/20 transition-colors"
-              >
-                <X size={24} />
-              </button>
+          </div>
+
+          {/* Contact buttons */}
+          <div className="flex items-center gap-2">
+            {organization?.contact_info && (
+              <>
+                {shouldShowPhoneNumber && (organization.contact_info as any)?.phone && (
+                  <a
+                    href={`tel:${(organization.contact_info as any).phone}`}
+                    className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center hover:bg-white/30 transition-colors"
+                    aria-label="Call us"
+                  >
+                    <Phone size={16} />
+                  </a>
+                )}
+                {(organization.contact_info as any)?.email && (
+                  <a
+                    href={`mailto:${(organization.contact_info as any).email}`}
+                    className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center hover:bg-white/30 transition-colors"
+                    aria-label="Email us"
+                  >
+                    <Mail size={16} />
+                  </a>
+                )}
+              </>
             )}
           </div>
-        )}
+        </div>
 
-        {/* Banner if available */}
-        {bannerUrl && (
-          <div className="w-full h-40 overflow-hidden">
-            <img
-              src={bannerUrl}
-              alt={`${displayName} banner`}
-              className="w-full h-full object-cover max-h-[140px]"
-            />
+        {/* Legal disclaimer - show if available */}
+        {organization?.legal_disclaimer && (
+          <div 
+            className="bg-[#fafafa] text-xs text-center py-2 px-4 border-t border-gray-200"
+            style={{ borderColor: `${brandColor}33` }}
+          >
+            {organization.legal_disclaimer}
           </div>
         )}
+      </div>
+    );
+  };
 
-        {/* Form Section with white background */}
-        <div className="w-full px-6 py-8 bg-white">
-          {/* Form Heading - Left aligned */}
-          <h3 className="text-2xl font-bold mb-2" style={{ color: brandColor }}>
-            Welcome!
-          </h3>
-          <p className="text-gray-700 mb-6">
-            Please provide your information to chat with {displayName}.
-          </p>
+  return (
+    <div className="flex flex-col h-full w-full overflow-hidden bg-white">
+      {/* Custom Header without tagline - only show if hideNavBar is not true */}
+      {!hideNavBar && (
+        <div className="flex-shrink-0">
+          <CustomChatHeader />
+        </div>
+      )}
 
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-gray-700 font-medium">Your Name</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Enter your name" {...field} className="text-black" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+      {/* Banner if available - styled to match conversation UI */}
+      {bannerUrl && (
+        <div className="max-w-[770px] mx-auto px-4 mt-4 w-full">
+          <img
+            src={bannerUrl}
+            alt={`${displayName} banner`}
+            className="w-full h-auto object-cover rounded-[7px] max-h-[140px]"
+          />
+        </div>
+      )}
 
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-gray-700 font-medium">Your Email</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="email"
-                        placeholder="Enter your email"
-                        {...field}
-                        className="text-black"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              {/* Phone number field - shown always but only required if requirePhoneNumber is true */}
-              <FormField
-                control={form.control}
-                name="phone"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-gray-700 font-medium">
-                      Your Phone Number {requirePhoneNumber && <span className="text-red-500">*</span>}
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        type="tel"
-                        placeholder={requirePhoneNumber ? "Enter your phone number (required)" : "Enter your phone number (optional)"}
-                        {...field}
-                        className="text-black"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <Button
-                type="submit"
-                className="w-full mt-6"
-                disabled={isSubmitting}
-                style={{
-                  backgroundColor: brandColor,
-                  color: brandColor === "#ffffff" ? "#000000" : "#ffffff"
-                }}
-              >
-                {isSubmitting ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Please wait...
-                  </>
+      {/* Chat-like content area */}
+      <div className="flex-1 p-4 overflow-y-auto">
+        <div className="max-w-[770px] mx-auto">
+          {/* Welcome message that looks like a chat message */}
+          <div className="mb-6">
+            <div className="flex items-start gap-2">
+              <Avatar className="h-8 w-8">
+                {avatarUrl ? (
+                  typeof avatarUrl === 'string' && IconMap[avatarUrl] ? (
+                    <div className="h-full w-full rounded-full bg-white flex items-center justify-center">
+                      <LucideIconByName name={avatarUrl} size={16} className="text-gray-700" />
+                    </div>
+                  ) : (
+                    <AvatarImage src={avatarUrl} alt={displayName} />
+                  )
                 ) : (
-                  'Start'
+                  <AvatarFallback>
+                    {displayName.substring(0, 2)}
+                  </AvatarFallback>
                 )}
-              </Button>
-            </form>
-          </Form>
+              </Avatar>
+              <div className="bg-[#f2f2f2] p-3 rounded-[7px] max-w-[80%] text-black prose prose-sm border-none">
+                <p>Hi there! We just need a few details from you before we start our conversation.</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Form that looks like a chat message with max-width */}
+          <div className="ml-10">
+            <div className="bg-[#f2f2f2] p-4 rounded-[7px] max-w-[370px] text-black">
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="name"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-gray-700 font-medium">Your Name</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Enter your name" {...field} className="text-black bg-white" />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="email"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-gray-700 font-medium">Your Email</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="email"
+                            placeholder="Enter your email"
+                            {...field}
+                            className="text-black bg-white"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  {/* Phone number field - only shown if requirePhoneNumber is true */}
+                  {requirePhoneNumber && (
+                    <FormField
+                      control={form.control}
+                      name="phone"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-gray-700 font-medium">
+                            Your Phone Number <span className="text-red-500">*</span>
+                          </FormLabel>
+                          <FormControl>
+                            <Input
+                              type="tel"
+                              placeholder="Enter your phone number (required)"
+                              {...field}
+                              className="text-black bg-white"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
+
+                  <Button
+                    type="submit"
+                    className="w-full mt-6"
+                    disabled={isSubmitting}
+                    style={{
+                      backgroundColor: brandColor,
+                      color: brandColor === "#ffffff" ? "#000000" : "#ffffff"
+                    }}
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Please wait...
+                      </>
+                    ) : (
+                      'Start Conversation'
+                    )}
+                  </Button>
+                </form>
+              </Form>
+            </div>
+          </div>
         </div>
       </div>
     </div>

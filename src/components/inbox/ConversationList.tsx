@@ -82,11 +82,22 @@ const ConversationList = ({
                     {truncatedMessage}
                   </p>
                   <div className="mt-1 flex justify-between items-center">
-                    {conversation.state === 'open' ? (
-                      <span className="bg-blue-500 text-white text-xs px-2 py-0.5 rounded-full">Open</span>
-                    ) : (
-                      <span className="bg-green-500 text-white text-xs px-2 py-0.5 rounded-full">Completed</span>
-                    )}
+                    <div className="flex items-center gap-2">
+                      {conversation.state === 'open' ? (
+                        <span className="bg-blue-500 text-white text-xs px-2 py-0.5 rounded-full">Open</span>
+                      ) : (
+                        <span className="bg-green-500 text-white text-xs px-2 py-0.5 rounded-full">Completed</span>
+                      )}
+                      
+                      {conversation.event_scheduled && (
+                        <span className="bg-purple-500 text-white text-xs px-2 py-0.5 rounded-full flex items-center">
+                          <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                          </svg>
+                          Meeting
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
               );

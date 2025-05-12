@@ -68,8 +68,8 @@ const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
   // For agent messages, we need to process rich content
   const processedContent = parseRichContent(content);
   
-  // Use the agent avatar for agent messages, or organization logo as fallback
-  const avatarUrl = agent?.avatar_url || organization?.logo_url;
+  // Always prioritize organization logo over agent avatar for consistency
+  const avatarUrl = organization?.logo_url || agent?.avatar_url;
 
   // Check if content contains the special "<b>Submit & Close</b>" marker (backward compatibility)
   const hasSubmitCloseButton = content.includes("<b>Submit & Close</b>");

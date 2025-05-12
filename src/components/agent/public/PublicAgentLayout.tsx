@@ -1,4 +1,3 @@
-
 import React from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
 
@@ -6,12 +5,14 @@ interface PublicAgentLayoutProps {
   children: React.ReactNode;
   isEmbedded?: boolean;
   brandColor: string;
+  hideNavBar?: boolean;
 }
 
 export const PublicAgentLayout: React.FC<PublicAgentLayoutProps> = ({ 
   children, 
   isEmbedded = false,
-  brandColor = "#060520"
+  brandColor = "#060520",
+  hideNavBar = false
 }) => {
   const isMobile = useIsMobile();
   

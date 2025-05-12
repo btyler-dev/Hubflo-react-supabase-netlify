@@ -21,7 +21,6 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
   // Scheduling skill state
   const schedulingConfig = agent.skills_scheduling || null;
   const isSchedulingEnabled = !!schedulingConfig?.enabled;
-  const hasSchedulingLink = !!schedulingConfig?.scheduling_link;
   
   // Toggle handlers
   const handleWebSearchToggle = async (enabled: boolean) => {
@@ -43,8 +42,8 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
 
   const handleSchedulingToggle = async (enabled: boolean) => {
     try {
-      // If enabling and no link is configured, open the modal
-      if (enabled && !hasSchedulingLink) {
+      // If enabling and no configuration exists, open the modal
+      if (enabled && !schedulingConfig) {
         setIsSchedulingModalOpen(true);
         return;
       }
@@ -53,8 +52,9 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
       const newConfig: SchedulingSkillConfig = {
         ...schedulingConfig,
         enabled,
+        booking_type: schedulingConfig?.booking_type || "Calendly",
         scheduling_link: schedulingConfig?.scheduling_link || "",
-        terminology: schedulingConfig?.terminology || "call"
+        instructions: schedulingConfig?.instructions || ""
       };
       
       const success = await updateAgent({
@@ -175,10 +175,10 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
               configSection={
                 <div className="flex justify-between items-center mt-3">
                   <p className="text-sm text-gray-500">
-                    {hasSchedulingLink ? (
-                      <>Calendar link connected</>
+                    {schedulingConfig?.booking_type ? (
+                      <>Type: {schedulingConfig.booking_type}</>
                     ) : (
-                      <span className="text-amber-600">Calendar link required</span>
+                      <span className="text-amber-600">Configuration required</span>
                     )}
                   </p>
                   <Button 

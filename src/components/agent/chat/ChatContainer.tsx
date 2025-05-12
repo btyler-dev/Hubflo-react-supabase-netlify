@@ -6,7 +6,7 @@ import { ResetButton } from "@/components/agent/chat/ResetButton";
 import { ConversationStarters } from "@/components/agent/chat/ConversationStarters";
 import { FollowUpSuggestions } from "@/components/agent/chat/FollowUpSuggestions";
 import { parseRichContent } from "@/utils/richContentParser";
-import { parseFollowUpSuggestions } from "@/utils/followUpSuggestions";
+import { useChatState } from "@/hooks/use-chat-state";
 
 interface ChatContainerProps {
   isMobile?: boolean;
@@ -34,9 +34,6 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false }
   const richContent = lastAgentMessage ? parseRichContent(lastAgentMessage.content) : { bottomContent: [], belowContent: [] };
   console.log('Rich content parsed:', richContent);
   
-  const legacyFollowUpSuggestions = lastAgentMessage ? parseFollowUpSuggestions(lastAgentMessage.content) : [];
-  console.log('Legacy follow-up suggestions:', legacyFollowUpSuggestions);
-  
   // Check if there's a scheduling widget
   const hasSchedulingWidget = richContent.belowContent?.some(item => item.type === 'SCHEDULING');
   console.log('Has scheduling widget:', hasSchedulingWidget);
@@ -45,7 +42,6 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false }
   // Add "I've booked a slot" suggestion if there's a scheduling widget
   const followUpSuggestions = [
     ...richContent.bottomContent.filter(item => item.type === 'FOLLOWUP').map(item => item.content),
-    ...legacyFollowUpSuggestions,
     ...(hasSchedulingWidget ? ["I've booked a slot"] : [])
   ];
   console.log('Follow-up suggestions:', followUpSuggestions);
@@ -75,18 +71,24 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false }
       <div className="flex-none">
         {/* conversation starters (when it's first message) */}
         {showConversationStarters && (
-          <div className="px-4 py-3 border-b border-gray-100 bg-white">
-            <ConversationStarters
-              starters={agent.conversation_starters}
-              onStarterClick={handleSendMessage}
-              brandColor={brandColor}
-            />
+          <div className="px-4 py-3">
+            <div className="flex justify-end">
+              <ConversationStarters
+                starters={agent.conversation_starters}
+                onStarterClick={handleSendMessage}
+                brandColor={brandColor}
+              />
+            </div>
           </div>
         )}
 
         {/* follow‑up suggestions strip */}
         {showFollowUps && (
-          <FollowUpSuggestions suggestions={followUpSuggestions} onSuggestionClick={handleSendMessage} brandColor={brandColor} />
+          <div className="px-4 py-3">
+            <div className="flex justify-end">
+              <FollowUpSuggestions suggestions={followUpSuggestions} onSuggestionClick={handleSendMessage} brandColor={brandColor} />
+            </div>
+          </div>
         )}
 
         {/* input bar */}

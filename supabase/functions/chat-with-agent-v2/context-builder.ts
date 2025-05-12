@@ -1,22 +1,37 @@
 import { fetchFormFields } from "./database.ts";
+
+/**
+ * @deprecated This module is part of the deprecated chat-with-agent-v2 function.
+ * Please use chat-with-agent instead.
+ */
+
 // Builds complete system message from all agent context
 export async function buildSystemMessage(agent, rules, knowledgeItems) {
+  // Start with the base agent instructions
   let systemMessage = agent.instructions || "You are a helpful assistant.";
-  // Add organization context
-  systemMessage = addOrganizationContext(systemMessage, agent);
-  // Add agent-specific context
+  
+  // 1. Add agent-specific context first
   systemMessage = addAgentContext(systemMessage, agent);
-  // Add knowledge items
+  
+  // 2. Add knowledge items (keeping with agent context as they're related)
   systemMessage = addKnowledgeItems(systemMessage, knowledgeItems);
-  // Add rules
-  systemMessage = addRules(systemMessage, rules);
-  // Add form fields (fetched from database)
+  
+  // 3. Add form fields (fetched from database)
   const formFieldsInstructions = await getFormFieldsInstructions(agent.id);
   systemMessage += formFieldsInstructions;
-  // Add UI-specific instructions
+  
+  // 4. Add UI-specific instructions (including follow-up suggestions)
   systemMessage = addUIInstructions(systemMessage);
-  // Add conversation management instructions
+  
+  // 5. Add organization context
+  systemMessage = addOrganizationContext(systemMessage, agent);
+  
+  // 6. Add conversation management instructions
   systemMessage = addConversationManagementInstructions(systemMessage);
+  
+  // 7. Add rules last
+  systemMessage = addRules(systemMessage, rules);
+  
   return systemMessage;
 }
 function addOrganizationContext(systemMessage, agent) {
@@ -74,8 +89,29 @@ function addRules(systemMessage, rules) {
   return systemMessage;
 }
 function addUIInstructions(systemMessage) {
-  systemMessage += "\n\nAfter providing your main answer, suggest up to 3 follow-up questions or topics that the user might want to explore next. Wrap each follow-up suggestion in <f> tags. For example: '<f>What are your hours?</f>', '<f>Do you offer delivery?</f>'. Keep your follow-up suggestions concise and relevant to the preceding conversation.";
-  systemMessage += "\n\nWhen you are ready to close the conversation in the next interaction or believe the conversation is nearing its conclusion, add the text '<b>Submit & Close</b>' at the end of your message. This will display a button for the user to close the conversation.";
+  // Add mandatory formatting section at the beginning
+  systemMessage += `\n\n### MANDATORY RESPONSE FORMAT
+EVERY response must end with exactly 2-3 follow-up suggestions in <f> tags, unless you are closing the conversation.
+
+Your responses must follow this exact pattern:
+1. Your helpful answer to the user's question
+2. 2-3 follow-up suggestions in <f> tags on separate lines
+
+Example format:
+[Your helpful answer]
+
+<f>First follow-up suggestion</f>
+<f>Second follow-up suggestion</f>
+
+The follow-up suggestions must:
+• Be directly relevant to the user's last message
+• Be phrased as things the user might type next
+• Contain NO explanatory text around them
+• Be short (1-5 words each)
+
+### CLOSE THE CONVERSATION
+When the chat has reached its natural conclusion *or* you have collected all REQUIRED information, add the exact text <b>Submit & Close</b> as the **final token** of your message. Do not explain the button. Do not add follow-up suggestions in the same message.`;
+
   return systemMessage;
 }
 function addConversationManagementInstructions(systemMessage) {
