@@ -38,6 +38,7 @@ import PreviewChatBubble from "@/pages/PreviewChatBubble";
 import ContactsPage from "@/pages/Contacts";
 import AuthCallback from "@/pages/AuthCallback";
 import Home from "@/pages/Home";
+import PricingPage from "@/pages/pricing/PricingPage";
 
 export default function App() {
   const [isHydrated, setIsHydrated] = useState(false);
@@ -70,6 +71,7 @@ export default function App() {
             <Route path="/onboarding" element={<Navigate to="/home" replace />} />
             <Route path="/organization-setup" element={<OrganizationSetup />} />
             <Route path="/home" element={<Home />} />
+            <Route path="/pricing" element={<PricingPage />} />
 
             <Route path="/settings/general" element={<GeneralSetupPage />} />
             <Route path="/settings/appearance" element={<AppearanceSettingsPage />} />

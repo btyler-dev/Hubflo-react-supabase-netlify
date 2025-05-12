@@ -1,6 +1,21 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { BookOpen, Inbox, LucideHammer, LogOut, Users, Cog, Palette, Compass, Shield, LayoutDashboard, UserCog, Database, Server } from "lucide-react";
+import {
+  BookOpen,
+  Inbox,
+  LucideHammer,
+  LogOut,
+  Users,
+  Cog,
+  Palette,
+  Compass,
+  Shield,
+  LayoutDashboard,
+  UserCog,
+  Database,
+  Server,
+  CreditCard,
+} from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -25,6 +40,7 @@ const navItems = [
 const settingsItems = [
   { to: "/settings/general", label: "General Setup", icon: Cog },
   { to: "/settings/appearance", label: "Appearance", icon: Palette },
+  { to: "/pricing", label: "Pricing & Plans", icon: CreditCard },
 ];
 
 // Advanced Settings navigation items

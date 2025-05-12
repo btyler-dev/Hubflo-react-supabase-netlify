@@ -168,12 +168,12 @@ export function useRegisterForm() {
           "Your account and organization have been created. Please check your email to verify your account.",
       });
 
-      // Redirect directly to home now that everything is confirmed
-      console.log("Registration complete. Redirecting to home.");
-      navigate("/home", {
+      // Redirect to pricing page now that everything is confirmed
+      console.log("Registration complete. Redirecting to pricing page.");
+      navigate("/pricing", {
         state: {
           message:
-            "Account created successfully! Please check your email to verify your account.",
+            "Account created successfully! Please check your email to verify your account and select a plan to get started.",
         },
         replace: true,
       });
