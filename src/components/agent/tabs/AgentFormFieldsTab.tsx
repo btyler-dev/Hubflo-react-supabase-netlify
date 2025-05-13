@@ -609,11 +609,8 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
             <h3 className="text-md font-medium text-gray-700 mb-3">To collect during the conversation</h3>
             
             <div className="bg-gray-100 rounded-lg p-4 mb-4 border border-gray-300">
-              <h4 className="text-sm font-medium text-gray-900 mb-1 flex items-center">
-                <Info className="h-4 w-4 mr-1.5 text-blue-600" />
-                About Form Questions
-              </h4>
-              <p className="text-sm text-gray-700">
+              <p className="text-sm text-gray-700 flex items-start">
+                <Info className="h-4 w-4 mr-2 text-blue-600 mt-0.5 flex-shrink-0" />
                 Questions can be collected by the AI during a conversation with a user.
                 The AI will ask these questions to gather information.
               </p>
