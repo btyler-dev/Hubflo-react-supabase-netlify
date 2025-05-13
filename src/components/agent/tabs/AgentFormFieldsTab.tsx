@@ -64,6 +64,7 @@ type AgentFormFieldsTabProps = {
 };
 
 const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
+  // Force refresh - add a timestamp comment to trigger HMR
   const [formFields, setFormFields] = useState<FormField[]>([]);
   const [isEditing, setIsEditing] = useState<boolean>(false);
   const [currentFieldIndex, setCurrentFieldIndex] = useState<number | null>(null);
