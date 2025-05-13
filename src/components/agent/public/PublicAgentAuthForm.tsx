@@ -109,6 +109,41 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
       
       setIsLoadingFields(true);
       try {
+        // First check if ANY form fields exist for this agent (for debugging)
+        const { data: allFields, error: allFieldsError } = await supabase
+          .from("form_fields")
+          .select("id, title, field_type")
+          .eq("agent_id", agent.id);
+          
+        console.log("PublicAgentAuthForm: ALL form fields for this agent", {
+          success: !allFieldsError,
+          count: allFields?.length || 0,
+          fields: allFields?.map(f => ({ id: f.id, title: f.title, field_type: f.field_type })) || []
+        });
+        
+        // Debug field_type case sensitivity
+        const fieldTypes = [...new Set(allFields?.map(f => f.field_type) || [])];
+        console.log("PublicAgentAuthForm: All field_type values in database:", fieldTypes);
+        
+        if (allFields?.length && !allFields.some(f => f.field_type === 'pre-session')) {
+          console.log("PublicAgentAuthForm: Warning - No fields with exact 'pre-session' field_type found");
+          
+          // Try alternate capitalizations or check for typos
+          const possibleMatches = allFields.filter(f => 
+            typeof f.field_type === 'string' && 
+            (f.field_type.toLowerCase() === 'pre-session' || 
+             f.field_type.includes('pre') || 
+             f.field_type.includes('session'))
+          );
+          
+          if (possibleMatches.length > 0) {
+            console.log("PublicAgentAuthForm: Found possible field_type matches:", 
+              possibleMatches.map(f => ({ id: f.id, title: f.title, field_type: f.field_type }))
+            );
+          }
+        }
+        
+        // Original query for pre-session fields
         const { data, error } = await supabase
           .from("form_fields")
           .select("*")
@@ -124,6 +159,7 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
           fields: data?.map(f => ({ id: f.id, title: f.title })) || []
         });
         
+        // If we found exact matches, use them
         setPreSessionFields(data || []);
       } catch (error) {
         console.error("Error fetching pre-session fields:", error);
