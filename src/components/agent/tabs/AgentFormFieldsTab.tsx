@@ -22,6 +22,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
+import * as SwitchPrimitives from "@radix-ui/react-switch";
+import { cn } from "@/lib/utils";
 
 type Agent = Tables<"agents">;
 type DbFormField = Tables<"form_fields">;
@@ -63,6 +65,49 @@ type AgentFormFieldsTabProps = {
   agent: Agent;
 };
 
+// Custom FieldToggle component that matches the skills card style
+interface FieldToggleProps {
+  enabled: boolean;
+  onToggle: (enabled: boolean) => void;
+  disabled?: boolean;
+  className?: string;
+}
+
+const FieldToggle: React.FC<FieldToggleProps> = ({ 
+  enabled, 
+  onToggle, 
+  disabled = false,
+  className,
+}) => {
+  return (
+    <div className="flex items-center gap-2">
+      <span className={`text-sm font-medium ${enabled ? "text-green-600" : "text-gray-500"}`}>
+        {enabled ? "Enabled" : "Disabled"}
+      </span>
+      
+      <SwitchPrimitives.Root
+        checked={enabled}
+        onCheckedChange={onToggle}
+        disabled={disabled}
+        className={cn(
+          "relative inline-flex h-7 w-14 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+          "disabled:cursor-not-allowed disabled:opacity-50",
+          enabled ? "bg-green-600" : "bg-gray-300",
+          className
+        )}
+      >
+        <SwitchPrimitives.Thumb
+          className={cn(
+            "pointer-events-none block h-6 w-6 rounded-full bg-white shadow-lg ring-0 transition-transform",
+            enabled ? "translate-x-7" : "translate-x-0"
+          )}
+        />
+      </SwitchPrimitives.Root>
+    </div>
+  );
+};
+
 const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
   // Force refresh - add a timestamp comment to trigger HMR
   const [formFields, setFormFields] = useState<FormField[]>([]);
@@ -70,6 +115,8 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
   const [currentFieldIndex, setCurrentFieldIndex] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [requirePhoneNumber, setRequirePhoneNumber] = useState<boolean>(false);
+  const [requireName, setRequireName] = useState<boolean>(true);
+  const [requireEmail, setRequireEmail] = useState<boolean>(true);
   const [activeSection, setActiveSection] = useState<FieldSection>('in_conversation');
   const [refreshTrigger, setRefreshTrigger] = useState<number>(Date.now()); // Add refresh trigger
   const { toast } = useToast();
@@ -86,23 +133,27 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
       id: 'system-name',
       title: 'Name',
       fieldType: 'text',
-      icon: <></>,
+      icon: <User className="h-4 w-4 mr-2 text-gray-500" />,
       is_required: true,
-      isSystem: true
+      isSystem: true,
+      toggleable: true,
+      enabled: requireName
     },
     {
       id: 'system-email',
       title: 'Email',
       fieldType: 'email',
-      icon: <></>,
+      icon: <Mail className="h-4 w-4 mr-2 text-gray-500" />,
       is_required: true,
-      isSystem: true
+      isSystem: true,
+      toggleable: true,
+      enabled: requireEmail
     },
     {
       id: 'system-phone',
       title: 'Phone Number',
       fieldType: 'phone',
-      icon: <></>,
+      icon: <Phone className="h-4 w-4 mr-2 text-gray-500" />,
       is_required: true,
       isSystem: true,
       toggleable: true,
@@ -154,27 +205,37 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
     fetchFormFields();
   }, [agent?.id, toast]);
 
-  // Check if the agent has phone number setting enabled
+  // Check if the agent has system field requirements enabled
   useEffect(() => {
     if (agent) {
-      // Check agent settings for phone number requirement
-      // This assumes you might store this in agent.contact_info or another field
-      // You'll need to update this once you decide where to store this preference
-      const agentSettings = agent.contact_info as Record<string, unknown> || {};
+      // Get contact info settings from agent
+      const agentSettings = agent.contact_info as { 
+        requirePhoneNumber?: boolean;
+        requireName?: boolean;
+        requireEmail?: boolean;
+        [key: string]: any;
+      } || {};
       setRequirePhoneNumber(agentSettings.requirePhoneNumber === true);
+      setRequireName(agentSettings.requireName !== false); // Default to true if not set
+      setRequireEmail(agentSettings.requireEmail !== false); // Default to true if not set
     }
   }, [agent]);
 
-  // Toggle phone number requirement
-  const togglePhoneNumberRequirement = async (checked: boolean) => {
+  // Toggle field requirement
+  const toggleFieldRequirement = async (field: string, checked: boolean) => {
     try {
       setIsLoading(true);
       
       // Create or update the contact_info object
-      const currentContactInfo = agent.contact_info as Record<string, unknown> || {};
+      const currentContactInfo = agent.contact_info as { 
+        requirePhoneNumber?: boolean;
+        requireName?: boolean;
+        requireEmail?: boolean;
+        [key: string]: any;
+      } || {};
       const updatedContactInfo = {
         ...currentContactInfo,
-        requirePhoneNumber: checked
+        [field]: checked
       };
       
       // Update the agent in the database
@@ -186,20 +247,26 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
       if (error) throw error;
       
       // Update local state
-      setRequirePhoneNumber(checked);
+      if (field === 'requirePhoneNumber') {
+        setRequirePhoneNumber(checked);
+      } else if (field === 'requireName') {
+        setRequireName(checked);
+      } else if (field === 'requireEmail') {
+        setRequireEmail(checked);
+      }
       
       toast({
-        title: checked ? "Phone number enabled" : "Phone number disabled",
+        title: checked ? `${field.replace('require', '')} enabled` : `${field.replace('require', '')} disabled`,
         description: checked 
-          ? "Users will now be asked for their phone number before chat starts." 
-          : "Users will no longer be asked for their phone number."
+          ? `Users will now be asked for their ${field.replace('require', '').toLowerCase()} before chat starts.` 
+          : `Users will no longer be asked for their ${field.replace('require', '').toLowerCase()}.`
       });
     } catch (error) {
-      console.error("Error updating phone number requirement:", error);
+      console.error(`Error updating ${field} requirement:`, error);
       toast({
         variant: "destructive",
         title: "Error",
-        description: "Failed to update phone number requirement."
+        description: `Failed to update ${field.replace('require', '')} requirement`
       });
     } finally {
       setIsLoading(false);
@@ -574,16 +641,77 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
             </p>
           </div>
         
-          {/* Required System Fields */}
+          {/* Initial Inputs Section - Combining System Fields and Pre-Conversation Fields */}
           <div>
-            <h3 className="text-md font-medium text-gray-700 mb-3">Required before conversation starts</h3>
-            <div className="grid gap-3">
-              {systemFields.filter(field => !field.toggleable || field.id !== 'system-phone').map(field => renderFieldCard(field, undefined, true))}
+            <h3 className="text-md font-medium text-gray-700 mb-3">Initial inputs</h3>
+            
+            {/* System Fields with Toggles */}
+            <div className="grid gap-3 mb-4">
+              {/* Name Toggle */}
+              <div className="flex items-center justify-between p-4 border rounded-lg bg-gray-50">
+                <div className="space-y-1 flex-1">
+                  <div className="flex items-center gap-2">
+                    <User className="h-4 w-4 text-gray-500" />
+                    <h3 className="font-medium text-gray-900 text-sm">Name</h3>
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">
+                      Required
+                    </span>
+                    <span className="inline-flex items-center px-2 py-0.5 ml-auto rounded text-xs font-medium bg-gray-100 text-gray-800">
+                      <Lock className="h-3 w-3 mr-1" />
+                      System
+                    </span>
+                  </div>
+                  <div className="flex gap-3">
+                    <span className="text-sm text-muted-foreground flex items-center">
+                      <span className="inline-block w-2 h-2 rounded-full bg-[#060520] mr-1.5"></span>
+                      Text
+                    </span>
+                  </div>
+                </div>
+                
+                <div className="flex items-center space-x-2">
+                  <FieldToggle 
+                    enabled={requireName}
+                    onToggle={(checked) => toggleFieldRequirement('requireName', checked)}
+                  />
+                </div>
+              </div>
+              
+              {/* Email Toggle */}
+              <div className="flex items-center justify-between p-4 border rounded-lg bg-gray-50">
+                <div className="space-y-1 flex-1">
+                  <div className="flex items-center gap-2">
+                    <Mail className="h-4 w-4 text-gray-500" />
+                    <h3 className="font-medium text-gray-900 text-sm">Email</h3>
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">
+                      Required
+                    </span>
+                    <span className="inline-flex items-center px-2 py-0.5 ml-auto rounded text-xs font-medium bg-gray-100 text-gray-800">
+                      <Lock className="h-3 w-3 mr-1" />
+                      System
+                    </span>
+                  </div>
+                  <div className="flex gap-3">
+                    <span className="text-sm text-muted-foreground flex items-center">
+                      <span className="inline-block w-2 h-2 rounded-full bg-[#060520] mr-1.5"></span>
+                      Email
+                    </span>
+                  </div>
+                </div>
+                
+                <div className="flex items-center space-x-2">
+                  <FieldToggle 
+                    enabled={requireEmail}
+                    onToggle={(checked) => toggleFieldRequirement('requireEmail', checked)}
+                  />
+                </div>
+              </div>
               
               {/* Phone Number Toggle */}
               <div className="flex items-center justify-between p-4 border rounded-lg bg-gray-50">
                 <div className="space-y-1 flex-1">
                   <div className="flex items-center gap-2">
+                    <Phone className="h-4 w-4 text-gray-500" />
                     <h3 className="font-medium text-gray-900 text-sm">Phone Number</h3>
                     <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">
                       Required
@@ -602,58 +730,31 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
                 </div>
                 
                 <div className="flex items-center space-x-2">
-                  <Switch 
-                    checked={requirePhoneNumber}
-                    onCheckedChange={togglePhoneNumberRequirement}
+                  <FieldToggle 
+                    enabled={requirePhoneNumber}
+                    onToggle={(checked) => toggleFieldRequirement('requirePhoneNumber', checked)}
                   />
-                  <label className="text-sm font-normal cursor-pointer">
-                    {requirePhoneNumber ? 'Enabled' : 'Disabled'}
-                  </label>
                 </div>
               </div>
             </div>
-          </div>
-          
-          {/* Pre-Session Fields */}
-          <div>
-            <h3 className="text-md font-medium text-gray-700 mb-3">To collect pre-conversation</h3>
             
-            {preSessionFields.length > 0 ? (
-              <div className="grid gap-3">
+            {/* Pre-Session Custom Fields */}
+            {preSessionFields.length > 0 && (
+              <div className="grid gap-3 mt-2">
                 {preSessionFields.map((field, index) => renderFieldCard(field, formFields.indexOf(field)))}
               </div>
-            ) : (
-              <div className="py-10 text-center text-muted-foreground w-full border-2 border-dashed rounded-lg bg-gray-50">
-                <div className="flex flex-col items-center justify-center space-y-3">
-                  <div className="bg-white p-3 rounded-full border shadow-sm">
-                    <Plus className="h-8 w-8 text-blue-600" />
-                  </div>
-                  <h3 className="font-medium text-gray-900">No pre-conversation questions defined</h3>
-                  <p className="text-sm max-w-md mx-auto">
-                    Add custom questions to collect before the conversation starts, alongside name and email.
-                  </p>
-                  <Button
-                    onClick={() => handleAddField('pre-session')}
-                    className="mt-2 gap-2 px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors"
-                  >
-                    <Plus className="h-4 w-4" />
-                    Add Pre-Chat Question
-                  </Button>
-                </div>
-              </div>
             )}
             
-            {preSessionFields.length > 0 && (
-              <div className="mt-4 flex justify-start">
-                <Button
-                  onClick={() => handleAddField('pre-session')}
-                  className="gap-2 px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors"
-                >
-                  <Plus className="h-4 w-4" />
-                  Add Pre-Chat Question
-                </Button>
-              </div>
-            )}
+            {/* Add Pre-Session Field Button */}
+            <div className={`${preSessionFields.length === 0 ? "mt-2" : "mt-4"} flex justify-start`}>
+              <Button
+                onClick={() => handleAddField('pre-session')}
+                className="gap-2 px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors"
+              >
+                <Plus className="h-4 w-4" />
+                Add Pre-Chat Question
+              </Button>
+            </div>
           </div>
           
           {/* User-Defined Fields - In Conversation */}
