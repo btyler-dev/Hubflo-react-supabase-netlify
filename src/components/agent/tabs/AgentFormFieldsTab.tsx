@@ -550,14 +550,6 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
 
   return (
     <div className="w-full">
-      <div className="mb-6 bg-[#f3f5fb] p-4 rounded-lg border border-[#e4e7f2]">
-        <h3 className="text-md font-medium text-gray-700 mb-2">About Form Questions</h3>
-        <p className="text-sm text-gray-600">
-          Fields configured here will be collected during conversations with this agent. The agent will naturally ask for this information during the chat, and the responses will be stored for your reference.
-          <span className="block mt-1 font-medium">Required questions must be answered before a conversation can be completed.</span>
-        </p>
-      </div>
-
       {isLoading ? (
         <div className="py-10 text-center text-muted-foreground">
           Loading questions...
