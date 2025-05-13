@@ -13,6 +13,7 @@ export type ChatContextType = {
   isPublic: boolean;
   chatMessages: ChatMessage[];
   isLoading: boolean;
+  isConversationLoading: boolean;
   conversationId: string | null;
   conversationState: ConversationState;
   agentChatUser: AgentChatUser | null;
@@ -30,6 +31,10 @@ export type ChatContextType = {
   setConversationId: (id: string | null) => void;
   setConversationState: (state: ConversationState) => void;
   setIsFirstInteraction: (value: boolean) => void;
+  // New properties for pagination
+  hasMoreMessages?: boolean;
+  loadMoreMessages?: () => Promise<void>;
+  isLoadingMore?: boolean;
 };
 
 // Create the context

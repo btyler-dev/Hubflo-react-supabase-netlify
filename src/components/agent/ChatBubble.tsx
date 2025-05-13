@@ -82,7 +82,7 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
           {/* Chat Content - iFrame */}
           <div className="w-full h-full overflow-hidden bg-white">
             <iframe
-              src={`${window.location.origin}/chat/${agentId}?embed=true&hideHeader=true&embedBubble=true&hideNavBar=true`}
+              src={`${window.location.origin}/chat/${agentId}?embed=true&embedBubble=true&hideNavBar=true`}
               className="w-full h-full border-none"
               title={`Chat with ${displayName}`}
               style={{ backgroundColor: 'white' }}
