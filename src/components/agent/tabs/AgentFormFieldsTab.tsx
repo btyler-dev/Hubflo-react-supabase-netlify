@@ -57,7 +57,7 @@ const formFieldSchema = z.object({
 
 type FormFieldValues = z.infer<typeof formFieldSchema>;
 
-type FieldSection = 'in_conversation' | 'post_conversation';
+type FieldSection = 'in_conversation' | 'post_conversation' | 'pre-session';
 
 type AgentFormFieldsTabProps = {
   agent: Agent;
@@ -113,6 +113,7 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
   // Sort fields by their type (in_conversation or post_conversation)
   const inConversationFields = formFields.filter(f => (f as FormField).field_type === 'in_conversation' || !(f as FormField).field_type);
   const postConversationFields = formFields.filter(f => (f as FormField).field_type === 'post_conversation');
+  const preSessionFields = formFields.filter(f => (f as FormField).field_type === 'pre-session');
 
   // Fetch form fields for this agent
   useEffect(() => {
@@ -611,6 +612,48 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
                 </div>
               </div>
             </div>
+          </div>
+          
+          {/* Pre-Session Fields */}
+          <div>
+            <h3 className="text-md font-medium text-gray-700 mb-3">To collect pre-conversation</h3>
+            
+            {preSessionFields.length > 0 ? (
+              <div className="grid gap-3">
+                {preSessionFields.map((field, index) => renderFieldCard(field, formFields.indexOf(field)))}
+              </div>
+            ) : (
+              <div className="py-10 text-center text-muted-foreground w-full border-2 border-dashed rounded-lg bg-gray-50">
+                <div className="flex flex-col items-center justify-center space-y-3">
+                  <div className="bg-white p-3 rounded-full border shadow-sm">
+                    <Plus className="h-8 w-8 text-blue-600" />
+                  </div>
+                  <h3 className="font-medium text-gray-900">No pre-conversation questions defined</h3>
+                  <p className="text-sm max-w-md mx-auto">
+                    Add custom questions to collect before the conversation starts, alongside name and email.
+                  </p>
+                  <Button
+                    onClick={() => handleAddField('pre-session')}
+                    className="mt-2 gap-2 px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Add Pre-Chat Question
+                  </Button>
+                </div>
+              </div>
+            )}
+            
+            {preSessionFields.length > 0 && (
+              <div className="mt-4 flex justify-start">
+                <Button
+                  onClick={() => handleAddField('pre-session')}
+                  className="gap-2 px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors"
+                >
+                  <Plus className="h-4 w-4" />
+                  Add Pre-Chat Question
+                </Button>
+              </div>
+            )}
           </div>
           
           {/* User-Defined Fields - In Conversation */}
