@@ -128,9 +128,15 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
 
                     <div className="text-center">
                       <h2 className="text-2xl font-bold flex items-center justify-center gap-2 mb-1">
-                        <span className="text-gray-800">Hi, </span>
-                        <span style={{ color: brandColor }}>{firstName}</span>
-                        <span className="text-xl">👋</span>
+                        <span className="text-gray-800">Hi </span>
+                        {firstName ? (
+                          <>
+                            <span style={{ color: brandColor }}>{firstName}</span>
+                            <span className="text-xl">👋</span>
+                          </>
+                        ) : (
+                          <span style={{ color: brandColor }}>there 👋</span>
+                        )}
                       </h2>
                     </div>
                   </div>
@@ -183,8 +189,8 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
                   </div>
                 )}
 
-                {/* Input Area */}
-                <div className="p-4 border-t">
+                {/* Input Area - removed border-t */}
+                <div className="p-4">
                   <div className="max-w-[770px] mx-auto">
                     <ChatInput
                       onSendMessage={handleSendMessage}

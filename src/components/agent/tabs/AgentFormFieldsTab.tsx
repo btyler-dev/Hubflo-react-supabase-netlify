@@ -749,10 +749,6 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
                   <div className="bg-white p-3 rounded-full border shadow-sm">
                     <Plus className="h-8 w-8 text-blue-600" />
                   </div>
-                  <h3 className="font-medium text-gray-900">No custom pre-chat questions defined</h3>
-                  <p className="text-sm max-w-md mx-auto">
-                    Add custom questions to collect before the conversation starts, alongside name and email.
-                  </p>
                 </div>
               </div>
             )}
