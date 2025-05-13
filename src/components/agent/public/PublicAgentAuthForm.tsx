@@ -96,7 +96,16 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
   // Fetch pre-session fields when component mounts
   useEffect(() => {
     const fetchPreSessionFields = async () => {
-      if (!agent?.id) return;
+      if (!agent?.id) {
+        console.log("PublicAgentAuthForm: Can't fetch pre-session fields - missing agent.id", agent);
+        return;
+      }
+      
+      console.log("PublicAgentAuthForm: Fetching pre-session fields for agent", {
+        agentId: agent.id, 
+        publicId: agent.public_id,
+        title: agent.title
+      });
       
       setIsLoadingFields(true);
       try {
@@ -108,6 +117,12 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
           .order("position", { ascending: true });
         
         if (error) throw error;
+        
+        console.log("PublicAgentAuthForm: Pre-session fields fetch result", {
+          success: !error,
+          count: data?.length || 0,
+          fields: data?.map(f => ({ id: f.id, title: f.title })) || []
+        });
         
         setPreSessionFields(data || []);
       } catch (error) {
