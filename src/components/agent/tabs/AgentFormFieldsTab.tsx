@@ -71,7 +71,14 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [requirePhoneNumber, setRequirePhoneNumber] = useState<boolean>(false);
   const [activeSection, setActiveSection] = useState<FieldSection>('in_conversation');
+  const [refreshTrigger, setRefreshTrigger] = useState<number>(Date.now()); // Add refresh trigger
   const { toast } = useToast();
+
+  // Force a refresh on mount
+  useEffect(() => {
+    // This will trigger a component refresh
+    setRefreshTrigger(Date.now());
+  }, []);
 
   // System fields that are always required and cannot be removed
   const systemFields: SystemField[] = [
@@ -601,12 +608,12 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
           <div>
             <h3 className="text-md font-medium text-gray-700 mb-3">To collect during the conversation</h3>
             
-            <div className="bg-[#FAFBFC] rounded-lg p-4 mb-4 border border-gray-200">
-              <h4 className="text-sm font-medium text-blue-800 mb-1 flex items-center">
-                <Info className="h-4 w-4 mr-1.5" />
+            <div className="bg-gray-100 rounded-lg p-4 mb-4 border border-gray-300">
+              <h4 className="text-sm font-medium text-gray-900 mb-1 flex items-center">
+                <Info className="h-4 w-4 mr-1.5 text-blue-600" />
                 About Form Questions
               </h4>
-              <p className="text-sm text-blue-700">
+              <p className="text-sm text-gray-700">
                 Questions can be collected by the AI during a conversation with a user.
                 The AI will ask these questions to gather information.
               </p>
@@ -796,12 +803,13 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
                         <Textarea
                           placeholder="Enter options, one per line"
                           {...field}
-                          className="border-gray-200 focus:border-blue-400 focus:ring-blue-400/20 resize-none"
+                          className="border-gray-300 focus:border-blue-500 focus:ring-blue-500/30 resize-none bg-white"
                           style={{
-                            minHeight: '50px',
-                            maxHeight: '120px',
+                            minHeight: '60px',
+                            maxHeight: '140px',
                             height: 'auto',
-                            overflowY: 'auto'
+                            overflowY: 'auto',
+                            padding: '10px'
                           }}
                           rows={1} // Start with one row, will auto-grow
                           onInput={(e) => {
