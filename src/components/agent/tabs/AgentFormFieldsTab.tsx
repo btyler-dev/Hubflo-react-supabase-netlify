@@ -600,7 +600,7 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
           <div>
             <h3 className="text-md font-medium text-gray-700 mb-3">To collect during the conversation</h3>
             
-            <div className="bg-blue-50 rounded-lg p-4 mb-4 border border-blue-100">
+            <div className="bg-[#FAFBFC] rounded-lg p-4 mb-4 border border-gray-200">
               <h4 className="text-sm font-medium text-blue-800 mb-1 flex items-center">
                 <Info className="h-4 w-4 mr-1.5" />
                 About Form Questions
@@ -795,7 +795,19 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
                         <Textarea
                           placeholder="Enter options, one per line"
                           {...field}
-                          className="min-h-32 border-gray-200 focus:border-blue-400 focus:ring-blue-400/20"
+                          className="border-gray-200 focus:border-blue-400 focus:ring-blue-400/20 resize-none"
+                          style={{
+                            minHeight: '50px',
+                            maxHeight: '120px',
+                            height: 'auto',
+                            overflowY: 'auto'
+                          }}
+                          rows={1} // Start with one row, will auto-grow
+                          onInput={(e) => {
+                            const target = e.target as HTMLTextAreaElement;
+                            target.style.height = 'auto';
+                            target.style.height = `${target.scrollHeight}px`;
+                          }}
                         />
                       </FormControl>
                       <FormMessage className="text-xs" />
