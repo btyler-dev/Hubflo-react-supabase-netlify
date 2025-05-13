@@ -125,42 +125,94 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
         const fieldTypes = [...new Set(allFields?.map(f => f.field_type) || [])];
         console.log("PublicAgentAuthForm: All field_type values in database:", fieldTypes);
         
-        if (allFields?.length && !allFields.some(f => f.field_type === 'pre-session')) {
-          console.log("PublicAgentAuthForm: Warning - No fields with exact 'pre-session' field_type found");
-          
-          // Try alternate capitalizations or check for typos
-          const possibleMatches = allFields.filter(f => 
-            typeof f.field_type === 'string' && 
-            (f.field_type.toLowerCase() === 'pre-session' || 
-             f.field_type.includes('pre') || 
-             f.field_type.includes('session'))
-          );
-          
-          if (possibleMatches.length > 0) {
-            console.log("PublicAgentAuthForm: Found possible field_type matches:", 
-              possibleMatches.map(f => ({ id: f.id, title: f.title, field_type: f.field_type }))
-            );
-          }
-        }
+        // Try all possible valid fields regardless of case/spelling
+        let preSessionFieldsData: any[] = [];
         
-        // Original query for pre-session fields
-        const { data, error } = await supabase
+        // First try the exact 'pre-session' field_type
+        const { data: exactData, error: exactError } = await supabase
           .from("form_fields")
           .select("*")
           .eq("agent_id", agent.id)
           .eq("field_type", "pre-session")
           .order("position", { ascending: true });
         
-        if (error) throw error;
+        if (!exactError && exactData && exactData.length > 0) {
+          console.log("Found pre-session fields with exact match:", exactData.length);
+          preSessionFieldsData = exactData;
+        } else {
+          // If we didn't find any exact matches, try other possible variations
+          console.log("No exact match for 'pre-session', checking alternatives...");
+          
+          if (allFields && allFields.length > 0) {
+            // Try to find fields with similar field_type values
+            const possibleMatches = allFields.filter(f => 
+              typeof f.field_type === 'string' && 
+              (f.field_type.toLowerCase() === 'pre-session' ||
+               f.field_type.toLowerCase() === 'presession' ||
+               f.field_type.toLowerCase() === 'pre_session' ||
+               (f.field_type.toLowerCase().includes('pre') && 
+               f.field_type.toLowerCase().includes('session')))
+            );
+            
+            if (possibleMatches.length > 0) {
+              console.log("Found possible matches for pre-session fields:", 
+                possibleMatches.map(f => ({ id: f.id, title: f.title, field_type: f.field_type }))
+              );
+              
+              // Get full data for these fields
+              const matchIds = possibleMatches.map(f => f.id);
+              const { data: matchData, error: matchError } = await supabase
+                .from("form_fields")
+                .select("*")
+                .in("id", matchIds)
+                .order("position", { ascending: true });
+              
+              if (!matchError && matchData && matchData.length > 0) {
+                console.log("Successfully fetched full data for alternative matches:", matchData.length);
+                preSessionFieldsData = matchData;
+              }
+            } else {
+              console.log("No alternative matches found.");
+            }
+          }
+          
+          // Last resort: try to look for fields by agent public_id instead of internal id
+          if (preSessionFieldsData.length === 0 && agent.public_id) {
+            console.log("Attempting to find agent data by public_id instead:", agent.public_id);
+            
+            // First find the agent record using public_id
+            const { data: agentData, error: agentError } = await supabase
+              .from("agents")
+              .select("id")
+              .eq("public_id", agent.public_id)
+              .maybeSingle();
+            
+            if (!agentError && agentData && agentData.id && agentData.id !== agent.id) {
+              console.log("Found alternative agent id:", agentData.id);
+              
+              // Try to find pre-session fields with this agent id
+              const { data: altData, error: altError } = await supabase
+                .from("form_fields")
+                .select("*")
+                .eq("agent_id", agentData.id)
+                .eq("field_type", "pre-session")
+                .order("position", { ascending: true });
+              
+              if (!altError && altData && altData.length > 0) {
+                console.log("Found pre-session fields with alternative agent id:", altData.length);
+                preSessionFieldsData = altData;
+              }
+            }
+          }
+        }
         
-        console.log("PublicAgentAuthForm: Pre-session fields fetch result", {
-          success: !error,
-          count: data?.length || 0,
-          fields: data?.map(f => ({ id: f.id, title: f.title })) || []
+        // Set the fields we found (either exact matches or alternatives)
+        console.log("PublicAgentAuthForm: Final pre-session fields result", {
+          count: preSessionFieldsData.length,
+          fields: preSessionFieldsData.map(f => ({ id: f.id, title: f.title }))
         });
         
-        // If we found exact matches, use them
-        setPreSessionFields(data || []);
+        setPreSessionFields(preSessionFieldsData);
       } catch (error) {
         console.error("Error fetching pre-session fields:", error);
       } finally {
