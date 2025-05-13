@@ -153,7 +153,7 @@ const AgentDetail = () => {
 
   return (
     <MainLayout>
-      <div className="w-full flex flex-col flex-1 bg-white overflow-hidden">
+      <div className="w-full flex flex-col flex-1 bg-white">
         <div className="sticky top-0 z-40">
           <AgentDetailHeader
             agent={agent}
