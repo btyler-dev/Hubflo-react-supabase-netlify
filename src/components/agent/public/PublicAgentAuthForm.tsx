@@ -10,6 +10,15 @@ import { X, Loader2, Phone, Mail } from "lucide-react";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { ChatHeader } from "../chat/ChatHeader";
 import { LucideIconByName, IconMap } from "@/components/ui/lucide-icons";
+import { supabase } from "@/integrations/supabase/client";
+import { Tables } from "@/types/database.types";
+
+// Define a type for our pre-session field
+interface PreSessionField extends Tables<"form_fields"> {
+  id: string;
+  title: string;
+  is_required: boolean;
+}
 
 // Create base schema with optional fields that become required based on settings
 const baseSchema = {
@@ -17,8 +26,8 @@ const baseSchema = {
 };
 
 // We'll dynamically create the schema based on agent settings
-const createFormSchema = (requireName = true, requireEmail = true, requirePhone = false) => {
-  return z.object({
+const createFormSchema = (requireName = true, requireEmail = true, requirePhone = false, preSessionFields = []) => {
+  const schema = {
     ...(requireName ? {
       name: z.string().min(2, "Name must be at least 2 characters"),
     } : {
@@ -34,7 +43,22 @@ const createFormSchema = (requireName = true, requireEmail = true, requirePhone 
     } : {
       phone: z.string().optional()
     })
+  };
+  
+  // Add dynamic pre-session fields to the schema
+  preSessionFields.forEach(field => {
+    // Create field key using a safe version of the field title
+    const fieldKey = `pre_session_${field.id}`;
+    
+    // Add to schema with validation based on required status
+    if (field.is_required) {
+      schema[fieldKey] = z.string().min(1, `${field.title} is required`);
+    } else {
+      schema[fieldKey] = z.string().optional();
+    }
   });
+  
+  return z.object(schema);
 };
 
 interface PublicAgentAuthFormProps {
@@ -60,6 +84,8 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
   const shouldHideHeader = hideHeaderParam || (isEmbedded || isEmbeddedParam); // Hide header if embedded or explicitly requested
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [preSessionFields, setPreSessionFields] = useState([]);
+  const [isLoadingFields, setIsLoadingFields] = useState(false);
   
   // Check field requirements based on agent settings
   const contactInfo = agent?.contact_info || {};
@@ -67,35 +93,92 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
   const requireEmail = contactInfo.requireEmail !== false; // Default to true if not set
   const requirePhoneNumber = contactInfo.requirePhoneNumber === true; // Default to false if not set
   
+  // Fetch pre-session fields when component mounts
+  useEffect(() => {
+    const fetchPreSessionFields = async () => {
+      if (!agent?.id) return;
+      
+      setIsLoadingFields(true);
+      try {
+        const { data, error } = await supabase
+          .from("form_fields")
+          .select("*")
+          .eq("agent_id", agent.id)
+          .eq("field_type", "pre-session")
+          .order("position", { ascending: true });
+        
+        if (error) throw error;
+        
+        setPreSessionFields(data || []);
+      } catch (error) {
+        console.error("Error fetching pre-session fields:", error);
+      } finally {
+        setIsLoadingFields(false);
+      }
+    };
+    
+    fetchPreSessionFields();
+  }, [agent?.id]);
+  
   // Create the appropriate form schema based on field requirements
-  const formSchema = createFormSchema(requireName, requireEmail, requirePhoneNumber);
+  const formSchema = createFormSchema(requireName, requireEmail, requirePhoneNumber, preSessionFields);
+  
+  // Prepare default values for all fields including dynamic pre-session fields
+  const getDefaultValues = () => {
+    const defaults = {
+      name: "",
+      email: "",
+      phone: ""
+    };
+    
+    // Add pre-session fields with empty default values
+    preSessionFields.forEach(field => {
+      defaults[`pre_session_${field.id}`] = "";
+    });
+    
+    return defaults;
+  };
   
   // Set up form with dynamic schema
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      name: "",
-      email: "",
-      phone: ""
-    },
+    defaultValues: getDefaultValues(),
   });
 
-  // If the requirement changes, reset the validation
+  // If the requirement changes or pre-session fields change, reset the validation and form
   useEffect(() => {
-    form.reset(form.getValues());
-  }, [requireName, requireEmail, requirePhoneNumber]);
+    form.reset(getDefaultValues());
+  }, [requireName, requireEmail, requirePhoneNumber, preSessionFields]);
 
   const handleSubmit = async (data: z.infer<typeof formSchema>) => {
     try {
       setIsSubmitting(true);
-      await onSubmit(data);
+      
+      // Extract pre-session fields data into a separate object
+      const preSessionData = {};
+      preSessionFields.forEach(field => {
+        const fieldKey = `pre_session_${field.id}`;
+        if (data[fieldKey]) {
+          preSessionData[field.id] = data[fieldKey];
+          // Remove from main data object
+          delete data[fieldKey];
+        }
+      });
+      
+      // Add pre-session data to the submission
+      const enrichedData = {
+        ...data,
+        pre_session_fields: preSessionData
+      };
+      
+      await onSubmit(enrichedData);
 
       // If embedded, also send a message to the parent window
       if (actuallyEmbedded && window.parent !== window) {
         window.parent.postMessage({
           type: 'auth_complete',
           agentId: agent?.public_id,
-          userData: data
+          userData: enrichedData
         }, '*');
       }
     } catch (error) {
@@ -299,11 +382,42 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
                       )}
                     />
                   )}
+                  
+                  {/* Pre-session fields - dynamically generated based on fetched fields */}
+                  {preSessionFields.length > 0 && (
+                    <div className="space-y-4 pt-2 border-t border-gray-200">
+                      <h3 className="text-sm font-medium text-gray-700">Additional Information</h3>
+                      
+                      {preSessionFields.map(field => (
+                        <FormField
+                          key={field.id}
+                          control={form.control}
+                          name={`pre_session_${field.id}`}
+                          render={({ field: formField }) => (
+                            <FormItem>
+                              <FormLabel className="text-gray-700 font-medium">
+                                {field.title}
+                                {field.is_required && <span className="text-red-500 ml-1">*</span>}
+                              </FormLabel>
+                              <FormControl>
+                                <Input
+                                  placeholder={`Enter ${field.title.toLowerCase()}`}
+                                  {...formField}
+                                  className="text-black bg-white"
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      ))}
+                    </div>
+                  )}
 
                   <Button
                     type="submit"
                     className="w-full mt-6"
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || isLoadingFields}
                     style={{
                       backgroundColor: brandColor,
                       color: brandColor === "#ffffff" ? "#000000" : "#ffffff"
@@ -313,6 +427,11 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                         Please wait...
+                      </>
+                    ) : isLoadingFields ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Loading...
                       </>
                     ) : (
                       'Start Conversation'
