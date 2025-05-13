@@ -78,17 +78,15 @@ const AgentPreviewContent = ({
         ? "#000000"
         : "#ffffff"
     } as React.CSSProperties}>
-      {/* Only show header if not hidden AND not embedded */}
-      {!hideHeader && (
-        <div className="flex-shrink-0">
-          <ChatHeader
-            agent={agent}
-            brandColor={brandColor}
-            isPublic={isPublic}
-            organization={organization}
-          />
-        </div>
-      )}
+      {/* Always show header */}
+      <div className="flex-shrink-0">
+        <ChatHeader
+          agent={agent}
+          brandColor={brandColor}
+          isPublic={isPublic}
+          organization={organization}
+        />
+      </div>
 
       {isConversationCompleted ? (
         <ThankYouScreen

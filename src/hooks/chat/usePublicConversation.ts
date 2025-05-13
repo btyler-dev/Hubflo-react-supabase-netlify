@@ -1,7 +1,6 @@
-
-import { useState, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
-import { ChatMessage, AgentChatUser } from '@/components/agent/chat/types';
+import { useState, useEffect } from "react";
+import { ChatMessage, AgentChatUser } from "@/components/agent/chat/types";
+import { chatPersistenceService } from "@/services/chatPersistenceService";
 
 export const usePublicConversation = (
   agent: any,
@@ -9,71 +8,106 @@ export const usePublicConversation = (
 ) => {
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
-  const [previousResponseId, setPreviousResponseId] = useState<string | null>(null);
+  const [previousResponseId, setPreviousResponseId] = useState<string | null>(
+    null
+  );
   const [isInitialized, setIsInitialized] = useState(false);
+  const [hasMoreMessages, setHasMoreMessages] = useState(false);
+  const [messagesOffset, setMessagesOffset] = useState(0);
+
+  // Load conversation messages
+  const loadMessages = async (convId: string, offset = 0, limit = 50) => {
+    const { messages, hasMore, error } =
+      await chatPersistenceService.fetchMessages(convId, limit, offset);
+
+    if (error) {
+      console.error("Error loading messages:", error);
+      return false;
+    }
+
+    if (messages && messages.length > 0) {
+      console.log(
+        `Found ${messages.length} messages for existing conversation`
+      );
+
+      if (offset === 0) {
+        // First load - replace messages
+        setChatMessages(messages);
+      } else {
+        // Additional load - prepend older messages
+        setChatMessages((prevMessages) => [...messages, ...prevMessages]);
+      }
+
+      setHasMoreMessages(hasMore);
+
+      // Find the last agent message to get OpenAI message ID
+      const lastAgentMsg = [...messages]
+        .reverse()
+        .find((msg) => msg.type === "agent");
+
+      if (lastAgentMsg && "openaiMessageId" in lastAgentMsg) {
+        setPreviousResponseId(lastAgentMsg.openaiMessageId as string);
+      }
+
+      return true;
+    }
+
+    return false;
+  };
+
+  // Load more messages (for pagination)
+  const loadMoreMessages = async () => {
+    if (!conversationId) return;
+
+    const newOffset = messagesOffset + 50;
+    const success = await loadMessages(conversationId, newOffset);
+
+    if (success) {
+      setMessagesOffset(newOffset);
+    }
+  };
 
   useEffect(() => {
     // Skip if already initialized or if we don't have an agent
     if (isInitialized || !agent) return;
-    
+
     const initializePublicConversation = async () => {
       try {
         console.log("Initializing public conversation for agent:", agent.id);
-        const storedConversationId = localStorage.getItem(`public_chat_${agent.public_id}`);
-        
+        const storedConversationId =
+          chatPersistenceService.getStoredConversationId(agent.public_id);
+
         if (storedConversationId) {
           console.log("Found stored conversation ID:", storedConversationId);
           setConversationId(storedConversationId);
-          
-          const { data: existingMessages, error: messagesError } = await supabase
-            .from('messages')
-            .select('*')
-            .eq('conversation_id', storedConversationId)
-            .order('created_at', { ascending: true });
-            
-          if (messagesError) throw messagesError;
-          
-          if (existingMessages && existingMessages.length > 0) {
-            console.log(`Found ${existingMessages.length} messages for existing conversation`);
-            const formattedMessages = existingMessages.map(msg => ({
-              type: msg.role === 'user' ? 'user' as const : 'agent' as const,
-              content: msg.content,
-              timestamp: msg.created_at || new Date().toISOString()
-            }));
-            
-            setChatMessages(formattedMessages);
-            
-            const lastAssistantMsg = [...existingMessages]
-              .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-              .find(msg => msg.role === 'assistant');
-              
-            if (lastAssistantMsg?.openai_message_id) {
-              setPreviousResponseId(lastAssistantMsg.openai_message_id);
-            }
-          } else {
-            console.log("No messages found for stored conversation, removing from localStorage");
-            localStorage.removeItem(`public_chat_${agent.public_id}`);
+
+          const success = await loadMessages(storedConversationId);
+
+          if (!success) {
+            console.log(
+              "No messages found for stored conversation, removing from localStorage"
+            );
+            chatPersistenceService.clearConversationData(agent.public_id);
             setConversationId(null);
           }
         }
-        
-        // No more welcome message here - we're using the auth form instead
-        
+
         setIsInitialized(true);
       } catch (error) {
         console.error("Error initializing public conversation:", error);
         setIsInitialized(true);
       }
     };
-    
-    initializePublicConversation();
-  }, [agent, isInitialized, chatMessages.length]);
 
-  console.log("usePublicConversation state:", { 
-    conversationId, 
-    messageCount: chatMessages.length, 
+    initializePublicConversation();
+  }, [agent, isInitialized]);
+
+  console.log("usePublicConversation state:", {
+    conversationId,
+    messageCount: chatMessages.length,
     isInitialized,
-    hasAgentChatUser: !!agentChatUser
+    hasAgentChatUser: !!agentChatUser,
+    hasMoreMessages,
   });
 
   return {
@@ -82,6 +116,8 @@ export const usePublicConversation = (
     chatMessages,
     setChatMessages,
     previousResponseId,
-    setPreviousResponseId
+    setPreviousResponseId,
+    hasMoreMessages,
+    loadMoreMessages,
   };
 };

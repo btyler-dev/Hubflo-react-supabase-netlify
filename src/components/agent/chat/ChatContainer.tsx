@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { useChatContext } from "@/hooks/useChatContext";
 import { ChatMessages } from "@/components/agent/chat/ChatMessages";
 import { ChatInput } from "@/components/agent/chat/ChatInput";
@@ -7,6 +7,7 @@ import { ConversationStarters } from "@/components/agent/chat/ConversationStarte
 import { FollowUpSuggestions } from "@/components/agent/chat/FollowUpSuggestions";
 import { parseRichContent } from "@/utils/richContentParser";
 import { useChatState } from "@/hooks/use-chat-state";
+import { ChatContextType } from "@/hooks/useChatContext";
 
 interface ChatContainerProps {
   isMobile?: boolean;
@@ -19,33 +20,60 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false }
     isPublic,
     chatMessages,
     isLoading,
+    isConversationLoading,
     canResetConversation,
     handleSendMessage,
     handleResetConversation,
     handleCloseConversation,
     brandColor,
     textColor,
+    conversationId,
   } = useChatContext();
 
+  // State for message pagination
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+
+  // Get hasMoreMessages and loadMoreMessages from the context
+  const context = useChatContext() as ChatContextType & {
+    hasMoreMessages?: boolean;
+    loadMoreMessages?: () => Promise<void>;
+  };
+
+  const hasMoreMessages = context.hasMoreMessages || false;
+  const loadMoreMessagesFromContext = context.loadMoreMessages;
+
+  const handleLoadMoreMessages = async () => {
+    if (loadMoreMessagesFromContext && !isLoadingMore) {
+      setIsLoadingMore(true);
+      try {
+        await loadMoreMessagesFromContext();
+      } catch (error) {
+        console.error("Error loading more messages:", error);
+      } finally {
+        setIsLoadingMore(false);
+      }
+    }
+  };
+
   const showConversationStarters = chatMessages.length === 1 && agent?.conversation_starters?.length > 0;
-  
+
   const lastAgentMessage = [...chatMessages].reverse().find(m => m.type === "agent");
-  
+
   const richContent = lastAgentMessage ? parseRichContent(lastAgentMessage.content) : { bottomContent: [], belowContent: [] };
   console.log('Rich content parsed:', richContent);
-  
+
   // Check if there's a scheduling widget
   const hasSchedulingWidget = richContent.belowContent?.some(item => item.type === 'SCHEDULING');
   console.log('Has scheduling widget:', hasSchedulingWidget);
   console.log('Below content items:', richContent.belowContent);
-  
+
   // Add "I've booked a slot" suggestion if there's a scheduling widget
   const followUpSuggestions = [
     ...richContent.bottomContent.filter(item => item.type === 'FOLLOWUP').map(item => item.content),
     ...(hasSchedulingWidget ? ["I've booked a slot"] : [])
   ];
   console.log('Follow-up suggestions:', followUpSuggestions);
-  
+
   const showFollowUps = followUpSuggestions.length > 0 && !showConversationStarters;
   console.log('Should show follow-ups:', showFollowUps, 'showConversationStarters:', showConversationStarters);
 
@@ -56,6 +84,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false }
         <ChatMessages
           chatMessages={chatMessages}
           isLoading={isLoading}
+          isConversationLoading={isConversationLoading}
           agent={agent}
           organization={organization}
           brandColor={brandColor}
@@ -64,6 +93,9 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false }
           isMobile={isMobile}
           onSendMessage={handleSendMessage}
           onCloseConversation={handleCloseConversation}
+          hasMoreMessages={hasMoreMessages && !!conversationId}
+          onLoadMoreMessages={handleLoadMoreMessages}
+          isLoadingMore={isLoadingMore}
         />
       </div>
 
