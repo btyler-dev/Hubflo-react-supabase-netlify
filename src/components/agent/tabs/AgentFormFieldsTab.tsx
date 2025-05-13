@@ -571,12 +571,6 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
               Required
             </span>
           )}
-          {isSystemField && (
-            <span className="inline-flex items-center px-2 py-0.5 ml-auto rounded text-xs font-medium bg-gray-100 text-gray-800">
-              <Lock className="h-3 w-3 mr-1" />
-              System
-            </span>
-          )}
         </div>
         <div className="flex gap-3">
           <span className="text-sm text-muted-foreground flex items-center">
@@ -645,26 +639,15 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
           <div>
             <h3 className="text-md font-medium text-gray-700 mb-3">Initial inputs</h3>
             
-            {/* System Fields with Toggles */}
-            <div className="grid gap-3 mb-4">
+            {/* System Fields with Toggles - in a single row */}
+            <div className="grid grid-cols-3 gap-3 mb-4">
               {/* Name Toggle */}
               <div className="flex items-center justify-between p-4 border rounded-lg bg-gray-50">
                 <div className="space-y-1 flex-1">
                   <div className="flex items-center gap-2">
-                    <User className="h-4 w-4 text-gray-500" />
                     <h3 className="font-medium text-gray-900 text-sm">Name</h3>
                     <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">
                       Required
-                    </span>
-                    <span className="inline-flex items-center px-2 py-0.5 ml-auto rounded text-xs font-medium bg-gray-100 text-gray-800">
-                      <Lock className="h-3 w-3 mr-1" />
-                      System
-                    </span>
-                  </div>
-                  <div className="flex gap-3">
-                    <span className="text-sm text-muted-foreground flex items-center">
-                      <span className="inline-block w-2 h-2 rounded-full bg-[#060520] mr-1.5"></span>
-                      Text
                     </span>
                   </div>
                 </div>
@@ -681,20 +664,9 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
               <div className="flex items-center justify-between p-4 border rounded-lg bg-gray-50">
                 <div className="space-y-1 flex-1">
                   <div className="flex items-center gap-2">
-                    <Mail className="h-4 w-4 text-gray-500" />
                     <h3 className="font-medium text-gray-900 text-sm">Email</h3>
                     <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">
                       Required
-                    </span>
-                    <span className="inline-flex items-center px-2 py-0.5 ml-auto rounded text-xs font-medium bg-gray-100 text-gray-800">
-                      <Lock className="h-3 w-3 mr-1" />
-                      System
-                    </span>
-                  </div>
-                  <div className="flex gap-3">
-                    <span className="text-sm text-muted-foreground flex items-center">
-                      <span className="inline-block w-2 h-2 rounded-full bg-[#060520] mr-1.5"></span>
-                      Email
                     </span>
                   </div>
                 </div>
@@ -711,20 +683,9 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
               <div className="flex items-center justify-between p-4 border rounded-lg bg-gray-50">
                 <div className="space-y-1 flex-1">
                   <div className="flex items-center gap-2">
-                    <Phone className="h-4 w-4 text-gray-500" />
                     <h3 className="font-medium text-gray-900 text-sm">Phone Number</h3>
                     <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">
                       Required
-                    </span>
-                    <span className="inline-flex items-center px-2 py-0.5 ml-auto rounded text-xs font-medium bg-gray-100 text-gray-800">
-                      <Lock className="h-3 w-3 mr-1" />
-                      System
-                    </span>
-                  </div>
-                  <div className="flex gap-3">
-                    <span className="text-sm text-muted-foreground flex items-center">
-                      <span className="inline-block w-2 h-2 rounded-full bg-[#060520] mr-1.5"></span>
-                      Phone
                     </span>
                   </div>
                 </div>

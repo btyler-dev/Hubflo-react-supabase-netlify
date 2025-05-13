@@ -196,13 +196,7 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
           </div>
         </div>
         
-        {/* Multi-language Support */}
-        <DisabledSkill
-          icon={<Languages className="h-5 w-5" />}
-          title="Multi-language"
-          subtitle="Enable your agent to communicate in multiple languages and automatically translate responses"
-          comingSoonMessage="Support for over 30 languages coming soon"
-        />
+        {/* Multi-language Support - REMOVED */}
         
         {/* Talk to Human */}
         <DisabledSkill
