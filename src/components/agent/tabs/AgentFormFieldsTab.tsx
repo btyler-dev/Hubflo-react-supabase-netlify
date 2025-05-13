@@ -30,7 +30,7 @@ type DbFormField = Tables<"form_fields">;
 interface FormField extends DbFormField {
   fieldType?: string; // text, select, textarea, etc.
   options?: string[]; // For select fields
-  field_type?: string; // 'in_conversation' or 'post_conversation'
+  field_type: string; // 'in_conversation' or 'post_conversation'
 }
 
 // System reserved fields
@@ -78,7 +78,7 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
       id: 'system-name',
       title: 'Name',
       fieldType: 'text',
-      icon: <User className="h-4 w-4 mr-2 text-gray-500" />,
+      icon: <></>,
       is_required: true,
       isSystem: true
     },
@@ -86,7 +86,7 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
       id: 'system-email',
       title: 'Email',
       fieldType: 'email',
-      icon: <Mail className="h-4 w-4 mr-2 text-gray-500" />,
+      icon: <></>,
       is_required: true,
       isSystem: true
     },
@@ -94,7 +94,7 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
       id: 'system-phone',
       title: 'Phone Number',
       fieldType: 'phone',
-      icon: <Phone className="h-4 w-4 mr-2 text-gray-500" />,
+      icon: <></>,
       is_required: true,
       isSystem: true,
       toggleable: true,
@@ -489,7 +489,7 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
       <div className="space-y-1 flex-1">
         <div className="flex items-center gap-2">
           {isSystemField && 'icon' in field && field.icon}
-          <h3 className="font-medium text-gray-900">{field.title}</h3>
+          <h3 className="font-medium text-gray-900 text-sm">{field.title}</h3>
           {field.is_required && (
             <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">
               Required
@@ -553,8 +553,7 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
       <div className="mb-6 bg-[#f3f5fb] p-4 rounded-lg border border-[#e4e7f2]">
         <h3 className="text-md font-medium text-gray-700 mb-2">About Form Questions</h3>
         <p className="text-sm text-gray-600">
-          Questions configured here will be collected during conversations with this agent. The AI will naturally
-          ask for this information during the chat, and the responses will be stored for your reference.
+          Fields configured here will be collected during conversations with this agent. The agent will naturally ask for this information during the chat, and the responses will be stored for your reference.
           <span className="block mt-1 font-medium">Required questions must be answered before a conversation can be completed.</span>
         </p>
       </div>
@@ -575,8 +574,7 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
               <div className="flex items-center justify-between p-4 border rounded-lg bg-gray-50">
                 <div className="space-y-1 flex-1">
                   <div className="flex items-center gap-2">
-                    <Phone className="h-4 w-4 mr-2 text-gray-500" />
-                    <h3 className="font-medium text-gray-900">Phone Number</h3>
+                    <h3 className="font-medium text-gray-900 text-sm">Phone Number</h3>
                     <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">
                       Required
                     </span>
