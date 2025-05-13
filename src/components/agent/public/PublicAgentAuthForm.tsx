@@ -11,16 +11,24 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { ChatHeader } from "../chat/ChatHeader";
 import { LucideIconByName, IconMap } from "@/components/ui/lucide-icons";
 
-// Create base schema with required fields
+// Create base schema with optional fields that become required based on settings
 const baseSchema = {
-  name: z.string().min(2, "Name must be at least 2 characters"),
-  email: z.string().email("Please enter a valid email address"),
+  // Fields will be conditionally required based on agent settings
 };
 
-// We'll dynamically create the schema based on whether phone is required
-const createFormSchema = (requirePhone = false) => {
+// We'll dynamically create the schema based on agent settings
+const createFormSchema = (requireName = true, requireEmail = true, requirePhone = false) => {
   return z.object({
-    ...baseSchema,
+    ...(requireName ? {
+      name: z.string().min(2, "Name must be at least 2 characters"),
+    } : {
+      name: z.string().optional()
+    }),
+    ...(requireEmail ? {
+      email: z.string().email("Please enter a valid email address"),
+    } : {
+      email: z.string().optional()
+    }),
     ...(requirePhone ? {
       phone: z.string().min(7, "Please enter a valid phone number")
     } : {
@@ -53,11 +61,14 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   
-  // Check if phone number is required based on agent settings
-  const requirePhoneNumber = agent?.contact_info?.requirePhoneNumber === true;
+  // Check field requirements based on agent settings
+  const contactInfo = agent?.contact_info || {};
+  const requireName = contactInfo.requireName !== false; // Default to true if not set
+  const requireEmail = contactInfo.requireEmail !== false; // Default to true if not set
+  const requirePhoneNumber = contactInfo.requirePhoneNumber === true; // Default to false if not set
   
-  // Create the appropriate form schema based on phone requirement
-  const formSchema = createFormSchema(requirePhoneNumber);
+  // Create the appropriate form schema based on field requirements
+  const formSchema = createFormSchema(requireName, requireEmail, requirePhoneNumber);
   
   // Set up form with dynamic schema
   const form = useForm<z.infer<typeof formSchema>>({
@@ -72,7 +83,7 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
   // If the requirement changes, reset the validation
   useEffect(() => {
     form.reset(form.getValues());
-  }, [requirePhoneNumber]);
+  }, [requireName, requireEmail, requirePhoneNumber]);
 
   const handleSubmit = async (data: z.infer<typeof formSchema>) => {
     try {
@@ -235,38 +246,44 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
             <div className="bg-[#f2f2f2] p-4 rounded-[7px] max-w-[370px] text-black">
               <Form {...form}>
                 <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="name"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-gray-700 font-medium">Your Name</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Enter your name" {...field} className="text-black bg-white" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  {/* Only show name field if required */}
+                  {requireName && (
+                    <FormField
+                      control={form.control}
+                      name="name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-gray-700 font-medium">Your Name</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Enter your name" {...field} className="text-black bg-white" />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
 
-                  <FormField
-                    control={form.control}
-                    name="email"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-gray-700 font-medium">Your Email</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="email"
-                            placeholder="Enter your email"
-                            {...field}
-                            className="text-black bg-white"
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  {/* Only show email field if required */}
+                  {requireEmail && (
+                    <FormField
+                      control={form.control}
+                      name="email"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-gray-700 font-medium">Your Email</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="email"
+                              placeholder="Enter your email"
+                              {...field}
+                              className="text-black bg-white"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
                   
                   {/* Phone number field - only shown if requirePhoneNumber is true */}
                   {requirePhoneNumber && (

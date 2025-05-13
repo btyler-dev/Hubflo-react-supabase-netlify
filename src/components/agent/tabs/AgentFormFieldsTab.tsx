@@ -739,14 +739,26 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
             </div>
             
             {/* Pre-Session Custom Fields */}
-            {preSessionFields.length > 0 && (
-              <div className="grid gap-3 mt-2">
+            {preSessionFields.length > 0 ? (
+              <div className="grid gap-3 mt-4">
                 {preSessionFields.map((field, index) => renderFieldCard(field, formFields.indexOf(field)))}
+              </div>
+            ) : (
+              <div className="py-8 text-center text-muted-foreground w-full border-2 border-dashed rounded-lg bg-gray-50 mt-4">
+                <div className="flex flex-col items-center justify-center space-y-3">
+                  <div className="bg-white p-3 rounded-full border shadow-sm">
+                    <Plus className="h-8 w-8 text-blue-600" />
+                  </div>
+                  <h3 className="font-medium text-gray-900">No custom pre-chat questions defined</h3>
+                  <p className="text-sm max-w-md mx-auto">
+                    Add custom questions to collect before the conversation starts, alongside name and email.
+                  </p>
+                </div>
               </div>
             )}
             
             {/* Add Pre-Session Field Button */}
-            <div className={`${preSessionFields.length === 0 ? "mt-2" : "mt-4"} flex justify-start`}>
+            <div className="mt-4 flex justify-start">
               <Button
                 onClick={() => handleAddField('pre-session')}
                 className="gap-2 px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors"
