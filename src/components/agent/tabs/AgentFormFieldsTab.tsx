@@ -600,6 +600,17 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
           <div>
             <h3 className="text-md font-medium text-gray-700 mb-3">To collect during the conversation</h3>
             
+            <div className="bg-blue-50 rounded-lg p-4 mb-4 border border-blue-100">
+              <h4 className="text-sm font-medium text-blue-800 mb-1 flex items-center">
+                <Info className="h-4 w-4 mr-1.5" />
+                About Form Questions
+              </h4>
+              <p className="text-sm text-blue-700">
+                Questions can be collected by the AI during a conversation with a user.
+                The AI will ask these questions to gather information.
+              </p>
+            </div>
+            
             {inConversationFields.length > 0 ? (
               <div className="grid gap-3">
                 {inConversationFields.map((field, index) => renderFieldCard(field, formFields.indexOf(field)))}

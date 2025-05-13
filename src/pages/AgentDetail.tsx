@@ -154,13 +154,15 @@ const AgentDetail = () => {
   return (
     <MainLayout>
       <div className="w-full flex flex-col flex-1 h-[calc(100vh-65px)] bg-white">
-        <AgentDetailHeader
-          agent={agent}
-          updateAgent={updateAgent}
-          actions={<AgentStats agentId={agent.id} />}
-        >
-          <AgentDetailTabs activeTab={activeTab} onTabChange={handleTabChange} agentId={agent.id} showPreviewTab={false} />
-        </AgentDetailHeader>
+        <div className="sticky top-0 z-40">
+          <AgentDetailHeader
+            agent={agent}
+            updateAgent={updateAgent}
+            actions={<AgentStats agentId={agent.id} />}
+          >
+            <AgentDetailTabs activeTab={activeTab} onTabChange={handleTabChange} agentId={agent.id} showPreviewTab={false} />
+          </AgentDetailHeader>
+        </div>
 
         <div className="flex-1 overflow-auto">
           <div className="max-w-[56rem] mx-auto px-6 py-8">
