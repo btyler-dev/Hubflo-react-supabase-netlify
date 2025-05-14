@@ -290,7 +290,7 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
           </div>
 
           {children && (
-            <div className="app-header-tabs mt-8 mb-0 pb-0 w-full">
+            <div className="app-header-tabs mt-4 mb-0 pb-0 w-full">
               {children}
             </div>
           )}
