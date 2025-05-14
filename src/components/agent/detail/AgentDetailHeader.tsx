@@ -151,7 +151,10 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
   };
 
   return (
-    <div className="fixed top-0 left-0 right-0 z-50 bg-white shadow-sm">
+    <div
+      className="fixed top-0 right-0 z-50 bg-white shadow-sm"
+      style={{ left: 'var(--sidebar-width)', width: 'calc(100% - var(--sidebar-width))' }}
+    >
       {/* Top navbar with back button */}
       <div className="w-full py-3 px-6 border-b border-gray-200 flex items-center">
         <Button
