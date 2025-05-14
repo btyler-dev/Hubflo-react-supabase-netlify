@@ -398,12 +398,7 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
         backgroundImage: actuallyEmbedded ? 'none' : `linear-gradient(135deg, ${transparentBrandColor} 0%, #ffffff 100%)`
       }}
     >
-      <div 
-        className={`${actuallyEmbedded ? 'w-full shadow-none' : 'w-full max-w-md shadow-xl'} bg-white rounded-lg overflow-hidden`}
-        style={{
-          ...(isSmallScreen ? { maxWidth: "380px", marginTop: "24px" } : {})
-        }}
-      >
+      <div className={`${actuallyEmbedded ? 'w-full shadow-none' : 'w-full max-w-md shadow-xl'} bg-white rounded-lg overflow-hidden`}>
         {/* Colored header with logo / company name */}
         {!actuallyEmbedded && (
           <div
@@ -439,16 +434,20 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
         )}
 
         {/* Welcome text */}
-        <div className={`${actuallyEmbedded ? 'pt-3' : 'pt-6'} px-4`}>
+        <div
+          className={`${actuallyEmbedded ? 'pt-3' : 'pt-6'} px-4 pb-6`}
+          style={{
+            ...(isSmallScreen ? { maxWidth: "380px", marginTop: "24px", margin: "0 auto" } : {})
+          }}
+        >
+          {/* Welcome message */}
           <div className="mb-6">
             <p className="text-sm text-gray-700">
               Hi there! We just need a few details from you before we start our conversation.
             </p>
           </div>
-        </div>
-
-        {/* Form */}
-        <div className="px-4 pb-6">
+          
+          {/* Form */}
           <Form {...form}>
             <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
               {/* Only show name field if required */}
