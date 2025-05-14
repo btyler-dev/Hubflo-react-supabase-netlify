@@ -248,7 +248,7 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
                     onClick={handleNameEdit}
                     className="text-2xl font-semibold flex items-center group cursor-pointer mb-1"
                   >
-                    {agent.agent_name ? agent.agent_name : <span className="text-gray-400">Choose a name for your agent</span>}
+                    {agent.agent_name ? agent.agent_name : <span className="text-gray-400">Agent name</span>}
                     <Edit className="h-5 w-5 ml-2 opacity-0 group-hover:opacity-100 transition-opacity" />
                   </h1>
                 )}
@@ -272,7 +272,7 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
                     className="text-gray-600 text-sm flex items-center group cursor-pointer"
                     onClick={handleTitleEdit}
                   >
-                    {agent.title}
+                    {agent.title || <span className="text-gray-400">Agent title</span>}
                     <Edit className="h-4 w-4 ml-2 opacity-0 group-hover:opacity-100 transition-opacity" />
                   </div>
                 )}
@@ -287,7 +287,7 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
           </div>
 
           {children && (
-            <div className="app-header-tabs mt-10 mb-0 pb-0 w-full">
+            <div className="app-header-tabs mt-6 mb-0 pb-0 w-full">
               {children}
             </div>
           )}
