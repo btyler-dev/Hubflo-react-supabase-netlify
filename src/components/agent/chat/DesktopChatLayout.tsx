@@ -51,8 +51,10 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
   const [searchParams] = useSearchParams();
   const hideNavBar = searchParams.get('hideNavBar') === 'true';
 
-  // Get the first name of the user
-  const firstName = userInfo?.name?.split(' ')[0] || "there";
+  // Use first name, unless it's an anonymous placeholder
+  const rawFirstName = userInfo?.name?.split(' ')[0] || "";
+  const isAnonymous = rawFirstName.toLowerCase().startsWith('anonymous');
+  const firstName = isAnonymous || rawFirstName === "" ? "" : rawFirstName;
 
   // Show conversation starters if we're at the initial state
   const showConversationStarters = chatMessages.length === 1 && agent?.conversation_starters?.length > 0;
