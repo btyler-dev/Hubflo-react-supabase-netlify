@@ -436,9 +436,7 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
         {/* Welcome text */}
         <div
           className={`${actuallyEmbedded ? 'pt-3' : 'pt-6'} px-4 pb-6`}
-          style={{
-            ...(isSmallScreen ? { maxWidth: "380px", marginTop: "24px", margin: "0 auto" } : {})
-          }}
+          style={isSmallScreen ? { maxWidth: "380px", marginTop: "24px", margin: "0 auto" } : {}}
         >
           {/* Welcome message */}
           <div className="mb-6">
