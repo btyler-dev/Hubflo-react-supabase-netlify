@@ -5,6 +5,7 @@ interface UserInfo {
   name?: string;
   email?: string;
   phone?: string;
+  pre_session_fields?: Record<string, string>;
 }
 
 export const usePublicAgentAuth = (
@@ -117,6 +118,8 @@ export const usePublicAgentAuth = (
             email: data.email || null,
             phone: data.phone || null,
             is_anonymous: true,
+            pre_session_fields: data.pre_session_fields || {},
+            created_by_email: data.email || null
           })
           .select()
           .single();
@@ -139,6 +142,7 @@ export const usePublicAgentAuth = (
             name: data.name || "Anonymous User",
             email: data.email || null,
             phone: data.phone || null,
+            pre_session_fields: data.pre_session_fields || {},
             updated_at: new Date().toISOString(),
           })
           .eq("id", userId);

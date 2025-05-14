@@ -1,4 +1,3 @@
-
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Conversation } from "@/pages/Inbox";
 import { useState, useEffect } from "react";
@@ -12,7 +11,7 @@ interface ConversationFormFieldsProps {
 }
 
 const ConversationFormFields = ({ conversation }: ConversationFormFieldsProps) => {
-  const [formFields, setFormFields] = useState<{ key: string; title: string; value: string }[]>([]);
+  const [formFields, setFormFields] = useState<{ key: string; title: string; value: string; field_type: string }[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   
   useEffect(() => {
@@ -28,19 +27,25 @@ const ConversationFormFields = ({ conversation }: ConversationFormFieldsProps) =
             value,
             field_id,
             form_fields (
-              field_key,
-              title
+              id,
+              title,
+              field_type
             )
           `)
           .eq('conversation_id', conversation.id);
           
         if (error) throw error;
         
-        const formattedFields = data?.map(item => ({
-          key: item.form_fields?.field_key || item.field_id,
-          title: item.form_fields?.title || 'Unknown Field',
-          value: item.value || ''
-        })) || [];
+        const formattedFields = data?.map(item => {
+          // Use type assertion to handle the form_fields type
+          const formField = item.form_fields as any;
+          return {
+            key: item.field_id || '',
+            title: formField?.title || 'Unknown Field',
+            value: item.value || '',
+            field_type: formField?.field_type || 'in_conversation'
+          };
+        }) || [];
         
         setFormFields(formattedFields);
       } catch (error) {
@@ -94,19 +99,64 @@ const ConversationFormFields = ({ conversation }: ConversationFormFieldsProps) =
           
           {/* Form Fields */}
           {formFields.length > 0 ? (
-            <div className="space-y-3">
-              <div className="text-sm font-medium text-muted-foreground">Form Fields</div>
-              <div className="space-y-2">
-                {formFields.map((field, index) => (
-                  <div key={index} className="space-y-1">
-                    <div className="text-xs text-muted-foreground">{field.title}</div>
-                    <div className="text-sm bg-muted/30 p-2 rounded-md break-words">
-                      {field.value || '-'}
-                    </div>
+            <>
+              {/* Pre-Session Fields */}
+              {formFields.some(field => field.field_type === 'pre-session') && (
+                <div className="space-y-3 mb-6">
+                  <div className="text-sm font-medium text-muted-foreground">Pre-Chat Information</div>
+                  <div className="space-y-2">
+                    {formFields
+                      .filter(field => field.field_type === 'pre-session')
+                      .map((field, index) => (
+                        <div key={index} className="space-y-1">
+                          <div className="text-xs text-muted-foreground">{field.title}</div>
+                          <div className="text-sm bg-blue-50 p-2 rounded-md break-words">
+                            {field.value || '-'}
+                          </div>
+                        </div>
+                      ))}
                   </div>
-                ))}
-              </div>
-            </div>
+                </div>
+              )}
+              
+              {/* In-Conversation Fields */}
+              {formFields.some(field => field.field_type === 'in_conversation') && (
+                <div className="space-y-3">
+                  <div className="text-sm font-medium text-muted-foreground">Conversation Fields</div>
+                  <div className="space-y-2">
+                    {formFields
+                      .filter(field => field.field_type === 'in_conversation')
+                      .map((field, index) => (
+                        <div key={index} className="space-y-1">
+                          <div className="text-xs text-muted-foreground">{field.title}</div>
+                          <div className="text-sm bg-muted/30 p-2 rounded-md break-words">
+                            {field.value || '-'}
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              )}
+              
+              {/* Post-Conversation Fields */}
+              {formFields.some(field => field.field_type === 'post_conversation') && (
+                <div className="space-y-3 mt-6">
+                  <div className="text-sm font-medium text-muted-foreground">Extracted Information</div>
+                  <div className="space-y-2">
+                    {formFields
+                      .filter(field => field.field_type === 'post_conversation')
+                      .map((field, index) => (
+                        <div key={index} className="space-y-1">
+                          <div className="text-xs text-muted-foreground">{field.title}</div>
+                          <div className="text-sm bg-purple-50 p-2 rounded-md break-words">
+                            {field.value || '-'}
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              )}
+            </>
           ) : isLoading ? (
             <div className="text-sm text-muted-foreground">Loading form data...</div>
           ) : (

@@ -28,13 +28,23 @@ const PublicAgentChat: React.FC<PublicAgentChatProps> = ({
     if (data.error) {
       setError(data.error.message || "Failed to load agent");
     } else {
+      console.log('PublicAgentChat: Received agent data', {
+        agentId: data.agent?.id,
+        publicId: data.agent?.public_id,
+        title: data.agent?.title
+      });
       setAgentData(data);
     }
     setLoading(false);
   };
 
-  const handleAuthFormSubmit = async (formData: { name: string; email: string }) => {
+  const handleAuthFormSubmit = async (formData: any) => {
     try {
+      console.log('PublicAgentChat: handleAuthFormSubmit called with form data:', {
+        ...formData,
+        pre_session_fields: formData.pre_session_fields ? 'Exists with keys: ' + Object.keys(formData.pre_session_fields).join(', ') : 'Missing'
+      });
+      
       const saved = await saveUserInfo(formData);
       if (!saved) {
         toast({
@@ -69,6 +79,11 @@ const PublicAgentChat: React.FC<PublicAgentChatProps> = ({
   }
 
   if (needsAuth) {
+    console.log('PublicAgentChat: Showing auth form with agent data', {
+      agentId: agentData?.agent?.id,
+      formFields: agentData?.agent?.form_fields ? 'Has form_fields' : 'No form_fields'
+    });
+    
     return (
       <PublicAgentAuthForm
         onSubmit={handleAuthFormSubmit}
@@ -110,7 +125,11 @@ const PublicAgentChat: React.FC<PublicAgentChatProps> = ({
 // We need to wrap this component with PublicAgentAPI
 const PublicAgentChatWithAPI: React.FC<PublicAgentChatProps> = (props) => {
   return (
-    <PublicAgentAPI onData={(data) => { }}>
+    <PublicAgentAPI onData={(data) => console.log('PublicAgentAPI provided data', {
+      hasAgent: !!data?.agent,
+      agentId: data?.agent?.id,
+      publicId: data?.agent?.public_id,
+    })}>
       <PublicAgentChat {...props} />
     </PublicAgentAPI>
   );
