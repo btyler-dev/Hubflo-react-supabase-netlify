@@ -344,6 +344,9 @@ serve(async (req) => {
     // ============================================================
     // Set up vector search if available
     // ============================================================
+
+    systemMessage +=
+      "\n\nDo **not** thank the user for uploading files unless the user explicitly says they just uploaded something.";
     
     // Check if organization has a vector store for document search
     let vectorStoreId = null;
