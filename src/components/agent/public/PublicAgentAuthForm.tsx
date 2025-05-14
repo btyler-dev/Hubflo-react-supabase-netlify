@@ -301,6 +301,9 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
   // Get avatar URL - always prioritize organization logo over agent avatar
   const avatarUrl = organization?.logo_url || agent?.avatar_url;
 
+  // Create a more transparent version of the brand color
+  const transparentBrandColor = `${brandColor}15`; // 15% opacity
+
   // Create a modified version of the ChatHeader component that doesn't show the tagline
   const CustomChatHeader = () => {
     // Always prioritize organization name over agent name
@@ -372,225 +375,224 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
   };
 
   return (
-    <div className="flex flex-col h-full w-full overflow-hidden bg-white">
-      {/* Custom Header without tagline - only show if hideNavBar is not true */}
-      {!hideNavBar && (
-        <div className="flex-shrink-0">
-          <CustomChatHeader />
+    <div
+      className="min-h-screen w-full flex items-center justify-center"
+      style={{
+        backgroundImage: `linear-gradient(135deg, ${transparentBrandColor} 0%, #ffffff 100%)`
+      }}
+    >
+      <div className="w-full max-w-md bg-white rounded-lg shadow-xl overflow-hidden">
+        {/* Colored header with logo / company name */}
+        <div
+          className="flex items-center gap-3 px-4 py-3"
+          style={{ backgroundColor: brandColor }}
+        >
+          {avatarUrl ? (
+            typeof avatarUrl === 'string' && IconMap[avatarUrl] ? (
+              <div className="h-10 w-10 rounded-full bg-white flex items-center justify-center">
+                <LucideIconByName name={avatarUrl} size={20} className="text-gray-700" />
+              </div>
+            ) : (
+              <img
+                src={avatarUrl}
+                alt={displayName}
+                className="h-10 w-10 object-contain rounded-full bg-white p-1"
+              />
+            )
+          ) : null}
+          <h2 className="text-white text-lg font-semibold truncate">
+            {displayName}
+          </h2>
         </div>
-      )}
 
-      {/* Banner if available - styled to match conversation UI */}
-      {bannerUrl && (
-        <div className="max-w-[770px] mx-auto px-4 mt-4 w-full">
+        {/* Optional banner image */}
+        {bannerUrl && (
           <img
             src={bannerUrl}
             alt={`${displayName} banner`}
-            className="w-full h-auto object-cover rounded-[7px] max-h-[140px]"
+            className="w-full h-auto object-cover max-h-[140px]"
           />
-        </div>
-      )}
+        )}
 
-      {/* Chat-like content area */}
-      <div className="flex-1 p-4 overflow-y-auto">
-        <div className="max-w-[770px] mx-auto">
-          {/* Welcome message that looks like a chat message */}
+        {/* Welcome text */}
+        <div className="px-6 pt-6">
           <div className="mb-6">
-            <div className="flex items-start gap-2">
-              <Avatar className="h-8 w-8">
-                {avatarUrl ? (
-                  typeof avatarUrl === 'string' && IconMap[avatarUrl] ? (
-                    <div className="h-full w-full rounded-full bg-white flex items-center justify-center">
-                      <LucideIconByName name={avatarUrl} size={16} className="text-gray-700" />
-                    </div>
-                  ) : (
-                    <AvatarImage src={avatarUrl} alt={displayName} />
-                  )
+            <p className="text-sm text-gray-700">
+              Hi there! We just need a few details from you before we start our conversation.
+            </p>
+          </div>
+        </div>
+
+        {/* Form */}
+        <div className="px-6 pb-8">
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
+              {/* Only show name field if required */}
+              {requireName && (
+                <FormField
+                  control={form.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-gray-700 font-medium">Your Name</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Enter your name" {...field} className="text-black bg-white" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
+
+              {/* Only show email field if required */}
+              {requireEmail && (
+                <FormField
+                  control={form.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-gray-700 font-medium">Your Email</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="email"
+                          placeholder="Enter your email"
+                          {...field}
+                          className="text-black bg-white"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
+              
+              {/* Phone number field - only shown if requirePhoneNumber is true */}
+              {requirePhoneNumber && (
+                <FormField
+                  control={form.control}
+                  name="phone"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-gray-700 font-medium">
+                        Your Phone Number <span className="text-red-500">*</span>
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          type="tel"
+                          placeholder="Enter your phone number (required)"
+                          {...field}
+                          className="text-black bg-white"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
+              
+              {/* Pre-session fields - dynamically generated based on fetched fields */}
+              {preSessionFields.length > 0 && (
+                <div className="space-y-4">
+                  {preSessionFields.map((field: any) => {
+                    const answerType = field.answer_type || 'text';
+                    const fieldKey = `pre_session_${field.id}`;
+                    return (
+                      <FormField
+                        key={field.id}
+                        control={form.control}
+                        name={fieldKey as any}
+                        render={({ field: formField }) => (
+                          <FormItem>
+                            <FormLabel className="text-gray-700 font-medium">
+                              {field.title}
+                              {field.is_required && <span className="text-red-500 ml-1">*</span>}
+                            </FormLabel>
+                            <FormControl>
+                              {answerType === 'select' && Array.isArray(field.options) ? (
+                                <select
+                                  {...formField}
+                                  className="text-black bg-white border rounded px-3 py-2 w-full"
+                                >
+                                  <option value="">Select {field.title.toLowerCase()}</option>
+                                  {field.options.map((opt: string) => (
+                                    <option key={opt} value={opt}>{opt}</option>
+                                  ))}
+                                </select>
+                              ) : answerType === 'textarea' ? (
+                                <textarea
+                                  {...formField}
+                                  rows={3}
+                                  className="text-black bg-white border rounded px-3 py-2 w-full"
+                                  placeholder={`Enter ${field.title.toLowerCase()}`}
+                                />
+                              ) : answerType === 'date' ? (
+                                <Input
+                                  type="date"
+                                  {...formField}
+                                  className="text-black bg-white"
+                                />
+                              ) : answerType === 'number' ? (
+                                <Input
+                                  type="number"
+                                  {...formField}
+                                  className="text-black bg-white"
+                                />
+                              ) : answerType === 'email' ? (
+                                <Input
+                                  type="email"
+                                  {...formField}
+                                  className="text-black bg-white"
+                                  placeholder={`Enter ${field.title.toLowerCase()}`}
+                                />
+                              ) : answerType === 'phone' ? (
+                                <Input
+                                  type="tel"
+                                  {...formField}
+                                  className="text-black bg-white"
+                                  placeholder={`Enter ${field.title.toLowerCase()}`}
+                                />
+                              ) : (
+                                <Input
+                                  placeholder={`Enter ${field.title.toLowerCase()}`}
+                                  {...formField}
+                                  className="text-black bg-white"
+                                />
+                              )}
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    );
+                  })}
+                </div>
+              )}
+
+              <Button
+                type="submit"
+                className="w-full mt-6"
+                disabled={isSubmitting || isLoadingFields}
+                style={{
+                  backgroundColor: brandColor,
+                  color: brandColor === "#ffffff" ? "#000000" : "#ffffff"
+                }}
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Please wait...
+                  </>
+                ) : isLoadingFields ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Loading...
+                  </>
                 ) : (
-                  <AvatarFallback>
-                    {displayName.substring(0, 2)}
-                  </AvatarFallback>
+                  'Start Conversation'
                 )}
-              </Avatar>
-              <div className="bg-[#f2f2f2] p-3 rounded-[7px] max-w-[80%] text-black prose prose-sm border-none">
-                <p>Hi there! We just need a few details from you before we start our conversation.</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Form that looks like a chat message with max-width */}
-          <div className="ml-10">
-            <div className="bg-[#f2f2f2] p-4 rounded-[7px] max-w-[370px] text-black">
-              <Form {...form}>
-                <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
-                  {/* Only show name field if required */}
-                  {requireName && (
-                    <FormField
-                      control={form.control}
-                      name="name"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-gray-700 font-medium">Your Name</FormLabel>
-                          <FormControl>
-                            <Input placeholder="Enter your name" {...field} className="text-black bg-white" />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  )}
-
-                  {/* Only show email field if required */}
-                  {requireEmail && (
-                    <FormField
-                      control={form.control}
-                      name="email"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-gray-700 font-medium">Your Email</FormLabel>
-                          <FormControl>
-                            <Input
-                              type="email"
-                              placeholder="Enter your email"
-                              {...field}
-                              className="text-black bg-white"
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  )}
-                  
-                  {/* Phone number field - only shown if requirePhoneNumber is true */}
-                  {requirePhoneNumber && (
-                    <FormField
-                      control={form.control}
-                      name="phone"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-gray-700 font-medium">
-                            Your Phone Number <span className="text-red-500">*</span>
-                          </FormLabel>
-                          <FormControl>
-                            <Input
-                              type="tel"
-                              placeholder="Enter your phone number (required)"
-                              {...field}
-                              className="text-black bg-white"
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  )}
-                  
-                  {/* Pre-session fields - dynamically generated based on fetched fields */}
-                  {preSessionFields.length > 0 && (
-                    <div className="space-y-4">
-                      {preSessionFields.map((field: any) => {
-                        const answerType = field.answer_type || 'text';
-                        const fieldKey = `pre_session_${field.id}`;
-                        return (
-                          <FormField
-                            key={field.id}
-                            control={form.control}
-                            name={fieldKey as any}
-                            render={({ field: formField }) => (
-                              <FormItem>
-                                <FormLabel className="text-gray-700 font-medium">
-                                  {field.title}
-                                  {field.is_required && <span className="text-red-500 ml-1">*</span>}
-                                </FormLabel>
-                                <FormControl>
-                                  {answerType === 'select' && Array.isArray(field.options) ? (
-                                    <select
-                                      {...formField}
-                                      className="text-black bg-white border rounded px-3 py-2 w-full"
-                                    >
-                                      <option value="">Select {field.title.toLowerCase()}</option>
-                                      {field.options.map((opt: string) => (
-                                        <option key={opt} value={opt}>{opt}</option>
-                                      ))}
-                                    </select>
-                                  ) : answerType === 'textarea' ? (
-                                    <textarea
-                                      {...formField}
-                                      rows={3}
-                                      className="text-black bg-white border rounded px-3 py-2 w-full"
-                                      placeholder={`Enter ${field.title.toLowerCase()}`}
-                                    />
-                                  ) : answerType === 'date' ? (
-                                    <Input
-                                      type="date"
-                                      {...formField}
-                                      className="text-black bg-white"
-                                    />
-                                  ) : answerType === 'number' ? (
-                                    <Input
-                                      type="number"
-                                      {...formField}
-                                      className="text-black bg-white"
-                                    />
-                                  ) : answerType === 'email' ? (
-                                    <Input
-                                      type="email"
-                                      {...formField}
-                                      className="text-black bg-white"
-                                      placeholder={`Enter ${field.title.toLowerCase()}`}
-                                    />
-                                  ) : answerType === 'phone' ? (
-                                    <Input
-                                      type="tel"
-                                      {...formField}
-                                      className="text-black bg-white"
-                                      placeholder={`Enter ${field.title.toLowerCase()}`}
-                                    />
-                                  ) : (
-                                    <Input
-                                      placeholder={`Enter ${field.title.toLowerCase()}`}
-                                      {...formField}
-                                      className="text-black bg-white"
-                                    />
-                                  )}
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  <Button
-                    type="submit"
-                    className="w-full mt-6"
-                    disabled={isSubmitting || isLoadingFields}
-                    style={{
-                      backgroundColor: brandColor,
-                      color: brandColor === "#ffffff" ? "#000000" : "#ffffff"
-                    }}
-                  >
-                    {isSubmitting ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Please wait...
-                      </>
-                    ) : isLoadingFields ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Loading...
-                      </>
-                    ) : (
-                      'Start Conversation'
-                    )}
-                  </Button>
-                </form>
-              </Form>
-            </div>
-          </div>
+              </Button>
+            </form>
+          </Form>
         </div>
       </div>
     </div>
