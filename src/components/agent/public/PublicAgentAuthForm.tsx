@@ -488,9 +488,7 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
                   
                   {/* Pre-session fields - dynamically generated based on fetched fields */}
                   {preSessionFields.length > 0 && (
-                    <div className="space-y-4 pt-2 border-t border-gray-200">
-                      <h3 className="text-sm font-medium text-gray-700">Additional Information</h3>
-                      
+                    <div className="space-y-4">
                       {preSessionFields.map((field: any) => {
                         const answerType = field.answer_type || 'text';
                         const fieldKey = `pre_session_${field.id}`;
