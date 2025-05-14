@@ -86,6 +86,7 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [preSessionFields, setPreSessionFields] = useState([]);
   const [isLoadingFields, setIsLoadingFields] = useState(false);
+  const [isSmallScreen, setIsSmallScreen] = useState(false);
   
   // Check field requirements based on agent settings
   const contactInfo = agent?.contact_info || {};
@@ -304,6 +305,22 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
   // Create a more transparent version of the brand color
   const transparentBrandColor = `${brandColor}15`; // 15% opacity
 
+  // Add resize listener to detect small screens
+  useEffect(() => {
+    const handleResize = () => {
+      setIsSmallScreen(window.innerWidth <= 380);
+    };
+    
+    // Set initial value
+    handleResize();
+    
+    // Add listener
+    window.addEventListener('resize', handleResize);
+    
+    // Cleanup
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
   // Create a modified version of the ChatHeader component that doesn't show the tagline
   const CustomChatHeader = () => {
     // Always prioritize organization name over agent name
@@ -381,7 +398,12 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
         backgroundImage: actuallyEmbedded ? 'none' : `linear-gradient(135deg, ${transparentBrandColor} 0%, #ffffff 100%)`
       }}
     >
-      <div className={`${actuallyEmbedded ? 'w-full shadow-none' : 'w-full max-w-md shadow-xl'} bg-white rounded-lg overflow-hidden`}>
+      <div 
+        className={`${actuallyEmbedded ? 'w-full shadow-none' : 'w-full max-w-md shadow-xl'} bg-white rounded-lg overflow-hidden`}
+        style={{
+          ...(isSmallScreen ? { maxWidth: "380px", marginTop: "24px" } : {})
+        }}
+      >
         {/* Colored header with logo / company name */}
         {!actuallyEmbedded && (
           <div
