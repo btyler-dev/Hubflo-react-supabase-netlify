@@ -184,9 +184,10 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
         // Add UI display properties to database fields
         const formattedFields: FormField[] = data.map((field, index) => ({
           ...field,
-          fieldType: 'text', // Default type
+          fieldType: (field as any).answer_type || 'text',
+          options: (field as any).options || undefined,
           position: field.position ?? index,
-          field_type: (field as any).field_type || 'in_conversation' // Default to in_conversation if not set
+          field_type: (field as any).field_type || 'in_conversation'
         }));
 
         setFormFields(formattedFields);
@@ -429,6 +430,11 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
   // Function to add a form field to the database
   const addFormField = async (fieldData: FormFieldValues) => {
     try {
+      // Format options if needed
+      const options = fieldData.fieldType === "select" && fieldData.options
+        ? fieldData.options.split("\n").filter(o => o.trim() !== "")
+        : undefined;
+
       // Create the data object for the database
       const formFieldData = {
         title: fieldData.title,
@@ -436,7 +442,9 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
         is_required: fieldData.is_required || false,
         position: fieldData.position || formFields.length,
         agent_id: agent.id,
-        field_type: fieldData.field_type
+        field_type: fieldData.field_type,
+        answer_type: fieldData.fieldType,
+        options: options ?? null
       };
 
       // Database operation - using type assertion because TypeScript incorrectly 
@@ -461,13 +469,20 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
   // Function to update a form field in the database
   const updateFormField = async (id: string, fieldData: FormFieldValues) => {
     try {
+      // Format options if needed
+      const options = fieldData.fieldType === "select" && fieldData.options
+        ? fieldData.options.split("\n").filter(o => o.trim() !== "")
+        : undefined;
+
       // Create the data object for the database
       const formFieldData = {
         title: fieldData.title,
         instructions: fieldData.instructions || null,
         is_required: fieldData.is_required || false,
         position: fieldData.position || 0,
-        field_type: fieldData.field_type
+        field_type: fieldData.field_type,
+        answer_type: fieldData.fieldType,
+        options: options ?? null
       };
 
       // Database operation - using type assertion because TypeScript incorrectly 

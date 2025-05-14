@@ -491,29 +491,78 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
                     <div className="space-y-4 pt-2 border-t border-gray-200">
                       <h3 className="text-sm font-medium text-gray-700">Additional Information</h3>
                       
-                      {preSessionFields.map(field => (
-                        <FormField
-                          key={field.id}
-                          control={form.control}
-                          name={`pre_session_${field.id}`}
-                          render={({ field: formField }) => (
-                            <FormItem>
-                              <FormLabel className="text-gray-700 font-medium">
-                                {field.title}
-                                {field.is_required && <span className="text-red-500 ml-1">*</span>}
-                              </FormLabel>
-                              <FormControl>
-                                <Input
-                                  placeholder={`Enter ${field.title.toLowerCase()}`}
-                                  {...formField}
-                                  className="text-black bg-white"
-                                />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                      ))}
+                      {preSessionFields.map((field: any) => {
+                        const answerType = field.answer_type || 'text';
+                        const fieldKey = `pre_session_${field.id}`;
+                        return (
+                          <FormField
+                            key={field.id}
+                            control={form.control}
+                            name={fieldKey as any}
+                            render={({ field: formField }) => (
+                              <FormItem>
+                                <FormLabel className="text-gray-700 font-medium">
+                                  {field.title}
+                                  {field.is_required && <span className="text-red-500 ml-1">*</span>}
+                                </FormLabel>
+                                <FormControl>
+                                  {answerType === 'select' && Array.isArray(field.options) ? (
+                                    <select
+                                      {...formField}
+                                      className="text-black bg-white border rounded px-3 py-2 w-full"
+                                    >
+                                      <option value="">Select {field.title.toLowerCase()}</option>
+                                      {field.options.map((opt: string) => (
+                                        <option key={opt} value={opt}>{opt}</option>
+                                      ))}
+                                    </select>
+                                  ) : answerType === 'textarea' ? (
+                                    <textarea
+                                      {...formField}
+                                      rows={3}
+                                      className="text-black bg-white border rounded px-3 py-2 w-full"
+                                      placeholder={`Enter ${field.title.toLowerCase()}`}
+                                    />
+                                  ) : answerType === 'date' ? (
+                                    <Input
+                                      type="date"
+                                      {...formField}
+                                      className="text-black bg-white"
+                                    />
+                                  ) : answerType === 'number' ? (
+                                    <Input
+                                      type="number"
+                                      {...formField}
+                                      className="text-black bg-white"
+                                    />
+                                  ) : answerType === 'email' ? (
+                                    <Input
+                                      type="email"
+                                      {...formField}
+                                      className="text-black bg-white"
+                                      placeholder={`Enter ${field.title.toLowerCase()}`}
+                                    />
+                                  ) : answerType === 'phone' ? (
+                                    <Input
+                                      type="tel"
+                                      {...formField}
+                                      className="text-black bg-white"
+                                      placeholder={`Enter ${field.title.toLowerCase()}`}
+                                    />
+                                  ) : (
+                                    <Input
+                                      placeholder={`Enter ${field.title.toLowerCase()}`}
+                                      {...formField}
+                                      className="text-black bg-white"
+                                    />
+                                  )}
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        );
+                      })}
                     </div>
                   )}
 
