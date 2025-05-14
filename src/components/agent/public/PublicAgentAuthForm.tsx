@@ -375,38 +375,40 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
   };
 
   return (
-    <div
-      className="min-h-screen w-full flex items-center justify-center"
+    <div 
+      className={`${actuallyEmbedded ? 'min-h-0' : 'min-h-screen'} w-full flex items-center justify-center`}
       style={{
-        backgroundImage: `linear-gradient(135deg, ${transparentBrandColor} 0%, #ffffff 100%)`
+        backgroundImage: actuallyEmbedded ? 'none' : `linear-gradient(135deg, ${transparentBrandColor} 0%, #ffffff 100%)`
       }}
     >
-      <div className="w-full max-w-md bg-white rounded-lg shadow-xl overflow-hidden">
+      <div className={`${actuallyEmbedded ? 'w-full shadow-none' : 'w-full max-w-md shadow-xl'} bg-white rounded-lg overflow-hidden`}>
         {/* Colored header with logo / company name */}
-        <div
-          className="flex items-center gap-3 px-4 py-3"
-          style={{ backgroundColor: brandColor }}
-        >
-          {avatarUrl ? (
-            typeof avatarUrl === 'string' && IconMap[avatarUrl] ? (
-              <div className="h-10 w-10 rounded-full bg-white flex items-center justify-center">
-                <LucideIconByName name={avatarUrl} size={20} className="text-gray-700" />
-              </div>
-            ) : (
-              <img
-                src={avatarUrl}
-                alt={displayName}
-                className="h-10 w-10 object-contain rounded-full bg-white p-1"
-              />
-            )
-          ) : null}
-          <h2 className="text-white text-lg font-semibold truncate">
-            {displayName}
-          </h2>
-        </div>
+        {!actuallyEmbedded && (
+          <div
+            className="flex items-center gap-3 px-4 py-3"
+            style={{ backgroundColor: brandColor }}
+          >
+            {avatarUrl ? (
+              typeof avatarUrl === 'string' && IconMap[avatarUrl] ? (
+                <div className="h-10 w-10 rounded-full bg-white flex items-center justify-center">
+                  <LucideIconByName name={avatarUrl} size={20} className="text-gray-700" />
+                </div>
+              ) : (
+                <img
+                  src={avatarUrl}
+                  alt={displayName}
+                  className="h-10 w-10 object-contain rounded-full bg-white p-1"
+                />
+              )
+            ) : null}
+            <h2 className="text-white text-lg font-semibold truncate">
+              {displayName}
+            </h2>
+          </div>
+        )}
 
         {/* Optional banner image */}
-        {bannerUrl && (
+        {bannerUrl && !actuallyEmbedded && (
           <img
             src={bannerUrl}
             alt={`${displayName} banner`}
@@ -415,7 +417,7 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
         )}
 
         {/* Welcome text */}
-        <div className="px-6 pt-6">
+        <div className={`${actuallyEmbedded ? 'pt-3' : 'pt-6'} px-4`}>
           <div className="mb-6">
             <p className="text-sm text-gray-700">
               Hi there! We just need a few details from you before we start our conversation.
@@ -424,7 +426,7 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
         </div>
 
         {/* Form */}
-        <div className="px-6 pb-8">
+        <div className="px-4 pb-6">
           <Form {...form}>
             <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
               {/* Only show name field if required */}
