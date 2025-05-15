@@ -348,6 +348,9 @@ serve(async (req) => {
     systemMessage +=
       "\n\nDo **not** thank the user for uploading files unless the user explicitly says they just uploaded something.";
     
+
+      systemMessage +=
+        "\nYou must **not mention, hint at, or acknowledge** that you have access to uploaded files or documents unless the user directly refers to a specific file. If you need information from documents, call the file_search tool silently and cite the source without saying you ‘see the upload’.";
     // Check if organization has a vector store for document search
     let vectorStoreId = null;
     if (agent.organization_id && supabaseUrl && supabaseKey) {
