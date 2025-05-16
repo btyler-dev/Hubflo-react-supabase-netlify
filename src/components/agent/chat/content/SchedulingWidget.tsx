@@ -1,6 +1,31 @@
 import React, { useEffect, useState } from 'react';
 import { useChatContext } from '@/hooks/useChatContext';
 import { inboxService } from '@/services/inboxService';
+import { supabase } from '@/integrations/supabase/client';
+
+// Add type declaration for Calendly global
+declare global {
+  interface Window {
+    Calendly?: {
+      initPopupWidget: (options: { url: string }) => void;
+    };
+  }
+}
+
+// Define Calendly event data structure
+interface CalendlyEventData {
+  event: {
+    uri: string;
+    start_time: string;
+    end_time: string;
+    [key: string]: unknown;
+  };
+  invitee: {
+    uri: string;
+    [key: string]: unknown;
+  };
+  [key: string]: unknown;
+}
 
 interface SchedulingWidgetProps {
   url?: string;
@@ -19,10 +44,13 @@ export const SchedulingWidget: React.FC<SchedulingWidgetProps> = ({
   const [isInlineOpen, setIsInlineOpen] = useState(false);
   const [scriptLoaded, setScriptLoaded] = useState(false);
   const [bookingComplete, setBookingComplete] = useState(false);
-  const { agent, organization, agentChatUser, conversationId, handleSendMessage } = useChatContext();
+  const context = useChatContext();
+  const { agent, organization, agentChatUser, conversationId, handleSendMessage, calendlyMeta } = context;
+  // Get setCalendlyMeta from context
+  const setCalendlyMeta = context?.setCalendlyMeta;
 
   // Use provided link or agent-level link
-  const schedulingLink = url || (agent?.skills_scheduling as any)?.scheduling_link;
+  const schedulingLink = url || (agent?.skills_scheduling as Record<string, unknown>)?.scheduling_link as string;
 
   const primaryColor = organization?.brand_color || '#4F46E5';
   const darkerColor = adjustColor(primaryColor, -20);
@@ -51,38 +79,87 @@ export const SchedulingWidget: React.FC<SchedulingWidgetProps> = ({
     document.body.appendChild(script);
   }, [scriptLoaded]);
 
+  // Add check for potential missing data in calendlyMeta
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    console.log('[CAL-DBG] Component mounted/updated with calendlyMeta =', calendlyMeta);
+  }, [calendlyMeta]);
+
   // Process a completed booking
-  const processBookingCompletion = async (eventData: any) => {
-    // Set UI state
-    setBookingComplete(true);
-    setIsInlineOpen(false);
-    
-    // Only proceed with API calls if we have a conversationId
-    if (!conversationId) {
-      console.warn('No conversation ID available, cannot update booking status');
-      return;
-    }
-    
-    console.log('Processing booking completion for conversation:', conversationId);
-    
+  const processBookingCompletion = async (eventData: CalendlyEventData) => {
     try {
-      // 1. Update the conversation in the database
-      const { success, error } = await inboxService.updateEventScheduled(conversationId, true);
-      
-      if (error) {
-        console.error('Failed to update conversation event_scheduled status:', error);
-      } else {
-        console.log('Successfully updated event_scheduled status to true');
+      // Set booking complete state
+      setBookingComplete(true);
+
+      // Extract important booking info
+      const eventUri = eventData.event.uri;
+      const inviteeUri = eventData.invitee.uri;
+      const startTime = eventData.event.start_time;
+      const endTime = eventData.event.end_time;
+
+      console.log("[CALENDLY-SUCCESS] Booking completed successfully!");
+      console.log("[CALENDLY-SUCCESS] Event URI:", eventUri);
+      console.log("[CALENDLY-SUCCESS] Invitee URI:", inviteeUri);
+
+      // Two paths - with or without metadata
+      if (!calendlyMeta?.tool_call_id || !calendlyMeta?.response_id) {
+        console.warn("[CAL-DBG] No calendlyMeta – relay will NOT fire");
+        console.log("[CALENDLY-MANUAL] Will continue conversation manually");
+
+        // After short delay, continue conversation
+        if (handleSendMessage) {
+          setTimeout(() => {
+            handleSendMessage("I've completed my booking. The confirmation details have been sent to my email.");
+          }, 1500);
+        }
+        return;
       }
-      
-      // 2. Send "I booked" message to continue the conversation
-      if (handleSendMessage) {
-        setTimeout(() => {
-          handleSendMessage('I booked a meeting');
-        }, 1000); // Small delay to ensure UI updates first
+
+      // If we have the OpenAI IDs, proceed with the relay
+      console.log("[CALENDLY-RELAY] Have valid calendlyMeta - proceeding with relay");
+      const relayUrl = `${import.meta.env.VITE_SUPABASE_EDGE_URL ?? ''}/functions/v1/chat-tool-output`;
+      console.log("[CAL-DBG] POST", relayUrl);
+
+      const { data, error } = await supabase.functions.invoke('chat-tool-output', {
+        body: {
+          tool_call_id: calendlyMeta.tool_call_id,
+          response_id: calendlyMeta.response_id,
+          slotInfo: {
+            status: "confirmed",
+            event_uri: eventUri,
+            invitee_uri: inviteeUri,
+            start: startTime,
+            end: endTime
+          }
+        }
+      });
+
+      if (error) {
+        console.error('❌ [CALENDLY-WIDGET] Error from relay:', error);
+        // Fall back to manual continuation if relay fails
+        if (handleSendMessage) {
+          setTimeout(() => {
+            handleSendMessage("I've completed my booking. The confirmation details have been sent to my email.");
+          }, 1000);
+        }
+      } else {
+        console.log('✅ [CALENDLY-WIDGET] Tool output successfully posted to OpenAI');
+        console.log('[CALENDLY-WIDGET] Relay response:', data);
+      }
+
+      // Clear calendlyMeta to allow chat to resume
+      console.log('[CALENDLY-WIDGET] Clearing calendlyMeta state to re-enable chat input');
+      if (setCalendlyMeta) {
+        setCalendlyMeta(null);
       }
     } catch (err) {
       console.error('Error during booking completion handling:', err);
+      // Ensure conversation can continue even if error occurs
+      if (handleSendMessage) {
+        setTimeout(() => {
+          handleSendMessage("I've completed my booking but there was a technical issue. The booking details were saved.");
+        }, 1000);
+      }
     }
   };
 
@@ -92,18 +169,24 @@ export const SchedulingWidget: React.FC<SchedulingWidgetProps> = ({
 
     const handleMessage = (e: MessageEvent) => {
       if (e.origin !== 'https://calendly.com') return;
-      
+
       try {
         // Handle both string JSON and object formats
         const data = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
-        
+
         if (data.event === 'calendly.event_scheduled') {
           // Log all available data for debugging
           console.log('Calendly booking completed!');
           console.log('Full event data:', data);
           console.log('Event URI:', data.payload.event.uri);
           console.log('Invitee URI:', data.payload.invitee.uri);
-          
+
+          // Add detailed debug logging to see what's happening with calendlyMeta
+          console.log('[CAL-DBG] Current calendlyMeta state:', calendlyMeta);
+          console.log('[CAL-DBG] Context has calendlyMeta?', 'calendlyMeta' in context);
+          console.log('[CAL-DBG] Agent ID:', agent?.id);
+          console.log('[CAL-DBG] Conversation ID:', conversationId);
+
           // Process the completed booking
           processBookingCompletion(data.payload);
         }
@@ -114,7 +197,7 @@ export const SchedulingWidget: React.FC<SchedulingWidgetProps> = ({
 
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, [conversationId, handleSendMessage]);
+  }, [conversationId, handleSendMessage, calendlyMeta]);
 
   const handleButtonClick = () => {
     if (!schedulingLink) {
@@ -123,7 +206,7 @@ export const SchedulingWidget: React.FC<SchedulingWidgetProps> = ({
     }
 
     // Prefer Calendly popup if script is loaded, else fallback to inline iframe
-    if (scriptLoaded && (window as any).Calendly) {
+    if (scriptLoaded && window?.Calendly) {
       const params: Record<string, string> = {};
       if (agentChatUser?.name) params.name = agentChatUser.name;
       if (agentChatUser?.email) params.email = agentChatUser.email;
@@ -133,7 +216,7 @@ export const SchedulingWidget: React.FC<SchedulingWidgetProps> = ({
         : schedulingLink;
 
       try {
-        (window as any).Calendly.initPopupWidget({ url: urlWithParams });
+        window.Calendly.initPopupWidget({ url: urlWithParams });
         return;
       } catch (e) {
         console.warn('Calendly popup failed, falling back to inline.', e);

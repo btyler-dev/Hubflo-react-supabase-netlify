@@ -46,6 +46,7 @@ export const ChatProvider = ({
   const [previousResponseId, setPreviousResponseId] = useState<string | null>(null);
   const [isFirstInteraction, setIsFirstInteraction] = useState(true);
   const [hasDisplayedWelcome, setHasDisplayedWelcome] = useState(false);
+  const [calendlyMeta, setCalendlyMeta] = useState(null);
 
   const {
     conversationId: initialConversationId,
@@ -145,6 +146,17 @@ export const ChatProvider = ({
   const handleSendMessage = useCallback(async (messageText: string) => {
     if (!messageText.trim() || isSendLoading) return;
 
+    // Prevent sending messages while Calendly booking is pending
+    if (calendlyMeta) {
+      console.warn('[CHAT] Cannot send message while Calendly booking is pending');
+      toast({
+        variant: 'default',
+        title: 'Please complete booking',
+        description: 'Finish selecting a time, then continue the chat.'
+      });
+      return;
+    }
+
     let currentConversationId = conversationId;
 
     if (!currentConversationId) {
@@ -204,6 +216,17 @@ export const ChatProvider = ({
         };
         setChatMessages(prev => [...prev, assistantMessage]);
         setPreviousResponseId(data.responseId);
+
+        // Enhanced logging for Calendly metadata
+        console.log("[CAL-DBG] backend calendly field →", data.calendly);
+        console.log("[CAL-DBG] calendly field exists?", 'calendly' in data);
+        console.log("[CAL-DBG] calendly field type:", data.calendly ? typeof data.calendly : 'null');
+        if (data.calendly) {
+          console.log("[CAL-DBG] calendly field contents:", JSON.stringify(data.calendly));
+        }
+
+        setCalendlyMeta(data.calendly ?? null);
+        console.log("[CAL-DBG] calendlyMeta set to:", data.calendly ?? null);
 
         // Save assistant message to database
         try {
@@ -391,6 +414,8 @@ export const ChatProvider = ({
     brandColor: effectiveBrandColor,
     textColor,
     debugMode,
+    calendlyMeta,
+    setCalendlyMeta,
     hasMoreMessages,
     loadMoreMessages,
     isLoadingMore

@@ -28,6 +28,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false }
     brandColor,
     textColor,
     conversationId,
+    calendlyMeta,
   } = useChatContext();
 
   // State for message pagination
@@ -132,8 +133,8 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false }
           isMobile={isMobile}
           onReset={handleResetConversation}
           canReset={canResetConversation}
-          isDisabled={false}
-          placeholder="Type your message..."
+          isDisabled={calendlyMeta !== null && calendlyMeta !== undefined}
+          placeholder={calendlyMeta ? "Please complete booking first..." : "Type your message..."}
         />
       </div>
 
