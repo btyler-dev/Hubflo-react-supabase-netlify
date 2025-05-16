@@ -82,6 +82,7 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
   const hideNavBar = searchParams.get('hideNavBar') === 'true';
   const actuallyEmbedded = isEmbedded || isEmbeddedParam;
   const shouldHideHeader = hideHeaderParam || (isEmbedded || isEmbeddedParam); // Hide header if embedded or explicitly requested
+  const isInBubbleWidget = searchParams.get('embedBubble') === 'true';
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [preSessionFields, setPreSessionFields] = useState([]);
@@ -391,12 +392,20 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
     );
   };
 
+  // Update the background style to handle embedded mode
+  const containerStyle = (actuallyEmbedded || isInBubbleWidget)
+    ? { background: 'transparent', minHeight: '100%', height: '100%' }
+    : {
+        background: !organization?.chat_background || organization.chat_background === 'default' || organization.chat_background === 'Default - Linear Background'
+          ? `linear-gradient(to bottom, ${organization?.brand_color || '#3b82f6'}15 0%, #ffffff 100%)`
+          : `url(${supabase.storage.from('image_library').getPublicUrl(`chat_backgrounds/${organization.chat_background}`).data.publicUrl}) center/cover no-repeat fixed`,
+        minHeight: '100dvh',
+      };
+
   return (
     <div 
-      className={`${actuallyEmbedded ? 'min-h-0' : 'min-h-screen'} w-full flex items-center justify-center`}
-      style={{
-        backgroundImage: actuallyEmbedded ? 'none' : `linear-gradient(135deg, ${transparentBrandColor} 0%, #ffffff 100%)`
-      }}
+      className={`relative flex ${actuallyEmbedded ? 'h-full min-h-0' : 'min-h-[100dvh]'} flex-col items-center justify-center md:py-12`}
+      style={containerStyle}
     >
       <div className={`${actuallyEmbedded ? 'w-full shadow-none' : 'w-full max-w-md shadow-xl'} bg-white rounded-lg overflow-hidden`}>
         {/* Colored header with logo / company name */}
@@ -437,9 +446,17 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
         <div className={`${actuallyEmbedded ? 'pt-3' : 'pt-6'} px-4 pb-6`}>
           <div className="max-w-[380px] mx-auto mt-6 space-y-6">
             {/* Welcome message */}
-            <p className="text-sm text-gray-700">
-              Hi there! We just need a few details from you before we start our conversation.
-            </p>
+            <div>
+              <h1 
+                className="text-xl font-semibold mb-2" 
+                style={{ color: brandColor }}
+              >
+                {agent?.splash_page_title || "Hi there!"}
+              </h1>
+              <p className="text-sm text-gray-700">
+                {agent?.splash_page_subtitle || "We just need a few details from you before we start our conversation."}
+              </p>
+            </div>
 
             {/* Form */}
             <Form {...form}>
@@ -585,6 +602,13 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
                   </div>
                 )}
 
+                {/* Organization Legal Notice */}
+                {organization?.legal_disclaimer && (
+                  <div className="text-xs text-gray-500 mt-2" style={{ fontSize: "12px" }}>
+                    {organization.legal_disclaimer}
+                  </div>
+                )}
+
                 <Button
                   type="submit"
                   className="w-full mt-4"
@@ -605,9 +629,26 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
                       Loading...
                     </>
                   ) : (
-                    'Start'
+                    agent?.start_button_text || 'Start'
                   )}
                 </Button>
+
+                {/* Powered by Hubflo */}
+                <a 
+                  href="https://hubflo.com/agents" 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="mt-16 flex items-center justify-center text-gray-400 text-xs hover:underline transition-all"
+                >
+                  <div className="w-5 h-5 rounded-full overflow-hidden mr-1.5 flex-shrink-0">
+                    <img 
+                      src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20squared%20hubflo.webp" 
+                      alt="Hubflo Logo" 
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  Powered by Hubflo
+                </a>
               </form>
             </Form>
           </div>

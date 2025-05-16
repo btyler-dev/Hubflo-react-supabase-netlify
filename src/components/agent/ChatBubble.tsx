@@ -26,9 +26,9 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
   const [isGreetingVisible, setIsGreetingVisible] = useState(true);
   const [avatarLoaded, setAvatarLoaded] = useState(false);
 
-  // Always prioritize organization logo over agent avatar for consistency
+  // Use agent avatar if available, otherwise use organization logo
   const displayName = organization?.name || agentName;
-  const displayAvatar = organization?.logo_url || avatarUrl;
+  const displayAvatar = avatarUrl || organization?.logo_url;
 
   useEffect(() => {
     // Hide greeting after user opens chat once

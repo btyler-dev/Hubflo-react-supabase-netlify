@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
@@ -13,6 +12,8 @@ import { Button } from "@/components/ui/button";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import { Upload, Image } from "lucide-react";
 import BrandColorSelector from "@/components/settings/BrandColorSelector";
+import ChatBackgroundSelector from "@/components/settings/ChatBackgroundSelector";
+import { updateOrganizationChatBackground } from "@/services/organization";
 
 // Appearance settings schema
 const appearanceSchema = z.object({
@@ -176,6 +177,25 @@ const AppearanceSettings = () => {
     }
   };
 
+  const handleChatBackgroundChange = async (background: string) => {
+    if (!organization?.id) return;
+    try {
+      await updateOrganizationChatBackground(organization.id, background);
+      await refreshProfile();
+      toast({
+        title: "Background updated",
+        description: "Chat background has been updated successfully.",
+      });
+    } catch (error: any) {
+      console.error("Error updating chat background:", error);
+      toast({
+        variant: "destructive",
+        title: "Failed to update background",
+        description: error.message || "An unexpected error occurred.",
+      });
+    }
+  };
+
   // Use auto-save only for the form fields, not for file uploads
   const { isSaving, setDirty } = useAutoSave({
     onSave: async () => {
@@ -328,6 +348,19 @@ const AppearanceSettings = () => {
                 </div>
               </div>
             </FormItem>
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardContent className="p-6 space-y-4">
+            <h3 className="text-lg font-medium">Chat Background</h3>
+            {organization && (
+              <ChatBackgroundSelector
+                organizationId={organization.id}
+                currentBackground={organization.chat_background || 'default'}
+                onBackgroundChange={handleChatBackgroundChange}
+              />
+            )}
           </CardContent>
         </Card>
         

@@ -10,6 +10,7 @@ import { PublicAgentNavBar } from "@/components/agent/chat/PublicAgentNavBar";
 import { FollowUpSuggestions } from '@/components/agent/chat/FollowUpSuggestions';
 import { parseRichContent } from '@/utils/richContentParser';
 import { useSearchParams } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
 
 // Define custom organization type for UI-specific properties
 type OrganizationWithUI = Tables<"organizations"> & {
@@ -25,6 +26,7 @@ interface DesktopChatLayoutProps {
   thankYouMessage?: string;
   onStartNew?: () => void;
   onResumeConversation?: () => void;
+  hideHeader?: boolean;
 }
 
 export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
@@ -35,7 +37,8 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
   isConversationCompleted = false,
   thankYouMessage = "",
   onStartNew,
-  onResumeConversation
+  onResumeConversation,
+  hideHeader = false
 }) => {
   const {
     chatMessages,
@@ -50,6 +53,7 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
   
   const [searchParams] = useSearchParams();
   const hideNavBar = searchParams.get('hideNavBar') === 'true';
+  const isEmbedded = searchParams.get('embed') === 'true' || searchParams.get('embedBubble') === 'true';
 
   // Use first name, unless it's an anonymous placeholder
   const rawFirstName = userInfo?.name?.split(' ')[0] || "";
@@ -81,16 +85,19 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
   // Only show follow-ups if they exist and we're not showing conversation starters
   const showFollowUps = followUpSuggestions.length > 0 && !showConversationStarters;
 
-  // Create gradient background based on brand color
-  const getGradientBackground = () => {
-    // Create a light version of the brand color for gradient end (white)
-    return `linear-gradient(to bottom, ${brandColor}20 0%, #ffffff 100%)`;
-  };
+  // Update the background style to handle embedded mode
+  const containerStyle = isEmbedded
+    ? { background: 'transparent' }
+    : {
+        background: !organization?.chat_background || organization.chat_background === 'default' || organization.chat_background === 'Default - Linear Background'
+          ? `linear-gradient(to bottom, ${organization?.brand_color || '#3b82f6'}15 0%, #ffffff 100%)`
+          : `url(${supabase.storage.from('image_library').getPublicUrl(`chat_backgrounds/${organization.chat_background}`).data.publicUrl}) center/cover no-repeat fixed`,
+      };
 
   return (
-    <div className="flex flex-col h-screen w-full overflow-hidden">
+    <div className={`flex flex-col ${isEmbedded ? 'h-full' : 'h-screen'} w-full overflow-hidden`}>
       {/* Navbar - only shown if not explicitly hidden */}
-      {!hideNavBar && (
+      {!hideNavBar && !hideHeader && (
         <PublicAgentNavBar 
           organization={organization}
           agent={agent}
@@ -99,9 +106,12 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
       )}
 
       {/* Main Chat Area */}
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div 
+        className="flex-1 flex flex-col overflow-hidden"
+        style={containerStyle}
+      >
         {/* Chat Messages */}
-        <div className="flex-1 flex flex-col overflow-hidden bg-white">
+        <div className="flex-1 flex flex-col overflow-hidden bg-transparent">
           {isConversationCompleted ? (
             <ThankYouScreen
               message={thankYouMessage}
@@ -114,8 +124,8 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
             <>
               {/* Scrollable chat area */}
               <div className="flex-1 overflow-y-auto">
-                {/* Welcome section with full-width background */}
-                <div style={{ background: getGradientBackground() }}>
+                {/* Welcome section */}
+                <div>
                   <div className="max-w-[770px] mx-auto p-8">
                     {/* Banner - show if organization has a banner image */}
                     {organization?.banner_url && (
@@ -164,7 +174,7 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
               </div>
 
               {/* Bottom chat controls */}
-              <div className="flex-none">
+              <div className="flex-none bg-transparent">
                 {/* Conversation Starters - right aligned, no full-width border */}
                 {showConversationStarters && (
                   <div className="max-w-[770px] mx-auto p-4">
@@ -191,8 +201,8 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
                   </div>
                 )}
 
-                {/* Input Area - removed border-t */}
-                <div className="p-4">
+                {/* Input Area */}
+                <div className="p-4 bg-transparent">
                   <div className="max-w-[770px] mx-auto">
                     <ChatInput
                       onSendMessage={handleSendMessage}
@@ -214,11 +224,26 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
       </div>
       
       {/* Footer */}
-      {organization?.legal_disclaimer && (
-        <div className="px-4 py-2 text-center bg-gray-50 border-t">
-          <p className="text-gray-500 text-xs">{organization.legal_disclaimer}</p>
-        </div>
-      )}
+      {/* Legal disclaimer removed as requested */}
+      
+      {/* Powered by Hubflo */}
+      <div className="px-4 py-2 text-center bg-gray-100 border-t">
+        <a 
+          href="https://hubflo.com/agents" 
+          target="_blank" 
+          rel="noopener noreferrer"
+          className="inline-flex items-center justify-center text-gray-400 text-xs hover:underline transition-all"
+        >
+          <div className="w-4 h-4 rounded-full overflow-hidden mr-1.5 flex-shrink-0">
+            <img 
+              src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20squared%20hubflo.webp" 
+              alt="Hubflo Logo" 
+              className="w-full h-full object-cover"
+            />
+          </div>
+          Powered by Hubflo
+        </a>
+      </div>
     </div>
   );
 };
