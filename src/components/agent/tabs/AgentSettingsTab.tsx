@@ -122,7 +122,7 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
             
             {/* Agent Goal Cards */}
             <div className="space-y-3">
-              <FormLabel className="text-sm font-medium text-gray-700">Agent Goal</FormLabel>
+              <h4 className="text-sm font-medium text-gray-700">Agent Goal</h4>
               <p className="text-sm text-gray-500 mb-3">
                 Select the primary purpose of your agent. This helps optimize its behavior.
               </p>
@@ -214,16 +214,16 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
                     </FormItem>
                   )}
                 />
-                
-                <AgentBasicSettingsForm
-                  agent={agent}
-                  updateAgent={updateAgent}
-                  hideTitle={true}
-                  enableAutoSave={true}
-                  showOnly={["notification_email", "notification_webhook_url"]}
-                />
               </form>
             </Form>
+            
+            <AgentBasicSettingsForm
+              agent={agent}
+              updateAgent={updateAgent}
+              hideTitle={true}
+              enableAutoSave={true}
+              showOnly={["notification_email", "notification_webhook_url"]}
+            />
             
             {isSaving && (
               <div className="flex justify-end">
