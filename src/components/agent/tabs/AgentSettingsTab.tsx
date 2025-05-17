@@ -25,43 +25,7 @@ const endChatSchema = z.object({
 
 type EndChatFormValues = z.infer<typeof endChatSchema>;
 
-// Define goal types
-const agentGoals = [
-  {
-    id: "customer_support",
-    title: "Customer Support",
-    description: "Help users troubleshoot issues and answer product questions",
-    icon: <HelpCircle className="h-5 w-5" />,
-  },
-  {
-    id: "sales",
-    title: "Sales & Marketing",
-    description: "Engage potential customers and help with purchase decisions",
-    icon: <Users className="h-5 w-5" />,
-  },
-  {
-    id: "lead_generation",
-    title: "Lead Generation",
-    description: "Collect information from prospects and qualify leads",
-    icon: <Target className="h-5 w-5" />,
-  },
-  {
-    id: "information",
-    title: "Information Sharing",
-    description: "Provide information and answer questions about your business",
-    icon: <MessageCircle className="h-5 w-5" />,
-  },
-  {
-    id: "research",
-    title: "Research & Insights",
-    description: "Help users find and understand specific information",
-    icon: <Search className="h-5 w-5" />,
-  },
-];
-
 const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
-  const [selectedGoal, setSelectedGoal] = useState<string>(agent.goal || "customer_support");
-  
   const endChatForm = useForm<EndChatFormValues>({
     resolver: zodResolver(endChatSchema),
     defaultValues: {
@@ -97,13 +61,6 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
     return () => subscription.unsubscribe();
   }, [endChatForm, setDirty]);
 
-  const handleGoalSelect = async (goalId: string) => {
-    if (goalId === selectedGoal) return;
-    
-    setSelectedGoal(goalId);
-    await updateAgent({ goal: goalId });
-  };
-
   const renderSectionHeading = (icon: React.ReactNode, title: string) => (
     <div className="flex items-center gap-2 mb-4">
       <div className="p-2 bg-amber-100 rounded-md text-amber-500">
@@ -120,42 +77,6 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
         <CardContent className="p-6">
           <div className="space-y-6">
             {renderSectionHeading(<LightbulbIcon className="h-5 w-5" />, "Behavior")}
-            
-            {/* Agent Goal Cards */}
-            <div className="space-y-3">
-              <h4 className="text-sm font-medium text-gray-700">Agent Goal</h4>
-              <p className="text-sm text-gray-500 mb-3">
-                Select the primary purpose of your agent. This helps optimize its behavior.
-              </p>
-              
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {agentGoals.map((goal) => (
-                  <div
-                    key={goal.id}
-                    className={cn(
-                      "border rounded-lg p-4 cursor-pointer transition-all",
-                      selectedGoal === goal.id
-                        ? "border-2 border-amber-500 bg-amber-50"
-                        : "border-gray-200 hover:border-gray-300 hover:bg-gray-50"
-                    )}
-                    onClick={() => handleGoalSelect(goal.id)}
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className={cn(
-                        "p-2 rounded-md",
-                        selectedGoal === goal.id ? "bg-amber-100 text-amber-700" : "bg-gray-100 text-gray-500"
-                      )}>
-                        {goal.icon}
-                      </div>
-                      <div>
-                        <h4 className="font-medium text-gray-900">{goal.title}</h4>
-                        <p className="text-sm text-gray-500 mt-1">{goal.description}</p>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
             
             <GeneralInstructionsForm 
               agent={agent}

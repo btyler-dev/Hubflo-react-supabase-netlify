@@ -48,7 +48,7 @@ interface SystemField {
 }
 
 const formFieldSchema = z.object({
-  title: z.string().min(1, "Question title is required"),
+  title: z.string().min(1, "Field title is required"),
   fieldType: z.string().min(1, "Field type is required"),
   instructions: z.string().optional(),
   is_required: z.boolean().default(false),
@@ -80,31 +80,25 @@ const FieldToggle: React.FC<FieldToggleProps> = ({
   className,
 }) => {
   return (
-    <div className="flex items-center gap-2">
-      <span className={`text-sm font-medium ${enabled ? "text-green-600" : "text-gray-500"}`}>
-        {enabled ? "Enabled" : "Disabled"}
-      </span>
-      
-      <SwitchPrimitives.Root
-        checked={enabled}
-        onCheckedChange={onToggle}
-        disabled={disabled}
+    <SwitchPrimitives.Root
+      checked={enabled}
+      onCheckedChange={onToggle}
+      disabled={disabled}
+      className={cn(
+        "relative inline-flex h-7 w-14 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+        "disabled:cursor-not-allowed disabled:opacity-50",
+        enabled ? "bg-[rgb(236,178,45)]" : "bg-gray-300",
+        className
+      )}
+    >
+      <SwitchPrimitives.Thumb
         className={cn(
-          "relative inline-flex h-7 w-14 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-          "disabled:cursor-not-allowed disabled:opacity-50",
-          enabled ? "bg-green-600" : "bg-gray-300",
-          className
+          "pointer-events-none block h-6 w-6 rounded-full bg-white shadow-lg ring-0 transition-transform",
+          enabled ? "translate-x-7" : "translate-x-0"
         )}
-      >
-        <SwitchPrimitives.Thumb
-          className={cn(
-            "pointer-events-none block h-6 w-6 rounded-full bg-white shadow-lg ring-0 transition-transform",
-            enabled ? "translate-x-7" : "translate-x-0"
-          )}
-        />
-      </SwitchPrimitives.Root>
-    </div>
+      />
+    </SwitchPrimitives.Root>
   );
 };
 
@@ -361,14 +355,14 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
 
       toast({
         title: "Field deleted",
-        description: "The question was deleted successfully.",
+        description: "The field was deleted successfully.",
       });
     } catch (error) {
       console.error("Error deleting field:", error);
       toast({
         variant: "destructive",
         title: "Error",
-        description: "Failed to delete the question.",
+        description: "Failed to delete the field.",
       });
     }
   };
@@ -415,14 +409,14 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
 
       toast({
         title: "Field moved",
-        description: `The question was moved ${direction}.`,
+        description: `The field was moved ${direction}.`,
       });
     } catch (error) {
       console.error("Error moving field:", error);
       toast({
         variant: "destructive",
         title: "Error",
-        description: `Failed to move the question ${direction}.`,
+        description: `Failed to move the field ${direction}.`,
       });
     }
   };
@@ -533,7 +527,7 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
 
         toast({
           title: "Field updated",
-          description: "The question was updated successfully."
+          description: "The field was updated successfully."
         });
       } else {
         // Create new field
@@ -553,7 +547,7 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
 
         toast({
           title: "Field added",
-          description: "A new question was added successfully."
+          description: "A new field was added successfully."
         });
       }
 
@@ -565,7 +559,7 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
       toast({
         variant: "destructive",
         title: "Error",
-        description: "Failed to save question changes."
+        description: "Failed to save field changes."
       });
     }
   };
@@ -632,7 +626,7 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
     <div className="w-full">
       {isLoading ? (
         <div className="py-10 text-center text-muted-foreground">
-          Loading questions...
+          Loading fields...
         </div>
       ) : !isEditing ? (
         <div className="space-y-6">
@@ -640,8 +634,8 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
           <div className="bg-gray-100 rounded-lg p-4 mb-4 border border-gray-300">
             <p className="text-sm text-gray-700 flex items-start">
               <Info className="h-4 w-4 mr-2 text-blue-600 mt-0.5 flex-shrink-0" />
-              Questions can be collected by the AI during a conversation with a user.
-              The AI will ask these questions to gather information.
+              Fields can be collected by the AI during a conversation with a user.
+              The AI will ask for these fields to gather information.
             </p>
           </div>
         
@@ -706,25 +700,38 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
                 {preSessionFields.map((field, index) => renderFieldCard(field, formFields.indexOf(field)))}
               </div>
             ) : (
-              <div className="py-8 text-center text-muted-foreground w-full border-2 border-dashed rounded-lg bg-gray-50 mt-4">
+              <div className="py-10 text-center text-muted-foreground w-full border-2 border-dashed rounded-lg bg-gray-50 mt-4">
                 <div className="flex flex-col items-center justify-center space-y-3">
                   <div className="bg-white p-3 rounded-full border shadow-sm">
                     <Plus className="h-8 w-8 text-blue-600" />
                   </div>
+                  <h3 className="font-medium text-gray-900">No pre-chat fields</h3>
+                  <p className="text-sm max-w-md mx-auto">
+                    Add fields for the AI to collect from users before the conversation starts.
+                  </p>
+                  <Button
+                    onClick={() => handleAddField('pre-session')}
+                    className="mt-2 gap-2 px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Add Pre-Chat Field
+                  </Button>
                 </div>
               </div>
             )}
             
-            {/* Add Pre-Session Field Button */}
-            <div className="mt-4 flex justify-start">
-              <Button
-                onClick={() => handleAddField('pre-session')}
-                className="gap-2 px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors"
-              >
-                <Plus className="h-4 w-4" />
-                Add Pre-Chat Question
-              </Button>
-            </div>
+            {/* Add Pre-Session Field Button - only show when we have fields */}
+            {preSessionFields.length > 0 && (
+              <div className="mt-4 flex justify-start">
+                <Button
+                  onClick={() => handleAddField('pre-session')}
+                  className="gap-2 px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors"
+                >
+                  <Plus className="h-4 w-4" />
+                  Add Pre-Chat Field
+                </Button>
+              </div>
+            )}
           </div>
           
           {/* User-Defined Fields - In Conversation */}
@@ -741,16 +748,16 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
                   <div className="bg-white p-3 rounded-full border shadow-sm">
                     <Plus className="h-8 w-8 text-[#060520]" />
                   </div>
-                  <h3 className="font-medium text-gray-900">No questions to ask during conversation</h3>
+                  <h3 className="font-medium text-gray-900">No fields to ask during conversation</h3>
                   <p className="text-sm max-w-md mx-auto">
-                    Add questions for the AI to collect from users during conversations.
+                    Add fields for the AI to collect from users during conversations.
                   </p>
                   <Button
                     onClick={() => handleAddField('in_conversation')}
                     className="mt-2 gap-2 px-6 py-2 bg-[#060520] hover:bg-[#0c0c37] text-white rounded-lg font-medium transition-colors"
                   >
                     <Plus className="h-4 w-4" />
-                    Add Question
+                    Add Field
                   </Button>
                 </div>
               </div>
@@ -763,7 +770,7 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
                   className="gap-2 px-6 py-2 bg-[#060520] hover:bg-[#0c0c37] text-white rounded-lg font-medium transition-colors"
                 >
                   <Plus className="h-4 w-4" />
-                  Add New Question
+                  Add New Field
                 </Button>
               </div>
             )}
@@ -819,14 +826,14 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
                 <svg width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg" className="mr-2 text-blue-500">
                   <path d="M11.8536 1.14645C11.6583 0.951184 11.3417 0.951184 11.1465 1.14645L3.71455 8.57836C3.62459 8.66832 3.55263 8.77461 3.50251 8.89155L2.04044 12.303C1.9599 12.491 2.00189 12.709 2.14646 12.8536C2.29103 12.9981 2.50905 13.0401 2.69697 12.9596L6.10847 11.4975C6.2254 11.4474 6.33168 11.3754 6.42164 11.2855L13.8536 3.85355C14.0488 3.65829 14.0488 3.34171 13.8536 3.14645L11.8536 1.14645ZM4.42161 9.28547L11.5 2.20711L12.7929 3.5L5.71455 10.5784L4.21924 11.2192L3.78081 10.7808L4.42161 9.28547Z" fill="currentColor" fillRule="evenodd" clipRule="evenodd"></path>
                 </svg>
-                Edit {activeSection === 'post_conversation' ? 'Extraction Field' : 'Question'}
+                Edit {activeSection === 'post_conversation' ? 'Extraction Field' : 'Field'}
               </>
             ) : (
               <>
                 <svg width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg" className="mr-2 text-blue-500">
                   <path d="M8 2.75C8 2.47386 7.77614 2.25 7.5 2.25C7.22386 2.25 7 2.47386 7 2.75V7H2.75C2.47386 7 2.25 7.22386 2.25 7.5C2.25 7.77614 2.47386 8 2.75 8H7V12.25C7 12.5261 7.22386 12.75 7.5 12.75C7.77614 12.75 8 12.5261 8 12.25V8H12.25C12.5261 8 12.75 7.77614 12.75 7.5C12.75 7.22386 12.5261 7 12.25 7H8V2.75Z" fill="currentColor" fillRule="evenodd" clipRule="evenodd"></path>
                 </svg>
-                Add {activeSection === 'post_conversation' ? 'Extraction Field' : 'Question'}
+                Add {activeSection === 'post_conversation' ? 'Extraction Field' : 'Field'}
               </>
             )}
           </h3>
@@ -839,10 +846,10 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
                   name="title"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>{activeSection === 'post_conversation' ? 'Field Label' : 'Question Label'}</FormLabel>
+                      <FormLabel>{activeSection === 'post_conversation' ? 'Field Label' : 'Field Label'}</FormLabel>
                       <FormControl>
                         <Input
-                          placeholder={activeSection === 'post_conversation' ? "Enter field label" : "Enter question label"}
+                          placeholder={activeSection === 'post_conversation' ? "Enter field label" : "Enter field label"}
                           {...field}
                           className="border-gray-200 focus:border-blue-400 focus:ring-blue-400/20"
                         />
@@ -893,7 +900,7 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
                         placeholder={
                           activeSection === 'post_conversation' 
                             ? "Instructions for how to extract this field (e.g., 'Extract the client's budget')"
-                            : "Enter instructions for this question"
+                            : "Enter instructions for this field"
                         }
                         {...field}
                         className="border-gray-200 focus:border-blue-400 focus:ring-blue-400/20"
@@ -951,11 +958,11 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
                       />
                     </FormControl>
                     <div className="space-y-1 leading-none">
-                      <FormLabel className="text-gray-700">{activeSection === 'post_conversation' ? 'Required field' : 'Required question'}</FormLabel>
+                      <FormLabel className="text-gray-700">{activeSection === 'post_conversation' ? 'Required field' : 'Required field'}</FormLabel>
                       <p className="text-sm text-gray-500">
                         {activeSection === 'post_conversation' 
                           ? "AI will be instructed that this field must be extracted if present in the conversation"
-                          : "Users must answer this question before the conversation can be completed"
+                          : "Users must answer this field before the conversation can be completed"
                         }
                       </p>
                     </div>
@@ -985,8 +992,8 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
                   }
                 >
                   {currentFieldIndex !== null 
-                    ? activeSection === 'post_conversation' ? "Update Extraction Field" : "Update Question" 
-                    : activeSection === 'post_conversation' ? "Add Extraction Field" : "Add Question"
+                    ? activeSection === 'post_conversation' ? "Update Extraction Field" : "Update Field" 
+                    : activeSection === 'post_conversation' ? "Add Extraction Field" : "Add Field"
                   }
                 </Button>
                 <Button

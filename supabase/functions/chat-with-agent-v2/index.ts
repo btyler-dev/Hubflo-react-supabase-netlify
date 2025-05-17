@@ -75,6 +75,14 @@ serve(async (req)=>{
       });
       throw new Error('Missing required parameters: agent or messages');
     }
+    
+    // Log web search settings for debugging
+    console.log("Web Search Settings:", {
+      allow_web_search: agent.allow_web_search,
+      type: typeof agent.allow_web_search,
+      organization_website: agent.organization?.website || agent.organizations?.website || null
+    });
+    
     // --- Authorization Check --- 
     // Add your specific authorization logic here. Example: Check if the authenticated user's 
     // organization matches the agent's organization_id or if the user created the agent.
