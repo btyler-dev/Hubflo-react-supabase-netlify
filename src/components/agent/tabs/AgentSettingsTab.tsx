@@ -34,6 +34,16 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
   const { isSaving, setDirty } = useAutoSave({
     onSave: async () => {
       const data = endChatForm.getValues();
+      
+      // Check if there are actual changes before updating
+      const hasChanges = Object.entries(data).some(([key, value]) => 
+        agent[key] !== value
+      );
+      
+      if (!hasChanges) {
+        return; // Skip update if no changes detected
+      }
+      
       return await updateAgent(data);
     },
     successMessage: "End of chat settings saved automatically",
