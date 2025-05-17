@@ -8,6 +8,8 @@ import { FollowUpSuggestions } from "@/components/agent/chat/FollowUpSuggestions
 import { parseRichContent } from "@/utils/richContentParser";
 import { useChatState } from "@/hooks/use-chat-state";
 import { ChatContextType } from "@/hooks/useChatContext";
+import { supabase } from "@/integrations/supabase/client";
+import { useSearchParams } from "react-router-dom";
 
 interface ChatContainerProps {
   isMobile?: boolean;
@@ -28,6 +30,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false }
     brandColor,
     textColor,
     conversationId,
+    calendlyMeta,
   } = useChatContext();
 
   // State for message pagination
@@ -77,10 +80,27 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false }
   const showFollowUps = followUpSuggestions.length > 0 && !showConversationStarters;
   console.log('Should show follow-ups:', showFollowUps, 'showConversationStarters:', showConversationStarters);
 
+  // Check for embed mode
+  const [searchParams] = useSearchParams();
+  const isEmbedded = searchParams.get('embed') === 'true' || searchParams.get('embedBubble') === 'true';
+
+  // Modify the background style to handle embed mode properly
+  const containerStyle = isEmbedded 
+    ? { background: 'transparent', height: '100%', width: '100%', display: 'flex', flexDirection: 'column' as const } 
+    : {
+        background: !organization?.chat_background || organization.chat_background === 'default' || organization.chat_background === 'Default - Linear Background'
+          ? `linear-gradient(to bottom, ${organization?.brand_color || '#3b82f6'}15 0%, #ffffff 100%)`
+          : `url(${supabase.storage.from('image_library').getPublicUrl(`chat_backgrounds/${organization.chat_background}`).data.publicUrl}) center/cover no-repeat fixed`,
+        height: '100dvh',
+      };
+
   return (
-    <div className="flex flex-col h-full w-full bg-white">
+    <div 
+      className="relative flex h-[100dvh] flex-col overflow-hidden bg-white"
+      style={containerStyle}
+    >
       {/* messages - using flex-auto for better height responsiveness */}
-      <div className="flex-auto min-h-0 overflow-y-auto">
+      <div className="flex-auto min-h-0 overflow-y-auto bg-transparent">
         <ChatMessages
           chatMessages={chatMessages}
           isLoading={isLoading}
@@ -132,14 +152,35 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false }
           isMobile={isMobile}
           onReset={handleResetConversation}
           canReset={canResetConversation}
-          isDisabled={false}
-          placeholder="Type your message..."
+          isDisabled={calendlyMeta !== null && calendlyMeta !== undefined}
+          placeholder={calendlyMeta ? "Please complete booking first..." : "Type your message..."}
         />
       </div>
 
       {/* Only show floating reset button if not public and not already in input */}
       {chatMessages.length > 1 && !isPublic && !canResetConversation && (
         <ResetButton onReset={handleResetConversation} isLoading={isLoading} canReset={true} brandColor={brandColor} />
+      )}
+
+      {/* Powered by Hubflo - only show for public chats */}
+      {isPublic && (
+        <div className="px-4 py-2 text-center bg-gray-100 border-t">
+          <a 
+            href="https://hubflo.com/agents" 
+            target="_blank" 
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center text-gray-400 text-xs hover:underline transition-all"
+          >
+            <div className="w-4 h-4 rounded-full overflow-hidden mr-1.5 flex-shrink-0">
+              <img 
+                src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20squared%20hubflo.webp" 
+                alt="Hubflo Logo" 
+                className="w-full h-full object-cover"
+              />
+            </div>
+            Powered by Hubflo
+          </a>
+        </div>
       )}
     </div>
   );

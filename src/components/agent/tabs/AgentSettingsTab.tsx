@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Textarea } from "@/components/ui/textarea";
 import AgentBasicSettingsForm from "./settings/AgentBasicSettingsForm";
 import GeneralInstructionsForm from "./settings/GeneralInstructionsForm";
+import SplashPageCustomizationForm from "./settings/SplashPageCustomizationForm";
 import { Card, CardContent } from "@/components/ui/card";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import { Input } from "@/components/ui/input";
@@ -9,7 +10,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { LightbulbIcon, MessageSquareIcon, BellIcon, Target, Users, MessageCircle, Search, HelpCircle } from "lucide-react";
+import { LightbulbIcon, MessageSquareIcon, BellIcon, Target, Users, MessageCircle, Search, HelpCircle, UserIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type AgentSettingsTabProps = {
@@ -232,6 +233,20 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
                 </span>
               </div>
             )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Splash Page Customization Section */}
+      <Card className="border rounded-lg">
+        <CardContent className="p-6">
+          <div className="space-y-6">
+            {renderSectionHeading(<UserIcon className="h-5 w-5" />, "Splash Page Text")}
+            
+            <SplashPageCustomizationForm
+              agent={agent}
+              updateAgent={updateAgent}
+            />
           </div>
         </CardContent>
       </Card>

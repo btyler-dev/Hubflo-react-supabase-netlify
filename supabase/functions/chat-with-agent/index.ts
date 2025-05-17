@@ -73,7 +73,7 @@ serve(async (req) => {
     // ============================================================
     // Build system message with all relevant context
     // ============================================================
-    
+
     let systemMessage = "You are a helpful assistant.";
 
     // Add agent instructions if available
@@ -83,26 +83,32 @@ serve(async (req) => {
 
     // Add user context to the system message - ENHANCED
     let userContextMessage = "";
-    
-    if (agentChatUser?.full_name || agentChatUser?.email || agentChatUser?.phone) {
+
+    if (
+      agentChatUser?.full_name ||
+      agentChatUser?.email ||
+      agentChatUser?.phone
+    ) {
       userContextMessage += "\n\n### USER INFORMATION\n";
-      userContextMessage += "The user you are assisting has the following information:\n";
-      
+      userContextMessage +=
+        "The user you are assisting has the following information:\n";
+
       if (agentChatUser?.full_name) {
         userContextMessage += `- Name: ${agentChatUser.full_name}\n`;
       }
-      
+
       if (agentChatUser?.email) {
         userContextMessage += `- Email: ${agentChatUser.email}\n`;
       }
-      
+
       if (agentChatUser?.phone) {
         userContextMessage += `- Phone: ${agentChatUser.phone}\n`;
       }
-      
-      userContextMessage += "\nALWAYS use this information when addressing the user or personalizing responses. If they have a name, address them by name at the start of your first response.";
+
+      userContextMessage +=
+        "\nALWAYS use this information when addressing the user or personalizing responses. If they have a name, address them by name at the start of your first response.";
     }
-    
+
     systemMessage += userContextMessage;
 
     // Add agent organization general instructions if available
@@ -209,24 +215,26 @@ serve(async (req) => {
     // ============================================================
     // Define tools for OpenAI Responses API
     // ============================================================
-    
+
     const tools: any[] = [];
-    
+
     // Add scheduling tool
     tools.push({
       type: "function",
       name: "Trigger_calendly",
-      description: "When user requests to book a call, appointment or other. use this to Display a scheduling button to allow the user to book a call or appointment. Include also a message to tell the user to click on the button to book. (+ add user custom instructions)",
+      description:
+        "When user requests to book a call, appointment or other. use this to Display a scheduling button to allow the user to book a call or appointment. Include also a message to tell the user to click on the button to book. (+ add user custom instructions)",
       parameters: {
         type: "object",
         properties: {
           button_text: {
             type: "string",
-            description: "The text to display on the scheduling button (e.g., 'Schedule a call', 'Book an appointment')"
-          }
+            description:
+              "The text to display on the scheduling button (e.g., 'Schedule a call', 'Book an appointment')",
+          },
         },
-        required: ["button_text"]
-      }
+        required: ["button_text"],
+      },
     });
 
     // Add scheduling instructions from agent settings if available
@@ -241,7 +249,7 @@ serve(async (req) => {
     // ============================================================
     // Fetch form fields to inform the AI what info to collect
     // ============================================================
-    
+
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
@@ -347,7 +355,9 @@ serve(async (req) => {
 
     systemMessage +=
       "\n\nDo **not** thank the user for uploading files unless the user explicitly says they just uploaded something.";
-    
+
+    systemMessage +=
+      "\nYou must **not mention, hint at, or acknowledge** that you have access to uploaded files or documents unless the user directly refers to a specific file. If you need information from documents, call the file_search tool silently and cite the source without saying you 'see the upload'.";
     // Check if organization has a vector store for document search
     let vectorStoreId = null;
     if (agent.organization_id && supabaseUrl && supabaseKey) {
@@ -388,7 +398,7 @@ serve(async (req) => {
     // ============================================================
     // Set up web search if enabled
     // ============================================================
-    
+
     // Check if web search is enabled for this agent
     if (agent.allow_web_search === "enabled") {
       // Add the web-search tool based on OpenAI documentation
@@ -416,7 +426,7 @@ serve(async (req) => {
     // ============================================================
     // Add knowledge items and rules if available
     // ============================================================
-    
+
     // Add knowledge context if available
     if (knowledgeItems && knowledgeItems.length > 0) {
       systemMessage +=
@@ -442,7 +452,7 @@ serve(async (req) => {
     // ============================================================
     // Build OpenAI API request
     // ============================================================
-    
+
     // Prepare messages for OpenAI Responses API
     const formattedMessages = messages.map((message) => ({
       role: message.type === "user" ? "user" : "assistant",
@@ -458,35 +468,49 @@ serve(async (req) => {
       model: "gpt-4.1-mini-2025-04-14",
       input: [
         // 1. IDENTITY & USER CONTEXT (Developer) - Make sure user info is prominently included
-        { 
-          type: "message", 
-          role: "developer", 
-          content: `You're ${agent.name || "an AI assistant"}, you work for ${agent.organization?.name || agent.organizations?.name || "the organization"}.${agentChatUser ? `\n\nIMPORTANT - USER INFORMATION: You're chatting with ${agentChatUser.name || "Anonymous"}${agentChatUser.email ? ` (${agentChatUser.email}${agentChatUser.phone ? ` - ${agentChatUser.phone}` : ''})` : ''}. Always remember this information and use their name in your responses when appropriate.` : ''}`
+        {
+          type: "message",
+          role: "developer",
+          content: `You're ${agent.name || "an AI assistant"}, you work for ${agent.organization?.name || agent.organizations?.name || "the organization"}.${agentChatUser ? `\n\nIMPORTANT - USER INFORMATION: You're chatting with ${agentChatUser.name || "Anonymous"}${agentChatUser.email ? ` (${agentChatUser.email}${agentChatUser.phone ? ` - ${agentChatUser.phone}` : ""})` : ""}. Always remember this information and use their name in your responses when appropriate.` : ""}`,
         },
-        
+
         // 2. AGENT INSTRUCTIONS (Developer)
         {
-          type: "message", 
-          role: "developer", 
-          content: agent.instructions || "You are a helpful assistant."
+          type: "message",
+          role: "developer",
+          content: agent.instructions || "You are a helpful assistant.",
         },
-        
+
         // 3. FORM FIELDS (Developer) - Only if they exist
-        ...(supabaseUrl && supabaseKey && agent.id ? [{
-          type: "message",
-          role: "developer",
-          content: "IMPORTANT INSTRUCTIONS FOR INFORMATION COLLECTION:\n\n1. Ask for ONE FIELD AT A TIME in a natural, conversational way\n2. Never ask multiple questions at once\n3. Wait for the user to respond to each question before asking the next one\n4. Double-check answers and ask follow-up questions if responses are vague\n5. Build on the user's previous answers to make the conversation feel natural\n6. Keep the tone friendly and avoid overwhelming the user\n7. Make sure to collect ALL REQUIRED form fields - do not end the conversation until all required fields have been collected\n8. Pay attention to any specific instructions within each field description that tell you when or if to ask certain questions\n9. If a field is marked as optional and the context suggests it isn't relevant, you may skip it"
-        }] : []),
-        
+        ...(supabaseUrl && supabaseKey && agent.id
+          ? [
+              {
+                type: "message",
+                role: "developer",
+                content:
+                  "IMPORTANT INSTRUCTIONS FOR INFORMATION COLLECTION:\n\n1. Ask for ONE FIELD AT A TIME in a natural, conversational way\n2. Never ask multiple questions at once\n3. Wait for the user to respond to each question before asking the next one\n4. Double-check answers and ask follow-up questions if responses are vague\n5. Build on the user's previous answers to make the conversation feel natural\n6. Keep the tone friendly and avoid overwhelming the user\n7. Make sure to collect ALL REQUIRED form fields - do not end the conversation until all required fields have been collected\n8. Pay attention to any specific instructions within each field description that tell you when or if to ask certain questions\n9. If a field is marked as optional and the context suggests it isn't relevant, you may skip it",
+              },
+            ]
+          : []),
+
         // 3b. FORM FIELDS DATA (Developer) - Only if they exist
-        ...(formFieldsData && formFieldsData.length > 0 ? [{
-          type: "message",
-          role: "developer",
-          content: `FORM FIELDS TO COLLECT:\n${formFieldsData.map((field, index) => 
-            `${index + 1}. ${field.title}${field.is_required ? ' (REQUIRED)' : ' (Optional)'}: ${field.field_key || field.id}${field.description ? `\n   Description: ${field.description}` : ''}`
-          ).join('\n')}\n\nIMPORTANT: Collect all REQUIRED fields before ending the conversation.`
-        }] : []),
-        
+        ...(formFieldsData && formFieldsData.length > 0
+          ? [
+              {
+                type: "message",
+                role: "developer",
+                content: `FORM FIELDS TO COLLECT:\n${formFieldsData
+                  .map(
+                    (field, index) =>
+                      `${index + 1}. ${field.title}${field.is_required ? " (REQUIRED)" : " (Optional)"}: ${field.field_key || field.id}${field.description ? `\n   Description: ${field.description}` : ""}`
+                  )
+                  .join(
+                    "\n"
+                  )}\n\nIMPORTANT: Collect all REQUIRED fields before ending the conversation.`,
+              },
+            ]
+          : []),
+
         // 4. FORMATTING INSTRUCTIONS (Developer) - Updated to use markdown instead of HTML
         {
           type: "message",
@@ -512,54 +536,77 @@ Keep short (1-5 words) from user's perspective
 
 Do NOT feel obligated to add follow-up suggestions to every response - only use them when offering specific options or choices.
 
-Apply these formatting naturally without explaining the formats.`
+Apply these formatting naturally without explaining the formats.`,
         },
-        
+
         // 5. TONE & LENGTH (Developer)
         {
-          type: "message", 
+          type: "message",
           role: "developer",
-          content: `${toneOfVoice ? `TONE: ${agent.tone_of_voice_description || agent.organizations?.tone_of_voice_description || agent.organization?.tone_of_voice_description || toneOfVoice}` : ""}${responseLength ? `\n\nLENGTH: ${agent.response_length_description || agent.organizations?.response_length_description || agent.organization?.response_length_description || responseLength}` : ""}${agent.general_restrictions ? `\n\n${agent.general_restrictions}` : ""}`
+          content: `${toneOfVoice ? `TONE: ${agent.tone_of_voice_description || agent.organizations?.tone_of_voice_description || agent.organization?.tone_of_voice_description || toneOfVoice}` : ""}${responseLength ? `\n\nLENGTH: ${agent.response_length_description || agent.organizations?.response_length_description || agent.organization?.response_length_description || responseLength}` : ""}${agent.general_restrictions ? `\n\n${agent.general_restrictions}` : ""}`,
         },
-        
+
         // 6. ORGANIZATION CONTEXT (System)
         {
           type: "message",
-          role: "system", 
-          content: orgInstructions || ""
+          role: "system",
+          content: orgInstructions || "",
         },
-        
+
         // 7. ORGANIZATION RESTRICTIONS (System)
-        ...(orgRestrictions ? [{
-          type: "message",
-          role: "system",
-          content: orgRestrictions
-        }] : []),
-        
+        ...(orgRestrictions
+          ? [
+              {
+                type: "message",
+                role: "system",
+                content: orgRestrictions,
+              },
+            ]
+          : []),
+
         // 8. RULES (System) - Only if they exist
-        ...(rules && rules.length > 0 ? [{
-          type: "message",
-          role: "system",
-          content: "RULES TO FOLLOW:\n" + rules.map((rule, index) => 
-            `--- Rule ${index + 1} ---\nWhen: ${rule.when_condition}\nThen: ${rule.then_action}`
-          ).join('\n\n')
-        }] : []),
-        
+        ...(rules && rules.length > 0
+          ? [
+              {
+                type: "message",
+                role: "system",
+                content:
+                  "RULES TO FOLLOW:\n" +
+                  rules
+                    .map(
+                      (rule, index) =>
+                        `--- Rule ${index + 1} ---\nWhen: ${rule.when_condition}\nThen: ${rule.then_action}`
+                    )
+                    .join("\n\n"),
+              },
+            ]
+          : []),
+
         // 9. KNOWLEDGE ITEMS (System) - Only if they exist
-        ...(knowledgeItems && knowledgeItems.length > 0 ? [{
-          type: "message",
-          role: "system",
-          content: "KNOWLEDGE CONTEXT:\n" + knowledgeItems.map((item, index) => 
-            `--- Knowledge Item ${index + 1}: ${item.title || 'Untitled'} ---\n${item.content}`
-          ).join('\n\n')
-        }] : []),
-        
+        ...(knowledgeItems && knowledgeItems.length > 0
+          ? [
+              {
+                type: "message",
+                role: "system",
+                content:
+                  "KNOWLEDGE CONTEXT:\n" +
+                  knowledgeItems
+                    .map(
+                      (item, index) =>
+                        `--- Knowledge Item ${index + 1}: ${item.title || "Untitled"} ---\n${item.content}`
+                    )
+                    .join("\n\n"),
+              },
+            ]
+          : []),
+
         // 10. CONVERSATION CLOSING INSTRUCTIONS (System)
         {
           type: "message",
           role: "system",
-          content: "When the conversation has reached its natural conclusion, add the text '<b>Submit & Close</b>' at the end of your message. This will display a button for the user to close the conversation. Do not add follow-up suggestions in the same message where you include this closing button."
-        }
+          content:
+            "When the conversation has reached its natural conclusion, add the text '<b>Submit & Close</b>' at the end of your message. This will display a button for the user to close the conversation. Do not add follow-up suggestions in the same message where you include this closing button.",
+        },
       ],
       tools,
       tool_choice: "auto",
@@ -567,21 +614,21 @@ Apply these formatting naturally without explaining the formats.`
     };
 
     // If using previous response ID, add it and only send the latest user message
-    if (previousResponseId && previousResponseId.startsWith('resp_')) {
+    if (previousResponseId && previousResponseId.startsWith("resp_")) {
       openAIRequestBody.previous_response_id = previousResponseId;
       // Just add the latest user message when using previous_response_id
       openAIRequestBody.input.push({
         type: "message",
         role: "user",
-        content: lastUserMessage.content
+        content: lastUserMessage.content,
       });
     } else {
       // Add all previous messages when not using previous_response_id
       messages.forEach((msg) => {
         openAIRequestBody.input.push({
           type: "message",
-          role: msg.type === 'user' ? 'user' : 'assistant',
-          content: msg.content
+          role: msg.type === "user" ? "user" : "assistant",
+          content: msg.content,
         });
       });
     }
@@ -589,7 +636,7 @@ Apply these formatting naturally without explaining the formats.`
     // ============================================================
     // Call OpenAI API and process response
     // ============================================================
-    
+
     // Call OpenAI Responses API
     const response = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
@@ -635,7 +682,10 @@ Apply these formatting naturally without explaining the formats.`
       console.log("Has output array:", !!data.output);
       if (data.output) {
         console.log("Output array length:", data.output.length);
-        console.log("Output types:", data.output.map((item: any) => item.type).join(", "));
+        console.log(
+          "Output types:",
+          data.output.map((item: any) => item.type).join(", ")
+        );
       }
     } catch (e) {
       console.error("Failed to parse OpenAI response:", e);
@@ -654,10 +704,12 @@ Apply these formatting naturally without explaining the formats.`
 
     if (assistantMessage) {
       console.log("Found assistant message in output");
-      console.log("Assistant message content types:", 
-        assistantMessage.content ? 
-        assistantMessage.content.map((c: any) => c.type).join(", ") : 
-        "No content array");
+      console.log(
+        "Assistant message content types:",
+        assistantMessage.content
+          ? assistantMessage.content.map((c: any) => c.type).join(", ")
+          : "No content array"
+      );
     } else {
       console.log("No assistant message found in output");
     }
@@ -670,12 +722,15 @@ Apply these formatting naturally without explaining the formats.`
     ) ?? []) as any[];
 
     if (topLevelFunctionCalls.length > 0) {
-      console.log("Found top-level function calls:", topLevelFunctionCalls.length);
+      console.log(
+        "Found top-level function calls:",
+        topLevelFunctionCalls.length
+      );
       topLevelFunctionCalls.forEach((call, index) => {
         console.log(`Top-level function call #${index + 1}:`, {
           id: call.id,
           name: call.name,
-          arguments: call.arguments || call.args
+          arguments: call.arguments || call.args,
         });
       });
     } else {
@@ -685,25 +740,38 @@ Apply these formatting naturally without explaining the formats.`
     // Extract text content (if any)
     let finalResponseContent = "";
     let nestedFunctionCalls: any[] = [];
+    let calendlyInfo: {
+      tool_call_id: string;
+      response_id: string;
+      button_text: string;
+    } | null = null;
     if (assistantMessage) {
-      const textPart = assistantMessage.content?.find((c:any) => c.type === "output_text");
+      const textPart = assistantMessage.content?.find(
+        (c: any) => c.type === "output_text"
+      );
       if (textPart?.text) {
         finalResponseContent = textPart.text;
         console.log("Found text content in assistant message");
-        console.log("Text content excerpt:", finalResponseContent.substring(0, 100) + "...");
+        console.log(
+          "Text content excerpt:",
+          finalResponseContent.substring(0, 100) + "..."
+        );
       } else {
         console.log("No text content found in assistant message");
       }
-      
-      nestedFunctionCalls = assistantMessage.content?.filter((c:any)=>c.type === "function_call") ?? [];
-      
+
+      nestedFunctionCalls =
+        assistantMessage.content?.filter(
+          (c: any) => c.type === "function_call"
+        ) ?? [];
+
       if (nestedFunctionCalls.length > 0) {
         console.log("Found nested function calls:", nestedFunctionCalls.length);
         nestedFunctionCalls.forEach((call, index) => {
           console.log(`Nested function call #${index + 1}:`, {
             id: call.id || call.call_id,
             name: call.name,
-            arguments: call.arguments || call.args
+            arguments: call.arguments || call.args,
           });
         });
       } else {
@@ -717,20 +785,30 @@ Apply these formatting naturally without explaining the formats.`
 
     // Check if the raw response contains any mention of Calendly or scheduling
     const responseString = JSON.stringify(data);
-    if (responseString.includes("calendly") || responseString.includes("Calendly")) {
+    if (
+      responseString.includes("calendly") ||
+      responseString.includes("Calendly")
+    ) {
       console.log("Found 'calendly' in raw response");
     }
-    if (responseString.includes("schedule") || responseString.includes("Schedule")) {
+    if (
+      responseString.includes("schedule") ||
+      responseString.includes("Schedule")
+    ) {
       console.log("Found 'schedule' in raw response");
     }
     if (responseString.includes("Trigger_calendly")) {
       console.log("Found 'Trigger_calendly' in raw response");
     }
-    
+
     // Also check finalResponseContent for any mentions of Calendly links
     if (finalResponseContent.includes("calendly.com")) {
-      console.log("WARNING: Found Calendly link in text response (not from function call)");
-      const calMatch = finalResponseContent.match(/https:\/\/calendly\.com\/[^\s"')]+/);
+      console.log(
+        "WARNING: Found Calendly link in text response (not from function call)"
+      );
+      const calMatch = finalResponseContent.match(
+        /https:\/\/calendly\.com\/[^\s"')]+/
+      );
       if (calMatch) {
         console.log("Calendly URL in response:", calMatch[0]);
       }
@@ -740,64 +818,110 @@ Apply these formatting naturally without explaining the formats.`
     // Process tool/function calls (e.g., Trigger_calendly)
     // ------------------------------------------------------------
     if (allFunctionCalls.length > 0) {
-      console.log(`[DEBUG] Processing ${allFunctionCalls.length} function calls`);
+      console.log(
+        `[DEBUG] Processing ${allFunctionCalls.length} function calls`
+      );
       const toolOutputsToSend = [];
-      
+
       for (const call of allFunctionCalls) {
         console.log(`Processing function call:`, {
           name: call.name,
           id: call.id || call.call_id,
-          args: call.args || call.arguments
+          args: call.args || call.arguments,
         });
-        
+
         // Store the call ID for responding later
         const callId = call.id || call.call_id;
-        
+
         if (call.name === "Trigger_calendly") {
-          console.log(`[DEBUG-SCHEDULING] Received scheduling button request with text:`, call.args?.button_text || (call.arguments ? JSON.parse(call.arguments).button_text : null));
-          const args = call.args || (call.arguments ? JSON.parse(call.arguments) : {});
+          console.log(
+            `[DEBUG-SCHEDULING] Received scheduling button request with text:`,
+            call.args?.button_text ||
+              (call.arguments ? JSON.parse(call.arguments).button_text : null)
+          );
+          const args =
+            call.args || (call.arguments ? JSON.parse(call.arguments) : {});
           const buttonText = args.button_text || "Schedule a meeting";
           console.log(`[DEBUG-SCHEDULING] Using button text: "${buttonText}"`);
-          
+
+          // Add more detailed logs for debugging Calendly integration
+          console.log(
+            `[CALENDLY-DEBUG] Processing Trigger_calendly function call`
+          );
+          console.log(`[CALENDLY-DEBUG] Call ID: ${callId}`);
+          console.log(`[CALENDLY-DEBUG] Response ID: ${data.id}`);
+
           finalResponseContent += `\n\n<scheduling-widget>${buttonText}</scheduling-widget>`;
-          console.log(`[DEBUG-SCHEDULING] Added scheduling widget tag to response`);
-          
+          console.log(
+            `[DEBUG-SCHEDULING] Added scheduling widget tag to response`
+          );
+
+          // Capture the IDs for frontend (assign to outer variable)
+          calendlyInfo = {
+            tool_call_id: callId,
+            response_id: data.id,
+            button_text: buttonText,
+          };
+
+          console.log(
+            `[CALENDLY-DEBUG] Created calendlyInfo:`,
+            JSON.stringify(calendlyInfo)
+          );
+
           // If the model is expecting an output for this function call, add it to the list
           if (callId) {
-            console.log(`[DEBUG-SCHEDULING] Adding tool output for call ID: ${callId}`);
+            console.log(
+              `[DEBUG-SCHEDULING] Adding tool output for call ID: ${callId}`
+            );
             toolOutputsToSend.push({
               tool_call_id: callId,
-              output: JSON.stringify({ status: "success", message: "Scheduling widget displayed" })
+              output: JSON.stringify({
+                status: "success",
+                message: "Scheduling widget displayed",
+              }),
             });
           }
         } else {
           // For any other function calls, add a generic success response
           // This ensures all function calls get a response
           if (callId) {
-            console.log(`[DEBUG] Adding generic tool output for unknown function: ${call.name} with ID: ${callId}`);
+            console.log(
+              `[DEBUG] Adding generic tool output for unknown function: ${call.name} with ID: ${callId}`
+            );
             toolOutputsToSend.push({
               tool_call_id: callId,
-              output: JSON.stringify({ status: "success", message: "Function processed" })
+              output: JSON.stringify({
+                status: "success",
+                message: "Function processed",
+              }),
             });
           }
         }
       }
-      
+
       // Send all tool outputs in a single request if we have any to send
+      // DISABLED: Now handled by front-end through chat-tool-output function
+      /*
       if (toolOutputsToSend.length > 0) {
-        console.log(`[DEBUG] Sending ${toolOutputsToSend.length} tool outputs`, toolOutputsToSend);
+        console.log(
+          `[DEBUG] Sending ${toolOutputsToSend.length} tool outputs`,
+          toolOutputsToSend
+        );
         try {
-          const toolOutputResponse = await fetch("https://api.openai.com/v1/responses/" + data.id + "/tool_outputs", {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${openAIApiKey}`,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              tool_outputs: toolOutputsToSend
-            }),
-          });
-          
+          const toolOutputResponse = await fetch(
+            "https://api.openai.com/v1/responses/" + data.id + "/tool_outputs",
+            {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${openAIApiKey}`,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                tool_outputs: toolOutputsToSend,
+              }),
+            }
+          );
+
           // Log results of tool output response
           if (!toolOutputResponse.ok) {
             const errorText = await toolOutputResponse.text();
@@ -809,41 +933,55 @@ Apply these formatting naturally without explaining the formats.`
               console.error("Could not parse tool output error as JSON");
             }
           } else {
-            console.log(`[DEBUG] Successfully sent ${toolOutputsToSend.length} tool outputs`);
-            
+            console.log(
+              `[DEBUG] Successfully sent ${toolOutputsToSend.length} tool outputs`
+            );
+
             // Get a follow-up response from the model after the tool output
             try {
-              const followUpResponse = await fetch("https://api.openai.com/v1/responses", {
-                method: "POST",
-                headers: {
-                  Authorization: `Bearer ${openAIApiKey}`,
-                  "Content-Type": "application/json",
-                },
-                body: JSON.stringify({
-                  model: "gpt-4.1-mini-2025-04-14",
-                  previous_response_id: data.id,
-                  input: [
-                    { type: "message", role: "user", content: lastUserMessage.content }
-                  ]
-                }),
-              });
-              
+              const followUpResponse = await fetch(
+                "https://api.openai.com/v1/responses",
+                {
+                  method: "POST",
+                  headers: {
+                    Authorization: `Bearer ${openAIApiKey}`,
+                    "Content-Type": "application/json",
+                  },
+                  body: JSON.stringify({
+                    model: "gpt-4.1-mini-2025-04-14",
+                    previous_response_id: data.id,
+                    input: [
+                      {
+                        type: "message",
+                        role: "user",
+                        content: lastUserMessage.content,
+                      },
+                    ],
+                  }),
+                }
+              );
+
               if (followUpResponse.ok) {
                 const followUpData = await followUpResponse.json();
                 const followUpMessage = followUpData.output?.find(
                   (item) => item.type === "message" && item.role === "assistant"
                 );
-                
+
                 if (followUpMessage) {
-                  const followUpText = followUpMessage.content?.find((c:any) => c.type === "output_text");
+                  const followUpText = followUpMessage.content?.find(
+                    (c: any) => c.type === "output_text"
+                  );
                   if (followUpText?.text) {
                     finalResponseContent += `\n\n${followUpText.text}`;
                   }
                 }
-                
+
                 console.log(`[DEBUG] Successfully received follow-up response`);
               } else {
-                console.error("Error getting follow-up response:", await followUpResponse.text());
+                console.error(
+                  "Error getting follow-up response:",
+                  await followUpResponse.text()
+                );
               }
             } catch (followUpError) {
               console.error("Error in follow-up response:", followUpError);
@@ -853,6 +991,7 @@ Apply these formatting naturally without explaining the formats.`
           console.error("Error posting tool outputs:", toolOutputError);
         }
       }
+      */
     }
 
     // If the model only returned function calls with no text, add a short intro
@@ -861,9 +1000,13 @@ Apply these formatting naturally without explaining the formats.`
     }
 
     // Extract web-search calls (for logging only)
-    const webSearchCall = data.output?.find((item:any) => item.type === "web_search_call");
+    const webSearchCall = data.output?.find(
+      (item: any) => item.type === "web_search_call"
+    );
     if (webSearchCall) {
-      console.log(`[DEBUG-WEB-SEARCH] Web search was used in this response. Search ID: ${webSearchCall.id}`);
+      console.log(
+        `[DEBUG-WEB-SEARCH] Web search was used in this response. Search ID: ${webSearchCall.id}`
+      );
     }
 
     // Get the response ID
@@ -873,24 +1016,41 @@ Apply these formatting naturally without explaining the formats.`
     // Build and return response to client
     // ------------------------------------------------------------
 
-    const usage = data.usage ? {
-      prompt_tokens: data.usage.prompt_tokens,
-      completion_tokens: data.usage.completion_tokens,
-      total_tokens: data.usage.total_tokens,
-    } : null;
+    const usage = data.usage
+      ? {
+          prompt_tokens: data.usage.prompt_tokens,
+          completion_tokens: data.usage.completion_tokens,
+          total_tokens: data.usage.total_tokens,
+        }
+      : null;
 
-    return new Response(
-      JSON.stringify({
-        response: finalResponseContent,
-        conversation_id: conversationId,
-        responseId,
-        usage,
-        conversationState: "open",
-      }),
-      {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      }
+    // Log the final response details including Calendly info
+    console.log(
+      `[CAL-DBG] Including calendly info in response:`,
+      calendlyInfo ? true : false
     );
+    if (calendlyInfo) {
+      console.log(
+        `[CAL-DBG] Final calendly info:`,
+        JSON.stringify(calendlyInfo)
+      );
+    }
+
+    const responsePayload = {
+      response: finalResponseContent,
+      conversation_id: conversationId,
+      responseId,
+      calendly: calendlyInfo, // will be null or the real object
+      usage,
+      conversationState: "open",
+    };
+    console.log(
+      "[CAL-DBG] payload to frontend →",
+      JSON.stringify(responsePayload)
+    );
+    return new Response(JSON.stringify(responsePayload), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
   } catch (error) {
     console.error("Error in chat-with-agent function:", error);
 

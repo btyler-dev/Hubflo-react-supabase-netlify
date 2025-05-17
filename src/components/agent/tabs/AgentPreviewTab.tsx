@@ -65,6 +65,7 @@ const AgentPreviewContent = ({
           thankYouMessage={thankYouMessage}
           onStartNew={handleResetConversation}
           onResumeConversation={handleReopenConversation}
+          hideHeader={hideHeader}
         />
         {debugMode && <EdgeFunctionDebugView agentId={agent.id} show={debugMode} />}
       </>
@@ -78,15 +79,17 @@ const AgentPreviewContent = ({
         ? "#000000"
         : "#ffffff"
     } as React.CSSProperties}>
-      {/* Always show header */}
-      <div className="flex-shrink-0">
-        <ChatHeader
-          agent={agent}
-          brandColor={brandColor}
-          isPublic={isPublic}
-          organization={organization}
-        />
-      </div>
+      {/* Only show header if not hidden */}
+      {!hideHeader && (
+        <div className="flex-shrink-0">
+          <ChatHeader
+            agent={agent}
+            brandColor={brandColor}
+            isPublic={isPublic}
+            organization={organization}
+          />
+        </div>
+      )}
 
       {isConversationCompleted ? (
         <ThankYouScreen

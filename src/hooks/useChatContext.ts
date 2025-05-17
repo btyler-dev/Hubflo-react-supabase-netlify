@@ -31,6 +31,19 @@ export type ChatContextType = {
   setConversationId: (id: string | null) => void;
   setConversationState: (state: ConversationState) => void;
   setIsFirstInteraction: (value: boolean) => void;
+  // Calendly metadata for tool outputs
+  calendlyMeta?: {
+    tool_call_id: string;
+    response_id: string;
+    button_text: string;
+  } | null;
+  setCalendlyMeta?: (
+    meta: {
+      tool_call_id: string;
+      response_id: string;
+      button_text: string;
+    } | null
+  ) => void;
   // New properties for pagination
   hasMoreMessages?: boolean;
   loadMoreMessages?: () => Promise<void>;
