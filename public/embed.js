@@ -264,6 +264,15 @@
       height: 28px;
     }
     
+    .ai-chat-widget-footer {
+      font-size: 11px;
+      color: #757575;
+      text-align: center;
+      padding: 6px;
+      border-top: 1px solid #f0f0f0;
+      background-color: #f9f9f9;
+    }
+    
     @keyframes ai-chat-widget-fade-in {
       from {
         opacity: 0;
@@ -384,12 +393,14 @@
   // Add to document
   document.body.appendChild(container);
 
+  // Define variables at a global scope within the IIFE
   let agentLoaded = false;
   let authDone = false;
   let iframeCreated = false;
   let agentData = null;
   let organizationData = null;
   let isChatWindowOpen = false;
+  let agentDisplayName = "Assistant"; // Default value that will be updated when agent data is loaded
 
   // Setup event handlers
   bubble.addEventListener("click", function () {
@@ -453,15 +464,31 @@
   function createChatIframe() {
     // Clear content container
     contentContainer.innerHTML = "";
+    
+    console.log('Widget: Creating chat iframe for agent', {
+      agentId: agentId,
+      url: `${origin}/chat/${agentId}?embed=true&hideHeader=true&embedBubble=true&hideNavBar=true`
+    });
 
     // Create iframe - NOTE: We now pass hideHeader=true to hide the built-in header
     const iframe = document.createElement("iframe");
     iframe.style.width = "100%";
-    iframe.style.height = "100%";
+    iframe.style.height = "100%"; // Restore to full height as the iframe already has the Hubflo attribution
     iframe.style.border = "none";
     iframe.src = `${origin}/chat/${agentId}?embed=true&hideHeader=true&embedBubble=true&hideNavBar=true`;
     iframe.title = `Chat with ${agentDisplayName}`;
+    iframe.id = "agent-chat-iframe";
 
+    // Debug events for the iframe
+    iframe.onload = function() {
+      console.log('Widget: Chat iframe loaded');
+    };
+
+    iframe.onerror = function(err) {
+      console.error('Widget: Chat iframe error:', err);
+    };
+
+    // Remove the extra footer since there's already a "Powered by Hubflo" in the iframe
     contentContainer.appendChild(iframe);
     iframeCreated = true;
   }
@@ -525,11 +552,15 @@
         agentData = data.agent;
         organizationData = data.organization;
 
-        // Use organization info first, then agent info as fallback
+        // Use organization name for display, but agent avatar for visual identity
         const displayName = data.organization?.name || data.agent.title || "Assistant";
-        const displayLogo = data.organization?.logo_url || data.agent.avatar_url || "";
+        // Prioritize agent avatar over organization logo for the chat bubble
+        const displayLogo = data.agent.avatar_url || data.organization?.logo_url || "";
         const brandColor = data.organization?.brand_color || "#060520";
         const agentGreeting = data.agent.welcome_message || welcomeMessage;
+
+        // Update the global variable for use in the iframe title
+        agentDisplayName = displayName;
 
         // Update UI with agent/organization details
         agentNameSpan.textContent = displayName;

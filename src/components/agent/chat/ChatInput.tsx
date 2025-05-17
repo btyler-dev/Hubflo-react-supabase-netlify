@@ -1,4 +1,4 @@
-import React, { useState, useRef} from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { SendIcon, RefreshCcwIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -28,6 +28,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   placeholder = "Type your message..."
 }) => {
   const [message, setMessage] = useState('');
+  const [isFocused, setIsFocused] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const handleSend = () => {
@@ -44,17 +45,33 @@ export const ChatInput: React.FC<ChatInputProps> = ({
     }
   };
 
+  const handleFocus = () => {
+    setIsFocused(true);
+    if (onFocus) onFocus();
+  };
+
+  const handleBlur = () => {
+    setIsFocused(false);
+  };
+
+  // Generate styles for the gradient border
+  const gradientBorderStyle = {
+    border: isFocused ? '1px solid transparent' : '1px solid #e5e7eb',
+    background: isFocused 
+      ? `linear-gradient(white, white) padding-box, linear-gradient(45deg, ${brandColor}, ${brandColor}80) border-box`
+      : 'white',
+    borderRadius: '9999px',
+    position: 'relative' as const,
+  };
+
   return (
-    <div className="flex items-center gap-3 w-full px-4 py-3 bg-white">
+    <div className="flex items-center gap-3 w-full px-4 py-3 bg-transparent">
       <div
         className={`
-          flex-1 relative h-12 rounded-full overflow-hidden bg-white
+          flex-1 relative h-12 rounded-full overflow-hidden
           ${isDisabled ? 'opacity-50' : ''}
         `}
-        style={{
-          boxShadow: '0px 1px 3px rgba(0, 0, 0, 0.1)',
-          border: '1px solid #e5e7eb',
-        }}
+        style={gradientBorderStyle}
       >
         <input
           ref={inputRef}
@@ -62,10 +79,11 @@ export const ChatInput: React.FC<ChatInputProps> = ({
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           onKeyDown={handleKeyDown}
-          onFocus={onFocus}
+          onFocus={handleFocus}
+          onBlur={handleBlur}
           disabled={isLoading || isDisabled}
           placeholder={placeholder}
-          className="w-full h-full bg-transparent focus:outline-none"
+          className="w-full h-full bg-transparent focus:outline-none rounded-full"
           style={{
             border: 'none',
             paddingLeft: '18px',
@@ -98,7 +116,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
           size="icon"
           onClick={onReset}
           disabled={isLoading}
-          className="h-12 w-12 flex-shrink-0 rounded-full border border-gray-200"
+          className="h-12 w-12 flex-shrink-0 rounded-full border border-gray-200 bg-white"
           title="Start a new conversation"
         >
           <RefreshCcwIcon size={18} />

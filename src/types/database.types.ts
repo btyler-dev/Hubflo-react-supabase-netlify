@@ -551,6 +551,7 @@ export type Database = {
           banner_url: string | null
           brand_color: string | null
           business_overview: string | null
+          chat_background: string | null
           contact_info: Json | null
           created_at: string | null
           general_instructions: string | null
@@ -573,6 +574,7 @@ export type Database = {
           banner_url?: string | null
           brand_color?: string | null
           business_overview?: string | null
+          chat_background?: string | null
           contact_info?: Json | null
           created_at?: string | null
           general_instructions?: string | null
@@ -595,6 +597,7 @@ export type Database = {
           banner_url?: string | null
           brand_color?: string | null
           business_overview?: string | null
+          chat_background?: string | null
           contact_info?: Json | null
           created_at?: string | null
           general_instructions?: string | null
@@ -839,6 +842,7 @@ export type Database = {
           banner_url: string | null
           brand_color: string | null
           business_overview: string | null
+          chat_background: string | null
           contact_info: Json | null
           created_at: string | null
           general_instructions: string | null
