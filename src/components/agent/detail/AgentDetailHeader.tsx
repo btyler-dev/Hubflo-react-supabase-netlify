@@ -48,8 +48,13 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
   };
 
   const handleTitleSave = async () => {
-    if (updateAgent && title.trim() !== agent.title) {
-      await updateAgent({ title: title.trim() });
+    // Trim the title and check if it's actually changed
+    const trimmedTitle = title.trim();
+    if (updateAgent && trimmedTitle !== agent.title && trimmedTitle !== '') {
+      await updateAgent({ title: trimmedTitle });
+    } else {
+      // If no change or empty, reset to original value
+      setTitle(agent.title || '');
     }
     setIsEditingTitle(false);
   };
@@ -59,8 +64,13 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
   };
 
   const handleNameSave = async () => {
-    if (updateAgent && name.trim() !== agent.agent_name) {
-      await updateAgent({ agent_name: name.trim() });
+    // Trim the name and check if it's actually changed
+    const trimmedName = name.trim();
+    if (updateAgent && trimmedName !== agent.agent_name && trimmedName !== '') {
+      await updateAgent({ agent_name: trimmedName });
+    } else {
+      // If no change or empty, reset to original value
+      setName(agent.agent_name || '');
     }
     setIsEditingName(false);
   };
