@@ -24,6 +24,11 @@ interface SendMessageResponse {
   responseId: string;
   usage: Tables<"agent_usage_stats">;
   conversationState: "open" | "completed";
+  calendly?: {
+    tool_call_id: string;
+    response_id: string;
+    button_text: string;
+  } | null;
 }
 
 // Type for the context returned by onMutate
