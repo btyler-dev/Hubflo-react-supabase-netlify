@@ -9,7 +9,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { LightbulbIcon, MessageSquareIcon, BellIcon } from "lucide-react";
+import { LightbulbIcon, MessageSquareIcon, BellIcon, Target, Users, MessageCircle, Search, HelpCircle } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 type AgentSettingsTabProps = {
   agent: any;
@@ -23,7 +24,43 @@ const endChatSchema = z.object({
 
 type EndChatFormValues = z.infer<typeof endChatSchema>;
 
+// Define goal types
+const agentGoals = [
+  {
+    id: "customer_support",
+    title: "Customer Support",
+    description: "Help users troubleshoot issues and answer product questions",
+    icon: <HelpCircle className="h-5 w-5" />,
+  },
+  {
+    id: "sales",
+    title: "Sales & Marketing",
+    description: "Engage potential customers and help with purchase decisions",
+    icon: <Users className="h-5 w-5" />,
+  },
+  {
+    id: "lead_generation",
+    title: "Lead Generation",
+    description: "Collect information from prospects and qualify leads",
+    icon: <Target className="h-5 w-5" />,
+  },
+  {
+    id: "information",
+    title: "Information Sharing",
+    description: "Provide information and answer questions about your business",
+    icon: <MessageCircle className="h-5 w-5" />,
+  },
+  {
+    id: "research",
+    title: "Research & Insights",
+    description: "Help users find and understand specific information",
+    icon: <Search className="h-5 w-5" />,
+  },
+];
+
 const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
+  const [selectedGoal, setSelectedGoal] = useState<string>(agent.goal || "customer_support");
+  
   const endChatForm = useForm<EndChatFormValues>({
     resolver: zodResolver(endChatSchema),
     defaultValues: {
@@ -59,6 +96,13 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
     return () => subscription.unsubscribe();
   }, [endChatForm, setDirty]);
 
+  const handleGoalSelect = async (goalId: string) => {
+    if (goalId === selectedGoal) return;
+    
+    setSelectedGoal(goalId);
+    await updateAgent({ goal: goalId });
+  };
+
   const renderSectionHeading = (icon: React.ReactNode, title: string) => (
     <div className="flex items-center gap-2 mb-4">
       <div className="p-2 bg-amber-100 rounded-md text-amber-500">
@@ -76,58 +120,39 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
           <div className="space-y-6">
             {renderSectionHeading(<LightbulbIcon className="h-5 w-5" />, "Behavior")}
             
-            {/* Agent Type Selector */}
-            <div className="space-y-4">
-              <h4 className="text-sm font-medium text-gray-700">Agent Type</h4>
-              <div className="grid grid-cols-2 gap-4">
-                <div 
-                  className={`border rounded-lg p-4 flex items-start gap-3 cursor-pointer transition-all
-                    ${agent.agent_type === 'calculator' ? 'border-blue-500 bg-blue-50' : 'hover:border-gray-400'}`}
-                  onClick={() => agent.agent_type !== 'calculator' && updateAgent({ agent_type: 'calculator' })}
-                >
-                  <div className="p-2 rounded-full bg-blue-100 text-blue-600">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <rect width="18" height="18" x="3" y="3" rx="2" />
-                      <path d="M9 13h6" />
-                      <path d="M9 17h6" />
-                      <path d="M9 9h6" />
-                    </svg>
-                  </div>
-                  <div>
-                    <h4 className="font-medium">Calculator Agent</h4>
-                    <p className="text-sm text-gray-600 mt-1">Generate single-output responses based on user input.</p>
-                  </div>
-                  {agent.agent_type === 'calculator' && (
-                    <div className="ml-auto">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-blue-600">
-                        <path d="M20 6L9 17l-5-5" />
-                      </svg>
+            {/* Agent Goal Cards */}
+            <div className="space-y-3">
+              <FormLabel className="text-sm font-medium text-gray-700">Agent Goal</FormLabel>
+              <p className="text-sm text-gray-500 mb-3">
+                Select the primary purpose of your agent. This helps optimize its behavior.
+              </p>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {agentGoals.map((goal) => (
+                  <div
+                    key={goal.id}
+                    className={cn(
+                      "border rounded-lg p-4 cursor-pointer transition-all",
+                      selectedGoal === goal.id
+                        ? "border-2 border-amber-500 bg-amber-50"
+                        : "border-gray-200 hover:border-gray-300 hover:bg-gray-50"
+                    )}
+                    onClick={() => handleGoalSelect(goal.id)}
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className={cn(
+                        "p-2 rounded-md",
+                        selectedGoal === goal.id ? "bg-amber-100 text-amber-700" : "bg-gray-100 text-gray-500"
+                      )}>
+                        {goal.icon}
+                      </div>
+                      <div>
+                        <h4 className="font-medium text-gray-900">{goal.title}</h4>
+                        <p className="text-sm text-gray-500 mt-1">{goal.description}</p>
+                      </div>
                     </div>
-                  )}
-                </div>
-                
-                <div 
-                  className={`border rounded-lg p-4 flex items-start gap-3 cursor-pointer transition-all
-                    ${(!agent.agent_type || agent.agent_type === 'chat') ? 'border-blue-500 bg-blue-50' : 'hover:border-gray-400'}`}
-                  onClick={() => agent.agent_type !== 'chat' && updateAgent({ agent_type: 'chat' })}
-                >
-                  <div className="p-2 rounded-full bg-indigo-100 text-indigo-600">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                    </svg>
                   </div>
-                  <div>
-                    <h4 className="font-medium">Conversational Agent</h4>
-                    <p className="text-sm text-gray-600 mt-1">Interactive chat-based agent with multiple turns.</p>
-                  </div>
-                  {(!agent.agent_type || agent.agent_type === 'chat') && (
-                    <div className="ml-auto">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-blue-600">
-                        <path d="M20 6L9 17l-5-5" />
-                      </svg>
-                    </div>
-                  )}
-                </div>
+                ))}
               </div>
             </div>
             
