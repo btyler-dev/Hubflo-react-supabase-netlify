@@ -633,22 +633,24 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
                   )}
                 </Button>
 
-                {/* Powered by Hubflo */}
-                <a 
-                  href="https://hubflo.com/agents" 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="mt-16 flex items-center justify-center text-gray-400 text-xs hover:underline transition-all"
-                >
-                  <div className="w-5 h-5 rounded-full overflow-hidden mr-1.5 flex-shrink-0">
-                    <img 
-                      src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20squared%20hubflo.webp" 
-                      alt="Hubflo Logo" 
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                  Powered by Hubflo
-                </a>
+                {/* Powered by Hubflo - only shown if display_hubflo_branding is true or undefined */}
+                {(organization?.display_hubflo_branding !== false) && (
+                  <a 
+                    href="https://hubflo.com/agents" 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="mt-16 flex items-center justify-center text-gray-400 text-xs hover:underline transition-all"
+                  >
+                    <div className="w-5 h-5 rounded-full overflow-hidden mr-1.5 flex-shrink-0">
+                      <img 
+                        src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20squared%20hubflo.webp" 
+                        alt="Hubflo Logo" 
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    Powered by Hubflo
+                  </a>
+                )}
               </form>
             </Form>
           </div>

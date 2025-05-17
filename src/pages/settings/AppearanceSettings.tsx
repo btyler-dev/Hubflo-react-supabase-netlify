@@ -6,7 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useAutoSave } from "@/hooks/useAutoSave";
@@ -14,12 +14,14 @@ import { Upload, Image } from "lucide-react";
 import BrandColorSelector from "@/components/settings/BrandColorSelector";
 import ChatBackgroundSelector from "@/components/settings/ChatBackgroundSelector";
 import { updateOrganizationChatBackground } from "@/services/organization";
+import { Switch } from "@/components/ui/switch";
 
 // Appearance settings schema
 const appearanceSchema = z.object({
   brand_color: z.string().regex(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/, {
     message: "Please enter a valid hex color code (e.g., #3B82F6)",
   }).default("#3B82F6").optional(),
+  display_hubflo_branding: z.boolean().default(true),
 });
 
 type FormValues = z.infer<typeof appearanceSchema>;
@@ -34,6 +36,7 @@ const AppearanceSettings = () => {
     resolver: zodResolver(appearanceSchema),
     defaultValues: {
       brand_color: organization?.brand_color || "#3B82F6",
+      display_hubflo_branding: organization?.display_hubflo_branding !== false, // default to true if undefined
     },
   });
 
@@ -42,6 +45,7 @@ const AppearanceSettings = () => {
     if (organization) {
       form.reset({
         brand_color: organization.brand_color || "#3B82F6",
+        display_hubflo_branding: organization.display_hubflo_branding !== false, // default to true if undefined
       });
     }
   }, [organization, form]);
@@ -56,6 +60,7 @@ const AppearanceSettings = () => {
         .from("organizations")
         .update({ 
           brand_color: data.brand_color || null,
+          display_hubflo_branding: data.display_hubflo_branding,
         })
         .eq("id", organization.id);
 
@@ -244,6 +249,27 @@ const AppearanceSettings = () => {
         <Card>
           <CardContent className="p-6 space-y-4">
             <h3 className="text-lg font-medium">Logo & Branding</h3>
+            
+            <FormField
+              control={form.control}
+              name="display_hubflo_branding"
+              render={({ field }) => (
+                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                  <div className="space-y-0.5">
+                    <FormLabel>Display Hubflo Branding</FormLabel>
+                    <FormDescription>
+                      Show "Powered by Hubflo" in the chat and splash screens
+                    </FormDescription>
+                  </div>
+                  <FormControl>
+                    <Switch
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                    />
+                  </FormControl>
+                </FormItem>
+              )}
+            />
             
             <FormItem>
               <FormLabel>Organization Logo</FormLabel>

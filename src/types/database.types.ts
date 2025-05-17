@@ -554,6 +554,7 @@ export type Database = {
           chat_background: string | null
           contact_info: Json | null
           created_at: string | null
+          display_hubflo_branding: boolean
           general_instructions: string | null
           general_restrictions: string | null
           id: string
@@ -577,6 +578,7 @@ export type Database = {
           chat_background?: string | null
           contact_info?: Json | null
           created_at?: string | null
+          display_hubflo_branding?: boolean
           general_instructions?: string | null
           general_restrictions?: string | null
           id?: string
@@ -600,6 +602,7 @@ export type Database = {
           chat_background?: string | null
           contact_info?: Json | null
           created_at?: string | null
+          display_hubflo_branding?: boolean
           general_instructions?: string | null
           general_restrictions?: string | null
           id?: string
@@ -845,6 +848,7 @@ export type Database = {
           chat_background: string | null
           contact_info: Json | null
           created_at: string | null
+          display_hubflo_branding: boolean
           general_instructions: string | null
           general_restrictions: string | null
           id: string
