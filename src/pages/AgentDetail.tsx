@@ -167,12 +167,84 @@ const AgentDetail = () => {
             updateAgent={updateAgent}
             actions={<AgentStats agentId={agent.id} />}
           >
+            <div className="flex items-center mb-2">
+              <span className={`inline-flex px-2.5 py-0.5 text-xs font-medium rounded-full mr-2 ${
+                agent.agent_type === 'calculator' 
+                  ? 'bg-blue-100 text-blue-800' 
+                  : 'bg-indigo-100 text-indigo-800'
+              }`}>
+                {agent.agent_type === 'calculator' ? 'Calculator' : 'Conversational'}
+              </span>
+              <span className="text-xs text-gray-500">
+                {agent.agent_type === 'calculator' 
+                  ? 'Generates single-output responses' 
+                  : 'Supports multi-turn conversations'}
+              </span>
+            </div>
             <AgentDetailTabs activeTab={activeTab} onTabChange={handleTabChange} agentId={agent.id} showPreviewTab={false} />
           </AgentDetailHeader>
         </div>
 
+        {/* Agent Type Cards */}
+        <div className="max-w-[56rem] mx-auto px-6 mt-[6rem] mb-4">
+          <h3 className="text-lg font-medium mb-3">Agent Type</h3>
+          <div className="grid grid-cols-2 gap-4">
+            <div 
+              className={`border rounded-lg p-4 flex items-start gap-3 cursor-pointer transition-all
+                ${agent.agent_type === 'calculator' ? 'border-blue-500 bg-blue-50' : 'hover:border-gray-400'}`}
+              onClick={() => updateAgent({ agent_type: 'calculator' })}
+            >
+              <div className="p-2 rounded-full bg-blue-100 text-blue-600">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect width="18" height="18" x="3" y="3" rx="2" />
+                  <path d="M9 13h6" />
+                  <path d="M9 17h6" />
+                  <path d="M9 9h6" />
+                </svg>
+              </div>
+              <div>
+                <h4 className="font-medium">Calculator Agent</h4>
+                <p className="text-sm text-gray-600 mt-1">Generate single-output responses based on user input. No conversation flow.</p>
+              </div>
+              {agent.agent_type === 'calculator' && (
+                <div className="ml-auto">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-blue-600">
+                    <path d="M20 6L9 17l-5-5" />
+                  </svg>
+                </div>
+              )}
+            </div>
+            
+            <div 
+              className={`border rounded-lg p-4 flex items-start gap-3 cursor-pointer transition-all
+                ${(!agent.agent_type || agent.agent_type === 'chat') ? 'border-blue-500 bg-blue-50' : 'hover:border-gray-400'}`}
+              onClick={() => updateAgent({ agent_type: 'chat' })}
+            >
+              <div className="p-2 rounded-full bg-indigo-100 text-indigo-600">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                </svg>
+              </div>
+              <div>
+                <h4 className="font-medium">Conversational Agent</h4>
+                <p className="text-sm text-gray-600 mt-1">Interactive chat-based agent that converses with users over multiple turns.</p>
+              </div>
+              {(!agent.agent_type || agent.agent_type === 'chat') && (
+                <div className="ml-auto">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-blue-600">
+                    <path d="M20 6L9 17l-5-5" />
+                  </svg>
+                </div>
+              )}
+            </div>
+          </div>
+          <p className="text-sm text-gray-500 mt-2">
+            Select the agent type that best suits your use case. This affects how the agent processes and responds to user inputs.
+          </p>
+        </div>
+
         <div className="flex-1 overflow-auto">
-          <div className="max-w-[56rem] mx-auto px-6 py-8 pt-[17rem]">
+          <div className="max-w-[56rem] mx-auto px-6 py-8 pt-0">
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex-1 flex flex-col h-full">
               <TabsContent value="settings" className="h-full w-full mt-0">
                 <AgentSettingsTab agent={agent} updateAgent={updateAgent} />
