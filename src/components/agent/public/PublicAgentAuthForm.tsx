@@ -5,13 +5,20 @@ import * as z from "zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams, useParams } from "react-router-dom";
 import { X, Loader2, Phone, Mail } from "lucide-react";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { ChatHeader } from "../chat/ChatHeader";
 import { LucideIconByName, IconMap } from "@/components/ui/lucide-icons";
 import { supabase } from "@/integrations/supabase/client";
 import { Tables } from "@/types/database.types";
+
+// Add to top of file, before any imports
+declare global {
+  interface Window {
+    GLOBAL_PRE_SESSION_FIELDS?: Record<string, any>;
+  }
+}
 
 // Define a type for our pre-session field
 interface PreSessionField extends Tables<"form_fields"> {
@@ -95,126 +102,47 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
   const requireEmail = contactInfo.requireEmail !== false; // Default to true if not set
   const requirePhoneNumber = contactInfo.requirePhoneNumber === true; // Default to false if not set
   
+  // Get publicId from URL if possible 
+  const { publicId } = useParams<{ publicId: string }>();
+
+  // Ensure we have a global space to store pre_session_fields
+  if (typeof window !== 'undefined') {
+    window.GLOBAL_PRE_SESSION_FIELDS = window.GLOBAL_PRE_SESSION_FIELDS || {};
+  }
+  
   // Fetch pre-session fields when component mounts
   useEffect(() => {
     const fetchPreSessionFields = async () => {
       if (!agent?.id) {
-        console.log("PublicAgentAuthForm: Can't fetch pre-session fields - missing agent.id", agent);
+        console.log("Can't fetch pre-session fields - missing agent.id");
         return;
       }
       
-      console.log("PublicAgentAuthForm: Fetching pre-session fields for agent", {
-        agentId: agent.id, 
-        publicId: agent.public_id,
-        title: agent.title
-      });
-      
       setIsLoadingFields(true);
       try {
-        // First check if ANY form fields exist for this agent (for debugging)
-        const { data: allFields, error: allFieldsError } = await supabase
-          .from("form_fields")
-          .select("id, title, field_type")
-          .eq("agent_id", agent.id);
-          
-        console.log("PublicAgentAuthForm: ALL form fields for this agent", {
-          success: !allFieldsError,
-          count: allFields?.length || 0,
-          fields: allFields?.map(f => ({ id: f.id, title: f.title, field_type: f.field_type })) || []
-        });
-        
-        // Debug field_type case sensitivity
-        const fieldTypes = [...new Set(allFields?.map(f => f.field_type) || [])];
-        console.log("PublicAgentAuthForm: All field_type values in database:", fieldTypes);
-        
-        // Try all possible valid fields regardless of case/spelling
-        let preSessionFieldsData: any[] = [];
-        
-        // First try the exact 'pre-session' field_type
-        const { data: exactData, error: exactError } = await supabase
+        // Get pre-session fields for this agent
+        const { data, error } = await supabase
           .from("form_fields")
           .select("*")
           .eq("agent_id", agent.id)
           .eq("field_type", "pre-session")
           .order("position", { ascending: true });
         
-        if (!exactError && exactData && exactData.length > 0) {
-          console.log("Found pre-session fields with exact match:", exactData.length);
-          preSessionFieldsData = exactData;
+        if (!error && data && data.length > 0) {
+          setPreSessionFields(data);
         } else {
-          // If we didn't find any exact matches, try other possible variations
-          console.log("No exact match for 'pre-session', checking alternatives...");
+          // Try alternative field type name
+          const { data: altData, error: altError } = await supabase
+            .from("form_fields")
+            .select("*")
+            .eq("agent_id", agent.id)
+            .eq("field_type", "presession")
+            .order("position", { ascending: true });
           
-          if (allFields && allFields.length > 0) {
-            // Try to find fields with similar field_type values
-            const possibleMatches = allFields.filter(f => 
-              typeof f.field_type === 'string' && 
-              (f.field_type.toLowerCase() === 'pre-session' ||
-               f.field_type.toLowerCase() === 'presession' ||
-               f.field_type.toLowerCase() === 'pre_session' ||
-               (f.field_type.toLowerCase().includes('pre') && 
-               f.field_type.toLowerCase().includes('session')))
-            );
-            
-            if (possibleMatches.length > 0) {
-              console.log("Found possible matches for pre-session fields:", 
-                possibleMatches.map(f => ({ id: f.id, title: f.title, field_type: f.field_type }))
-              );
-              
-              // Get full data for these fields
-              const matchIds = possibleMatches.map(f => f.id);
-              const { data: matchData, error: matchError } = await supabase
-                .from("form_fields")
-                .select("*")
-                .in("id", matchIds)
-                .order("position", { ascending: true });
-              
-              if (!matchError && matchData && matchData.length > 0) {
-                console.log("Successfully fetched full data for alternative matches:", matchData.length);
-                preSessionFieldsData = matchData;
-              }
-            } else {
-              console.log("No alternative matches found.");
-            }
-          }
-          
-          // Last resort: try to look for fields by agent public_id instead of internal id
-          if (preSessionFieldsData.length === 0 && agent.public_id) {
-            console.log("Attempting to find agent data by public_id instead:", agent.public_id);
-            
-            // First find the agent record using public_id
-            const { data: agentData, error: agentError } = await supabase
-              .from("agents")
-              .select("id")
-              .eq("public_id", agent.public_id)
-              .maybeSingle();
-            
-            if (!agentError && agentData && agentData.id && agentData.id !== agent.id) {
-              console.log("Found alternative agent id:", agentData.id);
-              
-              // Try to find pre-session fields with this agent id
-              const { data: altData, error: altError } = await supabase
-                .from("form_fields")
-                .select("*")
-                .eq("agent_id", agentData.id)
-                .eq("field_type", "pre-session")
-                .order("position", { ascending: true });
-              
-              if (!altError && altData && altData.length > 0) {
-                console.log("Found pre-session fields with alternative agent id:", altData.length);
-                preSessionFieldsData = altData;
-              }
-            }
+          if (!altError && altData && altData.length > 0) {
+            setPreSessionFields(altData);
           }
         }
-        
-        // Set the fields we found (either exact matches or alternatives)
-        console.log("PublicAgentAuthForm: Final pre-session fields result", {
-          count: preSessionFieldsData.length,
-          fields: preSessionFieldsData.map(f => ({ id: f.id, title: f.title }))
-        });
-        
-        setPreSessionFields(preSessionFieldsData);
       } catch (error) {
         console.error("Error fetching pre-session fields:", error);
       } finally {
@@ -261,21 +189,44 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
       
       // Extract pre-session fields data into a separate object
       const preSessionData = {};
+      
       preSessionFields.forEach(field => {
         const fieldKey = `pre_session_${field.id}`;
         if (data[fieldKey]) {
+          // Use the field.id as the key to maintain consistency
           preSessionData[field.id] = data[fieldKey];
-          // Remove from main data object
+          // Remove from main data object to avoid duplication
           delete data[fieldKey];
         }
       });
       
+      // Add a timestamp for debugging purposes
+      preSessionData["_timestamp"] = new Date().toISOString();
+      
+      // Create a clean copy of the form data
+      const cleanData = { ...data };
+      
       // Add pre-session data to the submission
       const enrichedData = {
-        ...data,
+        ...cleanData,
         pre_session_fields: preSessionData
       };
       
+      // Store in multiple places to ensure data persists
+      try {
+        // Store in global variable for immediate access
+        window.GLOBAL_PRE_SESSION_FIELDS = preSessionData;
+        
+        // Store in sessionStorage (survives page reloads within same tab)
+        sessionStorage.setItem('GLOBAL_PRE_SESSION_FIELDS', JSON.stringify(preSessionData));
+        
+        // Store directly in localStorage as fallback
+        localStorage.setItem('DIRECT_PRE_SESSION_FIELDS', JSON.stringify(preSessionData));
+      } catch (e) {
+        console.error("Error saving backup pre-session fields:", e);
+      }
+      
+      // Continue with normal form submission
       await onSubmit(enrichedData);
 
       // If embedded, also send a message to the parent window
@@ -396,18 +347,52 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
   const containerStyle = (actuallyEmbedded || isInBubbleWidget)
     ? { background: 'transparent', minHeight: '100%', height: '100%' }
     : {
-        background: !organization?.chat_background || organization.chat_background === 'default' || organization.chat_background === 'Default - Linear Background'
-          ? `linear-gradient(to bottom, ${organization?.brand_color || '#3b82f6'}15 0%, #ffffff 100%)`
-          : `url(${supabase.storage.from('image_library').getPublicUrl(`chat_backgrounds/${organization.chat_background}`).data.publicUrl}) center/cover no-repeat fixed`,
+        background: `linear-gradient(to bottom, ${organization?.brand_color || '#3b82f6'}15 0%, #ffffff 100%)`,
         minHeight: '100dvh',
       };
+
+  const hasCustomBackground = organization?.chat_background &&
+                              organization.chat_background !== 'default' &&
+                              organization.chat_background !== 'Default - Linear Background';
+
+  const customBackgroundUrl = hasCustomBackground
+    ? supabase.storage.from('image_library').getPublicUrl(`chat_backgrounds/${organization.chat_background}`).data.publicUrl
+    : null;
 
   return (
     <div 
       className={`relative flex ${actuallyEmbedded ? 'h-full min-h-0' : 'min-h-[100dvh]'} flex-col items-center justify-center md:py-12`}
       style={containerStyle}
     >
-      <div className={`${actuallyEmbedded ? 'w-full shadow-none' : 'w-full max-w-md shadow-xl'} bg-white rounded-lg overflow-hidden`}>
+      {/* Custom Background Overlay */}
+      {hasCustomBackground && customBackgroundUrl && !(actuallyEmbedded || isInBubbleWidget) && (
+        <div
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: organization?.brand_color || '#3b82f6',
+            maskImage: `url(${customBackgroundUrl})`,
+            WebkitMaskImage: `url(${customBackgroundUrl})`,
+            maskSize: 'cover',
+            WebkitMaskSize: 'cover',
+            maskPosition: 'center center',
+            WebkitMaskPosition: 'center center',
+            maskRepeat: 'no-repeat',
+            WebkitMaskRepeat: 'no-repeat',
+            backgroundPosition: 'center center',
+            backgroundRepeat: 'no-repeat',
+            backgroundSize: 'cover',
+            opacity: 0.06,
+            zIndex: 0,
+            pointerEvents: 'none',
+          }}
+        />
+      )}
+      
+      <div className={`${actuallyEmbedded ? 'w-full shadow-none' : 'w-full max-w-md shadow-xl'} bg-white rounded-lg overflow-hidden relative z-[1]`}>
         {/* Colored header with logo / company name */}
         {!actuallyEmbedded && (
           <div

@@ -14,6 +14,49 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS'
 };
+
+/**
+ * Formats user information as a clean string with only non-empty fields
+ * @param user The agent chat user object with potential custom fields
+ * @returns Formatted string "User information: name=xxxx email=xxxx custom_field=xxx"
+ */
+function formatUserInformation(user: any): string {
+  if (!user) return "";
+  
+  // Start with the base string
+  let result = "User information:";
+  let hasAnyField = false;
+  
+  // Add standard fields if they exist
+  if (user.name && user.name.trim()) {
+    result += ` name=${user.name.trim()}`;
+    hasAnyField = true;
+  }
+  
+  if (user.email && user.email.trim()) {
+    result += ` email=${user.email.trim()}`;
+    hasAnyField = true;
+  }
+  
+  if (user.phone && user.phone.trim()) {
+    result += ` phone=${user.phone.trim()}`;
+    hasAnyField = true;
+  }
+  
+  // Handle any additional custom fields from pre_session_fields
+  if (user.pre_session_fields && typeof user.pre_session_fields === 'object') {
+    Object.entries(user.pre_session_fields).forEach(([key, value]) => {
+      if (value && String(value).trim()) {
+        result += ` ${key}=${String(value).trim()}`;
+        hasAnyField = true;
+      }
+    });
+  }
+  
+  // Return empty string if no fields were added
+  return hasAnyField ? result : "";
+}
+
 serve(async (req)=>{
   // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
@@ -158,6 +201,18 @@ serve(async (req)=>{
         is_public: isPublic ? "true" : "false"
       }
     };
+
+    // Add user information if available
+    const userInfoString = formatUserInformation(agentChatUser);
+    if (userInfoString) {
+      console.log("Adding user information to request:", userInfoString);
+      openAIRequestBody.input.push({
+        type: "message",
+        role: "developer",
+        content: userInfoString
+      });
+    }
+
     // If using previous response ID, add it and only send the latest user message
     if (previousResponseId && previousResponseId.startsWith('resp_')) {
       console.log("Using previous response ID:", previousResponseId);

@@ -1,11 +1,18 @@
-
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { AgentChatUser } from '@/components/agent/chat/types';
 
+declare global {
+  interface Window {
+    GLOBAL_PRE_SESSION_FIELDS?: Record<string, any>;
+  }
+}
+
 type AgentChatUserData = {
   name?: string | null;
   email?: string | null;
+  phone?: string | null;
+  pre_session_fields?: Record<string, any> | null;
 };
 
 export const useAgentChatUser = (
@@ -20,27 +27,84 @@ export const useAgentChatUser = (
       // Only proceed if public chat and we have user data and not already initialized
       if (!isPublic || !agentChatUserData || isInitialized) return;
       
-      console.log("Initializing agent chat user with data:", agentChatUserData);
+      // Attempt to recover pre_session_fields if missing
+      if (!agentChatUserData.pre_session_fields || 
+          (typeof agentChatUserData.pre_session_fields === 'object' && 
+           Object.keys(agentChatUserData.pre_session_fields || {}).length === 0)) {
+        
+        // Try to recover from global variable
+        if (window.GLOBAL_PRE_SESSION_FIELDS && 
+            Object.keys(window.GLOBAL_PRE_SESSION_FIELDS).length > 0) {
+          agentChatUserData.pre_session_fields = window.GLOBAL_PRE_SESSION_FIELDS;
+        } 
+        // Try sessionStorage
+        else if (sessionStorage.getItem('GLOBAL_PRE_SESSION_FIELDS')) {
+          try {
+            const restored = JSON.parse(sessionStorage.getItem('GLOBAL_PRE_SESSION_FIELDS') || '{}');
+            agentChatUserData.pre_session_fields = restored;
+          } catch (e) {
+            console.error("Error parsing sessionStorage data:", e);
+          }
+        } 
+        // Try direct localStorage
+        else if (localStorage.getItem('DIRECT_PRE_SESSION_FIELDS')) {
+          try {
+            const restored = JSON.parse(localStorage.getItem('DIRECT_PRE_SESSION_FIELDS') || '{}');
+            agentChatUserData.pre_session_fields = restored;
+          } catch (e) {
+            console.error("Error parsing localStorage data:", e);
+          }
+        }
+      }
       
       try {
         // If email is provided, look for existing user with that email
         if (agentChatUserData.email) {
-          const { data: existingUsers } = await supabase
+          const { data: existingUsers, error: queryError } = await supabase
             .from('agent_chat_users')
             .select('*')
             .eq('email', agentChatUserData.email)
             .limit(1);
             
+          if (queryError) {
+            console.error("Error fetching existing user:", queryError);
+          }
+            
           if (existingUsers && existingUsers.length > 0) {
-            console.log("Found existing agent chat user:", existingUsers[0]);
             setAgentChatUser(existingUsers[0]);
             
-            // Only update the name if it's provided and different
+            // Update user with any new information
+            const updateData: Record<string, any> = { 
+              updated_at: new Date().toISOString() 
+            };
+            
             if (agentChatUserData.name && existingUsers[0].name !== agentChatUserData.name) {
-              await supabase
+              updateData.name = agentChatUserData.name;
+            }
+            
+            // Update phone if provided
+            if (agentChatUserData.phone && existingUsers[0].phone !== agentChatUserData.phone) {
+              updateData.phone = agentChatUserData.phone;
+            }
+            
+            // Add pre_session_fields to updateData if the DB record doesn't have them but we do
+            if (agentChatUserData.pre_session_fields && 
+                Object.keys(agentChatUserData.pre_session_fields).length > 0 && 
+                (!existingUsers[0].pre_session_fields || 
+                 JSON.stringify(existingUsers[0].pre_session_fields) === '{}')) {
+              updateData.pre_session_fields = agentChatUserData.pre_session_fields;
+            }
+            
+            // Only perform update if we have changes
+            if (Object.keys(updateData).length > 1) { // More than just updated_at
+              const { error: updateError } = await supabase
                 .from('agent_chat_users')
-                .update({ name: agentChatUserData.name, updated_at: new Date().toISOString() })
+                .update(updateData)
                 .eq('id', existingUsers[0].id);
+                
+              if (updateError) {
+                console.error("Error updating user:", updateError);
+              }
             }
             
             setIsInitialized(true);
@@ -50,14 +114,17 @@ export const useAgentChatUser = (
         
         // Only create a new user if we have at least some data (name or email)
         if (agentChatUserData.name || agentChatUserData.email) {
-          console.log("Creating new agent chat user with:", agentChatUserData);
+          const newUserData = {
+            name: agentChatUserData.name || null,
+            email: agentChatUserData.email || null,
+            phone: agentChatUserData.phone || null,
+            pre_session_fields: agentChatUserData.pre_session_fields || {},
+            is_anonymous: !agentChatUserData.email // Mark as anonymous if no email provided
+          };
+          
           const { data: newUser, error } = await supabase
             .from('agent_chat_users')
-            .insert({
-              name: agentChatUserData.name || null,
-              email: agentChatUserData.email || null,
-              is_anonymous: !agentChatUserData.email // Mark as anonymous if no email provided
-            })
+            .insert(newUserData)
             .select()
             .single();
             
@@ -66,10 +133,7 @@ export const useAgentChatUser = (
             throw error;
           }
           
-          console.log("Created new agent chat user:", newUser);
           setAgentChatUser(newUser);
-        } else {
-          console.log("No name or email provided, not creating agent chat user");
         }
         
         setIsInitialized(true);
@@ -81,8 +145,6 @@ export const useAgentChatUser = (
     
     initializeAgentChatUser();
   }, [isPublic, agentChatUserData, isInitialized]);
-  
-  console.log("useAgentChatUser state:", { agentChatUser, isInitialized, agentChatUserData });
 
   return { agentChatUser, setAgentChatUser };
 };
