@@ -8,6 +8,127 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
 };
 
+/**
+ * Formats user information as a clean string with only non-empty fields
+ * @param user The agent chat user object with potential custom fields
+ * @returns Formatted string "User information: name=xxxx email=xxxx custom_field=xxx"
+ */
+function formatUserInformation(user: any): string {
+  if (!user) return "";
+  
+  // For debugging - log the entire user object structure
+  console.log("[USER-INFO-DEBUG] Original user object JSON string:", JSON.stringify(user, null, 2));
+  console.log("[USER-INFO-DEBUG] Object keys at root level:", Object.keys(user));
+  
+  // Start with the base string
+  let result = "User information:";
+  let hasAnyField = false;
+  
+  // Add standard fields if they exist - handle different possible field names
+  // Name could be name or full_name
+  const userName = user.name || user.full_name;
+  if (userName && userName.trim()) {
+    result += ` name=${userName.trim()}`;
+    hasAnyField = true;
+  }
+  
+  // Email
+  if (user.email && user.email.trim()) {
+    result += ` email=${user.email.trim()}`;
+    hasAnyField = true;
+  }
+  
+  // Phone - check multiple possible locations
+  // Could be in: user.phone, user.full_phone, or user.agentChatUserData?.phone
+  const userPhone = user.phone || user.full_phone || 
+                    (user.agentChatUserData && user.agentChatUserData.phone);
+  
+  if (userPhone && String(userPhone).trim()) {
+    result += ` phone=${String(userPhone).trim()}`;
+    hasAnyField = true;
+    console.log("[USER-INFO-DEBUG] Found phone number:", userPhone);
+  } else {
+    console.log("[USER-INFO-DEBUG] No phone number found. Checked properties:",
+      {
+        "user.phone": user.phone,
+        "user.full_phone": user.full_phone,
+        "user.agentChatUserData?.phone": user.agentChatUserData?.phone
+      }
+    );
+  }
+  
+  // Handle pre-session fields
+  // Log pre_session_fields for debugging
+  console.log("[USER-INFO-DEBUG] pre_session_fields property value:", user.pre_session_fields);
+  console.log("[USER-INFO-DEBUG] Type of pre_session_fields:", typeof user.pre_session_fields);
+  if (user.pre_session_fields !== undefined) {
+    if (typeof user.pre_session_fields === 'string') {
+      try {
+        // Try to parse if it's a JSON string
+        const parsed = JSON.parse(user.pre_session_fields);
+        console.log("[USER-INFO-DEBUG] Parsed pre_session_fields from string:", parsed);
+        user.pre_session_fields = parsed;
+      } catch (e) {
+        console.log("[USER-INFO-DEBUG] Failed to parse pre_session_fields as JSON string:", e);
+      }
+    }
+  }
+  
+  // First check pre_session_fields object
+  if (user.pre_session_fields && typeof user.pre_session_fields === 'object') {
+    Object.entries(user.pre_session_fields).forEach(([key, value]) => {
+      if (value && String(value).trim()) {
+        result += ` ${key}=${String(value).trim()}`;
+        hasAnyField = true;
+        console.log(`[USER-INFO-DEBUG] Added pre_session field: ${key}=${value}`);
+      }
+    });
+  }
+  
+  // Check if we need to look for agentChatUserData
+  if (user.agentChatUserData && typeof user.agentChatUserData === 'object') {
+    console.log("[USER-INFO-DEBUG] Found agentChatUserData:", JSON.stringify(user.agentChatUserData));
+    
+    // Process custom fields from agentChatUserData
+    Object.entries(user.agentChatUserData).forEach(([key, value]) => {
+      // Skip standard fields we've already processed
+      if (!['name', 'email', 'phone'].includes(key) && value && String(value).trim()) {
+        result += ` ${key}=${String(value).trim()}`;
+        hasAnyField = true;
+        console.log(`[USER-INFO-DEBUG] Added field from agentChatUserData: ${key}=${value}`);
+      }
+    });
+  }
+  
+  // Check for industry field specifically (could be in various locations)
+  const industry = user.industry || user.pre_session_fields?.industry || user.agentChatUserData?.industry;
+  if (industry && String(industry).trim() && !result.includes('industry=')) {
+    result += ` industry=${String(industry).trim()}`;
+    hasAnyField = true;
+    console.log(`[USER-INFO-DEBUG] Added industry field: ${industry}`);
+  }
+  
+  // Then check for any other properties directly on user that might be custom fields
+  // Skip standard fields and common technical properties
+  const standardFields = ['id', 'name', 'full_name', 'email', 'phone', 'full_phone', 
+                          'pre_session_fields', 'created_at', 'updated_at', 'is_anonymous',
+                          'agentChatUserData', 'industry'];
+  
+  Object.entries(user).forEach(([key, value]) => {
+    if (!standardFields.includes(key) && !key.startsWith('_') && value && String(value).trim()) {
+      result += ` ${key}=${String(value).trim()}`;
+      hasAnyField = true;
+      console.log(`[USER-INFO-DEBUG] Added field from user object: ${key}=${value}`);
+    }
+  });
+  
+  console.log("[USER-INFO-DEBUG] Final formatted string:", result);
+  console.log("[USER-INFO-DEBUG] Has any fields:", hasAnyField);
+  
+  // Return empty string if no fields were added
+  return hasAnyField ? result : "";
+}
+
 serve(async (req) => {
   // Handle CORS preflight requests
   if (req.method === "OPTIONS") {
@@ -471,7 +592,7 @@ serve(async (req) => {
         {
           type: "message",
           role: "developer",
-          content: `You're ${agent.name || "an AI assistant"}, you work for ${agent.organization?.name || agent.organizations?.name || "the organization"}.${agentChatUser ? `\n\nIMPORTANT - USER INFORMATION: You're chatting with ${agentChatUser.name || "Anonymous"}${agentChatUser.email ? ` (${agentChatUser.email}${agentChatUser.phone ? ` - ${agentChatUser.phone}` : ""})` : ""}. Always remember this information and use their name in your responses when appropriate.` : ""}`,
+          content: `You're ${agent.name || "an AI assistant"}, you work for ${agent.organization?.name || agent.organizations?.name || "the organization"}.${agentChatUser ? `\n\n${formatUserInformation(agentChatUser)}` : ""}`,
         },
 
         // 2. AGENT INSTRUCTIONS (Developer)

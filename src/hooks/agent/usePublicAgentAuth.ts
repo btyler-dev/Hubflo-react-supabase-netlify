@@ -5,7 +5,7 @@ interface UserInfo {
   name?: string;
   email?: string;
   phone?: string;
-  pre_session_fields?: Record<string, string>;
+  pre_session_fields?: Record<string, any>;
 }
 
 export const usePublicAgentAuth = (
@@ -61,6 +61,11 @@ export const usePublicAgentAuth = (
         const parsedUserData = JSON.parse(savedUserData);
         console.log("Found saved user data:", parsedUserData);
         
+        // Ensure pre_session_fields exists and is an object
+        if (!parsedUserData.pre_session_fields || typeof parsedUserData.pre_session_fields !== 'object') {
+          parsedUserData.pre_session_fields = {}; // Initialize if missing or invalid
+        }
+        
         // Check if phone is required but missing from saved data
         if (requirePhoneNumber && !parsedUserData.phone) {
           console.log("Phone required but not found in saved data. Will need to reauthenticate.");
@@ -103,24 +108,35 @@ export const usePublicAgentAuth = (
       setUserInfo(data);
       setNeedsReauthentication(false);
 
-      // Save to localStorage
-      localStorage.setItem(`agent_chat_user_${publicId}`, JSON.stringify(data));
-
-      // Save to Supabase - first check if we already have a user ID
+      // Create a consistent storage object that preserves pre_session_fields
+      const storageObject = {
+        name: data.name || "Anonymous User",
+        email: data.email || null,
+        phone: data.phone || null,
+        // Ensure pre_session_fields are included and properly copied
+        pre_session_fields: data.pre_session_fields ? JSON.parse(JSON.stringify(data.pre_session_fields)) : {}
+      };
+      
+      // Save to localStorage with consistent structure
+      localStorage.setItem(`agent_chat_user_${publicId}`, JSON.stringify(storageObject));
+      
+      // Save to Supabase using the same object structure to ensure consistency
       let userId = agentChatUserId;
 
       if (!userId) {
         // Create a new agent_chat_user record
+        const insertData = {
+          name: storageObject.name,
+          email: storageObject.email,
+          phone: storageObject.phone,
+          is_anonymous: true,
+          pre_session_fields: storageObject.pre_session_fields,
+          created_by_email: storageObject.email
+        };
+        
         const { data: newUser, error } = await supabase
           .from("agent_chat_users")
-          .insert({
-            name: data.name || "Anonymous User",
-            email: data.email || null,
-            phone: data.phone || null,
-            is_anonymous: true,
-            pre_session_fields: data.pre_session_fields || {},
-            created_by_email: data.email || null
-          })
+          .insert(insertData)
           .select()
           .single();
 
@@ -131,32 +147,64 @@ export const usePublicAgentAuth = (
 
         userId = newUser.id;
         setAgentChatUserId(userId);
-
-        // Save the user ID to localStorage for future sessions
         localStorage.setItem(`agent_chat_user_id_${publicId}`, userId);
+        
+        // Update localStorage with database values for consistency
+        if (newUser) {
+          const updatedStorage = {
+            name: newUser.name || storageObject.name,
+            email: newUser.email || storageObject.email,
+            phone: newUser.phone || storageObject.phone,
+            pre_session_fields: (newUser as any).pre_session_fields || storageObject.pre_session_fields
+          };
+          
+          localStorage.setItem(`agent_chat_user_${publicId}`, JSON.stringify(updatedStorage));
+        }
       } else {
         // Update existing agent_chat_user record
-        const { error } = await supabase
+        const updatePayload = {
+          name: storageObject.name,
+          email: storageObject.email,
+          phone: storageObject.phone,
+          updated_at: new Date().toISOString()
+        };
+        
+        // Only include pre_session_fields in the payload if it has actual content
+        // This prevents overwriting with an empty object
+        if (storageObject.pre_session_fields && 
+            typeof storageObject.pre_session_fields === 'object' && 
+            Object.keys(storageObject.pre_session_fields).length > 0) {
+          updatePayload.pre_session_fields = storageObject.pre_session_fields;
+        }
+        
+        const { data: updatedUser, error } = await supabase
           .from("agent_chat_users")
-          .update({
-            name: data.name || "Anonymous User",
-            email: data.email || null,
-            phone: data.phone || null,
-            pre_session_fields: data.pre_session_fields || {},
-            updated_at: new Date().toISOString(),
-          })
-          .eq("id", userId);
+          .update(updatePayload)
+          .eq("id", userId)
+          .select()
+          .single();
 
         if (error) {
           console.error("Error updating agent_chat_user:", error);
           return false;
         }
+        
+        // Update localStorage with database values for consistency
+        if (updatedUser) {
+          const updatedStorage = {
+            name: updatedUser.name || storageObject.name,
+            email: updatedUser.email || storageObject.email,
+            phone: updatedUser.phone || storageObject.phone,
+            pre_session_fields: (updatedUser as any).pre_session_fields || storageObject.pre_session_fields
+          };
+          
+          localStorage.setItem(`agent_chat_user_${publicId}`, JSON.stringify(updatedStorage));
+        }
       }
 
-      console.log("User data saved successfully to Supabase:", data);
       return true;
     } catch (error) {
-      console.error("Error saving user data:", error);
+      console.error("Error in saveUserInfo:", error);
       return false;
     }
   };

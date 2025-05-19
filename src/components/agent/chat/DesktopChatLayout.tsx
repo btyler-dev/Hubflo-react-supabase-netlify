@@ -89,10 +89,16 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
   const containerStyle = isEmbedded
     ? { background: 'transparent' }
     : {
-        background: !organization?.chat_background || organization.chat_background === 'default' || organization.chat_background === 'Default - Linear Background'
-          ? `linear-gradient(to bottom, ${organization?.brand_color || '#3b82f6'}15 0%, #ffffff 100%)`
-          : `url(${supabase.storage.from('image_library').getPublicUrl(`chat_backgrounds/${organization.chat_background}`).data.publicUrl}) center/cover no-repeat fixed`,
+        background: `linear-gradient(to bottom, ${organization?.brand_color || '#3b82f6'}15 0%, #ffffff 100%)`,
       };
+
+  const hasCustomBackground = organization?.chat_background &&
+                            organization.chat_background !== 'default' &&
+                            organization.chat_background !== 'Default - Linear Background';
+
+  const customBackgroundUrl = hasCustomBackground
+    ? supabase.storage.from('image_library').getPublicUrl(`chat_backgrounds/${organization.chat_background}`).data.publicUrl
+    : null;
 
   return (
     <div className={`flex flex-col ${isEmbedded ? 'h-full' : 'h-screen'} w-full overflow-hidden`}>
@@ -107,11 +113,39 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
 
       {/* Main Chat Area */}
       <div 
-        className="flex-1 flex flex-col overflow-hidden"
+        className="flex-1 flex flex-col overflow-hidden relative"
         style={containerStyle}
       >
+        {/* Custom Background Overlay */}
+        {hasCustomBackground && customBackgroundUrl && !isEmbedded && (
+          <div
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              backgroundColor: organization?.brand_color || '#3b82f6',
+              maskImage: `url(${customBackgroundUrl})`,
+              WebkitMaskImage: `url(${customBackgroundUrl})`,
+              maskSize: 'cover',
+              WebkitMaskSize: 'cover',
+              maskPosition: 'center center',
+              WebkitMaskPosition: 'center center',
+              maskRepeat: 'no-repeat',
+              WebkitMaskRepeat: 'no-repeat',
+              backgroundPosition: 'center center',
+              backgroundRepeat: 'no-repeat',
+              backgroundSize: 'cover',
+              opacity: 0.06,
+              zIndex: 0,
+              pointerEvents: 'none',
+            }}
+          />
+        )}
+
         {/* Chat Messages */}
-        <div className="flex-1 flex flex-col overflow-hidden bg-transparent">
+        <div className="flex-1 flex flex-col overflow-hidden bg-transparent relative z-[1]">
           {isConversationCompleted ? (
             <ThankYouScreen
               message={thankYouMessage}

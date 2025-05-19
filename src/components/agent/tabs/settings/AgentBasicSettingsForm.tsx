@@ -99,6 +99,27 @@ const AgentBasicSettingsForm = ({
               .filter((s) => s.trim() !== "")
           : [],
       };
+      
+      // Check if there are actual changes before updating
+      const hasChanges = Object.entries(formattedData).some(([key, value]) => {
+        // Special handling for conversation_starters which is an array
+        if (key === 'conversation_starters') {
+          const originalStarters = agent.conversation_starters || [];
+          const newStarters = formattedData.conversation_starters || [];
+          
+          if (originalStarters.length !== newStarters.length) return true;
+          
+          // Check if array contents are the same
+          return newStarters.some((item, index) => item !== originalStarters[index]);
+        }
+        
+        // Regular field comparison
+        return agent[key] !== value;
+      });
+      
+      if (!hasChanges) {
+        return; // Skip update if no changes detected
+      }
 
       return await updateAgent(formattedData);
     },

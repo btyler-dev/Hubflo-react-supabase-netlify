@@ -84,104 +84,140 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false }
   const [searchParams] = useSearchParams();
   const isEmbedded = searchParams.get('embed') === 'true' || searchParams.get('embedBubble') === 'true';
 
-  // Modify the background style to handle embed mode properly
-  const containerStyle = isEmbedded 
-    ? { background: 'transparent', height: '100%', width: '100%', display: 'flex', flexDirection: 'column' as const } 
+  // Always set the linear gradient background
+  const containerStyle: React.CSSProperties = isEmbedded
+    ? { background: 'transparent', height: '100%', width: '100%', display: 'flex', flexDirection: 'column' }
     : {
-        background: !organization?.chat_background || organization.chat_background === 'default' || organization.chat_background === 'Default - Linear Background'
-          ? `linear-gradient(to bottom, ${organization?.brand_color || '#3b82f6'}15 0%, #ffffff 100%)`
-          : `url(${supabase.storage.from('image_library').getPublicUrl(`chat_backgrounds/${organization.chat_background}`).data.publicUrl}) center/cover no-repeat fixed`,
+        background: `linear-gradient(to bottom, ${organization?.brand_color || '#3b82f6'}15 0%, #ffffff 100%)`,
         height: '100dvh',
       };
 
+  const hasCustomBackground = organization?.chat_background &&
+                            organization.chat_background !== 'default' &&
+                            organization.chat_background !== 'Default - Linear Background';
+
+  const customBackgroundUrl = hasCustomBackground
+    ? supabase.storage.from('image_library').getPublicUrl(`chat_backgrounds/${organization.chat_background}`).data.publicUrl
+    : null;
+
   return (
-    <div 
+    <div
       className="relative flex h-[100dvh] flex-col overflow-hidden bg-white"
-      style={containerStyle}
+      style={containerStyle} // Always apply the linear gradient background
     >
-      {/* messages - using flex-auto for better height responsiveness */}
-      <div className="flex-auto min-h-0 overflow-y-auto bg-transparent">
-        <ChatMessages
-          chatMessages={chatMessages}
-          isLoading={isLoading}
-          isConversationLoading={isConversationLoading}
-          agent={agent}
-          organization={organization}
-          brandColor={brandColor}
-          textColor={textColor}
-          isPublic={isPublic}
-          isMobile={isMobile}
-          onSendMessage={handleSendMessage}
-          onCloseConversation={handleCloseConversation}
-          hasMoreMessages={hasMoreMessages && !!conversationId}
-          onLoadMoreMessages={handleLoadMoreMessages}
-          isLoadingMore={isLoadingMore}
+      {/* Custom Background Overlay */}
+      {hasCustomBackground && customBackgroundUrl && !isEmbedded && (
+        <div
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: organization?.brand_color || '#3b82f6',
+            maskImage: `url(${customBackgroundUrl})`,
+            WebkitMaskImage: `url(${customBackgroundUrl})`,
+            maskSize: 'cover',
+            WebkitMaskSize: 'cover',
+            maskPosition: 'center center',
+            WebkitMaskPosition: 'center center',
+            maskRepeat: 'no-repeat',
+            WebkitMaskRepeat: 'no-repeat',
+            backgroundPosition: 'center center',
+            backgroundRepeat: 'no-repeat',
+            backgroundSize: 'cover',
+            opacity: 0.06,
+            zIndex: 0,
+            pointerEvents: 'none',
+          }}
         />
-      </div>
-
-      {/* fixed elements at the bottom */}
-      <div className="flex-none">
-        {/* conversation starters (when it's first message) */}
-        {showConversationStarters && (
-          <div className="px-4 py-3">
-            <div className="flex justify-end">
-              <ConversationStarters
-                starters={agent.conversation_starters}
-                onStarterClick={handleSendMessage}
-                brandColor={brandColor}
-              />
-            </div>
-          </div>
-        )}
-
-        {/* follow‑up suggestions strip */}
-        {showFollowUps && (
-          <div className="px-4 py-3">
-            <div className="flex justify-end">
-              <FollowUpSuggestions suggestions={followUpSuggestions} onSuggestionClick={handleSendMessage} brandColor={brandColor} />
-            </div>
-          </div>
-        )}
-
-        {/* input bar */}
-        <ChatInput
-          onSendMessage={handleSendMessage}
-          isLoading={isLoading}
-          brandColor={brandColor}
-          isPublic={isPublic}
-          isMobile={isMobile}
-          onReset={handleResetConversation}
-          canReset={canResetConversation}
-          isDisabled={calendlyMeta !== null && calendlyMeta !== undefined}
-          placeholder={calendlyMeta ? "Please complete booking first..." : "Type your message..."}
-        />
-      </div>
-
-      {/* Only show floating reset button if not public and not already in input */}
-      {chatMessages.length > 1 && !isPublic && !canResetConversation && (
-        <ResetButton onReset={handleResetConversation} isLoading={isLoading} canReset={true} brandColor={brandColor} />
       )}
-
-      {/* Powered by Hubflo - only show for public chats */}
-      {isPublic && (
-        <div className="px-4 py-2 text-center bg-gray-100 border-t">
-          <a 
-            href="https://hubflo.com/agents" 
-            target="_blank" 
-            rel="noopener noreferrer"
-            className="inline-flex items-center justify-center text-gray-400 text-xs hover:underline transition-all"
-          >
-            <div className="w-4 h-4 rounded-full overflow-hidden mr-1.5 flex-shrink-0">
-              <img 
-                src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20squared%20hubflo.webp" 
-                alt="Hubflo Logo" 
-                className="w-full h-full object-cover"
-              />
-            </div>
-            Powered by Hubflo
-          </a>
+      {/* Content needs to be on a higher z-index or a child of the mask if the mask is not self-closing */}
+      <div className="relative z-[1] flex flex-auto min-h-0 flex-col overflow-hidden"> {/* Added z-[1] and flex-col */}
+        {/* messages - using flex-auto for better height responsiveness */}
+        <div className="flex-auto min-h-0 overflow-y-auto bg-transparent"> {/* Ensure this layer is transparent */}
+          <ChatMessages
+            chatMessages={chatMessages}
+            isLoading={isLoading}
+            isConversationLoading={isConversationLoading}
+            agent={agent}
+            organization={organization}
+            brandColor={brandColor}
+            textColor={textColor}
+            isPublic={isPublic}
+            isMobile={isMobile}
+            onSendMessage={handleSendMessage}
+            onCloseConversation={handleCloseConversation}
+            hasMoreMessages={hasMoreMessages && !!conversationId}
+            onLoadMoreMessages={handleLoadMoreMessages}
+            isLoadingMore={isLoadingMore}
+          />
         </div>
-      )}
+
+        {/* fixed elements at the bottom, ensure they are on top of the mask layer */}
+        <div className="relative z-[1] flex-none"> {/* Added z-[1] */}
+          {/* conversation starters (when it's first message) */}
+          {showConversationStarters && (
+            <div className="px-4 py-3">
+              <div className="flex justify-end">
+                <ConversationStarters
+                  starters={agent.conversation_starters}
+                  onStarterClick={handleSendMessage}
+                  brandColor={brandColor}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* follow‑up suggestions strip */}
+          {showFollowUps && (
+            <div className="px-4 py-3">
+              <div className="flex justify-end">
+                <FollowUpSuggestions suggestions={followUpSuggestions} onSuggestionClick={handleSendMessage} brandColor={brandColor} />
+              </div>
+            </div>
+          )}
+
+          {/* input bar */}
+          <ChatInput
+            onSendMessage={handleSendMessage}
+            isLoading={isLoading}
+            brandColor={brandColor}
+            isPublic={isPublic}
+            isMobile={isMobile}
+            onReset={handleResetConversation}
+            canReset={canResetConversation}
+            isDisabled={calendlyMeta !== null && calendlyMeta !== undefined}
+            placeholder={calendlyMeta ? "Please complete booking first..." : "Type your message..."}
+          />
+        </div>
+
+        {/* Only show floating reset button if not public and not already in input */}
+        {chatMessages.length > 1 && !isPublic && !canResetConversation && (
+          <ResetButton onReset={handleResetConversation} isLoading={isLoading} canReset={true} brandColor={brandColor} />
+        )}
+
+        {/* Powered by Hubflo - only show for public chats, ensure it's on top */}
+        {isPublic && (
+          <div className="relative z-[1] px-4 py-2 text-center bg-gray-100 border-t"> {/* Added z-[1] */}
+            <a 
+              href="https://hubflo.com/agents" 
+              target="_blank" 
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center text-gray-400 text-xs hover:underline transition-all"
+            >
+              <div className="w-4 h-4 rounded-full overflow-hidden mr-1.5 flex-shrink-0">
+                <img 
+                  src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20squared%20hubflo.webp" 
+                  alt="Hubflo Logo" 
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              Powered by Hubflo
+            </a>
+          </div>
+        )}
+      </div>
     </div>
   );
 };

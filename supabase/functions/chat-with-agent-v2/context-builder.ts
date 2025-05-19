@@ -26,14 +26,96 @@ export async function buildSystemMessage(agent, rules, knowledgeItems) {
   // 5. Add organization context
   systemMessage = addOrganizationContext(systemMessage, agent);
   
-  // 6. Add conversation management instructions
+  // 6. Add web search instructions if enabled
+  systemMessage = addWebSearchInstructions(systemMessage, agent);
+  
+  // 7. Add conversation management instructions
   systemMessage = addConversationManagementInstructions(systemMessage);
   
-  // 7. Add rules last
+  // 8. Add rules last
   systemMessage = addRules(systemMessage, rules);
   
   return systemMessage;
 }
+
+// Add web search instructions based on the settings
+function addWebSearchInstructions(systemMessage, agent) {
+  // Check if web search is enabled (handling both legacy string and new JSONB format)
+  if (!agent.allow_web_search) {
+    return systemMessage;
+  }
+
+  // Get the organization website from agent data
+  const organizationWebsite = agent.organization?.website || agent.organizations?.website || null;
+  
+  let webSearchSettings;
+  
+  // Handle legacy string format ('enabled' or 'disabled')
+  if (typeof agent.allow_web_search === 'string') {
+    webSearchSettings = {
+      google_search: agent.allow_web_search === 'enabled',
+      company_website: false,
+      selected_links: []
+    };
+  } else {
+    // Handle new JSONB format
+    try {
+      // If it's already parsed as an object
+      if (typeof agent.allow_web_search === 'object') {
+        webSearchSettings = agent.allow_web_search;
+      } else {
+        // If it's a JSON string, parse it
+        webSearchSettings = JSON.parse(agent.allow_web_search);
+      }
+    } catch (e) {
+      // Fallback to disabled if parsing fails
+      webSearchSettings = {
+        google_search: false,
+        company_website: false,
+        selected_links: []
+      };
+    }
+  }
+
+  // Only proceed if any web search feature is enabled
+  if (!webSearchSettings.google_search && 
+      !webSearchSettings.company_website && 
+      (!webSearchSettings.selected_links || webSearchSettings.selected_links.length === 0)) {
+    return systemMessage;
+  }
+
+  // Add web search instructions
+  systemMessage += "\n\n--- WEB SEARCH CAPABILITY ---\n";
+  
+  if (webSearchSettings.google_search) {
+    systemMessage += "You have the ability to search the web for current information when necessary.";
+  } else {
+    systemMessage += "You have the ability to search specific websites for information when necessary.";
+  }
+  
+  // Add company website instruction if enabled
+  if (webSearchSettings.company_website && organizationWebsite) {
+    systemMessage += `\n\nYou can search the company website: ${organizationWebsite}`;
+  }
+  
+  // Add selected links instructions
+  if (webSearchSettings.selected_links && webSearchSettings.selected_links.length > 0) {
+    systemMessage += "\n\nYou can search the following websites:";
+    webSearchSettings.selected_links.forEach(link => {
+      systemMessage += `\n- ${link}`;
+    });
+  }
+  
+  // Add citation instructions
+  systemMessage += "\n\nWhen citing information from web searches, please:";
+  systemMessage += "\n1. Include the source URL as an inline citation (e.g., [source: example.com])";
+  systemMessage += "\n2. Only search for factual information that requires up-to-date data";
+  systemMessage += "\n3. Be transparent when information comes from web search versus your general knowledge";
+  systemMessage += "\n4. Properly attribute quoted content to its source";
+
+  return systemMessage;
+}
+
 function addOrganizationContext(systemMessage, agent) {
   // Add org instructions
   const orgInstructions = agent.organizations?.general_instructions || agent.organization?.general_instructions;

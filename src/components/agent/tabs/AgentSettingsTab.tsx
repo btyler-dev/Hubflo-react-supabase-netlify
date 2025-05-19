@@ -10,7 +10,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { LightbulbIcon, MessageSquareIcon, BellIcon, UserIcon } from "lucide-react";
+import { LightbulbIcon, MessageSquareIcon, BellIcon, Target, Users, MessageCircle, Search, HelpCircle, UserIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 type AgentSettingsTabProps = {
   agent: any;
@@ -35,6 +36,16 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
   const { isSaving, setDirty } = useAutoSave({
     onSave: async () => {
       const data = endChatForm.getValues();
+      
+      // Check if there are actual changes before updating
+      const hasChanges = Object.entries(data).some(([key, value]) => 
+        agent[key] !== value
+      );
+      
+      if (!hasChanges) {
+        return; // Skip update if no changes detected
+      }
+      
       return await updateAgent(data);
     },
     successMessage: "End of chat settings saved automatically",
@@ -125,16 +136,16 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
                     </FormItem>
                   )}
                 />
-                
-                <AgentBasicSettingsForm
-                  agent={agent}
-                  updateAgent={updateAgent}
-                  hideTitle={true}
-                  enableAutoSave={true}
-                  showOnly={["notification_email", "notification_webhook_url"]}
-                />
               </form>
             </Form>
+            
+            <AgentBasicSettingsForm
+              agent={agent}
+              updateAgent={updateAgent}
+              hideTitle={true}
+              enableAutoSave={true}
+              showOnly={["notification_email", "notification_webhook_url"]}
+            />
             
             {isSaving && (
               <div className="flex justify-end">

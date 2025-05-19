@@ -21,9 +21,13 @@ interface SendMessageVariables {
 interface SendMessageResponse {
   response: string;
   conversation_id: string;
-  responseId: string;
-  usage: Tables<"agent_usage_stats">;
-  conversationState: "open" | "completed";
+  conversationState?: string;
+  responseId?: string;
+  usage?: {
+    prompt_tokens: number;
+    completion_tokens: number;
+    total_tokens: number;
+  };
   calendly?: {
     tool_call_id: string;
     response_id: string;
@@ -31,9 +35,30 @@ interface SendMessageResponse {
   } | null;
 }
 
-// Type for the context returned by onMutate
-interface OptimisticUpdateContext {
-  previousMessages: ChatMessage[];
+// Helper function to prepare the agentChatUser data
+function prepareAgentChatUserData(agentChatUser: AgentChatUser | null, agentChatUserData: any | null): AgentChatUser | null {
+  if (!agentChatUser) return null;
+  
+  // Make a deep copy to avoid mutating the original
+  const preparedUser = JSON.parse(JSON.stringify(agentChatUser));
+  
+  // Add any missing phone number from agentChatUserData if available
+  if (agentChatUserData?.phone && !preparedUser.phone) {
+    preparedUser.phone = agentChatUserData.phone;
+  }
+  
+  // For debugging
+  console.log("[SEND MESSAGE] Original agentChatUser:", JSON.stringify(agentChatUser, null, 2));
+  console.log("[SEND MESSAGE] Prepared agentChatUser:", JSON.stringify(preparedUser, null, 2));
+  console.log("[SEND MESSAGE] pre_session_fields type:", typeof preparedUser.pre_session_fields);
+  console.log("[SEND MESSAGE] pre_session_fields keys:", 
+    preparedUser.pre_session_fields ? 
+    Object.keys(preparedUser.pre_session_fields).length > 0 ? 
+    Object.keys(preparedUser.pre_session_fields) : 
+    "empty object" : 
+    "undefined");
+  
+  return preparedUser;
 }
 
 // Move this outside the function
@@ -76,6 +101,20 @@ export function useSendMessage() {
       agentWithOrg = { ...agent, organization_id: organization.id };
     }
 
+    // If we have agentChatUser, debug log its properties
+    if (agentChatUser) {
+      console.log("[RQ Mutate] agentChatUser details:", {
+        id: agentChatUser.id,
+        name: agentChatUser.name,
+        email: agentChatUser.email,
+        phone: agentChatUser.phone || "Not set",
+        has_pre_session_fields: agentChatUser.pre_session_fields ? "Yes" : "No",
+        pre_session_fields_type: agentChatUser.pre_session_fields ? typeof agentChatUser.pre_session_fields : "N/A",
+        pre_session_fields_keys: agentChatUser.pre_session_fields ? Object.keys(agentChatUser.pre_session_fields) : [],
+        pre_session_fields: JSON.stringify(agentChatUser.pre_session_fields || {}, null, 2),
+      });
+    }
+
     // Prepare payload for the edge function
     const payload = {
       agent: agentWithOrg,
@@ -84,13 +123,25 @@ export function useSendMessage() {
       isPublic: isPublic,
       rules: rules || [],
       knowledgeItems: knowledgeItems || [],
-      agentChatUser: agentChatUser,
+      agentChatUser: prepareAgentChatUserData(agentChatUser, null),
       previousResponseId: previousResponseId?.startsWith("resp_")
         ? previousResponseId
         : null,
     };
 
     console.log(`[RQ Mutate] Calling edge function '${EDGE_FUNCTION_NAME}'`);
+    console.log(`[RQ Mutate] Payload (truncated):`, {
+      agent_id: payload.agent.id,
+      conversation_id: payload.conversationId,
+      message_count: payload.messages.length,
+      has_agentChatUser: !!payload.agentChatUser,
+      agentChatUser: payload.agentChatUser ? {
+        id: payload.agentChatUser.id,
+        phone: payload.agentChatUser.phone || "Not set",
+        has_pre_session_fields: !!payload.agentChatUser.pre_session_fields,
+      } : null,
+    });
+    
     const { data, error } =
       await supabase.functions.invoke<SendMessageResponse>(EDGE_FUNCTION_NAME, {
         body: payload,
@@ -100,105 +151,47 @@ export function useSendMessage() {
       console.error("[RQ Mutate] Edge function error:", error);
       throw new Error(error.message || "Failed to get response from assistant");
     }
-    if (!data || !data.response) {
-      console.error("[RQ Mutate] Invalid response from edge function:", data);
-      throw new Error("Received empty or invalid response from assistant");
-    }
 
-    console.log("[RQ Mutate] Edge function success:", data);
+    console.log(`[RQ Mutate] Received response from edge function:`, {
+      status: "success",
+      response_length: data?.response.length || 0,
+      has_calendly: !!data?.calendly,
+    });
+
     return data;
   };
 
-  return useMutation<
-    SendMessageResponse,
-    Error,
-    SendMessageVariables,
-    OptimisticUpdateContext
-  >({
+  return useMutation({
     mutationFn: sendMessageToEdgeFunction,
-
-    // Optimistic Update Logic
-    onMutate: async (
-      variables: SendMessageVariables
-    ): Promise<OptimisticUpdateContext> => {
-      const { conversationId, newMessageText } = variables;
-      // Cancel any outgoing refetches (so they don't overwrite our optimistic update)
+    onMutate: async (variables) => {
+      // Cancel any outgoing refetches
       await queryClient.cancelQueries({
-        queryKey: ["conversation", conversationId],
-      }); // Adjust query key if needed
+        queryKey: ["conversations", variables.conversationId],
+      });
 
-      // Snapshot the previous value
-      const previousMessages =
-        queryClient.getQueryData<ChatMessage[]>([
-          "chatMessages",
-          conversationId,
-        ]) ?? [];
-
-      // Optimistically update to the new value
-      const optimisticUserMessage: ChatMessage = {
-        type: "user",
-        content: newMessageText,
-        timestamp: new Date().toISOString(),
-      };
-
-      queryClient.setQueryData<ChatMessage[]>(
-        ["chatMessages", conversationId],
-        (old = []) => [...old, optimisticUserMessage]
-      );
-
-      console.log("[RQ Optimistic] Added user message:", optimisticUserMessage);
-
-      // Return a context object with the snapshotted value
-      return { previousMessages };
+      console.log(`[RQ Mutate onMutate] Starting mutation...`);
+      return { previousMessages: [] };
     },
-
-    // On success, add the actual AI response
-    onSuccess: (data, variables, context) => {
-      const { conversationId } = variables;
-      const assistantMessage: ChatMessage = {
-        type: "agent",
-        content: data.response,
-        timestamp: new Date().toISOString(),
-        // We might want to store the raw response/ID here if needed later
-      };
-
-      queryClient.setQueryData<ChatMessage[]>(
-        ["chatMessages", conversationId],
-        (old = []) => [
-          ...old, // This should include the optimistic user message
-          assistantMessage,
-        ]
-      );
-
-      // Potentially update previousResponseId state elsewhere if needed
-      // setPreviousResponseId(data.responseId); <--- This needs to be handled in the component using the context
-
-      console.log("[RQ Success] Added agent message:", assistantMessage);
-      // Optionally invalidate conversation query if needed, but usually adding messages is enough
-      // queryClient.invalidateQueries({ queryKey: ['conversation', conversationId] });
-    },
-
-    // If the mutation fails, use the context returned from onMutate to roll back
     onError: (error, variables, context) => {
-      const { conversationId } = variables;
-      console.error("[RQ Error] Rolling back optimistic update:", error);
-      if (context?.previousMessages) {
-        queryClient.setQueryData<ChatMessage[]>(
-          ["chatMessages", conversationId],
-          context.previousMessages
-        );
-      }
+      console.error("[RQ Mutate onError] Error in mutation:", error);
+      // Show toast with error
       toast({
         variant: "destructive",
-        title: "Error Sending Message",
-        description: error.message || "Failed to get response from AI.",
+        title: "Error",
+        description:
+          "Failed to get a response from the assistant. Please try again.",
       });
     },
-
-    // Always refetch after error or success:
-    // onSettled: (data, error, variables) => {
-    //   const { conversationId } = variables;
-    //   queryClient.invalidateQueries({ queryKey: ['chatMessages', conversationId] });
-    // }
+    onSuccess: (data, variables, context) => {
+      console.log(`[RQ Mutate onSuccess] Mutation successful`);
+      // No need to manually update the cache here
+      // The component will handle adding the message to the state
+    },
+    onSettled: (data, error, variables, context) => {
+      // Invalidate the conversation cache to ensure it's up to date
+      queryClient.invalidateQueries({
+        queryKey: ["conversations", variables.conversationId],
+      });
+    },
   });
 }

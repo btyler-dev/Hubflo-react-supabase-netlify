@@ -57,6 +57,13 @@ const AgentDetail = () => {
     if (!id) return false;
 
     try {
+      // Skip update if no changes were made
+      const hasChanges = Object.entries(data).some(([key, value]) => agent[key] !== value);
+      
+      if (!hasChanges) {
+        return true; // Return success but don't show toast or make DB call
+      }
+
       const { error } = await supabase
         .from("agents")
         .update(data)
