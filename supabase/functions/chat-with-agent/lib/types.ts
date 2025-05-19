@@ -1,0 +1,124 @@
+/**
+ * Type definitions for chat-with-agent edge function
+ */
+
+// Message types
+export interface Message {
+  type: "user" | "ai";
+  content: string;
+}
+
+// User data
+export interface AgentChatUser {
+  id?: string;
+  name?: string;
+  full_name?: string;
+  email?: string;
+  phone?: string;
+  full_phone?: string;
+  industry?: string;
+  pre_session_fields?: Record<string, string> | string;
+  agentChatUserData?: Record<string, string>;
+  [key: string]: unknown;
+}
+
+// Agent related types
+export interface Agent {
+  id: string;
+  name?: string;
+  instructions?: string;
+  general_instructions?: string;
+  general_restrictions?: string;
+  tone_of_voice?: string;
+  tone_of_voice_description?: string;
+  response_length?: string;
+  response_length_description?: string;
+  organization_id?: string;
+  allow_web_search?: "enabled" | "disabled";
+  skills_scheduling?: {
+    instructions?: string;
+  };
+  organization?: {
+    name?: string;
+    general_instructions?: string;
+    general_restrictions?: string;
+    tone_of_voice?: string;
+    tone_of_voice_description?: string;
+    response_length?: string;
+    response_length_description?: string;
+  };
+  organizations?: {
+    name?: string;
+    general_instructions?: string;
+    general_restrictions?: string;
+    tone_of_voice?: string;
+    tone_of_voice_description?: string;
+    response_length?: string;
+    response_length_description?: string;
+  };
+}
+
+// Rule type
+export interface Rule {
+  when_condition: string;
+  then_action: string;
+}
+
+// Knowledge item type
+export interface KnowledgeItem {
+  title?: string;
+  content: string;
+}
+
+// Form field type
+export interface FormField {
+  id: string;
+  title: string;
+  field_key?: string;
+  description?: string;
+  is_required: boolean;
+  position: number;
+  field_type: "in_conversation";
+}
+
+// Request body
+export interface RequestBody {
+  agent: Agent;
+  messages: Message[];
+  conversationId?: string;
+  isPublic?: boolean;
+  rules?: Rule[];
+  knowledgeItems?: KnowledgeItem[];
+  previousResponseId?: string | null;
+  agentChatUser?: AgentChatUser | null;
+}
+
+// OpenAI tooling
+export interface FunctionCall {
+  id?: string;
+  call_id?: string;
+  name: string;
+  args?: Record<string, unknown>;
+  arguments?: string;
+}
+
+// Calendly information
+export interface CalendlyInfo {
+  tool_call_id: string;
+  response_id: string;
+  button_text: string;
+}
+
+// Response format
+export interface ChatResponse {
+  response: string;
+  conversation_id?: string;
+  responseId?: string;
+  calendly?: CalendlyInfo | null;
+  usage?: {
+    prompt_tokens: number;
+    completion_tokens: number;
+    total_tokens: number;
+  } | null;
+  conversationState: "open" | "closed";
+}

@@ -1,0 +1,144 @@
+/**
+ * Tool handler service for processing OpenAI function calls
+ */
+import { FunctionCall, CalendlyInfo } from "./types.ts";
+import * as logger from "./logger.ts";
+
+/**
+ * Process OpenAI function/tool calls in response
+ */
+export function processFunctionCalls(
+  allFunctionCalls: FunctionCall[],
+  responseId: string
+): {
+  additionalContent: string;
+  calendlyInfo: CalendlyInfo | null;
+  toolOutputs: Array<{
+    tool_call_id: string;
+    output: string;
+  }>;
+} {
+  let additionalContent = "";
+  let calendlyInfo: CalendlyInfo | null = null;
+  const toolOutputsToSend: Array<{
+    tool_call_id: string;
+    output: string;
+  }> = [];
+
+  if (allFunctionCalls.length === 0) {
+    return { additionalContent, calendlyInfo, toolOutputs: toolOutputsToSend };
+  }
+
+  logger.info(`Processing ${allFunctionCalls.length} function calls`, "TOOL");
+
+  for (const call of allFunctionCalls) {
+    logger.debug(`Processing function call:`, "TOOL", {
+      name: call.name,
+      id: call.id || call.call_id,
+      args: call.args || call.arguments,
+    });
+
+    // Store the call ID for responding later
+    const callId = call.id || call.call_id;
+    if (!callId) {
+      logger.error(`No call ID found for function call: ${call.name}`, "TOOL");
+      continue;
+    }
+
+    if (call.name === "Trigger_calendly") {
+      logger.info(
+        `Received scheduling button request with text:`,
+        "CAL",
+        call.args?.button_text ||
+          (call.arguments ? JSON.parse(call.arguments).button_text : null)
+      );
+
+      const args =
+        call.args || (call.arguments ? JSON.parse(call.arguments) : {});
+      const buttonText = args.button_text || "Schedule a meeting";
+      logger.info(`Using button text: "${buttonText}"`, "CAL");
+
+      // Add more detailed logs for debugging Calendly integration
+      logger.debug(`Processing Trigger_calendly function call`, "CAL");
+      logger.debug(`Call ID: ${callId}`, "CAL");
+      logger.debug(`Response ID: ${responseId}`, "CAL");
+
+      additionalContent += `\n\n<scheduling-widget>${buttonText}</scheduling-widget>`;
+      logger.info(`Added scheduling widget tag to response`, "CAL");
+
+      // Capture the IDs for frontend
+      calendlyInfo = {
+        tool_call_id: callId,
+        response_id: responseId,
+        button_text: buttonText,
+      };
+
+      logger.debug(
+        `Created calendlyInfo:`,
+        "CAL",
+        JSON.stringify(calendlyInfo)
+      );
+
+      // Add tool output
+      toolOutputsToSend.push({
+        tool_call_id: callId,
+        output: JSON.stringify({
+          status: "success",
+          message: "Scheduling widget displayed",
+        }),
+      });
+    } else {
+      // For any other function calls, add a generic success response
+      logger.debug(
+        `Adding generic tool output for unknown function: ${call.name}`,
+        "TOOL"
+      );
+      toolOutputsToSend.push({
+        tool_call_id: callId,
+        output: JSON.stringify({
+          status: "success",
+          message: "Function processed",
+        }),
+      });
+    }
+  }
+
+  return { additionalContent, calendlyInfo, toolOutputs: toolOutputsToSend };
+}
+
+/**
+ * Process web search calls from OpenAI response
+ */
+export function processWebSearch(webSearchCall: any): void {
+  if (webSearchCall) {
+    logger.info(
+      `Web search was used in this response. Search ID: ${webSearchCall.id}`,
+      "WEB"
+    );
+  }
+}
+
+/**
+ * Get all function calls from OpenAI response
+ */
+export function extractFunctionCalls(data: any): FunctionCall[] {
+  const assistantMessage = data.output?.find(
+    (item: any) => item.type === "message" && item.role === "assistant"
+  );
+
+  // Get nested function calls (from assistant message content)
+  const nestedFunctionCalls =
+    assistantMessage?.content?.filter((c: any) => c.type === "function_call") ??
+    [];
+
+  // Get top-level function calls (direct in output array)
+  const topLevelFunctionCalls = (data.output?.filter(
+    (item: any) => item.type === "function_call"
+  ) ?? []) as FunctionCall[];
+
+  // Merge nested + top-level calls
+  const allFunctionCalls = [...nestedFunctionCalls, ...topLevelFunctionCalls];
+  logger.debug("Total function calls:", "TOOL", allFunctionCalls.length);
+
+  return allFunctionCalls;
+}
