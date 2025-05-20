@@ -153,12 +153,12 @@ const Register = () => {
 
                 <div className="text-sm text-slate-500 text-center my-4">
                   By signing up, you agree to our {" "}
-                  <Link to="/terms" className="text-amber-600 hover:text-amber-700 hover:underline">
+                  <a href="https://www.hubflo.com/utility-pages/terms-of-service" target="_blank" rel="noopener noreferrer" className="text-amber-600 hover:text-amber-700 hover:underline">
                     Terms of Service
-                  </Link> and {" "}
-                  <Link to="/privacy" className="text-amber-600 hover:text-amber-700 hover:underline">
+                  </a> and {" "}
+                  <a href="https://www.hubflo.com/utility-pages/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-amber-600 hover:text-amber-700 hover:underline">
                     Privacy Policy
-                  </Link>
+                  </a>
                 </div>
 
                 <Button 
