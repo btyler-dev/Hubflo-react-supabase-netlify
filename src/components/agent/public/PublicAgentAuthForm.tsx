@@ -5,28 +5,67 @@ import * as z from "zod";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams, useParams } from "react-router-dom";
 import { X, Loader2, Phone, Mail } from "lucide-react";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { ChatHeader } from "../chat/ChatHeader";
 import { LucideIconByName, IconMap } from "@/components/ui/lucide-icons";
+import { supabase } from "@/integrations/supabase/client";
+import { Tables } from "@/types/database.types";
 
-// Create base schema with required fields
+// Add to top of file, before any imports
+declare global {
+  interface Window {
+    GLOBAL_PRE_SESSION_FIELDS?: Record<string, any>;
+  }
+}
+
+// Define a type for our pre-session field
+interface PreSessionField extends Tables<"form_fields"> {
+  id: string;
+  title: string;
+  is_required: boolean;
+}
+
+// Create base schema with optional fields that become required based on settings
 const baseSchema = {
-  name: z.string().min(2, "Name must be at least 2 characters"),
-  email: z.string().email("Please enter a valid email address"),
+  // Fields will be conditionally required based on agent settings
 };
 
-// We'll dynamically create the schema based on whether phone is required
-const createFormSchema = (requirePhone = false) => {
-  return z.object({
-    ...baseSchema,
+// We'll dynamically create the schema based on agent settings
+const createFormSchema = (requireName = true, requireEmail = true, requirePhone = false, preSessionFields = []) => {
+  const schema = {
+    ...(requireName ? {
+      name: z.string().min(2, "Name must be at least 2 characters"),
+    } : {
+      name: z.string().optional()
+    }),
+    ...(requireEmail ? {
+      email: z.string().email("Please enter a valid email address"),
+    } : {
+      email: z.string().optional()
+    }),
     ...(requirePhone ? {
       phone: z.string().min(7, "Please enter a valid phone number")
     } : {
       phone: z.string().optional()
     })
+  };
+  
+  // Add dynamic pre-session fields to the schema
+  preSessionFields.forEach(field => {
+    // Create field key using a safe version of the field title
+    const fieldKey = `pre_session_${field.id}`;
+    
+    // Add to schema with validation based on required status
+    if (field.is_required) {
+      schema[fieldKey] = z.string().min(1, `${field.title} is required`);
+    } else {
+      schema[fieldKey] = z.string().optional();
+    }
   });
+  
+  return z.object(schema);
 };
 
 interface PublicAgentAuthFormProps {
@@ -50,41 +89,152 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
   const hideNavBar = searchParams.get('hideNavBar') === 'true';
   const actuallyEmbedded = isEmbedded || isEmbeddedParam;
   const shouldHideHeader = hideHeaderParam || (isEmbedded || isEmbeddedParam); // Hide header if embedded or explicitly requested
+  const isInBubbleWidget = searchParams.get('embedBubble') === 'true';
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [preSessionFields, setPreSessionFields] = useState([]);
+  const [isLoadingFields, setIsLoadingFields] = useState(false);
+  const [isSmallScreen, setIsSmallScreen] = useState(false);
   
-  // Check if phone number is required based on agent settings
-  const requirePhoneNumber = agent?.contact_info?.requirePhoneNumber === true;
+  // Check field requirements based on agent settings
+  const contactInfo = agent?.contact_info || {};
+  const requireName = contactInfo.requireName !== false; // Default to true if not set
+  const requireEmail = contactInfo.requireEmail !== false; // Default to true if not set
+  const requirePhoneNumber = contactInfo.requirePhoneNumber === true; // Default to false if not set
   
-  // Create the appropriate form schema based on phone requirement
-  const formSchema = createFormSchema(requirePhoneNumber);
+  // Get publicId from URL if possible 
+  const { publicId } = useParams<{ publicId: string }>();
+
+  // Ensure we have a global space to store pre_session_fields
+  if (typeof window !== 'undefined') {
+    window.GLOBAL_PRE_SESSION_FIELDS = window.GLOBAL_PRE_SESSION_FIELDS || {};
+  }
+  
+  // Fetch pre-session fields when component mounts
+  useEffect(() => {
+    const fetchPreSessionFields = async () => {
+      if (!agent?.id) {
+        console.log("Can't fetch pre-session fields - missing agent.id");
+        return;
+      }
+      
+      setIsLoadingFields(true);
+      try {
+        // Get pre-session fields for this agent
+        const { data, error } = await supabase
+          .from("form_fields")
+          .select("*")
+          .eq("agent_id", agent.id)
+          .eq("field_type", "pre-session")
+          .order("position", { ascending: true });
+        
+        if (!error && data && data.length > 0) {
+          setPreSessionFields(data);
+        } else {
+          // Try alternative field type name
+          const { data: altData, error: altError } = await supabase
+            .from("form_fields")
+            .select("*")
+            .eq("agent_id", agent.id)
+            .eq("field_type", "presession")
+            .order("position", { ascending: true });
+          
+          if (!altError && altData && altData.length > 0) {
+            setPreSessionFields(altData);
+          }
+        }
+      } catch (error) {
+        console.error("Error fetching pre-session fields:", error);
+      } finally {
+        setIsLoadingFields(false);
+      }
+    };
+    
+    fetchPreSessionFields();
+  }, [agent?.id]);
+  
+  // Create the appropriate form schema based on field requirements
+  const formSchema = createFormSchema(requireName, requireEmail, requirePhoneNumber, preSessionFields);
+  
+  // Prepare default values for all fields including dynamic pre-session fields
+  const getDefaultValues = () => {
+    const defaults = {
+      name: "",
+      email: "",
+      phone: ""
+    };
+    
+    // Add pre-session fields with empty default values
+    preSessionFields.forEach(field => {
+      defaults[`pre_session_${field.id}`] = "";
+    });
+    
+    return defaults;
+  };
   
   // Set up form with dynamic schema
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      name: "",
-      email: "",
-      phone: ""
-    },
+    defaultValues: getDefaultValues(),
   });
 
-  // If the requirement changes, reset the validation
+  // If the requirement changes or pre-session fields change, reset the validation and form
   useEffect(() => {
-    form.reset(form.getValues());
-  }, [requirePhoneNumber]);
+    form.reset(getDefaultValues());
+  }, [requireName, requireEmail, requirePhoneNumber, preSessionFields]);
 
   const handleSubmit = async (data: z.infer<typeof formSchema>) => {
     try {
       setIsSubmitting(true);
-      await onSubmit(data);
+      
+      // Extract pre-session fields data into a separate object
+      const preSessionData = {};
+      
+      preSessionFields.forEach(field => {
+        const fieldKey = `pre_session_${field.id}`;
+        if (data[fieldKey]) {
+          // Use the field.id as the key to maintain consistency
+          preSessionData[field.id] = data[fieldKey];
+          // Remove from main data object to avoid duplication
+          delete data[fieldKey];
+        }
+      });
+      
+      // Add a timestamp for debugging purposes
+      preSessionData["_timestamp"] = new Date().toISOString();
+      
+      // Create a clean copy of the form data
+      const cleanData = { ...data };
+      
+      // Add pre-session data to the submission
+      const enrichedData = {
+        ...cleanData,
+        pre_session_fields: preSessionData
+      };
+      
+      // Store in multiple places to ensure data persists
+      try {
+        // Store in global variable for immediate access
+        window.GLOBAL_PRE_SESSION_FIELDS = preSessionData;
+        
+        // Store in sessionStorage (survives page reloads within same tab)
+        sessionStorage.setItem('GLOBAL_PRE_SESSION_FIELDS', JSON.stringify(preSessionData));
+        
+        // Store directly in localStorage as fallback
+        localStorage.setItem('DIRECT_PRE_SESSION_FIELDS', JSON.stringify(preSessionData));
+      } catch (e) {
+        console.error("Error saving backup pre-session fields:", e);
+      }
+      
+      // Continue with normal form submission
+      await onSubmit(enrichedData);
 
       // If embedded, also send a message to the parent window
       if (actuallyEmbedded && window.parent !== window) {
         window.parent.postMessage({
           type: 'auth_complete',
           agentId: agent?.public_id,
-          userData: data
+          userData: enrichedData
         }, '*');
       }
     } catch (error) {
@@ -103,6 +253,25 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
   
   // Get avatar URL - always prioritize organization logo over agent avatar
   const avatarUrl = organization?.logo_url || agent?.avatar_url;
+
+  // Create a more transparent version of the brand color
+  const transparentBrandColor = `${brandColor}15`; // 15% opacity
+
+  // Add resize listener to detect small screens
+  useEffect(() => {
+    const handleResize = () => {
+      setIsSmallScreen(window.innerWidth <= 380);
+    };
+    
+    // Set initial value
+    handleResize();
+    
+    // Add listener
+    window.addEventListener('resize', handleResize);
+    
+    // Cleanup
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   // Create a modified version of the ChatHeader component that doesn't show the tagline
   const CustomChatHeader = () => {
@@ -156,15 +325,6 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
                     <Phone size={16} />
                   </a>
                 )}
-                {(organization.contact_info as any)?.email && (
-                  <a
-                    href={`mailto:${(organization.contact_info as any).email}`}
-                    className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center hover:bg-white/30 transition-colors"
-                    aria-label="Email us"
-                  >
-                    <Mail size={16} />
-                  </a>
-                )}
               </>
             )}
           </div>
@@ -183,58 +343,111 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
     );
   };
 
-  return (
-    <div className="flex flex-col h-full w-full overflow-hidden bg-white">
-      {/* Custom Header without tagline - only show if hideNavBar is not true */}
-      {!hideNavBar && (
-        <div className="flex-shrink-0">
-          <CustomChatHeader />
-        </div>
-      )}
+  // Update the background style to handle embedded mode
+  const containerStyle = (actuallyEmbedded || isInBubbleWidget)
+    ? { background: 'transparent', minHeight: '100%', height: '100%' }
+    : {
+        background: `linear-gradient(to bottom, ${organization?.brand_color || '#3b82f6'}15 0%, #ffffff 100%)`,
+        minHeight: '100dvh',
+      };
 
-      {/* Banner if available - styled to match conversation UI */}
-      {bannerUrl && (
-        <div className="max-w-[770px] mx-auto px-4 mt-4 w-full">
+  const hasCustomBackground = organization?.chat_background &&
+                              organization.chat_background !== 'default' &&
+                              organization.chat_background !== 'Default - Linear Background';
+
+  const customBackgroundUrl = hasCustomBackground
+    ? supabase.storage.from('image_library').getPublicUrl(`chat_backgrounds/${organization.chat_background}`).data.publicUrl
+    : null;
+
+  return (
+    <div 
+      className={`relative flex ${actuallyEmbedded ? 'h-full min-h-0' : 'min-h-[100dvh]'} flex-col items-center justify-center md:py-12`}
+      style={containerStyle}
+    >
+      {/* Custom Background Overlay */}
+      {hasCustomBackground && customBackgroundUrl && !(actuallyEmbedded || isInBubbleWidget) && (
+        <div
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: organization?.brand_color || '#3b82f6',
+            maskImage: `url(${customBackgroundUrl})`,
+            WebkitMaskImage: `url(${customBackgroundUrl})`,
+            maskSize: 'cover',
+            WebkitMaskSize: 'cover',
+            maskPosition: 'center center',
+            WebkitMaskPosition: 'center center',
+            maskRepeat: 'no-repeat',
+            WebkitMaskRepeat: 'no-repeat',
+            backgroundPosition: 'center center',
+            backgroundRepeat: 'no-repeat',
+            backgroundSize: 'cover',
+            opacity: 0.06,
+            zIndex: 0,
+            pointerEvents: 'none',
+          }}
+        />
+      )}
+      
+      <div className={`${actuallyEmbedded ? 'w-full shadow-none' : 'w-full max-w-md shadow-xl'} bg-white rounded-lg overflow-hidden relative z-[1]`}>
+        {/* Colored header with logo / company name */}
+        {!actuallyEmbedded && (
+          <div
+            className="flex items-center gap-3 px-4 py-3"
+            style={{ backgroundColor: brandColor }}
+          >
+            {avatarUrl ? (
+              typeof avatarUrl === 'string' && IconMap[avatarUrl] ? (
+                <div className="h-10 w-10 rounded-full bg-white flex items-center justify-center">
+                  <LucideIconByName name={avatarUrl} size={20} className="text-gray-700" />
+                </div>
+              ) : (
+                <img
+                  src={avatarUrl}
+                  alt={displayName}
+                  className="h-10 w-10 object-contain rounded-full bg-white p-1"
+                />
+              )
+            ) : null}
+            <h2 className="text-white text-lg font-semibold truncate">
+              {displayName}
+            </h2>
+          </div>
+        )}
+
+        {/* Optional banner image */}
+        {bannerUrl && !actuallyEmbedded && (
           <img
             src={bannerUrl}
             alt={`${displayName} banner`}
-            className="w-full h-auto object-cover rounded-[7px] max-h-[140px]"
+            className="w-full h-auto object-cover max-h-[140px]"
           />
-        </div>
-      )}
+        )}
 
-      {/* Chat-like content area */}
-      <div className="flex-1 p-4 overflow-y-auto">
-        <div className="max-w-[770px] mx-auto">
-          {/* Welcome message that looks like a chat message */}
-          <div className="mb-6">
-            <div className="flex items-start gap-2">
-              <Avatar className="h-8 w-8">
-                {avatarUrl ? (
-                  typeof avatarUrl === 'string' && IconMap[avatarUrl] ? (
-                    <div className="h-full w-full rounded-full bg-white flex items-center justify-center">
-                      <LucideIconByName name={avatarUrl} size={16} className="text-gray-700" />
-                    </div>
-                  ) : (
-                    <AvatarImage src={avatarUrl} alt={displayName} />
-                  )
-                ) : (
-                  <AvatarFallback>
-                    {displayName.substring(0, 2)}
-                  </AvatarFallback>
-                )}
-              </Avatar>
-              <div className="bg-[#f2f2f2] p-3 rounded-[7px] max-w-[80%] text-black prose prose-sm border-none">
-                <p>Hi there! We just need a few details from you before we start our conversation.</p>
-              </div>
+        {/* Welcome text */}
+        <div className={`${actuallyEmbedded ? 'pt-3' : 'pt-6'} px-4 pb-6`}>
+          <div className="max-w-[380px] mx-auto mt-6 space-y-6">
+            {/* Welcome message */}
+            <div>
+              <h1 
+                className="text-xl font-semibold mb-2" 
+                style={{ color: brandColor }}
+              >
+                {agent?.splash_page_title || "Hi there!"}
+              </h1>
+              <p className="text-sm text-gray-700">
+                {agent?.splash_page_subtitle || "We just need a few details from you before we start our conversation."}
+              </p>
             </div>
-          </div>
 
-          {/* Form that looks like a chat message with max-width */}
-          <div className="ml-10">
-            <div className="bg-[#f2f2f2] p-4 rounded-[7px] max-w-[370px] text-black">
-              <Form {...form}>
-                <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
+            {/* Form */}
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
+                {/* Only show name field if required */}
+                {requireName && (
                   <FormField
                     control={form.control}
                     name="name"
@@ -248,7 +461,10 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
                       </FormItem>
                     )}
                   />
+                )}
 
+                {/* Only show email field if required */}
+                {requireEmail && (
                   <FormField
                     control={form.control}
                     name="email"
@@ -267,52 +483,161 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
                       </FormItem>
                     )}
                   />
-                  
-                  {/* Phone number field - only shown if requirePhoneNumber is true */}
-                  {requirePhoneNumber && (
-                    <FormField
-                      control={form.control}
-                      name="phone"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-gray-700 font-medium">
-                            Your Phone Number <span className="text-red-500">*</span>
-                          </FormLabel>
-                          <FormControl>
-                            <Input
-                              type="tel"
-                              placeholder="Enter your phone number (required)"
-                              {...field}
-                              className="text-black bg-white"
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  )}
-
-                  <Button
-                    type="submit"
-                    className="w-full mt-6"
-                    disabled={isSubmitting}
-                    style={{
-                      backgroundColor: brandColor,
-                      color: brandColor === "#ffffff" ? "#000000" : "#ffffff"
-                    }}
-                  >
-                    {isSubmitting ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Please wait...
-                      </>
-                    ) : (
-                      'Start Conversation'
+                )}
+                
+                {/* Phone number field - only shown if requirePhoneNumber is true */}
+                {requirePhoneNumber && (
+                  <FormField
+                    control={form.control}
+                    name="phone"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-gray-700 font-medium">
+                          Your Phone Number <span className="text-red-500">*</span>
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            type="tel"
+                            placeholder="Enter your phone number (required)"
+                            {...field}
+                            className="text-black bg-white"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
                     )}
-                  </Button>
-                </form>
-              </Form>
-            </div>
+                  />
+                )}
+                
+                {/* Pre-session fields - dynamically generated based on fetched fields */}
+                {preSessionFields.length > 0 && (
+                  <div className="space-y-4">
+                    {preSessionFields.map((field: any) => {
+                      const answerType = field.answer_type || 'text';
+                      const fieldKey = `pre_session_${field.id}`;
+                      return (
+                        <FormField
+                          key={field.id}
+                          control={form.control}
+                          name={fieldKey as any}
+                          render={({ field: formField }) => (
+                            <FormItem>
+                              <FormLabel className="text-gray-700 font-medium">
+                                {field.title}
+                                {field.is_required && <span className="text-red-500 ml-1">*</span>}
+                              </FormLabel>
+                              <FormControl>
+                                {answerType === 'select' && Array.isArray(field.options) ? (
+                                  <select
+                                    {...formField}
+                                    className="text-black bg-white border rounded px-3 py-2 w-full"
+                                  >
+                                    <option value="">Select {field.title.toLowerCase()}</option>
+                                    {field.options.map((opt: string) => (
+                                      <option key={opt} value={opt}>{opt}</option>
+                                    ))}
+                                  </select>
+                                ) : answerType === 'textarea' ? (
+                                  <textarea
+                                    {...formField}
+                                    rows={3}
+                                    className="text-black bg-white border rounded px-3 py-2 w-full"
+                                    placeholder={`Enter ${field.title.toLowerCase()}`}
+                                  />
+                                ) : answerType === 'date' ? (
+                                  <Input
+                                    type="date"
+                                    {...formField}
+                                    className="text-black bg-white"
+                                  />
+                                ) : answerType === 'number' ? (
+                                  <Input
+                                    type="number"
+                                    {...formField}
+                                    className="text-black bg-white"
+                                  />
+                                ) : answerType === 'email' ? (
+                                  <Input
+                                    type="email"
+                                    {...formField}
+                                    className="text-black bg-white"
+                                    placeholder={`Enter ${field.title.toLowerCase()}`}
+                                  />
+                                ) : answerType === 'phone' ? (
+                                  <Input
+                                    type="tel"
+                                    {...formField}
+                                    className="text-black bg-white"
+                                    placeholder={`Enter ${field.title.toLowerCase()}`}
+                                  />
+                                ) : (
+                                  <Input
+                                    placeholder={`Enter ${field.title.toLowerCase()}`}
+                                    {...formField}
+                                    className="text-black bg-white"
+                                  />
+                                )}
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Organization Legal Notice */}
+                {organization?.legal_disclaimer && (
+                  <div className="text-xs text-gray-500 mt-2" style={{ fontSize: "12px" }}>
+                    {organization.legal_disclaimer}
+                  </div>
+                )}
+
+                <Button
+                  type="submit"
+                  className="w-full mt-4"
+                  disabled={isSubmitting || isLoadingFields}
+                  style={{
+                    backgroundColor: brandColor,
+                    color: brandColor === "#ffffff" ? "#000000" : "#ffffff"
+                  }}
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Please wait...
+                    </>
+                  ) : isLoadingFields ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Loading...
+                    </>
+                  ) : (
+                    agent?.start_button_text || 'Start'
+                  )}
+                </Button>
+
+                {/* Powered by Hubflo - only shown if display_hubflo_branding is true or undefined */}
+                {(organization?.display_hubflo_branding !== false) && (
+                  <a 
+                    href="https://hubflo.com/agents" 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="mt-16 flex items-center justify-center text-gray-400 text-xs hover:underline transition-all"
+                  >
+                    <div className="w-5 h-5 rounded-full overflow-hidden mr-1.5 flex-shrink-0">
+                      <img 
+                        src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20squared%20hubflo.webp" 
+                        alt="Hubflo Logo" 
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    Powered by Hubflo
+                  </a>
+                )}
+              </form>
+            </Form>
           </div>
         </div>
       </div>

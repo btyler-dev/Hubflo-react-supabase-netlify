@@ -65,16 +65,6 @@ export const PublicAgentNavBar: React.FC<PublicAgentNavBarProps> = ({
             <Phone size={18} style={{ color: brandColor }} />
           </a>
         )}
-
-        {email && (
-          <a
-            href={`mailto:${email}`}
-            className="flex items-center justify-center w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 transition-colors"
-            title={`Email ${displayName}`}
-          >
-            <Mail size={18} style={{ color: brandColor }} />
-          </a>
-        )}
       </div>
     </nav>
   );

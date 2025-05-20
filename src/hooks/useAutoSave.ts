@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -90,8 +89,8 @@ export function useAutoSave({
       
       // Only show success and reset dirty if this is the latest save attempt
       if (saveAttemptTime === lastSaveAttemptRef.current) {
-        // Only show toast if save was successful
-        if (result !== false) {
+        // Only show toast if save was successful AND resulted in actual changes
+        if (result === true) {
           toast({
             title: successMessage,
             duration: 2000,
@@ -99,13 +98,17 @@ export function useAutoSave({
           
           setLastSaved(new Date());
           setIsDirty(false);
-        } else {
+        } else if (result === false) {
           // If the save function explicitly returned false, show an error
           toast({
             variant: "destructive",
             title: errorMessage,
             description: "The server couldn't process your changes. Please try again.",
           });
+        } else {
+          // For undefined/void result (no changes made but not an error), just reset dirty state
+          setLastSaved(new Date());
+          setIsDirty(false);
         }
       }
     } catch (error) {

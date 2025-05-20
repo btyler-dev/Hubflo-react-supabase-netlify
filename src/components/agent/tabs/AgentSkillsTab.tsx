@@ -5,6 +5,9 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import SchedulingSkillModal, { SchedulingSkillConfig } from "../skills/SchedulingSkillModal";
+import WebSearchModal from "../skills/WebSearchModal";
+import { WebSearchSettings, isWebSearchEnabled, convertLegacyWebSearchSetting } from "@/types/webSearchSettings";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface AgentSkillsTabProps {
   agent: any;
@@ -12,31 +15,68 @@ interface AgentSkillsTabProps {
 }
 
 const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
+  const { organization } = useAuth();
+  
   // State for modals
   const [isSchedulingModalOpen, setIsSchedulingModalOpen] = useState(false);
+  const [isWebSearchModalOpen, setIsWebSearchModalOpen] = useState(false);
   
   // Web search skill state
-  const isWebSearchEnabled = agent.allow_web_search === "enabled";
+  const webSearchSettings = typeof agent.allow_web_search === 'string'
+    ? convertLegacyWebSearchSetting(agent.allow_web_search)
+    : agent.allow_web_search || { google_search: false, company_website: false, selected_links: [] };
+    
+  const isWebSearchActive = isWebSearchEnabled(webSearchSettings);
   
   // Scheduling skill state
   const schedulingConfig = agent.skills_scheduling || null;
   const isSchedulingEnabled = !!schedulingConfig?.enabled;
   
-  // Toggle handlers
+  // Web search toggle handler
   const handleWebSearchToggle = async (enabled: boolean) => {
+    if (enabled) {
+      // Open the modal to configure settings when enabling
+      setIsWebSearchModalOpen(true);
+    } else {
+      // Directly disable all web search features
+      try {
+        const newSettings: WebSearchSettings = {
+          google_search: false,
+          company_website: false,
+          selected_links: []
+        };
+        
+        const success = await updateAgent({
+          allow_web_search: newSettings
+        });
+        
+        if (success) {
+          toast.success("Web search disabled");
+        } else {
+          toast.error("Failed to update web search setting");
+        }
+      } catch (error) {
+        console.error("Error updating web search setting:", error);
+        toast.error("An error occurred while updating web search");
+      }
+    }
+  };
+
+  // Save web search settings
+  const handleWebSearchSave = async (settings: WebSearchSettings): Promise<boolean> => {
     try {
       const success = await updateAgent({
-        allow_web_search: enabled ? "enabled" : "disabled"
+        allow_web_search: settings
       });
       
       if (success) {
-        toast.success(`Web search ${enabled ? "enabled" : "disabled"}`);
-      } else {
-        toast.error("Failed to update web search setting");
+        toast.success("Web search settings saved");
       }
+      
+      return success;
     } catch (error) {
-      console.error("Error updating web search setting:", error);
-      toast.error("An error occurred while updating web search");
+      console.error("Error saving web search settings:", error);
+      return false;
     }
   };
 
@@ -124,6 +164,44 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
     </div>
   );
   
+  // Format web search config section for display
+  const renderWebSearchConfigSection = () => {
+    const sections = [];
+    
+    if (webSearchSettings.google_search) {
+      sections.push("Google Search");
+    }
+    
+    if (webSearchSettings.company_website && organization?.website) {
+      sections.push("Company Website");
+    }
+    
+    if (webSearchSettings.selected_links.length > 0) {
+      sections.push(`${webSearchSettings.selected_links.length} external links`);
+    }
+    
+    return (
+      <div className="flex justify-between items-center mt-3">
+        <p className="text-sm text-gray-500">
+          {sections.length > 0 ? (
+            <span>{sections.join(", ")}</span>
+          ) : (
+            <span className="text-amber-600">Configuration required</span>
+          )}
+        </p>
+        <Button 
+          size="sm" 
+          variant="outline"
+          className="flex items-center gap-1"
+          onClick={() => setIsWebSearchModalOpen(true)}
+        >
+          <Settings className="h-4 w-4" />
+          Configure
+        </Button>
+      </div>
+    );
+  };
+  
   return (
     <div className="space-y-6 py-2">
       <div className="mb-6">
@@ -133,8 +211,8 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
       {/* All Skills Grid Layout */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {/* Web Search Skill */}
-        <div className={isWebSearchEnabled ? "relative" : ""}>
-          {isWebSearchEnabled && (
+        <div className={isWebSearchActive ? "relative" : ""}>
+          {isWebSearchActive && (
             <Badge 
               className="absolute -top-2 right-6 z-10 bg-green-500 text-white font-semibold" 
               variant="secondary"
@@ -142,14 +220,15 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
               Active
             </Badge>
           )}
-          <div className={isWebSearchEnabled ? "ring-1 ring-green-300 rounded-lg h-full" : "h-full"}>
+          <div className={isWebSearchActive ? "ring-1 ring-green-300 rounded-lg h-full" : "h-full"}>
             <SkillCard
               icon={<Globe className="h-5 w-5" />}
               title="Web Search"
               subtitle="Allow your agent to search the web for up-to-date information beyond its training data"
-              enabled={isWebSearchEnabled}
+              enabled={isWebSearchActive}
               onToggle={handleWebSearchToggle}
               vertical={true}
+              configSection={isWebSearchActive ? renderWebSearchConfigSection() : undefined}
             />
           </div>
         </div>
@@ -173,36 +252,30 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
               onToggle={handleSchedulingToggle}
               vertical={true}
               configSection={
-                <div className="flex justify-between items-center mt-3">
-                  <p className="text-sm text-gray-500">
-                    {schedulingConfig?.booking_type ? (
-                      <>Type: {schedulingConfig.booking_type}</>
-                    ) : (
-                      <span className="text-amber-600">Configuration required</span>
-                    )}
-                  </p>
-                  <Button 
-                    size="sm" 
-                    variant="outline"
-                    className="flex items-center gap-1"
-                    onClick={() => setIsSchedulingModalOpen(true)}
-                  >
-                    <Settings className="h-4 w-4" />
-                    Configure
-                  </Button>
-                </div>
+                isSchedulingEnabled && (
+                  <div className="flex justify-between items-center mt-3">
+                    <p className="text-sm text-gray-500">
+                      {schedulingConfig?.booking_type ? (
+                        <>Type: {schedulingConfig.booking_type}</>
+                      ) : (
+                        <span className="text-amber-600">Configuration required</span>
+                      )}
+                    </p>
+                    <Button 
+                      size="sm" 
+                      variant="outline"
+                      className="flex items-center gap-1"
+                      onClick={() => setIsSchedulingModalOpen(true)}
+                    >
+                      <Settings className="h-4 w-4" />
+                      Configure
+                    </Button>
+                  </div>
+                )
               }
             />
           </div>
         </div>
-        
-        {/* Multi-language Support */}
-        <DisabledSkill
-          icon={<Languages className="h-5 w-5" />}
-          title="Multi-language"
-          subtitle="Enable your agent to communicate in multiple languages and automatically translate responses"
-          comingSoonMessage="Support for over 30 languages coming soon"
-        />
         
         {/* Talk to Human */}
         <DisabledSkill
@@ -253,7 +326,14 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
         />
       </div>
       
-      {/* Scheduling Skill Modal */}
+      {/* Modals */}
+      <WebSearchModal
+        isOpen={isWebSearchModalOpen}
+        onClose={() => setIsWebSearchModalOpen(false)}
+        initialSettings={webSearchSettings}
+        onSave={handleWebSearchSave}
+      />
+      
       <SchedulingSkillModal
         isOpen={isSchedulingModalOpen}
         onClose={() => setIsSchedulingModalOpen(false)}

@@ -124,3 +124,27 @@ INCORRECT:
 
 CORRECT:
 "This change was minor and follows established patterns. No new memory document is needed, but I should check if there's an existing memory file to update."
+
+## Applying This Rule to Supabase Edge Functions
+
+To keep our growing collection of Edge Functions maintainable, apply this rule **consistently** across *every* function folder:
+
+1. **Scope** – Treat *each* Edge Function (`supabase/functions/<function-name>`) as an independent feature area for memory-tracking purposes.
+2. **When to create/update** – In addition to the general triggers listed above, update the memory file whenever you:
+   - Add, remove, or refactor a helper module under a function's `lib/` directory
+   - Change public request/response shape
+   - Alter environment-variable usage or deployment configuration (`config.toml`, `deno.json`, `import_map.json`)
+3. **File location & naming**
+   - Store the document in `.cursor/memory/functions/` (create the folder if absent).
+   - Use the pattern `edge_function_<function-name>_maintenance.md`.
+     Example: `edge_function_chat-with-agent_maintenance.md`.
+4. **Minimum content checklist** (in addition to the template):
+   - Function purpose & entry-point signature
+   - List of helper modules and their responsibility boundaries
+   - External services/tools used (e.g., OpenAI Responses API, Sentry)
+   - Environment variables the function relies on
+   - Known constraints (bundle size, memory, cold-start notes)
+5. **Cross-function changes** – When a change impacts *multiple* functions (e.g., shared logger, RLS policy change) create **one** umbrella memory file (`edge_functions_shared_update_YYYY-MM-DD.md`) and reference it from each individual function's document under *Related Updates*.
+6. **Review cadence** – During code review, confirm that PRs touching `supabase/functions/**` also update or explicitly waive memory docs.
+
+Following this standard guarantees we never lose context about how and why an Edge Function evolved, making on-call debugging and future refactors far easier.

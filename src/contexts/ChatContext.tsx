@@ -14,6 +14,7 @@ import { useConversationState } from "@/hooks/chat/useConversationState";
 import { useMessageSending } from "@/hooks/chat/useMessageSending";
 import { saveUserMessage, saveAssistantMessage, saveSystemMessage } from "@/services/messages";
 import { Tables } from "@/types/database.types";
+import { chatPersistenceService } from "@/services/chatPersistenceService";
 
 interface ChatProviderProps {
   agent: Tables<"agents">;
@@ -45,6 +46,7 @@ export const ChatProvider = ({
   const [previousResponseId, setPreviousResponseId] = useState<string | null>(null);
   const [isFirstInteraction, setIsFirstInteraction] = useState(true);
   const [hasDisplayedWelcome, setHasDisplayedWelcome] = useState(false);
+  const [calendlyMeta, setCalendlyMeta] = useState(null);
 
   const {
     conversationId: initialConversationId,
@@ -69,11 +71,70 @@ export const ChatProvider = ({
 
   const { mutate: sendMessageMutate, isPending: isSendLoading } = useSendMessage();
 
+  // Create state for pagination
+  const [hasMoreMessages, setHasMoreMessages] = useState(false);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+
+  // Load more messages function
+  const loadMoreMessages = async () => {
+    if (!conversationId || isLoadingMore) return;
+    setIsLoadingMore(true);
+
+    try {
+      const offset = chatMessages.length;
+      const { messages, hasMore } = await chatPersistenceService.fetchMessages(conversationId, 50, offset);
+
+      if (messages && messages.length > 0) {
+        setChatMessages(prev => [...prev, ...messages]);
+        setHasMoreMessages(hasMore);
+      } else {
+        setHasMoreMessages(false);
+      }
+    } catch (error) {
+      console.error("Error loading more messages:", error);
+    } finally {
+      setIsLoadingMore(false);
+    }
+  };
+
+  // Check if there are more messages when conversation changes
   useEffect(() => {
-    if (initialConversationId) setConversationId(initialConversationId);
-    if (initialMessages.length > 0) setChatMessages(initialMessages);
-    if (initialPrevResponseId) setPreviousResponseId(initialPrevResponseId);
-    if (initialMessages.length > 0) setIsFirstInteraction(false);
+    if (conversationId) {
+      // Check if there are more messages
+      const checkForMoreMessages = async () => {
+        const { hasMore } = await chatPersistenceService.fetchMessages(conversationId, 1, chatMessages.length);
+        setHasMoreMessages(hasMore);
+      };
+
+      checkForMoreMessages();
+    }
+  }, [conversationId, chatMessages.length]);
+
+  useEffect(() => {
+    console.log('[CHAT CONTEXT] Received initialConversationId:', initialConversationId);
+    console.log('[CHAT CONTEXT] Received initialMessages:', initialMessages.length);
+
+    if (initialConversationId) {
+      console.log('[CHAT CONTEXT] Setting conversationId to:', initialConversationId);
+      setConversationId(initialConversationId);
+    }
+
+    if (initialMessages.length > 0) {
+      console.log('[CHAT CONTEXT] Setting chatMessages with', initialMessages.length, 'messages');
+      console.log('[CHAT CONTEXT] First message:', initialMessages[0]);
+      console.log('[CHAT CONTEXT] Last message:', initialMessages[initialMessages.length - 1]);
+      setChatMessages(initialMessages);
+    }
+
+    if (initialPrevResponseId) {
+      console.log('[CHAT CONTEXT] Setting previousResponseId to:', initialPrevResponseId);
+      setPreviousResponseId(initialPrevResponseId);
+    }
+
+    if (initialMessages.length > 0) {
+      console.log('[CHAT CONTEXT] Setting isFirstInteraction to false (had initial messages)');
+      setIsFirstInteraction(false);
+    }
   }, [initialConversationId, initialMessages, initialPrevResponseId]);
 
   useEffect(() => {
@@ -84,6 +145,17 @@ export const ChatProvider = ({
 
   const handleSendMessage = useCallback(async (messageText: string) => {
     if (!messageText.trim() || isSendLoading) return;
+
+    // Prevent sending messages while Calendly booking is pending
+    if (calendlyMeta) {
+      console.warn('[CHAT] Cannot send message while Calendly booking is pending');
+      toast({
+        variant: 'default',
+        title: 'Please complete booking',
+        description: 'Finish selecting a time, then continue the chat.'
+      });
+      return;
+    }
 
     let currentConversationId = conversationId;
 
@@ -145,6 +217,17 @@ export const ChatProvider = ({
         setChatMessages(prev => [...prev, assistantMessage]);
         setPreviousResponseId(data.responseId);
 
+        // Enhanced logging for Calendly metadata
+        console.log("[CAL-DBG] backend calendly field →", data.calendly);
+        console.log("[CAL-DBG] calendly field exists?", 'calendly' in data);
+        console.log("[CAL-DBG] calendly field type:", data.calendly ? typeof data.calendly : 'null');
+        if (data.calendly) {
+          console.log("[CAL-DBG] calendly field contents:", JSON.stringify(data.calendly));
+        }
+
+        setCalendlyMeta(data.calendly ?? null);
+        console.log("[CAL-DBG] calendlyMeta set to:", data.calendly ?? null);
+
         // Save assistant message to database
         try {
           await saveAssistantMessage(currentConversationId, data.response, data.responseId);
@@ -186,10 +269,45 @@ export const ChatProvider = ({
     setPreviousResponseId, setIsFirstInteraction, handleConversationCompletion, setChatMessages, toast, setConversationId
   ]);
 
-  const { canResetConversation, handleResetConversation } = useConversationReset(
+  const { canResetConversation, handleResetConversation: originalHandleReset } = useConversationReset(
     agent, isPublic, isSendLoading || isFetchLoading, chatMessages, setChatMessages,
     conversationId, setConversationId, setPreviousResponseId, setConversationState
   );
+
+  // Wrap the reset function to also clear persistence data
+  const handleResetConversation = useCallback(() => {
+    // Clear persistence data if applicable
+    if (isPublic && agent?.public_id) {
+      chatPersistenceService.clearConversationData(agent.public_id);
+    }
+
+    // Reset all the state
+    setConversationId(null);
+    setPreviousResponseId(null);
+    setIsFirstInteraction(true);
+    setHasDisplayedWelcome(false);
+
+    // Clear messages but immediately add welcome message if one exists
+    setChatMessages([]);
+
+    // Since this is a complete reset, we'll also reset the conversation state
+    setConversationState('open');
+
+    // Call the original reset function for any other cleanup
+    originalHandleReset();
+
+    console.log('[CHAT CONTEXT] Conversation reset - all data cleared');
+  }, [
+    originalHandleReset,
+    isPublic,
+    agent?.public_id,
+    setConversationId,
+    setPreviousResponseId,
+    setIsFirstInteraction,
+    setHasDisplayedWelcome,
+    setChatMessages,
+    setConversationState
+  ]);
 
   useConversationAutoClose({
     messages: chatMessages,
@@ -213,7 +331,8 @@ export const ChatProvider = ({
     onError
   );
 
-  const isLoading = isFetchLoading || isSendLoading;
+  const isLoading = isSendLoading;
+  const isConversationLoading = isFetchLoading;
 
   useEffect(() => {
     if (
@@ -279,6 +398,7 @@ export const ChatProvider = ({
     chatMessages,
     setChatMessages,
     isLoading,
+    isConversationLoading,
     handleSendMessage,
     conversationId,
     setConversationId,
@@ -293,8 +413,21 @@ export const ChatProvider = ({
     canResetConversation,
     brandColor: effectiveBrandColor,
     textColor,
-    debugMode
+    debugMode,
+    calendlyMeta,
+    setCalendlyMeta,
+    hasMoreMessages,
+    loadMoreMessages,
+    isLoadingMore
   };
+
+  // Store conversation ID in localStorage when it changes
+  useEffect(() => {
+    if (conversationId && isPublic && agent?.public_id) {
+      console.log(`[CHAT CONTEXT] Storing conversationId ${conversationId} for agent ${agent.public_id}`);
+      chatPersistenceService.storeConversationId(agent.public_id, conversationId);
+    }
+  }, [conversationId, isPublic, agent?.public_id]);
 
   return (
     <ImportedChatContext.Provider value={contextValue}>

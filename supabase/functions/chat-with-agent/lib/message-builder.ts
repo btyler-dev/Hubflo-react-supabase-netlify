@@ -1,0 +1,363 @@
+/**
+ * Message builder service for constructing system messages
+ */
+import {
+  Agent,
+  AgentChatUser,
+  Rule,
+  KnowledgeItem,
+  FormField,
+} from "./types.ts";
+import * as logger from "./logger.ts";
+import { formatUserInformation } from "./user-formatter.ts";
+
+/**
+ * Builds a structured OpenAI input array with proper context and instructions
+ */
+export function buildOpenAIInput(
+  agent: Agent,
+  agentChatUser: AgentChatUser | null,
+  formFields: FormField[],
+  rules: Rule[],
+  knowledgeItems: KnowledgeItem[],
+  lastUserMessage: { content: string },
+  messages: { type: string; content: string }[]
+): Array<Record<string, unknown>> {
+  const input: Array<Record<string, unknown>> = [];
+
+  // 1. IDENTITY & USER CONTEXT (Developer)
+  input.push({
+    type: "message",
+    role: "developer",
+    content: `You're ${agent.name || "an AI assistant"}, you work for ${agent.organization?.name || agent.organizations?.name || "the organization"}.${agentChatUser ? `\n\n${formatUserInformation(agentChatUser)}` : ""}`,
+  });
+
+  // 2. AGENT INSTRUCTIONS (Developer)
+  input.push({
+    type: "message",
+    role: "developer",
+    content: agent.instructions || "You are a helpful assistant.",
+  });
+
+  // 3. FORM FIELDS (Developer) - Only if they exist
+  if (formFields.length > 0) {
+    input.push({
+      type: "message",
+      role: "developer",
+      content:
+        "IMPORTANT INSTRUCTIONS FOR INFORMATION COLLECTION:\n\n1. Ask for ONE FIELD AT A TIME in a natural, conversational way\n2. Never ask multiple questions at once\n3. Wait for the user to respond to each question before asking the next one\n4. Double-check answers and ask follow-up questions if responses are vague\n5. Build on the user's previous answers to make the conversation feel natural\n6. Keep the tone friendly and avoid overwhelming the user\n7. Make sure to collect ALL REQUIRED form fields - do not end the conversation until all required fields have been collected\n8. Pay attention to any specific instructions within each field description that tell you when or if to ask certain questions\n9. If a field is marked as optional and the context suggests it isn't relevant, you may skip it",
+    });
+
+    // 3b. FORM FIELDS DATA (Developer)
+    input.push({
+      type: "message",
+      role: "developer",
+      content: `FORM FIELDS TO COLLECT:\n${formFields
+        .map(
+          (field, index) =>
+            `${index + 1}. ${field.title}${field.is_required ? " (REQUIRED)" : " (Optional)"}: ${field.field_key || field.id}${field.description ? `\n   Description: ${field.description}` : ""}`
+        )
+        .join(
+          "\n"
+        )}\n\nIMPORTANT: Collect all REQUIRED fields before ending the conversation.`,
+    });
+  }
+
+  // 4. FORMATTING INSTRUCTIONS (Developer)
+  input.push({
+    type: "message",
+    role: "developer",
+    content: `FORMAT YOUR ANSWERS AS FOLLOWS
+Text Structure:
+
+Keep paragraphs short (3-4 sentences max)
+Use markdown formatting for structure (not HTML tags)
+- Use double newlines between paragraphs
+- Use * or - for bullet points
+- Use bold/italic markdown for emphasis (**bold**, *italic*)
+Break up long text for better readability
+
+Follow-up Suggestions - USE ONLY IN THESE SPECIFIC CASES:
+1. When asking yes/no questions: <f>Yes</f> <f>No</f>
+2. When asking for ratings (scale from 1-5): <f>1</f> <f>2</f> <f>3</f> <f>4</f> <f>5</f>
+3. When offering multiple choice options: <f>Option A</f> <f>Option B</f> etc.
+4. When offering pre-defined response options to guide the user
+
+Format: <f>text</f> at the end of responses
+Keep short (1-5 words) from user's perspective
+
+Do NOT feel obligated to add follow-up suggestions to every response - only use them when offering specific options or choices.
+
+Apply these formatting naturally without explaining the formats.`,
+  });
+
+  // 5. TONE & LENGTH (Developer)
+  const toneOfVoice =
+    agent.tone_of_voice ||
+    agent.organizations?.tone_of_voice ||
+    agent.organization?.tone_of_voice;
+
+  const responseLength =
+    agent.response_length ||
+    agent.organizations?.response_length ||
+    agent.organization?.response_length;
+
+  input.push({
+    type: "message",
+    role: "developer",
+    content: `${toneOfVoice ? `TONE: ${agent.tone_of_voice_description || agent.organizations?.tone_of_voice_description || agent.organization?.tone_of_voice_description || toneOfVoice}` : ""}${responseLength ? `\n\nLENGTH: ${agent.response_length_description || agent.organizations?.response_length_description || agent.organization?.response_length_description || responseLength}` : ""}${agent.general_restrictions ? `\n\n${agent.general_restrictions}` : ""}`,
+  });
+
+  // 6. ORGANIZATION CONTEXT (System)
+  const orgInstructions =
+    agent.organizations?.general_instructions ||
+    agent.organization?.general_instructions;
+
+  input.push({
+    type: "message",
+    role: "system",
+    content: orgInstructions || "",
+  });
+
+  // 7. ORGANIZATION RESTRICTIONS (System)
+  const orgRestrictions =
+    agent.organizations?.general_restrictions ||
+    agent.organization?.general_restrictions;
+
+  if (orgRestrictions) {
+    input.push({
+      type: "message",
+      role: "system",
+      content: orgRestrictions,
+    });
+  }
+
+  // 8. RULES (System) - Only if they exist
+  if (rules && rules.length > 0) {
+    input.push({
+      type: "message",
+      role: "system",
+      content:
+        "RULES TO FOLLOW:\n" +
+        rules
+          .map(
+            (rule, index) =>
+              `--- Rule ${index + 1} ---\nWhen: ${rule.when_condition}\nThen: ${rule.then_action}`
+          )
+          .join("\n\n"),
+    });
+  }
+
+  // 9. KNOWLEDGE ITEMS (System) - Only if they exist
+  if (knowledgeItems && knowledgeItems.length > 0) {
+    input.push({
+      type: "message",
+      role: "system",
+      content:
+        "KNOWLEDGE CONTEXT:\n" +
+        knowledgeItems
+          .map(
+            (item, index) =>
+              `--- Knowledge Item ${index + 1}: ${item.title || "Untitled"} ---\n${item.content}`
+          )
+          .join("\n\n"),
+    });
+  }
+
+  // 10. CONVERSATION CLOSING INSTRUCTIONS (System)
+  input.push({
+    type: "message",
+    role: "system",
+    content:
+      "When the conversation has reached its natural conclusion, add the text '<b>Submit & Close</b>' at the end of your message. This will display a button for the user to close the conversation. Do not add follow-up suggestions in the same message where you include this closing button.",
+  });
+
+  return input;
+}
+
+/**
+ * Build a legacy system message (string format) with all context
+ * This is maintained for compatibility, but the structured input is preferred
+ */
+export function buildLegacySystemMessage(
+  agent: Agent,
+  agentChatUser: AgentChatUser | null,
+  rules: Rule[],
+  knowledgeItems: KnowledgeItem[]
+): string {
+  let systemMessage = "You are a helpful assistant.";
+
+  // Add agent instructions if available
+  if (agent.instructions) {
+    systemMessage = agent.instructions;
+  }
+
+  // Add user context to the system message
+  let userContextMessage = "";
+
+  if (
+    agentChatUser?.full_name ||
+    agentChatUser?.email ||
+    agentChatUser?.phone
+  ) {
+    userContextMessage += "\n\n### USER INFORMATION\n";
+    userContextMessage +=
+      "The user you are assisting has the following information:\n";
+
+    if (agentChatUser?.full_name) {
+      userContextMessage += `- Name: ${agentChatUser.full_name}\n`;
+    }
+
+    if (agentChatUser?.email) {
+      userContextMessage += `- Email: ${agentChatUser.email}\n`;
+    }
+
+    if (agentChatUser?.phone) {
+      userContextMessage += `- Phone: ${agentChatUser.phone}\n`;
+    }
+
+    userContextMessage +=
+      "\nALWAYS use this information when addressing the user or personalizing responses. If they have a name, address them by name at the start of your first response.";
+  }
+
+  systemMessage += userContextMessage;
+
+  // Add agent organization general instructions if available
+  const orgInstructions =
+    agent.organizations?.general_instructions ||
+    agent.organization?.general_instructions;
+  if (orgInstructions) {
+    systemMessage += "\n\n" + orgInstructions;
+  }
+
+  // Add agent organization general restrictions if available
+  const orgRestrictions =
+    agent.organizations?.general_restrictions ||
+    agent.organization?.general_restrictions;
+  if (orgRestrictions) {
+    systemMessage += "\n\n" + orgRestrictions;
+  }
+
+  // Add agent specific instructions
+  if (agent.general_instructions) {
+    systemMessage += "\n\n" + agent.general_instructions;
+  }
+
+  // Add agent specific restrictions
+  if (agent.general_restrictions) {
+    systemMessage += "\n\n" + agent.general_restrictions;
+  }
+
+  // Add tone of voice instruction
+  const toneOfVoice =
+    agent.tone_of_voice ||
+    agent.organizations?.tone_of_voice ||
+    agent.organization?.tone_of_voice;
+  if (toneOfVoice) {
+    // Get the detailed tone of voice description
+    let toneDescription;
+
+    if (agent.tone_of_voice_description) {
+      toneDescription = agent.tone_of_voice_description;
+    } else if (agent.organizations?.tone_of_voice_description) {
+      toneDescription = agent.organizations.tone_of_voice_description;
+    } else if (agent.organization?.tone_of_voice_description) {
+      toneDescription = agent.organization.tone_of_voice_description;
+    } else {
+      // Fallback descriptions based on tone name
+      const toneDescriptions = {
+        Professional:
+          "Use formal language, avoid casual expressions, maintain a business-appropriate tone at all times. Be respectful, precise, and thorough while avoiding humor or personal anecdotes.",
+        Friendly:
+          "Adopt a warm, approachable tone that balances professionalism with conversational friendliness. Use occasional light humor where appropriate and show empathy in responses. Aim to sound like a helpful colleague.",
+        Casual:
+          "Use relaxed, everyday language that feels conversational and informal. Feel free to use common expressions, contractions, and a more personal tone. Be friendly and relatable while remaining respectful.",
+        Technical:
+          "Employ precise terminology and detailed explanations. Prioritize accuracy and thoroughness over simplicity. Use industry-standard terms and concepts, and provide context for technical information.",
+        Empathetic:
+          "Focus on understanding and acknowledging user feelings. Use supportive language, validate concerns, and demonstrate active listening. Show compassion and patience in all interactions.",
+      };
+      toneDescription =
+        toneDescriptions[toneOfVoice as keyof typeof toneDescriptions] ||
+        `Use a ${toneOfVoice} tone of voice`;
+    }
+
+    systemMessage += `\n\n--- TONE OF VOICE ---\n${toneDescription}`;
+  }
+
+  // Add response length instruction
+  const responseLength =
+    agent.response_length ||
+    agent.organizations?.response_length ||
+    agent.organization?.response_length;
+  if (responseLength) {
+    // Get the detailed response length description
+    let lengthDescription;
+
+    if (agent.response_length_description) {
+      lengthDescription = agent.response_length_description;
+    } else if (agent.organizations?.response_length_description) {
+      lengthDescription = agent.organizations.response_length_description;
+    } else if (agent.organization?.response_length_description) {
+      lengthDescription = agent.organization.response_length_description;
+    } else {
+      // Fallback descriptions based on length name
+      const lengthDescriptions = {
+        Balanced:
+          "Provide comprehensive answers that cover all necessary details while remaining concise. Aim for 2-3 paragraphs for complex questions, with bulleted lists where appropriate. Strike a balance between thoroughness and brevity.",
+        Concise:
+          "Keep responses brief and to the point. Use short paragraphs, focus only on the most essential information, and minimize examples unless specifically requested. Ideal for busy users who need quick answers.",
+        Detailed:
+          "Provide thorough, comprehensive responses that explore all aspects of a question. Include examples, context, and additional relevant information. Use multiple paragraphs, lists, and structured information where helpful.",
+        Minimal:
+          "Provide the shortest possible answers that still address the question. Use single sentences or very short paragraphs. Focus exclusively on answering exactly what was asked with no additional information.",
+        Comprehensive:
+          "Deliver exhaustive responses that cover every angle of a topic. Include detailed explanations, multiple examples, potential alternatives, and related considerations. Prioritize completeness over brevity.",
+      };
+      lengthDescription =
+        lengthDescriptions[responseLength as keyof typeof lengthDescriptions] ||
+        `Use ${responseLength} response length`;
+    }
+
+    systemMessage += `\n\n--- RESPONSE LENGTH ---\n${lengthDescription}`;
+  }
+
+  // Add knowledge context if available
+  if (knowledgeItems && knowledgeItems.length > 0) {
+    systemMessage +=
+      "\n\nHere is some additional knowledge you should use to answer questions:\n";
+    knowledgeItems.forEach((item, index) => {
+      systemMessage += `\n--- Knowledge Item ${index + 1}: ${
+        item.title || "Untitled"
+      } ---\n`;
+      systemMessage += item.content + "\n";
+    });
+  }
+
+  // Add rules if available
+  if (rules && rules.length > 0) {
+    systemMessage += "\n\nHere are some rules you must follow:\n";
+    rules.forEach((rule, index) => {
+      systemMessage += `\n--- Rule ${index + 1} ---\n`;
+      systemMessage += `When: ${rule.when_condition}\n`;
+      systemMessage += `Then: ${rule.then_action}\n`;
+    });
+  }
+
+  // Add the database structure note
+  systemMessage +=
+    "\n\n--- DATABASE STRUCTURE NOTE ---\n" +
+    "When this conversation is saved to the database, your messages will be stored with sender_type='ai' " +
+    "and user messages with sender_type='user'. When the conversation is completed, a separate process will " +
+    "extract the form fields information and store it for further processing. This extraction process " +
+    "relies on your clear, consistent responses to user queries.";
+
+  // Web search and file instructions
+  systemMessage +=
+    "\n\nDo **not** thank the user for uploading files unless the user explicitly says they just uploaded something.";
+
+  systemMessage +=
+    "\nYou must **not mention, hint at, or acknowledge** that you have access to uploaded files or documents unless the user directly refers to a specific file. If you need information from documents, call the file_search tool silently and cite the source without saying you 'see the upload'.";
+
+  return systemMessage;
+}

@@ -10,9 +10,11 @@ export type AgentChatUser = {
   id: string;
   name?: string | null;
   email?: string | null;
+  phone?: string | null;
   is_anonymous: boolean;
   created_at?: string;
   updated_at?: string;
+  pre_session_fields?: Record<string, any> | null;
 };
 
 export type ConversationState = "open" | "completed";

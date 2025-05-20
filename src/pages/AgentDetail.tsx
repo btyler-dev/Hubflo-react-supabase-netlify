@@ -57,6 +57,13 @@ const AgentDetail = () => {
     if (!id) return false;
 
     try {
+      // Skip update if no changes were made
+      const hasChanges = Object.entries(data).some(([key, value]) => agent[key] !== value);
+      
+      if (!hasChanges) {
+        return true; // Return success but don't show toast or make DB call
+      }
+
       const { error } = await supabase
         .from("agents")
         .update(data)
@@ -153,17 +160,19 @@ const AgentDetail = () => {
 
   return (
     <MainLayout>
-      <div className="w-full flex flex-col flex-1 h-[calc(100vh-65px)] bg-white">
-        <AgentDetailHeader
-          agent={agent}
-          updateAgent={updateAgent}
-          actions={<AgentStats agentId={agent.id} />}
-        >
-          <AgentDetailTabs activeTab={activeTab} onTabChange={handleTabChange} agentId={agent.id} showPreviewTab={false} />
-        </AgentDetailHeader>
+      <div className="w-full flex flex-col flex-1 bg-white">
+        <div>
+          <AgentDetailHeader
+            agent={agent}
+            updateAgent={updateAgent}
+            actions={<AgentStats agentId={agent.id} />}
+          >
+            <AgentDetailTabs activeTab={activeTab} onTabChange={handleTabChange} agentId={agent.id} showPreviewTab={false} />
+          </AgentDetailHeader>
+        </div>
 
         <div className="flex-1 overflow-auto">
-          <div className="max-w-[56rem] mx-auto px-6 py-8">
+          <div className="max-w-[56rem] mx-auto px-6 py-8 pt-[17rem]">
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex-1 flex flex-col h-full">
               <TabsContent value="settings" className="h-full w-full mt-0">
                 <AgentSettingsTab agent={agent} updateAgent={updateAgent} />

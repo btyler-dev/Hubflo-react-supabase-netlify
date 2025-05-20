@@ -64,6 +64,7 @@ export type Database = {
           name: string | null
           phone: string | null
           updated_at: string | null
+          pre_session_fields: Json | null
         }
         Insert: {
           created_at?: string | null
@@ -74,6 +75,7 @@ export type Database = {
           name?: string | null
           phone?: string | null
           updated_at?: string | null
+          pre_session_fields?: Json | null
         }
         Update: {
           created_at?: string | null
@@ -84,6 +86,7 @@ export type Database = {
           name?: string | null
           phone?: string | null
           updated_at?: string | null
+          pre_session_fields?: Json | null
         }
         Relationships: []
       }
@@ -555,12 +558,14 @@ export type Database = {
           banner_url: string | null
           brand_color: string | null
           business_overview: string | null
+          chat_background: string | null
           contact_info: Json | null
           conversations_reset_date: string | null
           conversations_this_month: number | null
           created_at: string | null
           current_period_end: string | null
           files_count: number | null
+          display_hubflo_branding: boolean
           general_instructions: string | null
           general_restrictions: string | null
           id: string
@@ -588,12 +593,14 @@ export type Database = {
           banner_url?: string | null
           brand_color?: string | null
           business_overview?: string | null
+          chat_background?: string | null
           contact_info?: Json | null
           conversations_reset_date?: string | null
           conversations_this_month?: number | null
           created_at?: string | null
           current_period_end?: string | null
           files_count?: number | null
+          display_hubflo_branding?: boolean
           general_instructions?: string | null
           general_restrictions?: string | null
           id?: string
@@ -621,12 +628,14 @@ export type Database = {
           banner_url?: string | null
           brand_color?: string | null
           business_overview?: string | null
+          chat_background?: string | null
           contact_info?: Json | null
           conversations_reset_date?: string | null
           conversations_this_month?: number | null
           created_at?: string | null
           current_period_end?: string | null
           files_count?: number | null
+          display_hubflo_branding?: boolean
           general_instructions?: string | null
           general_restrictions?: string | null
           id?: string
@@ -1010,12 +1019,14 @@ export type Database = {
           banner_url: string | null
           brand_color: string | null
           business_overview: string | null
+          chat_background: string | null
           contact_info: Json | null
           conversations_reset_date: string | null
           conversations_this_month: number | null
           created_at: string | null
           current_period_end: string | null
           files_count: number | null
+          display_hubflo_branding: boolean
           general_instructions: string | null
           general_restrictions: string | null
           id: string

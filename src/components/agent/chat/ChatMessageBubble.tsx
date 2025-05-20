@@ -53,10 +53,12 @@ const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
     return (
       <div className="flex justify-end">
         <div
-          className="px-4 py-3 rounded-[7px] max-w-[80%]"
+          className="px-4 py-3 max-w-[80%]"
           style={{
             backgroundColor: brandColor || "#060520",
-            color: "#FFFFFF"
+            color: "#FFFFFF",
+            borderRadius: "14px",
+            boxShadow: "1px 1px 3px rgba(0, 0, 0, 0.08)"
           }}
         >
           {content}
@@ -68,8 +70,9 @@ const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
   // For agent messages, we need to process rich content
   const processedContent = parseRichContent(content);
   
-  // Always prioritize organization logo over agent avatar for consistency
-  const avatarUrl = organization?.logo_url || agent?.avatar_url;
+  // First check for agent avatar, then fall back to organization logo
+  // (reversing the current priority)
+  const avatarUrl = agent?.avatar_url || organization?.logo_url;
 
   // Check if content contains the special "<b>Submit & Close</b>" marker (backward compatibility)
   const hasSubmitCloseButton = content.includes("<b>Submit & Close</b>");
@@ -92,7 +95,12 @@ const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
             </AvatarFallback>
           )}
         </Avatar>
-        <div className="bg-[#f2f2f2] p-3 rounded-[7px] max-w-[80%] text-black prose prose-sm border-none">
+        <div className="bg-white p-3 max-w-[80%] text-black prose prose-sm border-none"
+          style={{
+            borderRadius: "14px",
+            boxShadow: "1px 1px 3px rgba(0, 0, 0, 0.08)"
+          }}
+        >
           {/* Markdown content */}
           <ReactMarkdown>
             {displayContent}

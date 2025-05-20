@@ -26,9 +26,9 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
   const [isGreetingVisible, setIsGreetingVisible] = useState(true);
   const [avatarLoaded, setAvatarLoaded] = useState(false);
 
-  // Always prioritize organization logo over agent avatar for consistency
+  // Use agent avatar if available, otherwise use organization logo
   const displayName = organization?.name || agentName;
-  const displayAvatar = organization?.logo_url || avatarUrl;
+  const displayAvatar = avatarUrl || organization?.logo_url;
 
   useEffect(() => {
     // Hide greeting after user opens chat once
@@ -82,7 +82,7 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
           {/* Chat Content - iFrame */}
           <div className="w-full h-full overflow-hidden bg-white">
             <iframe
-              src={`${window.location.origin}/chat/${agentId}?embed=true&hideHeader=true&embedBubble=true&hideNavBar=true`}
+              src={`${window.location.origin}/chat/${agentId}?embed=true&embedBubble=true&hideNavBar=true`}
               className="w-full h-full border-none"
               title={`Chat with ${displayName}`}
               style={{ backgroundColor: 'white' }}

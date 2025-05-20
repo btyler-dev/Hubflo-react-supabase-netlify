@@ -133,15 +133,6 @@ export const ChatHeader = ({
                   <Phone size={16} />
                 </a>
               )}
-              {((organization.contact_info as unknown) as ContactInfo)?.email && (
-                <a
-                  href={`mailto:${((organization.contact_info as unknown) as ContactInfo).email}`}
-                  className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center hover:bg-white/30 transition-colors"
-                  aria-label="Email us"
-                >
-                  <Mail size={16} />
-                </a>
-              )}
             </>
           )}
           {conversationId && (

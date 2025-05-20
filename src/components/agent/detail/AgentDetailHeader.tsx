@@ -48,8 +48,13 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
   };
 
   const handleTitleSave = async () => {
-    if (updateAgent && title.trim() !== agent.title) {
-      await updateAgent({ title: title.trim() });
+    // Trim the title and check if it's actually changed
+    const trimmedTitle = title.trim();
+    if (updateAgent && trimmedTitle !== agent.title && trimmedTitle !== '') {
+      await updateAgent({ title: trimmedTitle });
+    } else {
+      // If no change or empty, reset to original value
+      setTitle(agent.title || '');
     }
     setIsEditingTitle(false);
   };
@@ -59,8 +64,13 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
   };
 
   const handleNameSave = async () => {
-    if (updateAgent && name.trim() !== agent.agent_name) {
-      await updateAgent({ agent_name: name.trim() });
+    // Trim the name and check if it's actually changed
+    const trimmedName = name.trim();
+    if (updateAgent && trimmedName !== agent.agent_name && trimmedName !== '') {
+      await updateAgent({ agent_name: trimmedName });
+    } else {
+      // If no change or empty, reset to original value
+      setName(agent.agent_name || '');
     }
     setIsEditingName(false);
   };
@@ -151,7 +161,10 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
   };
 
   return (
-    <div className="sticky top-0 z-30 bg-white">
+    <div
+      className="fixed top-0 right-0 z-50 bg-white shadow-sm"
+      style={{ left: 'var(--sidebar-width)', width: 'calc(100% - var(--sidebar-width))' }}
+    >
       {/* Top navbar with back button */}
       <div className="w-full py-3 px-6 border-b border-gray-200 flex items-center">
         <Button
@@ -248,7 +261,7 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
                     onClick={handleNameEdit}
                     className="text-2xl font-semibold flex items-center group cursor-pointer mb-1"
                   >
-                    {agent.agent_name ? agent.agent_name : <span className="text-gray-400">Choose a name for your agent</span>}
+                    {agent.agent_name ? agent.agent_name : <span className="text-gray-400">Agent name</span>}
                     <Edit className="h-5 w-5 ml-2 opacity-0 group-hover:opacity-100 transition-opacity" />
                   </h1>
                 )}
@@ -272,7 +285,7 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
                     className="text-gray-600 text-sm flex items-center group cursor-pointer"
                     onClick={handleTitleEdit}
                   >
-                    {agent.title}
+                    {agent.title || <span className="text-gray-400">Agent title</span>}
                     <Edit className="h-4 w-4 ml-2 opacity-0 group-hover:opacity-100 transition-opacity" />
                   </div>
                 )}
@@ -287,7 +300,7 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
           </div>
 
           {children && (
-            <div className="app-header-tabs mt-10 mb-0 pb-0 w-full">
+            <div className="app-header-tabs mt-4 mb-0 pb-0 w-full">
               {children}
             </div>
           )}

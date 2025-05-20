@@ -1,31 +1,23 @@
 import { useState } from "react";
 import { useKnowledgeItems, useDeleteKnowledgeItem } from "@/hooks/knowledge/useKnowledgeItems";
 import { EmptyState } from "@/components/ui/empty-state";
-import { FileText, Plus, RefreshCw, Download, Trash, Clock, ArrowUpDown, Loader2, AlertCircle } from "lucide-react";
+import { FileText, Plus, RefreshCw, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import AddKnowledgeItemDialog from "./AddKnowledgeItemDialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { supabase } from "@/integrations/supabase/client";
 import { KnowledgeItem } from "@/types/knowledge";
-import { formatDistanceToNow } from "date-fns";
+import KnowledgeItemCard from "./KnowledgeItemCard";
 import {
   AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
-  AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  AlertDialogFooter,
+  AlertDialogCancel,
+  AlertDialogAction,
 } from "@/components/ui/alert-dialog";
 
 type SortField = "title" | "created_at" | "file_size";
@@ -51,14 +43,13 @@ const KnowledgeFilesTab = () => {
     setFileToDelete(null);
   };
 
-  const handleDelete = async () => {
-    if (!fileToDelete || deletingFileId) return; // Prevent multiple deletes at once
+  const handleDelete = async (id: string, filePath?: string) => {
+    if (deletingFileId) return false; // Prevent multiple deletes at once
 
-    const { id, path, name } = fileToDelete;
     setDeletingFileId(id);
 
     try {
-      const success = await deleteItem(id, "file", path);
+      const success = await deleteItem(id, "file", filePath);
       if (success) {
         await refetch();
         toast({
@@ -66,6 +57,7 @@ const KnowledgeFilesTab = () => {
           description: "The file has been removed from your knowledge base",
         });
       }
+      return success;
     } catch (error) {
       console.error("Error deleting file:", error);
       toast({
@@ -73,9 +65,9 @@ const KnowledgeFilesTab = () => {
         title: "Failed to delete file",
         description: "There was an error deleting the file. Please try again."
       });
+      return false;
     } finally {
       setDeletingFileId(null);
-      closeDeleteDialog();
     }
   };
 
@@ -120,18 +112,6 @@ const KnowledgeFilesTab = () => {
         return 0;
     }
   });
-
-  const formatFileSize = (bytes?: number): string => {
-    if (!bytes) return "Unknown";
-
-    const kb = bytes / 1024;
-    if (kb < 1024) {
-      return `${kb.toFixed(1)} KB`;
-    }
-
-    const mb = kb / 1024;
-    return `${mb.toFixed(1)} MB`;
-  };
 
   const downloadFile = async (id: string, filePath: string, fileName: string) => {
     if (downloadingFileId) return; // Prevent multiple downloads at once
@@ -197,14 +177,10 @@ const KnowledgeFilesTab = () => {
 
   if (isLoading) {
     return (
-      <div className="space-y-2">
-        <div className="flex justify-between items-center mb-6">
-          <h2 className="text-lg font-medium">Files</h2>
-          <Skeleton className="h-9 w-32" />
-        </div>
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-full" />
+      <div className="space-y-4">
+        {[...Array(3)].map((_, i) => (
+          <Skeleton key={i} className="h-16 w-full" />
+        ))}
       </div>
     );
   }
@@ -257,137 +233,15 @@ const KnowledgeFilesTab = () => {
         </div>
       </div>
 
-      <div className="rounded-md border overflow-hidden">
-        <Table>
-          <TableHeader>
-            <TableRow className="bg-muted/50">
-              <TableHead className="w-[45%]">
-                <div className="flex items-center">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="flex items-center gap-1 font-medium -ml-3 px-3"
-                    onClick={() => handleSort("title")}
-                  >
-                    Name
-                    <ArrowUpDown className="h-3 w-3" />
-                  </Button>
-                </div>
-              </TableHead>
-              <TableHead className="w-[25%]">
-                <div className="flex items-center">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="flex items-center gap-1 font-medium -ml-3 px-3"
-                    onClick={() => handleSort("created_at")}
-                  >
-                    Uploaded
-                    <ArrowUpDown className="h-3 w-3" />
-                  </Button>
-                </div>
-              </TableHead>
-              <TableHead className="w-[15%]">
-                <div className="flex items-center">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="flex items-center gap-1 font-medium -ml-3 px-3"
-                    onClick={() => handleSort("file_size")}
-                  >
-                    Size
-                    <ArrowUpDown className="h-3 w-3" />
-                  </Button>
-                </div>
-              </TableHead>
-              <TableHead className="w-[15%] text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {sortedItems.map((item) => (
-              <TableRow key={item.id} className="hover:bg-muted/50">
-                <TableCell>
-                  <div className="flex items-center gap-2 max-w-full overflow-hidden">
-                    <FileText className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
-                    <span className="truncate font-medium" title={item.title || item.file_name}>
-                      {item.title || item.file_name}
-                    </span>
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <div className="flex items-center gap-1 text-muted-foreground">
-                    <Clock className="h-3 w-3 flex-shrink-0" />
-                    <span>{item.created_at ? formatDistanceToNow(new Date(item.created_at), { addSuffix: true }) : 'Unknown'}</span>
-                  </div>
-                </TableCell>
-                <TableCell>
-                  {formatFileSize(item.file_size)}
-                </TableCell>
-                <TableCell align="right">
-                  <div className="flex justify-end gap-2">
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      className="h-8 w-8"
-                      title="Download file"
-                      disabled={!item.file_path || downloadingFileId === item.id || deletingFileId === item.id}
-                      onClick={() => item.file_path && downloadFile(item.id, item.file_path, item.file_name || "file")}
-                    >
-                      {downloadingFileId === item.id ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <Download className="h-4 w-4" />
-                      )}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      className="h-8 w-8"
-                      title="Delete file"
-                      disabled={deletingFileId === item.id || downloadingFileId === item.id}
-                      onClick={() => openDeleteDialog(item.id, item.file_path || undefined, item.file_name)}
-                    >
-                      {deletingFileId === item.id ? (
-                        <Loader2 className="h-4 w-4 animate-spin text-destructive" />
-                      ) : (
-                        <Trash className="h-4 w-4 text-destructive" />
-                      )}
-                    </Button>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+      <div className="space-y-3">
+        {sortedItems.map((item) => (
+          <KnowledgeItemCard
+            key={item.id}
+            item={item}
+            onDelete={() => handleDelete(item.id, item.file_path)}
+          />
+        ))}
       </div>
-
-      <AlertDialog open={!!fileToDelete} onOpenChange={(open) => !open && closeDeleteDialog()}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete file</AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to delete "{fileToDelete?.name || 'this file'}"? This action cannot be undone and the file will be permanently removed from your knowledge base.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={!!deletingFileId}>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDelete}
-              disabled={!!deletingFileId}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              {deletingFileId ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Deleting...
-                </>
-              ) : (
-                <>Delete</>
-              )}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
 
       <AddKnowledgeItemDialog
         open={isAddDialogOpen}
