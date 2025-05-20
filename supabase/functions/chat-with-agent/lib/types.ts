@@ -36,7 +36,7 @@ export interface AgentLink {
 export interface WebSearchSettings {
   google_search: boolean;
   company_website: boolean;
-  links: AgentLink[];
+  links?: AgentLink[]; // Changed from required to optional for backward compatibility
   selected_links?: string[]; // Legacy format, deprecated
 }
 

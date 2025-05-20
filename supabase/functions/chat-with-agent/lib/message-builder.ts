@@ -136,7 +136,7 @@ Apply these formatting naturally without explaining the formats.`,
   }
 
   // 8. WEB SEARCH INSTRUCTIONS (System) - Only if web search is enabled
-  const organizationWebsite = agent.organization?.website || agent.organizations?.website || null;
+  const organizationWebsite = agent.organization?.website || agent.organizations?.website || undefined;
   const webSearchInstructions = generateWebSearchInstructions(agent, organizationWebsite);
   
   if (webSearchInstructions) {
@@ -264,7 +264,7 @@ export function buildLegacySystemMessage(
   }
 
   // Add web search instructions if enabled
-  const organizationWebsite = agent.organization?.website || agent.organizations?.website || null;
+  const organizationWebsite = agent.organization?.website || agent.organizations?.website || undefined;
   const webSearchInstructions = generateWebSearchInstructions(agent, organizationWebsite);
   
   if (webSearchInstructions) {
@@ -390,7 +390,7 @@ export function buildLegacySystemMessage(
  */
 export function generateWebSearchInstructions(
   agent: Agent,
-  organizationWebsite: string | null
+  organizationWebsite: string | undefined
 ): string {
   if (!isWebSearchEnabled(agent.allow_web_search)) {
     return "";
@@ -416,8 +416,12 @@ export function generateWebSearchInstructions(
   }
 
   // Company website
-  if (webSearchSettings.company_website && organizationWebsite) {
-    instructions.push(`Company Website: ${organizationWebsite}`);
+  if (webSearchSettings.company_website) {
+    if (organizationWebsite) {
+      instructions.push(`Company Website: ${organizationWebsite}`);
+    } else {
+      instructions.push("The company website URL is not configured, so skip company-site browsing.");
+    }
   }
 
   // Links in new format
