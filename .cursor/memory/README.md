@@ -58,6 +58,12 @@ Documentation related to performance optimizations:
 
 - `openai_tools_web_search.md` - Implementation of OpenAI tools for web search
 
+### `/functions`
+
+Documentation related to Supabase Edge Functions:
+
+- `edge_function_chat-with-agent_maintenance.md` - Refactoring of the chat-with-agent Edge Function for better maintainability
+
 ## Usage Guidelines
 
 When searching for information about a specific feature or component:
