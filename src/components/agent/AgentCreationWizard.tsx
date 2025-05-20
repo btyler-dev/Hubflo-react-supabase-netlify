@@ -8,6 +8,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { clearAllCaches } from "@/services/templateService";
 import { ChevronLeft, ChevronRight, CheckCircle } from "lucide-react";
 import { generateAgentSetup, createFormFieldsFromQuestions } from "@/services/agentGenerationService";
+import { checkPlanLimits } from "@/lib/planLimits";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { AlertCircle } from "lucide-react";
 
 // Define a type for the personas since it might not be in database.types.ts yet
 interface Persona {
@@ -436,6 +439,7 @@ const AgentCreationWizard = ({ onClose }: { onClose: () => void }) => {
   const [aiPrompt, setAiPrompt] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [planLimitError, setPlanLimitError] = useState<string | null>(null);
   
   const { user, organization } = useAuth();
   const navigate = useNavigate();
@@ -476,8 +480,17 @@ const AgentCreationWizard = ({ onClose }: { onClose: () => void }) => {
     }
 
     setIsSubmitting(true);
+    setPlanLimitError(null);
 
     try {
+      // Check plan limits before proceeding
+      const limitError = await checkPlanLimits(organization.id);
+      if (limitError) {
+        setPlanLimitError(limitError.message);
+        setIsSubmitting(false);
+        return;
+      }
+
       // Step 1: Generate AI agent setup
       const { data: aiSetup, error: aiError } = await generateAgentSetup({
         customPrompt: aiPrompt,
@@ -580,6 +593,21 @@ const AgentCreationWizard = ({ onClose }: { onClose: () => void }) => {
         totalSteps={3} 
         onStepClick={handleStepClick}
       />
+      
+      {planLimitError && (
+        <Alert variant="destructive" className="mb-6">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Plan Limit Reached</AlertTitle>
+          <AlertDescription>
+            {planLimitError}
+            <div className="mt-4">
+              <Button onClick={() => navigate('/pricing')} variant="secondary">
+                Upgrade Plan
+              </Button>
+            </div>
+          </AlertDescription>
+        </Alert>
+      )}
       
       {currentStep === 1 && (
         <PersonaSelectionStep 

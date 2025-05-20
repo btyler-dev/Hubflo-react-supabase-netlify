@@ -80,8 +80,8 @@ const PricingPage = () => {
 
       if (sessionError) throw sessionError;
 
-      // Redirect to Stripe Checkout
-      window.location.href = sessionData.url;
+      // Open Stripe Checkout in new tab
+      window.open(sessionData.url, '_blank');
     } catch (error: any) {
       toast({
         variant: "destructive",
