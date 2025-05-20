@@ -36,7 +36,7 @@ BEGIN
       WHERE table_schema = 'public' AND table_name = 'agents' 
       AND column_name = 'allow_web_search'
       AND data_type != 'jsonb'
-    
+    ) THEN
       -- Alter column using a temporary column to preserve data
       ALTER TABLE public.agents 
       ADD COLUMN allow_web_search_jsonb JSONB;
@@ -63,7 +63,7 @@ BEGIN
       ALTER TABLE public.agents RENAME COLUMN allow_web_search_jsonb TO allow_web_search;
     END IF;
   END IF;
-END
+END;
 $$; 
 
 -- UPDATE 2024-05-19: The schema has been updated to include a 'links' array with rich metadata in addition to 'selected_links'.

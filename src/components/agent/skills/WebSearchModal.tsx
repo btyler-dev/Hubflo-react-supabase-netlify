@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
-import { WebSearchSettings, AgentLink, generateWebSearchInstructions } from "@/types/webSearchSettings";
+import { WebSearchSettings, AgentLink } from "@/types/webSearchSettings";
+import { generateWebSearchInstructions } from "@/utils/webSearchUtils";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { supabase } from "@/integrations/supabase/client";
@@ -147,6 +148,7 @@ const WebSearchModal: React.FC<WebSearchModalProps> = ({
   
   const handleSaveLink = (savedLink: AgentLink) => {
     setSettings(prev => {
+      // Ensure we have an array to work with even if prev.links is undefined
       const currentLinks = [...(prev.links || [])];
       
       // Check if we're editing an existing link or adding a new one
@@ -180,7 +182,7 @@ const WebSearchModal: React.FC<WebSearchModalProps> = ({
     
     setSettings(prev => ({
       ...prev,
-      links: prev.links.filter(link => link.id !== linkToDelete.id)
+      links: (prev.links || []).filter(link => link.id !== linkToDelete.id)
     }));
     
     setIsDeleteDialogOpen(false);
