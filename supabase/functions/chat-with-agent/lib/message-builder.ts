@@ -7,9 +7,12 @@ import {
   Rule,
   KnowledgeItem,
   FormField,
+  WebSearchSettings,
+  AgentLink,
 } from "./types.ts";
 import * as logger from "./logger.ts";
 import { formatUserInformation } from "./user-formatter.ts";
+import { isWebSearchEnabled } from "./openai-service.ts";
 
 /**
  * Builds a structured OpenAI input array with proper context and instructions
@@ -132,7 +135,19 @@ Apply these formatting naturally without explaining the formats.`,
     });
   }
 
-  // 8. RULES (System) - Only if they exist
+  // 8. WEB SEARCH INSTRUCTIONS (System) - Only if web search is enabled
+  const organizationWebsite = agent.organization?.website || agent.organizations?.website || null;
+  const webSearchInstructions = generateWebSearchInstructions(agent, organizationWebsite);
+  
+  if (webSearchInstructions) {
+    input.push({
+      type: "message",
+      role: "system",
+      content: webSearchInstructions,
+    });
+  }
+
+  // 9. RULES (System) - Only if they exist
   if (rules && rules.length > 0) {
     input.push({
       type: "message",
@@ -148,7 +163,7 @@ Apply these formatting naturally without explaining the formats.`,
     });
   }
 
-  // 9. KNOWLEDGE ITEMS (System) - Only if they exist
+  // 10. KNOWLEDGE ITEMS (System) - Only if they exist
   if (knowledgeItems && knowledgeItems.length > 0) {
     input.push({
       type: "message",
@@ -164,7 +179,7 @@ Apply these formatting naturally without explaining the formats.`,
     });
   }
 
-  // 10. CONVERSATION CLOSING INSTRUCTIONS (System)
+  // 11. CONVERSATION CLOSING INSTRUCTIONS (System)
   input.push({
     type: "message",
     role: "system",
@@ -246,6 +261,14 @@ export function buildLegacySystemMessage(
   // Add agent specific restrictions
   if (agent.general_restrictions) {
     systemMessage += "\n\n" + agent.general_restrictions;
+  }
+
+  // Add web search instructions if enabled
+  const organizationWebsite = agent.organization?.website || agent.organizations?.website || null;
+  const webSearchInstructions = generateWebSearchInstructions(agent, organizationWebsite);
+  
+  if (webSearchInstructions) {
+    systemMessage += "\n\n" + webSearchInstructions;
   }
 
   // Add tone of voice instruction
@@ -360,4 +383,68 @@ export function buildLegacySystemMessage(
     "\nYou must **not mention, hint at, or acknowledge** that you have access to uploaded files or documents unless the user directly refers to a specific file. If you need information from documents, call the file_search tool silently and cite the source without saying you 'see the upload'.";
 
   return systemMessage;
+}
+
+/**
+ * Generate web search instructions based on agent settings
+ */
+export function generateWebSearchInstructions(
+  agent: Agent,
+  organizationWebsite: string | null
+): string {
+  if (!isWebSearchEnabled(agent.allow_web_search)) {
+    return "";
+  }
+
+  const instructions: string[] = ["Web Search Instructions:"];
+  const webSearchSettings = typeof agent.allow_web_search === "string"
+    ? { google_search: true, company_website: false, links: [] }
+    : agent.allow_web_search as WebSearchSettings;
+
+  // Base instruction
+  instructions.push("You can browse the internet to reply to the user's queries.");
+
+  // Google search
+  if (webSearchSettings.google_search) {
+    instructions.push("You can search the entire web using Google.");
+  } else if (
+    webSearchSettings.company_website ||
+    (webSearchSettings.links && webSearchSettings.links.length > 0) ||
+    (webSearchSettings.selected_links && webSearchSettings.selected_links.length > 0)
+  ) {
+    instructions.push("You can only browse the specific websites listed below.");
+  }
+
+  // Company website
+  if (webSearchSettings.company_website && organizationWebsite) {
+    instructions.push(`Company Website: ${organizationWebsite}`);
+  }
+
+  // Links in new format
+  if (webSearchSettings.links && webSearchSettings.links.length > 0) {
+    instructions.push("\nAdditional websites you can access:");
+    
+    webSearchSettings.links.forEach((link: AgentLink, index: number) => {
+      let linkInfo = `${index + 1}. ${link.title} (${link.url})`;
+      
+      if (link.description) {
+        linkInfo += `\n   Description: ${link.description}`;
+      }
+      
+      if (link.ai_instructions) {
+        linkInfo += `\n   INSTRUCTIONS: ${link.ai_instructions}`;
+      }
+      
+      instructions.push(linkInfo);
+    });
+  }
+  // Legacy selected_links
+  else if (webSearchSettings.selected_links && webSearchSettings.selected_links.length > 0) {
+    instructions.push("\nAdditional websites you can access:");
+    webSearchSettings.selected_links.forEach((url: string, index: number) => {
+      instructions.push(`${index + 1}. ${url}`);
+    });
+  }
+
+  return instructions.join("\n\n");
 }

@@ -22,6 +22,24 @@ export interface AgentChatUser {
   [key: string]: unknown;
 }
 
+// Agent link type
+export interface AgentLink {
+  id: string;
+  title: string;
+  url: string;
+  description: string | null;
+  ai_instructions: string | null;
+  created_at: string;
+}
+
+// Web search settings type
+export interface WebSearchSettings {
+  google_search: boolean;
+  company_website: boolean;
+  links: AgentLink[];
+  selected_links?: string[]; // Legacy format, deprecated
+}
+
 // Agent related types
 export interface Agent {
   id: string;
@@ -34,7 +52,7 @@ export interface Agent {
   response_length?: string;
   response_length_description?: string;
   organization_id?: string;
-  allow_web_search?: "enabled" | "disabled";
+  allow_web_search?: WebSearchSettings | "enabled" | "disabled"; // Support both new and legacy formats
   skills_scheduling?: {
     instructions?: string;
   };
@@ -46,6 +64,7 @@ export interface Agent {
     tone_of_voice_description?: string;
     response_length?: string;
     response_length_description?: string;
+    website?: string;
   };
   organizations?: {
     name?: string;
@@ -55,6 +74,7 @@ export interface Agent {
     tone_of_voice_description?: string;
     response_length?: string;
     response_length_description?: string;
+    website?: string;
   };
 }
 
