@@ -16,6 +16,7 @@ import { saveUserMessage, saveAssistantMessage, saveSystemMessage } from "@/serv
 import { Tables } from "@/types/database.types";
 import { chatPersistenceService } from "@/services/chatPersistenceService";
 import { supabase } from "@/lib/supabase";
+import { checkPlanLimits } from "@/lib/planLimits";
 
 interface ChatProviderProps {
   agent: Tables<"agents">;
@@ -146,6 +147,19 @@ export const ChatProvider = ({
 
   const handleSendMessage = useCallback(async (messageText: string) => {
     if (!messageText.trim() || isSendLoading) return;
+
+    // Restrict by plan: check conversations limit
+    if (organization?.id) {
+      const limitError = await checkPlanLimits(organization.id, 'conversations');
+      if (limitError) {
+        toast({
+          variant: 'destructive',
+          title: 'Plan Limit Reached',
+          description: limitError.message,
+        });
+        return;
+      }
+    }
 
     // Prevent sending messages while Calendly booking is pending
     if (calendlyMeta) {

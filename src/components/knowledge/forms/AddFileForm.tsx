@@ -13,6 +13,7 @@ import { FileUp, AlertCircle, RefreshCw } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import fileService, { KnowledgeItem } from "@/services/fileService";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { checkPlanLimits } from "@/lib/planLimits";
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20 MB
 
@@ -195,6 +196,17 @@ const AddFileForm = ({ onSuccess }: AddFileFormProps) => {
     setSavedItemData(null);
 
     try {
+      let limitError = await checkPlanLimits(orgId, "files");
+      if (limitError) {
+        toast({
+          variant: "destructive",
+          title: "Plan Limit Reached",
+          description: limitError.message,
+        });
+        setIsUploading(false);
+        return;
+      }
+
       const file = values.file as File;
       const fileExt = file.name.split(".").pop();
       const filePath = `${orgId}/${Date.now()}_${file.name}`;
@@ -221,6 +233,16 @@ const AddFileForm = ({ onSuccess }: AddFileFormProps) => {
             const currentStorage = orgData.storage_usage_mb || 0;
             // Increment storage_usage_mb by the actual file size in MB (fixed to 2 decimal places)
             const fileSizeMB = parseFloat((file.size / 1024 / 1024).toFixed(2));
+            limitError = await checkPlanLimits(orgId, "storage", fileSizeMB);
+            if (limitError) {
+              toast({
+                variant: "destructive",
+                title: "Plan Limit Reached",
+                description: limitError.message,
+              });
+              setIsUploading(false);
+              return;
+            }
             await supabase
               .from('organizations')
               .update({

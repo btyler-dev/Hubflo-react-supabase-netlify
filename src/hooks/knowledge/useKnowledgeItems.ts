@@ -3,6 +3,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import fileService from "@/services/fileService";
+import { checkPlanLimits } from "@/lib/planLimits";
 
 export type KnowledgeItemType = "snippet" | "file" | "link";
 
@@ -88,6 +89,18 @@ export const useCreateKnowledgeItem = () => {
         variant: "destructive",
         title: "Operation failed",
         description: "No organization found",
+      });
+      return null;
+    }
+
+    // Restrict by plan: check knowledge items limit
+    const limitError = await checkPlanLimits(organization.id, 'knowledge_items');
+    if (limitError) {
+      setError(limitError.message);
+      toast({
+        variant: "destructive",
+        title: "Plan Limit Reached",
+        description: limitError.message,
       });
       return null;
     }
@@ -212,10 +225,10 @@ export const useDeleteKnowledgeItem = () => {
       }
 
       // If the item has been processed for AI search, delete from OpenAI
-      if (item?.ai_processed && item?.ai_file_id) {
-        console.log(`Deleting file ${item.ai_file_id} from OpenAI`);
+      if ((item as any)?.ai_processed && (item as any)?.ai_file_id) {
+        console.log(`Deleting file ${(item as any)?.ai_file_id} from OpenAI`);
         try {
-          const deleteResult = await fileService.deleteFile(item.ai_file_id);
+          const deleteResult = await fileService.deleteFile((item as any)?.ai_file_id);
           if (!deleteResult.success) {
             console.error(
               "Failed to delete file from OpenAI:",
