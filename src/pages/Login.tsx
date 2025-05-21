@@ -74,7 +74,7 @@ const Login = () => {
   return (
     <div className="min-h-screen bg-white flex flex-col items-center justify-center p-4">
       <div className="w-full mb-8">
-        <div className="rounded-lg bg-gradient-to-t from-amber-100 via-amber-50 to-white p-6 pb-0 flex flex-col justify-between">
+        <div className="rounded-lg bg-gradient-to-t from-amber-100 via-amber-50 to-white p-6 pb-0 flex flex-col justify-between max-h-[280px] overflow-hidden">
           <div className="flex justify-center">
             <img 
               src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/hubflo%20agents%20horizontal%20dark.svg" 
@@ -94,21 +94,21 @@ const Login = () => {
 
       <div className="max-w-md w-full mx-auto">
         <div className="text-center mb-8">
-          <h1 className="text-2xl font-bold">Get started for free</h1>
+          <h1 className="text-2xl font-bold">Welcome back</h1>
           <p className="text-gray-600 mt-2 text-sm">
-            You're just a few steps away from automating your work and growing your business with AI Agents.
+            Sign in to your account to access your AI Agents
           </p>
         </div>
 
         <div className="space-y-4 mb-6">
-          <GoogleSignInButton />
+          <GoogleSignInButton buttonText="Sign in with Google" />
           <div className="relative">
             <div className="absolute inset-0 flex items-center">
               <span className="w-full border-t" />
             </div>
             <div className="relative flex justify-center text-xs uppercase">
               <span className="bg-white px-2 text-muted-foreground">
-                Or sign in with
+                Or sign in with email
               </span>
             </div>
           </div>

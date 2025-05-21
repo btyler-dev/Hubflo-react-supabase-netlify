@@ -52,7 +52,7 @@ const Register = () => {
       )}
       
       <div className="w-full mb-8">
-        <div className="rounded-lg bg-gradient-to-t from-amber-100 via-amber-50 to-white p-6 pb-0 flex flex-col justify-between">
+        <div className="rounded-lg bg-gradient-to-t from-amber-100 via-amber-50 to-white p-6 pb-0 flex flex-col justify-between max-h-[280px] overflow-hidden">
           <div className="flex justify-center">
             <img 
               src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/hubflo%20agents%20horizontal%20dark.svg" 
@@ -79,14 +79,14 @@ const Register = () => {
         </div>
         
         <div className="space-y-4 mb-6">
-          <GoogleSignInButton />
+          <GoogleSignInButton buttonText="Sign up with Google" />
           <div className="relative">
             <div className="absolute inset-0 flex items-center">
               <span className="w-full border-t" />
             </div>
             <div className="relative flex justify-center text-xs uppercase">
               <span className="bg-white px-2 text-muted-foreground">
-                Or sign up with
+                Or sign up with email
               </span>
             </div>
           </div>

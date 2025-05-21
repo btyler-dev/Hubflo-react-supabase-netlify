@@ -2,7 +2,11 @@ import { Button } from "@/components/ui/button";
 import { authService } from "@/services/authService";
 import { useState } from "react";
 
-export default function GoogleSignInButton() {
+interface GoogleSignInButtonProps {
+  buttonText?: string;
+}
+
+export default function GoogleSignInButton({ buttonText = "Sign in with Google" }: GoogleSignInButtonProps) {
   const [isLoading, setIsLoading] = useState(false);
 
   const handleGoogleSignIn = async () => {
@@ -52,7 +56,7 @@ export default function GoogleSignInButton() {
               d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
             />
           </svg>
-          <span className="text-gray-700 font-medium">Sign up with Google</span>
+          <span className="text-gray-700 font-medium">{buttonText}</span>
         </div>
       )}
     </Button>
