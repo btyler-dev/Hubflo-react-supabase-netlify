@@ -17,6 +17,7 @@ export interface Rule {
   then_action: string;
   created_at: string;
   organization_id: string;
+  agent_id?: string;
 }
 
 const RulesList = () => {

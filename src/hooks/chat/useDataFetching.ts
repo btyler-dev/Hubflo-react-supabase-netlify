@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 
 export const useDataFetching = () => {
-  const fetchOrganizationData = async (organizationId: string) => {
+  const fetchOrganizationData = async (organizationId: string, agentId?: string) => {
     let rules = [];
     let knowledgeItems = [];
 
@@ -13,23 +13,27 @@ export const useDataFetching = () => {
     }
 
     console.log(
-      `Attempting to fetch rules and knowledge for organization: ${organizationId}`
+      `Attempting to fetch knowledge for organization: ${organizationId}${agentId ? ` and rules for agent: ${agentId}` : ''}`
     );
 
     try {
-      // Fetch rules
-      const { data: rulesData, error: rulesError } = await supabase
-        .from("rules")
-        .select("*")
-        .eq("organization_id", organizationId);
+      // Fetch rules by agent_id if provided, otherwise don't fetch rules
+      if (agentId) {
+        const { data: rulesData, error: rulesError } = await supabase
+          .from("rules")
+          .select("*")
+          .eq("agent_id", agentId);
 
-      if (rulesError) {
-        console.error("Error fetching rules:", rulesError);
-      } else if (rulesData) {
-        rules = rulesData;
-        console.log(`Fetched ${rules.length} rules for organization`);
+        if (rulesError) {
+          console.error("Error fetching rules:", rulesError);
+        } else if (rulesData) {
+          rules = rulesData;
+          console.log(`Fetched ${rules.length} rules for agent ${agentId}`);
+        } else {
+          console.log("No rules data returned from the query");
+        }
       } else {
-        console.log("No rules data returned from the query");
+        console.log("No agent ID provided, skipping rules fetch");
       }
     } catch (rulesFetchError) {
       console.error("Exception during rules fetch:", rulesFetchError);

@@ -28,10 +28,6 @@ interface OrganizationProfile {
     title: string;
     content: string;
   }>;
-  rules?: Array<{
-    when_condition: string;
-    then_action: string;
-  }>;
 }
 
 interface CrawlResponse {
@@ -293,9 +289,8 @@ serve(async (req) => {
     7. Suggested brand color (hex code)
     8. Contact information (extract email, phone, website if available)
     9. 5-10 knowledge snippets (title and content pairs that capture key information)
-    10. 3-5 rules (when/then pairs for handling common situations)
     
-    Return the result as a JSON object with these keys: description, business_overview, services_overview, general_instructions, general_restrictions, tone_of_voice, brand_color, contact_info (object with email, phone, website), knowledge_snippets (array of objects with title and content), rules (array of objects with when_condition and then_action).
+    Return the result as a JSON object with these keys: description, business_overview, services_overview, general_instructions, general_restrictions, tone_of_voice, brand_color, contact_info (object with email, phone, website), knowledge_snippets (array of objects with title and content).
     
     Important: Don't include any markdown formatting like \`\`\`json or similar. Return only the raw JSON object.
     `;

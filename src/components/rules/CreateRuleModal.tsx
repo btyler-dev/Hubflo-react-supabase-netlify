@@ -1,4 +1,3 @@
-
 import { useEffect } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
@@ -30,6 +29,7 @@ interface CreateRuleModalProps {
   isOpen: boolean;
   onClose: () => void;
   rule: Rule | null;
+  agentId?: string;
   onRuleCreated: (rule: Rule) => void;
   onRuleUpdated: (rule: Rule) => void;
 }
@@ -45,6 +45,7 @@ const CreateRuleModal = ({
   isOpen, 
   onClose, 
   rule, 
+  agentId,
   onRuleCreated, 
   onRuleUpdated 
 }: CreateRuleModalProps) => {
@@ -78,7 +79,7 @@ const CreateRuleModal = ({
   }, [isOpen, rule, form]);
 
   const onSubmit = async (data: FormValues) => {
-    if (!organization?.id) return;
+    if ((!organization?.id && !agentId) || (isEditing && !rule)) return;
 
     try {
       if (isEditing && rule) {
@@ -102,14 +103,17 @@ const CreateRuleModal = ({
         
         onRuleUpdated(updatedRuleData as Rule);
       } else {
-        // Create new rule
+        // Create new rule with agent_id if provided
+        const insertData = {
+          when_condition: data.when_condition,
+          then_action: data.then_action,
+          organization_id: organization?.id,
+          ...(agentId && { agent_id: agentId })
+        };
+        
         const { data: newRuleData, error } = await supabase
           .from("rules")
-          .insert({
-            when_condition: data.when_condition,
-            then_action: data.then_action,
-            organization_id: organization.id,
-          })
+          .insert(insertData)
           .select("*")
           .single();
 
