@@ -206,8 +206,8 @@ const Login = () => {
 
         <div className="mt-8 text-center text-xs text-gray-500">
           By signing up, you agree to our{" "}
-          <a href="#" className="text-[#ecb22d] hover:text-[#d9a429] hover:underline">Privacy Policy</a> and{" "}
-          <a href="#" className="text-[#ecb22d] hover:text-[#d9a429] hover:underline">Terms of Service</a>
+          <a href="https://www.hubflo.com/utility-pages/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-[#ecb22d] hover:text-[#d9a429] hover:underline">Privacy Policy</a> and{" "}
+          <a href="https://www.hubflo.com/utility-pages/terms-of-service" target="_blank" rel="noopener noreferrer" className="text-[#ecb22d] hover:text-[#d9a429] hover:underline">Terms of Service</a>
         </div>
       </div>
     </div>
