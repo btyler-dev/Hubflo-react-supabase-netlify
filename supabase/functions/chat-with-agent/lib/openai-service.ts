@@ -2,7 +2,25 @@
  * OpenAI service for API communication
  */
 import * as logger from "./logger.ts";
-import { Agent, Rule, KnowledgeItem, FormField } from "./types.ts";
+import { Agent, Rule, KnowledgeItem, FormField, WebSearchSettings, AgentLink } from "./types.ts";
+
+/**
+ * Determines if web search is enabled for an agent
+ */
+export function isWebSearchEnabled(allowWebSearch: any): boolean {
+  if (!allowWebSearch) return false;
+  
+  // Legacy string format
+  if (typeof allowWebSearch === 'string') {
+    return allowWebSearch === 'enabled';
+  }
+  
+  // New object format
+  return allowWebSearch.google_search || 
+         allowWebSearch.company_website || 
+         (allowWebSearch.links && allowWebSearch.links.length > 0) ||
+         (allowWebSearch.selected_links && allowWebSearch.selected_links.length > 0);
+}
 
 /**
  * Build tools/functions for OpenAI
@@ -46,7 +64,7 @@ export function buildTools(agent: Agent, vectorStoreId: string | null): any[] {
   }
 
   // Check if web search is enabled for this agent
-  if (agent.allow_web_search === "enabled") {
+  if (isWebSearchEnabled(agent.allow_web_search)) {
     // Add the web-search tool based on OpenAI documentation
     logger.info(`Enabling web search for agent ${agent.id}`, "WEB");
     tools.push({
