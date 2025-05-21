@@ -118,7 +118,7 @@ serve(async (req) => {
     );
 
     // Extract and process text content from response
-    let finalResponseContent = extractTextContent(data);
+    let finalResponseContent = extractTextContent(data, agent);
 
     // Check if response contains Calendly links in text
     checkForCalendlyLinks(finalResponseContent);
@@ -129,7 +129,8 @@ serve(async (req) => {
 
     const { additionalContent, calendlyInfo } = processFunctionCalls(
       allFunctionCalls,
-      responseId
+      responseId,
+      agent
     );
 
     // Add any additional content from function processing

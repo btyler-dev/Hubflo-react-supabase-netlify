@@ -9,7 +9,8 @@ import * as logger from "./logger.ts";
  */
 export function processFunctionCalls(
   allFunctionCalls: FunctionCall[],
-  responseId: string
+  responseId: string,
+  agent?: Agent
 ): {
   additionalContent: string;
   calendlyInfo: CalendlyInfo | null;
@@ -31,6 +32,13 @@ export function processFunctionCalls(
 
   logger.info(`Processing ${allFunctionCalls.length} function calls`, "TOOL");
 
+  // Check if scheduling is enabled for this agent
+  const schedulingEnabled = agent
+    ? typeof agent.skills_scheduling === "object" &&
+      agent.skills_scheduling !== null &&
+      (agent.skills_scheduling as any).enabled === true
+    : true; // If agent not provided, default to enabled to maintain backward compatibility
+
   for (const call of allFunctionCalls) {
     logger.debug(`Processing function call:`, "TOOL", {
       name: call.name,
@@ -46,6 +54,25 @@ export function processFunctionCalls(
     }
 
     if (call.name === "Trigger_calendly") {
+      // Skip processing Calendly calls if scheduling is disabled
+      if (!schedulingEnabled) {
+        logger.warn(
+          `Received scheduling button request but scheduling is DISABLED for this agent. Ignoring the request.`,
+          "CAL"
+        );
+
+        // Add a generic success response to prevent OpenAI API errors
+        toolOutputsToSend.push({
+          tool_call_id: callId,
+          output: JSON.stringify({
+            status: "error",
+            message: "Scheduling is not enabled for this agent",
+          }),
+        });
+
+        continue;
+      }
+
       logger.info(
         `Received scheduling button request with text:`,
         "CAL",

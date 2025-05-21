@@ -190,7 +190,7 @@ export async function callOpenAI(
 /**
  * Extract text content from OpenAI API response
  */
-export function extractTextContent(data: any): string {
+export function extractTextContent(data: any, agent?: Agent): string {
   let finalResponseContent = "";
 
   const assistantMessage = data.output?.find(
@@ -218,6 +218,36 @@ export function extractTextContent(data: any): string {
   // If the model only returned function calls with no text, add a short intro
   if (!finalResponseContent.trim()) {
     finalResponseContent = "Sure! Here's an option you can choose:";
+  }
+
+  // Clean up any scheduling widget tags if scheduling is disabled
+  if (agent) {
+    const schedulingEnabled =
+      typeof agent.skills_scheduling === "object" &&
+      agent.skills_scheduling !== null &&
+      (agent.skills_scheduling as any).enabled === true;
+
+    if (!schedulingEnabled) {
+      // Remove any scheduling widget tags that might have been generated
+      finalResponseContent = finalResponseContent.replace(
+        /<scheduling-widget>.*?<\/scheduling-widget>/g,
+        ""
+      );
+      finalResponseContent = finalResponseContent.replace(
+        /<scheduling-widget>.*?/g,
+        ""
+      );
+
+      // Check if we inadvertently removed content
+      if (finalResponseContent.trim() === "") {
+        finalResponseContent = "I'll do my best to help you with your request.";
+      }
+
+      logger.info(
+        "Removed scheduling widget tags from response for agent without scheduling capability",
+        "CAL"
+      );
+    }
   }
 
   return finalResponseContent;
