@@ -44,14 +44,14 @@ const ForgotPassword = () => {
   return (
     <div className="min-h-screen bg-white flex flex-col items-center justify-center p-4">
       <div className="max-w-md w-full mx-auto">
-        <div className="text-center mb-8">
+        <div className="rounded-lg bg-gradient-to-t from-amber-100 via-amber-50 to-white p-6 mb-8">
           <img 
-            src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20horizontal%20white%20agents.svg" 
-            alt="FirmAgent Logo" 
+            src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/hubflo%20agents%20horizontal%20dark.svg" 
+            alt="Hubflo Agents Logo" 
             className="h-[50px] w-auto mx-auto mb-6" 
           />
-          <h1 className="text-2xl font-bold">Reset Password</h1>
-          <p className="text-gray-600 mt-2">
+          <h1 className="text-2xl font-bold text-center">Reset Password</h1>
+          <p className="text-gray-600 mt-2 text-center">
             Enter your email to receive a password reset link
           </p>
         </div>
