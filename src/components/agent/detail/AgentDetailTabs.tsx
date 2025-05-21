@@ -48,12 +48,18 @@ const AgentDetailTabs = ({
       )}
 
       <div
-        className={`app-header-tab ${activeTab === "form" ? "active" : ""}`}
-        onClick={() => handleTabClick("form")}
+        className={`app-header-tab ${
+          activeTab === "form" || 
+          activeTab === "fields" || 
+          activeTab === "fields-pre-chat" || 
+          activeTab === "fields-in-chat" || 
+          activeTab === "fields-post-chat" ? "active" : ""
+        }`}
+        onClick={() => handleTabClick("fields-pre-chat")}
       >
         <span className="flex items-center">
           <FormInput className="w-4 h-4 mr-1.5" />
-          Questions
+          Fields
         </span>
       </div>
 

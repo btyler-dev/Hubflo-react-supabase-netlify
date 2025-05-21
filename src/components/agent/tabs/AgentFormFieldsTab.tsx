@@ -63,6 +63,7 @@ type FieldSection = 'in_conversation' | 'post_conversation' | 'pre-session';
 
 type AgentFormFieldsTabProps = {
   agent: Agent;
+  fieldSection?: FieldSection;
 };
 
 // Custom FieldToggle component that matches the skills card style
@@ -102,7 +103,7 @@ const FieldToggle: React.FC<FieldToggleProps> = ({
   );
 };
 
-const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
+const AgentFormFieldsTab = ({ agent, fieldSection = 'in_conversation' }: AgentFormFieldsTabProps) => {
   // Force refresh - add a timestamp comment to trigger HMR
   const [formFields, setFormFields] = useState<FormField[]>([]);
   const [isEditing, setIsEditing] = useState<boolean>(false);
@@ -159,6 +160,11 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
   const inConversationFields = formFields.filter(f => (f as FormField).field_type === 'in_conversation' || !(f as FormField).field_type);
   const postConversationFields = formFields.filter(f => (f as FormField).field_type === 'post_conversation');
   const preSessionFields = formFields.filter(f => (f as FormField).field_type === 'pre-session');
+
+  // Filter fields based on the active section
+  const filteredFields = fieldSection 
+    ? formFields.filter(f => (f as FormField).field_type === fieldSection)
+    : formFields;
 
   // Fetch form fields for this agent
   useEffect(() => {
@@ -281,8 +287,7 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
     },
   });
 
-  const handleAddField = (section: FieldSection) => {
-    setActiveSection(section);
+  const handleAddField = () => {
     setIsEditing(true);
     setCurrentFieldIndex(null);
     form.reset({
@@ -292,7 +297,7 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
       is_required: false,
       options: "",
       position: formFields.length,
-      field_type: section,
+      field_type: fieldSection,
     });
   };
 
@@ -639,184 +644,192 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
             </p>
           </div>
         
-          {/* Initial Inputs Section - Combining System Fields and Pre-Conversation Fields */}
-          <div>
-            <h3 className="text-md font-medium text-gray-700 mb-3">Initial inputs</h3>
-            
-            {/* System Fields with Toggles - in a single row */}
-            <div className="grid grid-cols-3 gap-3 mb-4">
-              {/* Name Toggle */}
-              <div className="flex items-center justify-between p-4 border rounded-lg bg-gray-50">
-                <div className="space-y-1 flex-1">
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-medium text-gray-900 text-sm">Name</h3>
+          {/* Field content - show appropriate fields based on section */}
+          {fieldSection === 'pre-session' && (
+            <div>
+              {/* Pre-Session Fields */}
+              {filteredFields.length > 0 ? (
+                <div className="grid gap-3 mt-4">
+                  {filteredFields.map((field, index) => renderFieldCard(field, formFields.indexOf(field)))}
+                </div>
+              ) : (
+                <div className="py-10 text-center text-muted-foreground w-full border-2 border-dashed rounded-lg bg-gray-50 mt-4">
+                  <div className="flex flex-col items-center justify-center space-y-3">
+                    <div className="bg-white p-3 rounded-full border shadow-sm">
+                      <Plus className="h-8 w-8 text-blue-600" />
+                    </div>
+                    <h3 className="font-medium text-gray-900">No pre-chat fields</h3>
+                    <p className="text-sm max-w-md mx-auto">
+                      Add fields for the AI to collect from users before the conversation starts.
+                    </p>
+                    <Button
+                      onClick={handleAddField}
+                      className="mt-2 gap-2 px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors"
+                    >
+                      <Plus className="h-4 w-4" />
+                      Add Pre-Chat Field
+                    </Button>
                   </div>
                 </div>
-                
-                <div className="flex items-center space-x-2">
-                  <FieldToggle 
-                    enabled={requireName}
-                    onToggle={(checked) => toggleFieldRequirement('requireName', checked)}
-                  />
-                </div>
-              </div>
+              )}
               
-              {/* Email Toggle */}
-              <div className="flex items-center justify-between p-4 border rounded-lg bg-gray-50">
-                <div className="space-y-1 flex-1">
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-medium text-gray-900 text-sm">Email</h3>
-                  </div>
-                </div>
-                
-                <div className="flex items-center space-x-2">
-                  <FieldToggle 
-                    enabled={requireEmail}
-                    onToggle={(checked) => toggleFieldRequirement('requireEmail', checked)}
-                  />
-                </div>
-              </div>
-              
-              {/* Phone Number Toggle */}
-              <div className="flex items-center justify-between p-4 border rounded-lg bg-gray-50">
-                <div className="space-y-1 flex-1">
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-medium text-gray-900 text-sm">Phone Number</h3>
-                  </div>
-                </div>
-                
-                <div className="flex items-center space-x-2">
-                  <FieldToggle 
-                    enabled={requirePhoneNumber}
-                    onToggle={(checked) => toggleFieldRequirement('requirePhoneNumber', checked)}
-                  />
-                </div>
-              </div>
-            </div>
-            
-            {/* Pre-Session Custom Fields */}
-            {preSessionFields.length > 0 ? (
-              <div className="grid gap-3 mt-4">
-                {preSessionFields.map((field, index) => renderFieldCard(field, formFields.indexOf(field)))}
-              </div>
-            ) : (
-              <div className="py-10 text-center text-muted-foreground w-full border-2 border-dashed rounded-lg bg-gray-50 mt-4">
-                <div className="flex flex-col items-center justify-center space-y-3">
-                  <div className="bg-white p-3 rounded-full border shadow-sm">
-                    <Plus className="h-8 w-8 text-blue-600" />
-                  </div>
-                  <h3 className="font-medium text-gray-900">No pre-chat fields</h3>
-                  <p className="text-sm max-w-md mx-auto">
-                    Add fields for the AI to collect from users before the conversation starts.
-                  </p>
+              {/* Add Button - only show when we have fields */}
+              {filteredFields.length > 0 && (
+                <div className="mt-4 flex justify-start">
                   <Button
-                    onClick={() => handleAddField('pre-session')}
-                    className="mt-2 gap-2 px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors"
+                    onClick={handleAddField}
+                    className="gap-2 px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors"
                   >
                     <Plus className="h-4 w-4" />
                     Add Pre-Chat Field
                   </Button>
                 </div>
-              </div>
-            )}
-            
-            {/* Add Pre-Session Field Button - only show when we have fields */}
-            {preSessionFields.length > 0 && (
-              <div className="mt-4 flex justify-start">
-                <Button
-                  onClick={() => handleAddField('pre-session')}
-                  className="gap-2 px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors"
-                >
-                  <Plus className="h-4 w-4" />
-                  Add Pre-Chat Field
-                </Button>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          )}
           
-          {/* User-Defined Fields - In Conversation */}
-          <div>
-            <h3 className="text-md font-medium text-gray-700 mb-3">To collect during the conversation</h3>
-            
-            {inConversationFields.length > 0 ? (
-              <div className="grid gap-3">
-                {inConversationFields.map((field, index) => renderFieldCard(field, formFields.indexOf(field)))}
-              </div>
-            ) : (
-              <div className="py-10 text-center text-muted-foreground w-full border-2 border-dashed rounded-lg bg-gray-50">
-                <div className="flex flex-col items-center justify-center space-y-3">
-                  <div className="bg-white p-3 rounded-full border shadow-sm">
-                    <Plus className="h-8 w-8 text-[#060520]" />
+          {fieldSection === 'in_conversation' && (
+            <div>
+              {/* In-Conversation Fields */}
+              {filteredFields.length > 0 ? (
+                <div className="grid gap-3">
+                  {filteredFields.map((field, index) => renderFieldCard(field, formFields.indexOf(field)))}
+                </div>
+              ) : (
+                <div className="py-10 text-center text-muted-foreground w-full border-2 border-dashed rounded-lg bg-gray-50">
+                  <div className="flex flex-col items-center justify-center space-y-3">
+                    <div className="bg-white p-3 rounded-full border shadow-sm">
+                      <Plus className="h-8 w-8 text-[#060520]" />
+                    </div>
+                    <h3 className="font-medium text-gray-900">No fields to ask during conversation</h3>
+                    <p className="text-sm max-w-md mx-auto">
+                      Add fields for the AI to collect from users during conversations.
+                    </p>
+                    <Button
+                      onClick={handleAddField}
+                      className="mt-2 gap-2 px-6 py-2 bg-[#060520] hover:bg-[#0c0c37] text-white rounded-lg font-medium transition-colors"
+                    >
+                      <Plus className="h-4 w-4" />
+                      Add Field
+                    </Button>
                   </div>
-                  <h3 className="font-medium text-gray-900">No fields to ask during conversation</h3>
-                  <p className="text-sm max-w-md mx-auto">
-                    Add fields for the AI to collect from users during conversations.
-                  </p>
+                </div>
+              )}
+              
+              {filteredFields.length > 0 && (
+                <div className="mt-4 flex justify-start">
                   <Button
-                    onClick={() => handleAddField('in_conversation')}
-                    className="mt-2 gap-2 px-6 py-2 bg-[#060520] hover:bg-[#0c0c37] text-white rounded-lg font-medium transition-colors"
+                    onClick={handleAddField}
+                    className="gap-2 px-6 py-2 bg-[#060520] hover:bg-[#0c0c37] text-white rounded-lg font-medium transition-colors"
                   >
                     <Plus className="h-4 w-4" />
-                    Add Field
+                    Add New Field
                   </Button>
                 </div>
-              </div>
-            )}
-            
-            {inConversationFields.length > 0 && (
-              <div className="mt-4 flex justify-start">
-                <Button
-                  onClick={() => handleAddField('in_conversation')}
-                  className="gap-2 px-6 py-2 bg-[#060520] hover:bg-[#0c0c37] text-white rounded-lg font-medium transition-colors"
-                >
-                  <Plus className="h-4 w-4" />
-                  Add New Field
-                </Button>
-              </div>
-            )}
-          </div>
-
-          {/* Post-Conversation Fields */}
-          <div>
-            <h3 className="text-md font-medium text-gray-700 mb-3">To extract from the conversation</h3>
-            
-            {postConversationFields.length > 0 ? (
-              <div className="grid gap-3">
-                {postConversationFields.map((field, index) => renderFieldCard(field, formFields.indexOf(field)))}
-              </div>
-            ) : (
-              <div className="py-10 text-center text-muted-foreground w-full border-2 border-dashed rounded-lg bg-gray-50">
-                <div className="flex flex-col items-center justify-center space-y-3">
-                  <div className="bg-white p-3 rounded-full border shadow-sm">
-                    <Wand2 className="h-8 w-8 text-purple-600" />
+              )}
+            </div>
+          )}
+          
+          {fieldSection === 'post_conversation' && (
+            <div>
+              {/* Post-Conversation Fields */}
+              {filteredFields.length > 0 ? (
+                <div className="grid gap-3">
+                  {filteredFields.map((field, index) => renderFieldCard(field, formFields.indexOf(field)))}
+                </div>
+              ) : (
+                <div className="py-10 text-center text-muted-foreground w-full border-2 border-dashed rounded-lg bg-gray-50">
+                  <div className="flex flex-col items-center justify-center space-y-3">
+                    <div className="bg-white p-3 rounded-full border shadow-sm">
+                      <Wand2 className="h-8 w-8 text-purple-600" />
+                    </div>
+                    <h3 className="font-medium text-gray-900">No extraction fields defined</h3>
+                    <p className="text-sm max-w-md mx-auto">
+                      Define fields to extract from conversations after they end.
+                    </p>
+                    <Button
+                      onClick={handleAddField}
+                      className="mt-2 gap-2 px-6 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-medium transition-colors"
+                    >
+                      <Plus className="h-4 w-4" />
+                      Add Extraction Field
+                    </Button>
                   </div>
-                  <h3 className="font-medium text-gray-900">No extraction fields defined</h3>
-                  <p className="text-sm max-w-md mx-auto">
-                    Define fields to extract from conversations after they end.
-                  </p>
+                </div>
+              )}
+              
+              {filteredFields.length > 0 && (
+                <div className="mt-4 flex justify-start">
                   <Button
-                    onClick={() => handleAddField('post_conversation')}
-                    className="mt-2 gap-2 px-6 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-medium transition-colors"
+                    onClick={handleAddField}
+                    className="gap-2 px-6 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-medium transition-colors"
                   >
                     <Plus className="h-4 w-4" />
-                    Add Extraction Field
+                    Add New Extraction Field
                   </Button>
                 </div>
+              )}
+            </div>
+          )}
+          
+          {/* Show system fields toggles only on pre-chat tab */}
+          {fieldSection === 'pre-session' && (
+            <div className="mt-8">
+              <h3 className="text-md font-medium text-gray-700 mb-3">Contact information</h3>
+              <div className="grid grid-cols-3 gap-3 mb-4">
+                {/* Name Toggle */}
+                <div className="flex items-center justify-between p-4 border rounded-lg bg-gray-50">
+                  <div className="space-y-1 flex-1">
+                    <div className="flex items-center gap-2">
+                      <User className="h-4 w-4 mr-2 text-gray-500" />
+                      <h3 className="font-medium text-gray-900 text-sm">Name</h3>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-center space-x-2">
+                    <FieldToggle 
+                      enabled={requireName}
+                      onToggle={(checked) => toggleFieldRequirement('requireName', checked)}
+                    />
+                  </div>
+                </div>
+                
+                {/* Email Toggle */}
+                <div className="flex items-center justify-between p-4 border rounded-lg bg-gray-50">
+                  <div className="space-y-1 flex-1">
+                    <div className="flex items-center gap-2">
+                      <Mail className="h-4 w-4 mr-2 text-gray-500" />
+                      <h3 className="font-medium text-gray-900 text-sm">Email</h3>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-center space-x-2">
+                    <FieldToggle 
+                      enabled={requireEmail}
+                      onToggle={(checked) => toggleFieldRequirement('requireEmail', checked)}
+                    />
+                  </div>
+                </div>
+                
+                {/* Phone Number Toggle */}
+                <div className="flex items-center justify-between p-4 border rounded-lg bg-gray-50">
+                  <div className="space-y-1 flex-1">
+                    <div className="flex items-center gap-2">
+                      <Phone className="h-4 w-4 mr-2 text-gray-500" />
+                      <h3 className="font-medium text-gray-900 text-sm">Phone Number</h3>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-center space-x-2">
+                    <FieldToggle 
+                      enabled={requirePhoneNumber}
+                      onToggle={(checked) => toggleFieldRequirement('requirePhoneNumber', checked)}
+                    />
+                  </div>
+                </div>
               </div>
-            )}
-            
-            {postConversationFields.length > 0 && (
-              <div className="mt-4 flex justify-start">
-                <Button
-                  onClick={() => handleAddField('post_conversation')}
-                  className="gap-2 px-6 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-medium transition-colors"
-                >
-                  <Plus className="h-4 w-4" />
-                  Add New Extraction Field
-                </Button>
-              </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       ) : (
         <div className="border rounded-lg p-6 bg-white shadow-sm">
