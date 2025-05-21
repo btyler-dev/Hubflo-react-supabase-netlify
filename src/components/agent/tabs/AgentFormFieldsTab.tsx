@@ -290,6 +290,7 @@ const AgentFormFieldsTab = ({ agent, fieldSection = 'in_conversation' }: AgentFo
   const handleAddField = () => {
     setIsEditing(true);
     setCurrentFieldIndex(null);
+    setActiveSection(fieldSection ?? 'in_conversation');
     form.reset({
       title: "",
       fieldType: "text",
