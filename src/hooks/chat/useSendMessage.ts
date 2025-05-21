@@ -93,7 +93,8 @@ export function useSendMessage() {
 
     // Use the function we got from the hook
     const { rules, knowledgeItems } = await fetchOrganizationData(
-      organization?.id
+      organization?.id,
+      agent?.id  // Pass the agent ID as well
     );
 
     let agentWithOrg = agent;

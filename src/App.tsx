@@ -102,8 +102,6 @@ export default function App() {
 
             <Route path="/knowledge" element={<KnowledgeBase />} />
 
-            <Route path="/rules" element={<RulesList />} />
-
             <Route path="/debug/edge-functions" element={<EdgeFunctionDebug />} />
             <Route path="/preview-bubble/:publicId" element={<PreviewChatBubble />} />
             <Route path="/contacts" element={<ContactsPage />} />
