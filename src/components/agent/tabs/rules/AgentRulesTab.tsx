@@ -75,7 +75,7 @@ const AgentRulesTab = ({ agentId }: AgentRulesTabProps) => {
   };
 
   return (
-    <div className="container mx-auto py-6 max-w-4xl">
+    <div className="space-y-6 py-2">
       <InfoBanner>
         Rules help your agent behave consistently or handle specific scenarios in a predefined way. 
         They're entirely optional and can be added at any time.
