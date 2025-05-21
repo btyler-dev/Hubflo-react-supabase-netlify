@@ -81,8 +81,12 @@ const ForgotPassword = () => {
           <div className="w-full max-w-md">
             {/* Header */}
             <div className="text-center space-y-4 mb-8">
-              <div className="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-gradient-to-r from-yellow-400 to-amber-500 mb-4">
-                <Mail className="h-8 w-8 text-white" />
+              <div className="flex items-center justify-center mb-4">
+                <img 
+                  src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20horizontal%20white%20agents.svg" 
+                  alt="FirmAgent Logo" 
+                  className="h-[50px] w-auto" 
+                />
               </div>
               <h1 className="text-2xl font-bold">Reset Password</h1>
               <p className="text-base text-slate-600">
