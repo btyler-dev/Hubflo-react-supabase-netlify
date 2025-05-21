@@ -2,8 +2,9 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
-import { Plus } from "lucide-react";
+import { Plus, Info } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import RuleCard from "@/components/rules/RuleCard";
 import CreateRuleModal from "@/components/rules/CreateRuleModal";
 import { Rule } from "@/pages/RulesList";
@@ -75,8 +76,16 @@ const AgentRulesTab = ({ agentId }: AgentRulesTabProps) => {
 
   return (
     <div className="container mx-auto py-6 max-w-4xl">
+      <Alert className="mb-6 bg-muted/50">
+        <Info className="h-4 w-4" />
+        <AlertDescription>
+          Rules help your agent behave consistently or handle specific scenarios in a predefined way. 
+          They're entirely optional and can be added at any time.
+        </AlertDescription>
+      </Alert>
+      
       <div className="flex justify-between items-center mb-6">
-        <h2 className="text-xl font-semibold">Rules</h2>
+        <h3 className="text-lg font-medium">Rules</h3>
         <Button onClick={() => handleOpenModal()} size="sm">
           <Plus className="mr-2 h-4 w-4" /> Add Rule
         </Button>
@@ -86,7 +95,7 @@ const AgentRulesTab = ({ agentId }: AgentRulesTabProps) => {
         <div className="space-y-4">
           {[1, 2, 3].map(i => (
             <Card key={i} className="shadow-sm animate-pulse w-full">
-              <CardContent className="h-16 mt-2"></CardContent>
+              <CardContent className="h-16"></CardContent>
             </Card>
           ))}
         </div>
@@ -96,9 +105,6 @@ const AgentRulesTab = ({ agentId }: AgentRulesTabProps) => {
             <Plus className="h-10 w-10 text-muted-foreground" />
           </div>
           <h3 className="text-lg font-medium mb-2">No rules to define agent behavior</h3>
-          <p className="text-muted-foreground mb-6 max-w-md">
-            Add rules for the AI to collect from users during conversations.
-          </p>
           <Button onClick={() => handleOpenModal()}>
             <Plus className="mr-2 h-4 w-4" /> Add Rule
           </Button>
