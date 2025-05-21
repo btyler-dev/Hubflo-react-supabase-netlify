@@ -208,6 +208,33 @@ const AddFileForm = ({ onSuccess }: AddFileFormProps) => {
         throw uploadError;
       }
 
+      // Increment files_count and storage_usage_mb for the organization
+      if (orgId) {
+        try {
+          const { data: orgData, error: orgError } = await supabase
+            .from('organizations')
+            .select('files_count, storage_usage_mb')
+            .eq('id', orgId)
+            .single();
+          if (!orgError && orgData) {
+            const currentFiles = orgData.files_count || 0;
+            const currentStorage = orgData.storage_usage_mb || 0;
+            // Increment storage_usage_mb by the actual file size in MB (fixed to 2 decimal places)
+            const fileSizeMB = parseFloat((file.size / 1024 / 1024).toFixed(2));
+            await supabase
+              .from('organizations')
+              .update({
+                files_count: currentFiles + 1,
+                storage_usage_mb: currentStorage + fileSizeMB
+              })
+              .eq('id', orgId);
+            console.log('[KNOWLEDGE] Incremented files_count by 1 and storage_usage_mb by', fileSizeMB, 'for organization:', orgId);
+          }
+        } catch (err) {
+          console.error('Failed to increment files_count or storage_usage_mb:', err);
+        }
+      }
+
       // Create knowledge item record
       const result = await createItem({
         title: values.title || file.name,

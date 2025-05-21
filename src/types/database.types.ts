@@ -57,36 +57,39 @@ export type Database = {
       agent_chat_users: {
         Row: {
           created_at: string | null
+          created_by_email: string | null
           email: string | null
           id: string
           is_anonymous: boolean | null
           metadata: Json | null
           name: string | null
           phone: string | null
-          updated_at: string | null
           pre_session_fields: Json | null
+          updated_at: string | null
         }
         Insert: {
           created_at?: string | null
+          created_by_email?: string | null
           email?: string | null
           id?: string
           is_anonymous?: boolean | null
           metadata?: Json | null
           name?: string | null
           phone?: string | null
-          updated_at?: string | null
           pre_session_fields?: Json | null
+          updated_at?: string | null
         }
         Update: {
           created_at?: string | null
+          created_by_email?: string | null
           email?: string | null
           id?: string
           is_anonymous?: boolean | null
           metadata?: Json | null
           name?: string | null
           phone?: string | null
-          updated_at?: string | null
           pre_session_fields?: Json | null
+          updated_at?: string | null
         }
         Relationships: []
       }
@@ -136,7 +139,7 @@ export type Database = {
         Row: {
           agent_name: string | null
           ai_creation_prompt: string | null
-          allow_web_search: string
+          allow_web_search: Json | null
           avatar_url: string | null
           banner: string | null
           category: string | null
@@ -159,6 +162,9 @@ export type Database = {
           public_id: string | null
           restrictions: string | null
           skills_scheduling: Json | null
+          splash_page_subtitle: string | null
+          splash_page_title: string | null
+          start_button_text: string | null
           thank_you_message: string | null
           title: string
           updated_at: string
@@ -167,7 +173,7 @@ export type Database = {
         Insert: {
           agent_name?: string | null
           ai_creation_prompt?: string | null
-          allow_web_search?: string
+          allow_web_search?: Json | null
           avatar_url?: string | null
           banner?: string | null
           category?: string | null
@@ -190,6 +196,9 @@ export type Database = {
           public_id?: string | null
           restrictions?: string | null
           skills_scheduling?: Json | null
+          splash_page_subtitle?: string | null
+          splash_page_title?: string | null
+          start_button_text?: string | null
           thank_you_message?: string | null
           title: string
           updated_at?: string
@@ -198,7 +207,7 @@ export type Database = {
         Update: {
           agent_name?: string | null
           ai_creation_prompt?: string | null
-          allow_web_search?: string
+          allow_web_search?: Json | null
           avatar_url?: string | null
           banner?: string | null
           category?: string | null
@@ -221,6 +230,9 @@ export type Database = {
           public_id?: string | null
           restrictions?: string | null
           skills_scheduling?: Json | null
+          splash_page_subtitle?: string | null
+          splash_page_title?: string | null
+          start_button_text?: string | null
           thank_you_message?: string | null
           title?: string
           updated_at?: string
@@ -398,33 +410,39 @@ export type Database = {
       form_fields: {
         Row: {
           agent_id: string | null
+          answer_type: string
           created_at: string | null
           field_type: string
           id: string
           instructions: string | null
           is_required: boolean | null
+          options: string[] | null
           position: number | null
           title: string
           updated_at: string | null
         }
         Insert: {
           agent_id?: string | null
+          answer_type?: string
           created_at?: string | null
           field_type?: string
           id?: string
           instructions?: string | null
           is_required?: boolean | null
+          options?: string[] | null
           position?: number | null
           title: string
           updated_at?: string | null
         }
         Update: {
           agent_id?: string | null
+          answer_type?: string
           created_at?: string | null
           field_type?: string
           id?: string
           instructions?: string | null
           is_required?: boolean | null
+          options?: string[] | null
           position?: number | null
           title?: string
           updated_at?: string | null
@@ -564,8 +582,8 @@ export type Database = {
           conversations_this_month: number | null
           created_at: string | null
           current_period_end: string | null
+          display_hubflo_branding: boolean | null
           files_count: number | null
-          display_hubflo_branding: boolean
           general_instructions: string | null
           general_restrictions: string | null
           id: string
@@ -599,8 +617,8 @@ export type Database = {
           conversations_this_month?: number | null
           created_at?: string | null
           current_period_end?: string | null
+          display_hubflo_branding?: boolean | null
           files_count?: number | null
-          display_hubflo_branding?: boolean
           general_instructions?: string | null
           general_restrictions?: string | null
           id?: string
@@ -634,8 +652,8 @@ export type Database = {
           conversations_this_month?: number | null
           created_at?: string | null
           current_period_end?: string | null
+          display_hubflo_branding?: boolean | null
           files_count?: number | null
-          display_hubflo_branding?: boolean
           general_instructions?: string | null
           general_restrictions?: string | null
           id?: string
@@ -981,13 +999,151 @@ export type Database = {
           },
         ]
       }
+      wrappers_fdw_stats: {
+        Row: {
+          bytes_in: number | null
+          bytes_out: number | null
+          create_times: number | null
+          created_at: string
+          fdw_name: string
+          metadata: Json | null
+          rows_in: number | null
+          rows_out: number | null
+          updated_at: string
+        }
+        Insert: {
+          bytes_in?: number | null
+          bytes_out?: number | null
+          create_times?: number | null
+          created_at?: string
+          fdw_name: string
+          metadata?: Json | null
+          rows_in?: number | null
+          rows_out?: number | null
+          updated_at?: string
+        }
+        Update: {
+          bytes_in?: number | null
+          bytes_out?: number | null
+          create_times?: number | null
+          created_at?: string
+          fdw_name?: string
+          metadata?: Json | null
+          rows_in?: number | null
+          rows_out?: number | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      airtable_fdw_handler: {
+        Args: Record<PropertyKey, never>
+        Returns: unknown
+      }
+      airtable_fdw_meta: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          name: string
+          version: string
+          author: string
+          website: string
+        }[]
+      }
+      airtable_fdw_validator: {
+        Args: { options: string[]; catalog: unknown }
+        Returns: undefined
+      }
+      auth0_fdw_handler: {
+        Args: Record<PropertyKey, never>
+        Returns: unknown
+      }
+      auth0_fdw_meta: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          name: string
+          version: string
+          author: string
+          website: string
+        }[]
+      }
+      auth0_fdw_validator: {
+        Args: { options: string[]; catalog: unknown }
+        Returns: undefined
+      }
+      big_query_fdw_handler: {
+        Args: Record<PropertyKey, never>
+        Returns: unknown
+      }
+      big_query_fdw_meta: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          name: string
+          version: string
+          author: string
+          website: string
+        }[]
+      }
+      big_query_fdw_validator: {
+        Args: { options: string[]; catalog: unknown }
+        Returns: undefined
+      }
+      click_house_fdw_handler: {
+        Args: Record<PropertyKey, never>
+        Returns: unknown
+      }
+      click_house_fdw_meta: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          name: string
+          version: string
+          author: string
+          website: string
+        }[]
+      }
+      click_house_fdw_validator: {
+        Args: { options: string[]; catalog: unknown }
+        Returns: undefined
+      }
+      cognito_fdw_handler: {
+        Args: Record<PropertyKey, never>
+        Returns: unknown
+      }
+      cognito_fdw_meta: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          name: string
+          version: string
+          author: string
+          website: string
+        }[]
+      }
+      cognito_fdw_validator: {
+        Args: { options: string[]; catalog: unknown }
+        Returns: undefined
+      }
       create_organization: {
         Args: { org_name: string; user_id: string }
+        Returns: undefined
+      }
+      firebase_fdw_handler: {
+        Args: Record<PropertyKey, never>
+        Returns: unknown
+      }
+      firebase_fdw_meta: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          name: string
+          version: string
+          author: string
+          website: string
+        }[]
+      }
+      firebase_fdw_validator: {
+        Args: { options: string[]; catalog: unknown }
         Returns: undefined
       }
       get_conversation_discovered_values: {
@@ -1025,8 +1181,8 @@ export type Database = {
           conversations_this_month: number | null
           created_at: string | null
           current_period_end: string | null
+          display_hubflo_branding: boolean | null
           files_count: number | null
-          display_hubflo_branding: boolean
           general_instructions: string | null
           general_restrictions: string | null
           id: string
@@ -1083,9 +1239,43 @@ export type Database = {
           when_condition: string
         }[]
       }
+      hello_world_fdw_handler: {
+        Args: Record<PropertyKey, never>
+        Returns: unknown
+      }
+      hello_world_fdw_meta: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          name: string
+          version: string
+          author: string
+          website: string
+        }[]
+      }
+      hello_world_fdw_validator: {
+        Args: { options: string[]; catalog: unknown }
+        Returns: undefined
+      }
       is_super_admin: {
         Args: Record<PropertyKey, never>
         Returns: boolean
+      }
+      logflare_fdw_handler: {
+        Args: Record<PropertyKey, never>
+        Returns: unknown
+      }
+      logflare_fdw_meta: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          name: string
+          version: string
+          author: string
+          website: string
+        }[]
+      }
+      logflare_fdw_validator: {
+        Args: { options: string[]; catalog: unknown }
+        Returns: undefined
       }
       match_documents: {
         Args: {
@@ -1103,13 +1293,98 @@ export type Database = {
           similarity: number
         }[]
       }
+      mssql_fdw_handler: {
+        Args: Record<PropertyKey, never>
+        Returns: unknown
+      }
+      mssql_fdw_meta: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          name: string
+          version: string
+          author: string
+          website: string
+        }[]
+      }
+      mssql_fdw_validator: {
+        Args: { options: string[]; catalog: unknown }
+        Returns: undefined
+      }
+      redis_fdw_handler: {
+        Args: Record<PropertyKey, never>
+        Returns: unknown
+      }
+      redis_fdw_meta: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          name: string
+          version: string
+          author: string
+          website: string
+        }[]
+      }
+      redis_fdw_validator: {
+        Args: { options: string[]; catalog: unknown }
+        Returns: undefined
+      }
       reset_monthly_conversations: {
         Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      s3_fdw_handler: {
+        Args: Record<PropertyKey, never>
+        Returns: unknown
+      }
+      s3_fdw_meta: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          name: string
+          version: string
+          author: string
+          website: string
+        }[]
+      }
+      s3_fdw_validator: {
+        Args: { options: string[]; catalog: unknown }
+        Returns: undefined
+      }
+      stripe_fdw_handler: {
+        Args: Record<PropertyKey, never>
+        Returns: unknown
+      }
+      stripe_fdw_meta: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          name: string
+          version: string
+          author: string
+          website: string
+        }[]
+      }
+      stripe_fdw_validator: {
+        Args: { options: string[]; catalog: unknown }
         Returns: undefined
       }
       user_belongs_to_organization: {
         Args: { org_id: string }
         Returns: boolean
+      }
+      wasm_fdw_handler: {
+        Args: Record<PropertyKey, never>
+        Returns: unknown
+      }
+      wasm_fdw_meta: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          name: string
+          version: string
+          author: string
+          website: string
+        }[]
+      }
+      wasm_fdw_validator: {
+        Args: { options: string[]; catalog: unknown }
+        Returns: undefined
       }
     }
     Enums: {

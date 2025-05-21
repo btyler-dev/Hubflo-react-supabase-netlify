@@ -28,7 +28,6 @@ const PageHeader: React.FC<PageHeaderProps> = ({
 
   const currentPlan = plans.find(p => p.id === organization?.plan_id);
   const isBusinessPlus = currentPlan?.stripe_price_id === 'price_business_plus';
-  console.log(currentPlan);
 
   return (
     <div className="sticky top-0 z-50 w-full bg-white border-b border-gray-200 py-3 px-6 flex items-center justify-between">
