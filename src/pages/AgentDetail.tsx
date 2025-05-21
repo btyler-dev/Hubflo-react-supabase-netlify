@@ -10,14 +10,45 @@ import AgentSettingsTab from "@/components/agent/tabs/AgentSettingsTab";
 import AgentPreviewTab from "@/components/agent/tabs/AgentPreviewTab";
 import AgentFormFieldsTab from "@/components/agent/tabs/AgentFormFieldsTab";
 import AgentPublishTab from "@/components/agent/tabs/AgentPublishTab";
-import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import AgentDetailTabs from "@/components/agent/detail/AgentDetailTabs";
 import AgentStats from "@/components/agent/detail/AgentStats";
 import { clearAllCaches } from "@/services/templateService";
-import { X, MessageCircle } from "lucide-react";
+import { X, MessageCircle, Info } from "lucide-react";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import ChatBubble from "@/components/agent/ChatBubble";
 import AgentSkillsTab from "@/components/agent/tabs/AgentSkillsTab";
+
+// Component for the fields sub-tabs
+const FieldsTabs = ({ activeFieldTab, onTabChange }: { activeFieldTab: string, onTabChange: (tab: string) => void }) => {
+  return (
+    <div className="mb-8">
+      <TabsList>
+        <TabsTrigger 
+          value="fields-pre-chat" 
+          onClick={() => onTabChange("fields-pre-chat")}
+          className={activeFieldTab === "fields-pre-chat" ? "data-[state=active]" : ""}
+        >
+          Before the chat starts
+        </TabsTrigger>
+        <TabsTrigger 
+          value="fields-in-chat" 
+          onClick={() => onTabChange("fields-in-chat")}
+          className={activeFieldTab === "fields-in-chat" ? "data-[state=active]" : ""}
+        >
+          During the chat
+        </TabsTrigger>
+        <TabsTrigger 
+          value="fields-post-chat" 
+          onClick={() => onTabChange("fields-post-chat")}
+          className={activeFieldTab === "fields-post-chat" ? "data-[state=active]" : ""}
+        >
+          Extracted post chat
+        </TabsTrigger>
+      </TabsList>
+    </div>
+  );
+};
 
 const AgentDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -25,6 +56,7 @@ const AgentDetail = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<string>("settings");
+  const [activeFieldTab, setActiveFieldTab] = useState<string>("fields-pre-chat");
   const { organization } = useAuth();
   const { toast } = useToast();
   const [previewExpanded, setPreviewExpanded] = useState(false);
@@ -113,7 +145,16 @@ const AgentDetail = () => {
   }
 
   const handleTabChange = (tab: string) => {
-    setActiveTab(tab);
+    // If tab is "form", redirect to fields-pre-chat tab
+    if (tab === "form") {
+      setActiveTab("fields-pre-chat");
+      setActiveFieldTab("fields-pre-chat");
+    } else if (tab.startsWith("fields")) {
+      setActiveTab(tab);
+      setActiveFieldTab(tab);
+    } else {
+      setActiveTab(tab);
+    }
   };
 
   // The chat bubble animation style
@@ -158,6 +199,23 @@ const AgentDetail = () => {
   const welcomeMessage = agent.welcome_message || "Hi! How can I assist you?";
   const brandColor = organization?.brand_color || "#060520";
 
+  // Fields section common content
+  const renderFieldsSection = () => (
+    <>
+      {/* Info box at top - outside the tabs */}
+      <div className="bg-gray-100 rounded-lg p-4 mb-4 border border-gray-300">
+        <p className="text-sm text-gray-700 flex items-start">
+          <Info className="h-4 w-4 mr-2 text-blue-600 mt-0.5 flex-shrink-0" />
+          Fields can be collected by the AI during a conversation with a user.
+          The AI will ask for these fields to gather information.
+        </p>
+      </div>
+      
+      {/* Fields sub-tabs navigation */}
+      <FieldsTabs activeFieldTab={activeFieldTab} onTabChange={handleTabChange} />
+    </>
+  );
+
   return (
     <MainLayout>
       <div className="w-full flex flex-col flex-1 bg-white">
@@ -173,11 +231,58 @@ const AgentDetail = () => {
 
         <div className="flex-1 overflow-auto">
           <div className="max-w-[56rem] mx-auto px-6 py-8 pt-[17rem]">
-            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex-1 flex flex-col h-full">
+            <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full flex-1 flex flex-col h-full">
               <TabsContent value="settings" className="h-full w-full mt-0">
                 <AgentSettingsTab agent={agent} updateAgent={updateAgent} />
               </TabsContent>
 
+              {/* Fields tabs */}
+              <TabsContent value="fields-pre-chat" className="h-full w-full mt-0">
+                <div className="space-y-6">
+                  {renderFieldsSection()}
+                  
+                  {/* Fields description */}
+                  <div className="mb-6">
+                    <h2 className="text-lg font-medium text-gray-900 mb-2">Before the chat starts (form)</h2>
+                    <p className="text-sm text-gray-600">These fields will be collected from the user before the chat starts. For example, name, email, or any other information you want to collect upfront.</p>
+                  </div>
+                  
+                  {/* Fields content */}
+                  <AgentFormFieldsTab agent={agent} fieldSection="pre-session" />
+                </div>
+              </TabsContent>
+              
+              <TabsContent value="fields-in-chat" className="h-full w-full mt-0">
+                <div className="space-y-6">
+                  {renderFieldsSection()}
+                  
+                  {/* Fields description */}
+                  <div className="mb-6">
+                    <h2 className="text-lg font-medium text-gray-900 mb-2">During the chat (asked by the AI agent)</h2>
+                    <p className="text-sm text-gray-600">These fields will be collected by the AI naturally during the conversation. For example, asking about project goals, timeline, or specific preferences.</p>
+                  </div>
+                  
+                  {/* Fields content */}
+                  <AgentFormFieldsTab agent={agent} fieldSection="in_conversation" />
+                </div>
+              </TabsContent>
+              
+              <TabsContent value="fields-post-chat" className="h-full w-full mt-0">
+                <div className="space-y-6">
+                  {renderFieldsSection()}
+                  
+                  {/* Fields description */}
+                  <div className="mb-6">
+                    <h2 className="text-lg font-medium text-gray-900 mb-2">Extracted post chat</h2>
+                    <p className="text-sm text-gray-600">These fields will be automatically extracted from the conversation after it ends. For example, summarizing key points, extracting action items, or identifying important information.</p>
+                  </div>
+                  
+                  {/* Fields content */}
+                  <AgentFormFieldsTab agent={agent} fieldSection="post_conversation" />
+                </div>
+              </TabsContent>
+
+              {/* Legacy tab for backward compatibility */}
               <TabsContent value="form" className="h-full w-full mt-0">
                 <AgentFormFieldsTab agent={agent} />
               </TabsContent>
