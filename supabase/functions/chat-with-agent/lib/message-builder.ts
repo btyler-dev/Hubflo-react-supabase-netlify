@@ -111,6 +111,20 @@ Apply these formatting naturally without explaining the formats.`,
     content: `${toneOfVoice ? `TONE: ${agent.tone_of_voice_description || agent.organizations?.tone_of_voice_description || agent.organization?.tone_of_voice_description || toneOfVoice}` : ""}${responseLength ? `\n\nLENGTH: ${agent.response_length_description || agent.organizations?.response_length_description || agent.organization?.response_length_description || responseLength}` : ""}${agent.general_restrictions ? `\n\n${agent.general_restrictions}` : ""}`,
   });
 
+  // 5b. SCHEDULING AVAILABILITY (Developer)
+  const schedulingEnabled =
+    typeof agent.skills_scheduling === "object" &&
+    agent.skills_scheduling !== null &&
+    (agent.skills_scheduling as Record<string, unknown>).enabled === true;
+
+  input.push({
+    type: "message",
+    role: "developer",
+    content: schedulingEnabled
+      ? "SCHEDULING CAPABILITY: You CAN schedule appointments for users. If a user asks to book a call, meeting, or appointment, use the scheduling function to display a booking button."
+      : "SCHEDULING CAPABILITY: You CANNOT schedule appointments for users. If a user asks to book a call, meeting, or appointment, politely explain that scheduling is not available at this time. Suggest alternative ways to help them, such as answering their questions directly in the chat or providing contact information if available.",
+  });
+
   // 6. ORGANIZATION CONTEXT (System)
   const orgInstructions =
     agent.organizations?.general_instructions ||
@@ -136,9 +150,13 @@ Apply these formatting naturally without explaining the formats.`,
   }
 
   // 8. WEB SEARCH INSTRUCTIONS (System) - Only if web search is enabled
-  const organizationWebsite = agent.organization?.website || agent.organizations?.website || undefined;
-  const webSearchInstructions = generateWebSearchInstructions(agent, organizationWebsite);
-  
+  const organizationWebsite =
+    agent.organization?.website || agent.organizations?.website || undefined;
+  const webSearchInstructions = generateWebSearchInstructions(
+    agent,
+    organizationWebsite
+  );
+
   if (webSearchInstructions) {
     input.push({
       type: "message",
@@ -264,9 +282,13 @@ export function buildLegacySystemMessage(
   }
 
   // Add web search instructions if enabled
-  const organizationWebsite = agent.organization?.website || agent.organizations?.website || undefined;
-  const webSearchInstructions = generateWebSearchInstructions(agent, organizationWebsite);
-  
+  const organizationWebsite =
+    agent.organization?.website || agent.organizations?.website || undefined;
+  const webSearchInstructions = generateWebSearchInstructions(
+    agent,
+    organizationWebsite
+  );
+
   if (webSearchInstructions) {
     systemMessage += "\n\n" + webSearchInstructions;
   }
@@ -397,12 +419,15 @@ export function generateWebSearchInstructions(
   }
 
   const instructions: string[] = ["Web Search Instructions:"];
-  const webSearchSettings = typeof agent.allow_web_search === "string"
-    ? { google_search: true, company_website: false, links: [] }
-    : agent.allow_web_search as WebSearchSettings;
+  const webSearchSettings =
+    typeof agent.allow_web_search === "string"
+      ? { google_search: true, company_website: false, links: [] }
+      : (agent.allow_web_search as WebSearchSettings);
 
   // Base instruction
-  instructions.push("You can browse the internet to reply to the user's queries.");
+  instructions.push(
+    "You can browse the internet to reply to the user's queries."
+  );
 
   // Google search
   if (webSearchSettings.google_search) {
@@ -410,9 +435,12 @@ export function generateWebSearchInstructions(
   } else if (
     webSearchSettings.company_website ||
     (webSearchSettings.links && webSearchSettings.links.length > 0) ||
-    (webSearchSettings.selected_links && webSearchSettings.selected_links.length > 0)
+    (webSearchSettings.selected_links &&
+      webSearchSettings.selected_links.length > 0)
   ) {
-    instructions.push("You can only browse the specific websites listed below.");
+    instructions.push(
+      "You can only browse the specific websites listed below."
+    );
   }
 
   // Company website
@@ -420,30 +448,35 @@ export function generateWebSearchInstructions(
     if (organizationWebsite) {
       instructions.push(`Company Website: ${organizationWebsite}`);
     } else {
-      instructions.push("The company website URL is not configured, so skip company-site browsing.");
+      instructions.push(
+        "The company website URL is not configured, so skip company-site browsing."
+      );
     }
   }
 
   // Links in new format
   if (webSearchSettings.links && webSearchSettings.links.length > 0) {
     instructions.push("\nAdditional websites you can access:");
-    
+
     webSearchSettings.links.forEach((link: AgentLink, index: number) => {
       let linkInfo = `${index + 1}. ${link.title} (${link.url})`;
-      
+
       if (link.description) {
         linkInfo += `\n   Description: ${link.description}`;
       }
-      
+
       if (link.ai_instructions) {
         linkInfo += `\n   INSTRUCTIONS: ${link.ai_instructions}`;
       }
-      
+
       instructions.push(linkInfo);
     });
   }
   // Legacy selected_links
-  else if (webSearchSettings.selected_links && webSearchSettings.selected_links.length > 0) {
+  else if (
+    webSearchSettings.selected_links &&
+    webSearchSettings.selected_links.length > 0
+  ) {
     instructions.push("\nAdditional websites you can access:");
     webSearchSettings.selected_links.forEach((url: string, index: number) => {
       instructions.push(`${index + 1}. ${url}`);

@@ -2,24 +2,33 @@
  * OpenAI service for API communication
  */
 import * as logger from "./logger.ts";
-import { Agent, Rule, KnowledgeItem, FormField, WebSearchSettings, AgentLink } from "./types.ts";
+import {
+  Agent,
+  Rule,
+  KnowledgeItem,
+  FormField,
+  WebSearchSettings,
+  AgentLink,
+} from "./types.ts";
 
 /**
  * Determines if web search is enabled for an agent
  */
 export function isWebSearchEnabled(allowWebSearch: any): boolean {
   if (!allowWebSearch) return false;
-  
+
   // Legacy string format
-  if (typeof allowWebSearch === 'string') {
-    return allowWebSearch === 'enabled';
+  if (typeof allowWebSearch === "string") {
+    return allowWebSearch === "enabled";
   }
-  
+
   // New object format
-  return allowWebSearch.google_search || 
-         allowWebSearch.company_website || 
-         (allowWebSearch.links && allowWebSearch.links.length > 0) ||
-         (allowWebSearch.selected_links && allowWebSearch.selected_links.length > 0);
+  return (
+    allowWebSearch.google_search ||
+    allowWebSearch.company_website ||
+    (allowWebSearch.links && allowWebSearch.links.length > 0) ||
+    (allowWebSearch.selected_links && allowWebSearch.selected_links.length > 0)
+  );
 }
 
 /**
@@ -28,29 +37,37 @@ export function isWebSearchEnabled(allowWebSearch: any): boolean {
 export function buildTools(agent: Agent, vectorStoreId: string | null): any[] {
   const tools: any[] = [];
 
-  // Add scheduling tool
-  tools.push({
-    type: "function",
-    name: "Trigger_calendly",
-    description:
-      "When user requests to book a call, appointment or other. use this to Display a scheduling button to allow the user to book a call or appointment. Include also a message to tell the user to click on the button to book. (+ add user custom instructions)",
-    parameters: {
-      type: "object",
-      properties: {
-        button_text: {
-          type: "string",
-          description:
-            "The text to display on the scheduling button (e.g., 'Schedule a call', 'Book an appointment')",
-        },
-      },
-      required: ["button_text"],
-    },
-  });
+  // Check if scheduling is enabled for this agent
+  const schedulingEnabled =
+    typeof agent.skills_scheduling === "object" &&
+    agent.skills_scheduling !== null &&
+    (agent.skills_scheduling as any).enabled === true;
 
-  // Add scheduling instructions from agent settings if available
-  if (agent.skills_scheduling?.instructions) {
-    const lastTool = tools[tools.length - 1];
-    lastTool.description += `\n\nSpecific scheduling instructions: ${agent.skills_scheduling.instructions}`;
+  // Add scheduling tool only if it's enabled
+  if (schedulingEnabled) {
+    tools.push({
+      type: "function",
+      name: "Trigger_calendly",
+      description:
+        "When user requests to book a call, appointment or other. use this to Display a scheduling button to allow the user to book a call or appointment. Include also a message to tell the user to click on the button to book. (+ add user custom instructions)",
+      parameters: {
+        type: "object",
+        properties: {
+          button_text: {
+            type: "string",
+            description:
+              "The text to display on the scheduling button (e.g., 'Schedule a call', 'Book an appointment')",
+          },
+        },
+        required: ["button_text"],
+      },
+    });
+
+    // Add scheduling instructions from agent settings if available
+    if (agent.skills_scheduling?.instructions) {
+      const lastTool = tools[tools.length - 1];
+      lastTool.description += `\n\nSpecific scheduling instructions: ${agent.skills_scheduling.instructions}`;
+    }
   }
 
   // Add built-in file_search tool if vector store ID was found
@@ -173,7 +190,7 @@ export async function callOpenAI(
 /**
  * Extract text content from OpenAI API response
  */
-export function extractTextContent(data: any): string {
+export function extractTextContent(data: any, agent?: Agent): string {
   let finalResponseContent = "";
 
   const assistantMessage = data.output?.find(
@@ -201,6 +218,36 @@ export function extractTextContent(data: any): string {
   // If the model only returned function calls with no text, add a short intro
   if (!finalResponseContent.trim()) {
     finalResponseContent = "Sure! Here's an option you can choose:";
+  }
+
+  // Clean up any scheduling widget tags if scheduling is disabled
+  if (agent) {
+    const schedulingEnabled =
+      typeof agent.skills_scheduling === "object" &&
+      agent.skills_scheduling !== null &&
+      (agent.skills_scheduling as any).enabled === true;
+
+    if (!schedulingEnabled) {
+      // Remove any scheduling widget tags that might have been generated
+      finalResponseContent = finalResponseContent.replace(
+        /<scheduling-widget>.*?<\/scheduling-widget>/g,
+        ""
+      );
+      finalResponseContent = finalResponseContent.replace(
+        /<scheduling-widget>.*?/g,
+        ""
+      );
+
+      // Check if we inadvertently removed content
+      if (finalResponseContent.trim() === "") {
+        finalResponseContent = "I'll do my best to help you with your request.";
+      }
+
+      logger.info(
+        "Removed scheduling widget tags from response for agent without scheduling capability",
+        "CAL"
+      );
+    }
   }
 
   return finalResponseContent;

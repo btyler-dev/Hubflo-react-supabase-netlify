@@ -5,7 +5,7 @@ import { ChatInput } from "@/components/agent/chat/ChatInput";
 import { ResetButton } from "@/components/agent/chat/ResetButton";
 import { ConversationStarters } from "@/components/agent/chat/ConversationStarters";
 import { FollowUpSuggestions } from "@/components/agent/chat/FollowUpSuggestions";
-import { parseRichContent } from "@/utils/richContentParser";
+import { parseRichContent, filterRichContentByCapabilities } from "@/utils/richContentParser";
 import { useChatState } from "@/hooks/use-chat-state";
 import { ChatContextType } from "@/hooks/useChatContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -62,15 +62,21 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false }
 
   const lastAgentMessage = [...chatMessages].reverse().find(m => m.type === "agent");
 
-  const richContent = lastAgentMessage ? parseRichContent(lastAgentMessage.content) : { bottomContent: [], belowContent: [] };
-  console.log('Rich content parsed:', richContent);
+  // Parse rich content and filter based on agent capabilities
+  const parsedContent = lastAgentMessage
+    ? parseRichContent(lastAgentMessage.content)
+    : { cleanContent: '', insideContent: [], bottomContent: [], belowContent: [] };
+  const richContent = filterRichContentByCapabilities(parsedContent, agent);
+
+  console.log('Rich content parsed and filtered:', richContent);
 
   // Check if there's a scheduling widget
   const hasSchedulingWidget = richContent.belowContent?.some(item => item.type === 'SCHEDULING');
   console.log('Has scheduling widget:', hasSchedulingWidget);
   console.log('Below content items:', richContent.belowContent);
 
-  // Add "I've booked a slot" suggestion if there's a scheduling widget
+  // Add "I've booked a slot" suggestion only if there's a scheduling widget
+  // This is now handled by filterRichContentByCapabilities
   const followUpSuggestions = [
     ...richContent.bottomContent.filter(item => item.type === 'FOLLOWUP').map(item => item.content),
     ...(hasSchedulingWidget ? ["I've booked a slot"] : [])
@@ -88,13 +94,13 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false }
   const containerStyle: React.CSSProperties = isEmbedded
     ? { background: 'transparent', height: '100%', width: '100%', display: 'flex', flexDirection: 'column' }
     : {
-        background: `linear-gradient(to bottom, ${organization?.brand_color || '#3b82f6'}15 0%, #ffffff 100%)`,
-        height: '100dvh',
-      };
+      background: `linear-gradient(to bottom, ${organization?.brand_color || '#3b82f6'}15 0%, #ffffff 100%)`,
+      height: '100dvh',
+    };
 
   const hasCustomBackground = organization?.chat_background &&
-                            organization.chat_background !== 'default' &&
-                            organization.chat_background !== 'Default - Linear Background';
+    organization.chat_background !== 'default' &&
+    organization.chat_background !== 'Default - Linear Background';
 
   const customBackgroundUrl = hasCustomBackground
     ? supabase.storage.from('image_library').getPublicUrl(`chat_backgrounds/${organization.chat_background}`).data.publicUrl
@@ -200,16 +206,16 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false }
         {/* Powered by Hubflo - only show for public chats, ensure it's on top */}
         {isPublic && (
           <div className="relative z-[1] px-4 py-2 text-center bg-gray-100 border-t"> {/* Added z-[1] */}
-            <a 
-              href="https://hubflo.com/agents" 
-              target="_blank" 
+            <a
+              href="https://hubflo.com/agents"
+              target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center justify-center text-gray-400 text-xs hover:underline transition-all"
             >
               <div className="w-4 h-4 rounded-full overflow-hidden mr-1.5 flex-shrink-0">
-                <img 
-                  src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20squared%20hubflo.webp" 
-                  alt="Hubflo Logo" 
+                <img
+                  src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20squared%20hubflo.webp"
+                  alt="Hubflo Logo"
                   className="w-full h-full object-cover"
                 />
               </div>
