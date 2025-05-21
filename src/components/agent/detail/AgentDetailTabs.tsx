@@ -16,6 +16,10 @@ const AgentDetailTabs = ({
   showPreviewTab = true
 }: AgentDetailTabsProps) => {
   const { count, isLoading } = useAgentConversations(agentId);
+  
+  // Define an array of all field-related tab keys
+  const fieldTabKeys = ["fields-pre-chat", "fields-in-chat", "fields-post-chat"];
+  const isFieldTab = fieldTabKeys.includes(activeTab);
 
   const handleTabClick = (tab: string) => {
     if (onTabChange) {
@@ -48,13 +52,7 @@ const AgentDetailTabs = ({
       )}
 
       <div
-        className={`app-header-tab ${
-          activeTab === "form" || 
-          activeTab === "fields" || 
-          activeTab === "fields-pre-chat" || 
-          activeTab === "fields-in-chat" || 
-          activeTab === "fields-post-chat" ? "active" : ""
-        }`}
+        className={`app-header-tab ${isFieldTab ? "active" : ""}`}
         onClick={() => handleTabClick("fields-pre-chat")}
       >
         <span className="flex items-center">
