@@ -1,6 +1,6 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { BookOpen, Inbox, LucideHammer, LogOut, Users, Cog, Palette, Compass, Shield, LayoutDashboard, UserCog, Database, Server } from "lucide-react";
+import { BookOpen, Inbox, LucideHammer, LogOut, Users, Cog, Palette, Compass, Shield, LayoutDashboard, UserCog, Database, Server, Home, ChevronDown, ChevronRight } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -10,27 +10,26 @@ import {
   SidebarGroup,
   SidebarMenuItem,
   SidebarMenu,
-  SidebarMenuButton
+  SidebarMenuButton,
+  SidebarMenuSub,
+  SidebarMenuSubItem,
+  SidebarMenuSubButton
 } from "@/components/ui/sidebar";
+import { useState } from "react";
 
 // Main navigation items
 const navItems = [
-  { to: "/onboarding", label: "Onboarding", icon: Compass },
+  { to: "/", label: "Home", icon: Home },
   { to: "/agents", label: "Agents", icon: Users },
   { to: "/inbox", label: "Inbox", icon: Inbox },
   { to: "/contacts", label: "Contacts", icon: Users },
+  { to: "/knowledge", label: "Knowledge base", icon: BookOpen },
 ];
 
 // Settings navigation items
 const settingsItems = [
-  { to: "/settings/general", label: "General Setup", icon: Cog },
+  { to: "/settings/general", label: "General", icon: Cog },
   { to: "/settings/appearance", label: "Appearance", icon: Palette },
-];
-
-// Advanced Settings navigation items
-const advancedSettingsItems = [
-  { to: "/knowledge", label: "Knowledge", icon: BookOpen },
-  { to: "/rules", label: "Rules", icon: LucideHammer },
 ];
 
 // Super Admin navigation items
@@ -51,6 +50,7 @@ const AppSidebar = () => {
   const { user, organization, signOut, isAdmin } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const isActive = (path: string) => {
     // For agents section
@@ -104,42 +104,42 @@ const AppSidebar = () => {
               </SidebarMenuButton>
             </SidebarMenuItem>
           ))}
-        </SidebarMenu>
-      </SidebarGroup>
-
-      <SidebarGroup className="mt-6">
-        <div className="px-4 mb-2 text-xs font-medium text-sidebar-foreground/70">
-          Settings
-        </div>
-        <SidebarMenu>
-          {settingsItems.map((item) => (
-            <SidebarMenuItem key={item.to}>
-              <SidebarMenuButton asChild isActive={isActive(item.to)}>
-                <Link to={item.to} className="flex items-center gap-3 w-full">
-                  <item.icon className="h-5 w-5" />
-                  <span>{item.label}</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          ))}
-        </SidebarMenu>
-      </SidebarGroup>
-
-      <SidebarGroup className="mt-6">
-        <div className="px-4 mb-2 text-xs font-medium text-sidebar-foreground/70">
-          Advanced Settings
-        </div>
-        <SidebarMenu>
-          {advancedSettingsItems.map((item) => (
-            <SidebarMenuItem key={item.to}>
-              <SidebarMenuButton asChild isActive={isActive(item.to)}>
-                <Link to={item.to} className="flex items-center gap-3 w-full">
-                  <item.icon className="h-5 w-5" />
-                  <span>{item.label}</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          ))}
+          
+          {/* Settings as a collapsible item */}
+          <SidebarMenuItem>
+            <SidebarMenuButton 
+              onClick={() => setSettingsOpen(!settingsOpen)}
+              className="flex items-center justify-between w-full"
+            >
+              <div className="flex items-center gap-3">
+                <Cog className="h-5 w-5" />
+                <span>Settings</span>
+              </div>
+              {settingsOpen ? (
+                <ChevronDown className="h-4 w-4" />
+              ) : (
+                <ChevronRight className="h-4 w-4" />
+              )}
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          
+          {settingsOpen && (
+            <SidebarMenuSub>
+              {settingsItems.map((item) => (
+                <SidebarMenuSubItem key={item.to}>
+                  <SidebarMenuSubButton 
+                    asChild 
+                    isActive={isActive(item.to)}
+                  >
+                    <Link to={item.to} className="flex items-center gap-3 w-full">
+                      <item.icon className="h-4 w-4" />
+                      <span>{item.label}</span>
+                    </Link>
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+              ))}
+            </SidebarMenuSub>
+          )}
         </SidebarMenu>
       </SidebarGroup>
 
@@ -207,7 +207,7 @@ const AppSidebar = () => {
         <SidebarMenu>
           <SidebarMenuItem key="back-to-app">
             <SidebarMenuButton asChild isActive={false}>
-              <Link to="/onboarding" className="flex items-center gap-3 w-full">
+              <Link to="/" className="flex items-center gap-3 w-full">
                 <Compass className="h-5 w-5" />
                 <span>Back to Main App</span>
               </Link>
@@ -221,17 +221,12 @@ const AppSidebar = () => {
   return (
     <Sidebar>
       <SidebarContent>
-        <div className="px-3 py-5 md:py-7 flex flex-col items-center gap-2">
-          <Avatar className="h-16 w-16">
-            <AvatarImage src="/lovable-uploads/124f7a66-5ec7-453e-a26f-4c6c7b65eee9.png" alt="FirmAgent" />
-            <AvatarFallback className="text-lg font-semibold">
-              FA
-            </AvatarFallback>
-          </Avatar>
-          <div className="text-center">
-            <h1 className="text-[16px] font-medium text-sidebar-foreground">FirmAgent</h1>
-            <p className="text-xs text-sidebar-foreground/50">By Hubflo</p>
-          </div>
+        <div className="px-3 py-5 pb-2 md:py-7 md:pb-2 flex justify-center">
+          <img 
+            src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20horizontal%20white%20agents.svg" 
+            alt="FirmAgent Logo" 
+            className="h-[50px] w-auto pr-5" 
+          />
         </div>
         <ScrollArea className="h-[calc(100vh-200px)]">
           {isSuperAdminSection ? renderSuperAdminNavigation() : renderRegularNavigation()}

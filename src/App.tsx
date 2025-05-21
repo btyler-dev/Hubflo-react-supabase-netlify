@@ -68,10 +68,10 @@ export default function App() {
           <Route path="/api/agents/:publicId/public" element={<PublicAgentAPI />} />
 
           <Route path="/" element={<ProtectedRoute><Outlet /></ProtectedRoute>}>
-            <Route index element={<Navigate to="/home" replace />} />
-            <Route path="/onboarding" element={<Navigate to="/home" replace />} />
-            <Route path="/organization-setup" element={<OrganizationSetup />} />
+            <Route index element={<Home />} />
+            <Route path="/onboarding" element={<Navigate to="/" replace />} />
             <Route path="/home" element={<Home />} />
+            <Route path="/organization-setup" element={<OrganizationSetup />} />
 
             <Route path="/settings/general" element={<GeneralSetupPage />} />
             <Route path="/settings/appearance" element={<AppearanceSettingsPage />} />
