@@ -173,7 +173,7 @@ const AgentDetail = () => {
         </div>
 
         <div className="flex-1 overflow-auto">
-          <div className="max-w-[56rem] mx-auto px-6 py-8 pt-[17rem]">
+          <div className="max-w-[56rem] mx-auto px-6 py-8 pt-[16rem]">
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex-1 flex flex-col h-full">
               <TabsContent value="settings" className="h-full w-full mt-0">
                 <AgentSettingsTab agent={agent} updateAgent={updateAgent} />
