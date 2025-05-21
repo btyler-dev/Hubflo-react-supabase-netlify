@@ -51,9 +51,9 @@ const Register = () => {
         />
       )}
       
-      <div className="max-w-md w-full mx-auto">
-        <div className="rounded-lg bg-gradient-to-t from-amber-100 via-amber-50 to-white p-6 mb-6 flex flex-col justify-between">
-          <div>
+      <div className="w-full mb-8">
+        <div className="rounded-lg bg-gradient-to-t from-amber-100 via-amber-50 to-white p-6 pb-0 flex flex-col justify-between">
+          <div className="flex justify-center">
             <img 
               src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/hubflo%20agents%20horizontal%20dark.svg" 
               alt="Hubflo Agents Logo" 
@@ -64,14 +64,16 @@ const Register = () => {
             <img 
               src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/hubflo%20agents%20new.png" 
               alt="Hubflo Agents" 
-              className="w-3/4 h-auto mt-4" 
+              className="w-[95%] h-auto mt-4" 
             />
           </div>
         </div>
-        
+      </div>
+      
+      <div className="max-w-md w-full mx-auto">
         <div className="text-center mb-8">
           <h1 className="text-2xl font-bold">Get started for free</h1>
-          <p className="text-gray-600 mt-2">
+          <p className="text-gray-600 mt-2 text-sm">
             You're just a few steps away from automating your work and growing your business with AI Agents.
           </p>
         </div>
