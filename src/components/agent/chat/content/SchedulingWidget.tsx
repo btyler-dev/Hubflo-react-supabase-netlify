@@ -45,12 +45,41 @@ export const SchedulingWidget: React.FC<SchedulingWidgetProps> = ({
   const [scriptLoaded, setScriptLoaded] = useState(false);
   const [bookingComplete, setBookingComplete] = useState(false);
   const context = useChatContext();
+
+  // Add safety checks to prevent null reference errors
+  if (!context) {
+    return (
+      <div className="w-full p-3 bg-red-50 text-red-600 border border-red-200 rounded-md my-2 text-sm">
+        Chat context not available. Please refresh the page and try again.
+      </div>
+    );
+  }
+
   const { agent, organization, agentChatUser, conversationId, handleSendMessage, calendlyMeta } = context;
   // Get setCalendlyMeta from context
   const setCalendlyMeta = context?.setCalendlyMeta;
 
-  // Use provided link or agent-level link
-  const schedulingLink = url || (agent?.skills_scheduling as Record<string, unknown>)?.scheduling_link as string;
+  // Check if agent has scheduling enabled
+  if (!agent || !agent.skills_scheduling || !agent.skills_scheduling.enabled) {
+    console.error('Scheduling widget rendered for agent without scheduling enabled');
+    return (
+      <div className="w-full p-3 bg-yellow-50 text-yellow-700 border border-yellow-200 rounded-md my-2 text-sm">
+        Scheduling is not available for this agent. The administrator needs to enable and configure this feature.
+      </div>
+    );
+  }
+
+  // Use provided link or agent-level link with proper null/undefined handling
+  const schedulingLink = url || (agent?.skills_scheduling?.scheduling_link || '');
+
+  // Check if we have a valid scheduling link
+  if (!schedulingLink) {
+    return (
+      <div className="w-full p-3 bg-yellow-50 text-yellow-700 border border-yellow-200 rounded-md my-2 text-sm">
+        No scheduling link configured. Please contact the administrator.
+      </div>
+    );
+  }
 
   const primaryColor = organization?.brand_color || '#4F46E5';
   const darkerColor = adjustColor(primaryColor, -20);

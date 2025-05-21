@@ -28,6 +28,7 @@ import {
   extractFunctionCalls,
   processFunctionCalls,
   processWebSearch,
+  detectSchedulingRequest,
 } from "@/tool-handler.ts";
 
 serve(async (req) => {
@@ -80,6 +81,9 @@ serve(async (req) => {
       throw new Error("No user message found in the conversation");
     }
 
+    // Check if user is attempting to schedule when it's not available
+    detectSchedulingRequest(lastUserMessage, agent);
+
     // Fetch form fields if Supabase credentials are available
     const formFields = await fetchFormFields(agent.id);
 
@@ -114,7 +118,7 @@ serve(async (req) => {
     );
 
     // Extract and process text content from response
-    let finalResponseContent = extractTextContent(data);
+    let finalResponseContent = extractTextContent(data, agent);
 
     // Check if response contains Calendly links in text
     checkForCalendlyLinks(finalResponseContent);
@@ -125,7 +129,8 @@ serve(async (req) => {
 
     const { additionalContent, calendlyInfo } = processFunctionCalls(
       allFunctionCalls,
-      responseId
+      responseId,
+      agent
     );
 
     // Add any additional content from function processing

@@ -58,3 +58,17 @@ export function debug(
     );
   }
 }
+
+/**
+ * Log warning message
+ */
+export function warn(
+  message: string,
+  tag: LogTags = "GENERAL",
+  data?: unknown
+): void {
+  console.warn(
+    `[FN:${FUNCTION_NAME}][${tag}][WARN] ${message}`,
+    data !== undefined ? data : ""
+  );
+}
