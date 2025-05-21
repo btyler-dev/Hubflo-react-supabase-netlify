@@ -64,7 +64,7 @@ const Register = () => {
             <img 
               src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/hubflo%20agents%20new.png" 
               alt="Hubflo Agents" 
-              className="w-[95%] h-auto mt-4" 
+              className="w-[95%] max-w-[320px] h-auto mt-4" 
             />
           </div>
         </div>
@@ -166,10 +166,10 @@ const Register = () => {
 
             <div className="text-xs text-gray-500 text-center mt-4">
               By signing up, you agree to our{" "}
-              <a href="https://www.hubflo.com/utility-pages/terms-of-service" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
+              <a href="https://www.hubflo.com/utility-pages/terms-of-service" target="_blank" rel="noopener noreferrer" className="text-[#ecb22d] hover:text-[#d9a429] hover:underline">
                 Terms of Service
               </a> and{" "}
-              <a href="https://www.hubflo.com/utility-pages/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">
+              <a href="https://www.hubflo.com/utility-pages/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-[#ecb22d] hover:text-[#d9a429] hover:underline">
                 Privacy Policy
               </a>
             </div>
@@ -179,7 +179,7 @@ const Register = () => {
         <div className="mt-8 text-center">
           <div className="text-sm text-gray-600">
             Already have an account?{" "}
-            <Link to="/login" className="text-blue-600 hover:text-blue-800 hover:underline font-medium">
+            <Link to="/login" className="text-[#ecb22d] hover:text-[#d9a429] hover:underline font-medium">
               Sign in
             </Link>
           </div>

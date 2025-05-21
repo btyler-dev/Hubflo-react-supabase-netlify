@@ -107,7 +107,7 @@ const ResetPassword = () => {
             <img 
               src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/hubflo%20agents%20new.png" 
               alt="Hubflo Agents" 
-              className="w-[95%] h-auto mt-4" 
+              className="w-[95%] max-w-[320px] h-auto mt-4" 
             />
           </div>
         </div>
@@ -128,7 +128,7 @@ const ResetPassword = () => {
             <Button 
               onClick={() => navigate("/forgot-password")} 
               variant="outline"
-              className="border-blue-300 hover:bg-blue-50"
+              className="border-[#ecb22d] hover:bg-amber-50"
             >
               Request New Reset Link
             </Button>
@@ -238,7 +238,7 @@ const ResetPassword = () => {
         <div className="mt-8 text-center">
           <div className="text-sm text-gray-600">
             Remember your password?{" "}
-            <a href="/login" className="text-blue-600 hover:text-blue-800 hover:underline font-medium">
+            <a href="/login" className="text-[#ecb22d] hover:text-[#d9a429] hover:underline font-medium">
               Back to login
             </a>
           </div>

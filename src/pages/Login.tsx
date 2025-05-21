@@ -86,7 +86,7 @@ const Login = () => {
             <img 
               src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/hubflo%20agents%20new.png" 
               alt="Hubflo Agents" 
-              className="w-[95%] h-auto mt-4" 
+              className="w-[95%] max-w-[320px] h-auto mt-4" 
             />
           </div>
         </div>
@@ -166,7 +166,7 @@ const Login = () => {
               />
               <Link
                 to="/forgot-password"
-                className="text-sm text-blue-600 hover:text-blue-800 hover:underline"
+                className="text-sm text-[#ecb22d] hover:text-[#d9a429] hover:underline"
               >
                 Forgot password?
               </Link>
@@ -197,7 +197,7 @@ const Login = () => {
             Don't have an account?{" "}
             <Link
               to="/register"
-              className="text-blue-600 hover:text-blue-800 hover:underline font-medium"
+              className="text-[#ecb22d] hover:text-[#d9a429] hover:underline font-medium"
             >
               Sign up
             </Link>
@@ -206,8 +206,8 @@ const Login = () => {
 
         <div className="mt-8 text-center text-xs text-gray-500">
           By signing up, you agree to our{" "}
-          <a href="#" className="text-blue-600 hover:underline">Privacy Policy</a> and{" "}
-          <a href="#" className="text-blue-600 hover:underline">Terms of Service</a>
+          <a href="#" className="text-[#ecb22d] hover:text-[#d9a429] hover:underline">Privacy Policy</a> and{" "}
+          <a href="#" className="text-[#ecb22d] hover:text-[#d9a429] hover:underline">Terms of Service</a>
         </div>
       </div>
     </div>
