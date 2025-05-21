@@ -199,6 +199,23 @@ const AgentDetail = () => {
   const welcomeMessage = agent.welcome_message || "Hi! How can I assist you?";
   const brandColor = organization?.brand_color || "#060520";
 
+  // Fields section common content
+  const renderFieldsSection = () => (
+    <>
+      {/* Info box at top - outside the tabs */}
+      <div className="bg-gray-100 rounded-lg p-4 mb-4 border border-gray-300">
+        <p className="text-sm text-gray-700 flex items-start">
+          <Info className="h-4 w-4 mr-2 text-blue-600 mt-0.5 flex-shrink-0" />
+          Fields can be collected by the AI during a conversation with a user.
+          The AI will ask for these fields to gather information.
+        </p>
+      </div>
+      
+      {/* Fields sub-tabs navigation */}
+      <FieldsTabs activeFieldTab={activeFieldTab} onTabChange={handleTabChange} />
+    </>
+  );
+
   return (
     <MainLayout>
       <div className="w-full flex flex-col flex-1 bg-white">
@@ -222,22 +239,12 @@ const AgentDetail = () => {
               {/* Fields tabs */}
               <TabsContent value="fields-pre-chat" className="h-full w-full mt-0">
                 <div className="space-y-6">
-                  {/* Info box at top */}
-                  <div className="bg-gray-100 rounded-lg p-4 mb-4 border border-gray-300">
-                    <p className="text-sm text-gray-700 flex items-start">
-                      <Info className="h-4 w-4 mr-2 text-blue-600 mt-0.5 flex-shrink-0" />
-                      Fields can be collected by the AI during a conversation with a user.
-                      The AI will ask for these fields to gather information.
-                    </p>
-                  </div>
-                  
-                  {/* Fields sub-tabs navigation */}
-                  <FieldsTabs activeFieldTab={activeFieldTab} onTabChange={handleTabChange} />
+                  {renderFieldsSection()}
                   
                   {/* Fields description */}
                   <div className="mb-6">
                     <h2 className="text-lg font-medium text-gray-900 mb-2">Before the chat starts (form)</h2>
-                    <p className="text-gray-600">These fields will be collected from the user before the chat starts. For example, name, email, or any other information you want to collect upfront.</p>
+                    <p className="text-sm text-gray-600">These fields will be collected from the user before the chat starts. For example, name, email, or any other information you want to collect upfront.</p>
                   </div>
                   
                   {/* Fields content */}
@@ -247,13 +254,12 @@ const AgentDetail = () => {
               
               <TabsContent value="fields-in-chat" className="h-full w-full mt-0">
                 <div className="space-y-6">
-                  {/* Fields sub-tabs navigation */}
-                  <FieldsTabs activeFieldTab={activeFieldTab} onTabChange={handleTabChange} />
+                  {renderFieldsSection()}
                   
                   {/* Fields description */}
                   <div className="mb-6">
                     <h2 className="text-lg font-medium text-gray-900 mb-2">During the chat (asked by the AI agent)</h2>
-                    <p className="text-gray-600">These fields will be collected by the AI naturally during the conversation. For example, asking about project goals, timeline, or specific preferences.</p>
+                    <p className="text-sm text-gray-600">These fields will be collected by the AI naturally during the conversation. For example, asking about project goals, timeline, or specific preferences.</p>
                   </div>
                   
                   {/* Fields content */}
@@ -263,13 +269,12 @@ const AgentDetail = () => {
               
               <TabsContent value="fields-post-chat" className="h-full w-full mt-0">
                 <div className="space-y-6">
-                  {/* Fields sub-tabs navigation */}
-                  <FieldsTabs activeFieldTab={activeFieldTab} onTabChange={handleTabChange} />
+                  {renderFieldsSection()}
                   
                   {/* Fields description */}
                   <div className="mb-6">
                     <h2 className="text-lg font-medium text-gray-900 mb-2">Extracted post chat</h2>
-                    <p className="text-gray-600">These fields will be automatically extracted from the conversation after it ends. For example, summarizing key points, extracting action items, or identifying important information.</p>
+                    <p className="text-sm text-gray-600">These fields will be automatically extracted from the conversation after it ends. For example, summarizing key points, extracting action items, or identifying important information.</p>
                   </div>
                   
                   {/* Fields content */}
