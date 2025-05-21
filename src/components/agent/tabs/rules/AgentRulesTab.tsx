@@ -76,14 +76,10 @@ const AgentRulesTab = ({ agentId }: AgentRulesTabProps) => {
   return (
     <div className="container mx-auto py-6 max-w-4xl">
       <div className="flex justify-between items-center mb-6">
-        <div className="text-sm text-muted-foreground">
-          {!isLoading && `${rules.length} active rules`}
-        </div>
-        <div className="flex gap-2">
-          <Button onClick={() => handleOpenModal()} size="sm">
-            <Plus className="mr-2 h-4 w-4" /> Add Rule
-          </Button>
-        </div>
+        <h2 className="text-xl font-semibold">Rules</h2>
+        <Button onClick={() => handleOpenModal()} size="sm">
+          <Plus className="mr-2 h-4 w-4" /> Add Rule
+        </Button>
       </div>
       
       {isLoading ? (
@@ -95,19 +91,18 @@ const AgentRulesTab = ({ agentId }: AgentRulesTabProps) => {
           ))}
         </div>
       ) : rules.length === 0 ? (
-        <Card className="border-dashed">
-          <CardHeader>
-            <CardTitle>No Rules Created</CardTitle>
-            <CardDescription>
-              Rules allow you to define custom behaviors for this agent
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button onClick={() => handleOpenModal()} variant="outline" className="w-full">
-              <Plus className="h-4 w-4 mr-2" /> Create Your First Rule
-            </Button>
-          </CardContent>
-        </Card>
+        <div className="flex flex-col items-center justify-center text-center p-8 border border-dashed rounded-lg bg-background">
+          <div className="h-20 w-20 rounded-full flex items-center justify-center bg-muted mb-6">
+            <Plus className="h-10 w-10 text-muted-foreground" />
+          </div>
+          <h3 className="text-lg font-medium mb-2">No rules to define agent behavior</h3>
+          <p className="text-muted-foreground mb-6 max-w-md">
+            Add rules for the AI to collect from users during conversations.
+          </p>
+          <Button onClick={() => handleOpenModal()}>
+            <Plus className="mr-2 h-4 w-4" /> Add Rule
+          </Button>
+        </div>
       ) : (
         <div className="space-y-3 w-full">
           {rules.map(rule => (
