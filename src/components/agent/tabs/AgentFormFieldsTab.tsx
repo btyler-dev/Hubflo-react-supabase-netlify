@@ -635,19 +635,68 @@ const AgentFormFieldsTab = ({ agent, fieldSection = 'in_conversation' }: AgentFo
         </div>
       ) : !isEditing ? (
         <div className="space-y-6">
-          {/* Info Box at the top */}
-          <div className="bg-gray-100 rounded-lg p-4 mb-4 border border-gray-300">
-            <p className="text-sm text-gray-700 flex items-start">
-              <Info className="h-4 w-4 mr-2 text-blue-600 mt-0.5 flex-shrink-0" />
-              Fields can be collected by the AI during a conversation with a user.
-              The AI will ask for these fields to gather information.
-            </p>
-          </div>
-        
           {/* Field content - show appropriate fields based on section */}
           {fieldSection === 'pre-session' && (
             <div>
+              {/* Show system fields toggles first on pre-chat tab */}
+              <div className="mb-8">
+                <h3 className="text-md font-medium text-gray-700 mb-3">Contact information</h3>
+                <div className="grid grid-cols-3 gap-3 mb-4">
+                  {/* Name Toggle */}
+                  <div className="flex items-center justify-between p-4 border rounded-lg bg-gray-50">
+                    <div className="space-y-1 flex-1">
+                      <div className="flex items-center gap-2">
+                        <User className="h-4 w-4 mr-2 text-gray-500" />
+                        <h3 className="font-medium text-gray-900 text-sm">Name</h3>
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-center space-x-2">
+                      <FieldToggle 
+                        enabled={requireName}
+                        onToggle={(checked) => toggleFieldRequirement('requireName', checked)}
+                      />
+                    </div>
+                  </div>
+                  
+                  {/* Email Toggle */}
+                  <div className="flex items-center justify-between p-4 border rounded-lg bg-gray-50">
+                    <div className="space-y-1 flex-1">
+                      <div className="flex items-center gap-2">
+                        <Mail className="h-4 w-4 mr-2 text-gray-500" />
+                        <h3 className="font-medium text-gray-900 text-sm">Email</h3>
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-center space-x-2">
+                      <FieldToggle 
+                        enabled={requireEmail}
+                        onToggle={(checked) => toggleFieldRequirement('requireEmail', checked)}
+                      />
+                    </div>
+                  </div>
+                  
+                  {/* Phone Number Toggle */}
+                  <div className="flex items-center justify-between p-4 border rounded-lg bg-gray-50">
+                    <div className="space-y-1 flex-1">
+                      <div className="flex items-center gap-2">
+                        <Phone className="h-4 w-4 mr-2 text-gray-500" />
+                        <h3 className="font-medium text-gray-900 text-sm">Phone Number</h3>
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-center space-x-2">
+                      <FieldToggle 
+                        enabled={requirePhoneNumber}
+                        onToggle={(checked) => toggleFieldRequirement('requirePhoneNumber', checked)}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            
               {/* Pre-Session Fields */}
+              <h3 className="text-md font-medium text-gray-700 mb-3">Additional pre-chat fields</h3>
               {filteredFields.length > 0 ? (
                 <div className="grid gap-3 mt-4">
                   {filteredFields.map((field, index) => renderFieldCard(field, formFields.indexOf(field)))}
@@ -732,6 +781,24 @@ const AgentFormFieldsTab = ({ agent, fieldSection = 'in_conversation' }: AgentFo
           
           {fieldSection === 'post_conversation' && (
             <div>
+              {/* Add default conversation summary card */}
+              <div className="mb-4">
+                <div 
+                  className="flex items-center justify-between p-4 border rounded-lg bg-gray-50"
+                >
+                  <div className="space-y-1 flex-1">
+                    <div className="flex items-center gap-2">
+                      <Wand2 className="h-4 w-4 mr-2 text-purple-500" />
+                      <h3 className="font-medium text-gray-900 text-sm">Conversation Summary</h3>
+                      <span className="text-xs bg-gray-200 text-gray-600 px-2 py-0.5 rounded">Default</span>
+                    </div>
+                    <p className="text-sm text-gray-500">
+                      By default, your agent will provide you with a summary of all conversations
+                    </p>
+                  </div>
+                </div>
+              </div>
+              
               {/* Post-Conversation Fields */}
               {filteredFields.length > 0 ? (
                 <div className="grid gap-3">
@@ -743,9 +810,9 @@ const AgentFormFieldsTab = ({ agent, fieldSection = 'in_conversation' }: AgentFo
                     <div className="bg-white p-3 rounded-full border shadow-sm">
                       <Wand2 className="h-8 w-8 text-purple-600" />
                     </div>
-                    <h3 className="font-medium text-gray-900">No extraction fields defined</h3>
+                    <h3 className="font-medium text-gray-900">No additional extraction fields defined</h3>
                     <p className="text-sm max-w-md mx-auto">
-                      Define fields to extract from conversations after they end.
+                      Define additional fields to extract from conversations after they end.
                     </p>
                     <Button
                       onClick={handleAddField}
@@ -758,6 +825,7 @@ const AgentFormFieldsTab = ({ agent, fieldSection = 'in_conversation' }: AgentFo
                 </div>
               )}
               
+              {/* Add Button - only show when we have fields */}
               {filteredFields.length > 0 && (
                 <div className="mt-4 flex justify-start">
                   <Button
@@ -769,65 +837,6 @@ const AgentFormFieldsTab = ({ agent, fieldSection = 'in_conversation' }: AgentFo
                   </Button>
                 </div>
               )}
-            </div>
-          )}
-          
-          {/* Show system fields toggles only on pre-chat tab */}
-          {fieldSection === 'pre-session' && (
-            <div className="mt-8">
-              <h3 className="text-md font-medium text-gray-700 mb-3">Contact information</h3>
-              <div className="grid grid-cols-3 gap-3 mb-4">
-                {/* Name Toggle */}
-                <div className="flex items-center justify-between p-4 border rounded-lg bg-gray-50">
-                  <div className="space-y-1 flex-1">
-                    <div className="flex items-center gap-2">
-                      <User className="h-4 w-4 mr-2 text-gray-500" />
-                      <h3 className="font-medium text-gray-900 text-sm">Name</h3>
-                    </div>
-                  </div>
-                  
-                  <div className="flex items-center space-x-2">
-                    <FieldToggle 
-                      enabled={requireName}
-                      onToggle={(checked) => toggleFieldRequirement('requireName', checked)}
-                    />
-                  </div>
-                </div>
-                
-                {/* Email Toggle */}
-                <div className="flex items-center justify-between p-4 border rounded-lg bg-gray-50">
-                  <div className="space-y-1 flex-1">
-                    <div className="flex items-center gap-2">
-                      <Mail className="h-4 w-4 mr-2 text-gray-500" />
-                      <h3 className="font-medium text-gray-900 text-sm">Email</h3>
-                    </div>
-                  </div>
-                  
-                  <div className="flex items-center space-x-2">
-                    <FieldToggle 
-                      enabled={requireEmail}
-                      onToggle={(checked) => toggleFieldRequirement('requireEmail', checked)}
-                    />
-                  </div>
-                </div>
-                
-                {/* Phone Number Toggle */}
-                <div className="flex items-center justify-between p-4 border rounded-lg bg-gray-50">
-                  <div className="space-y-1 flex-1">
-                    <div className="flex items-center gap-2">
-                      <Phone className="h-4 w-4 mr-2 text-gray-500" />
-                      <h3 className="font-medium text-gray-900 text-sm">Phone Number</h3>
-                    </div>
-                  </div>
-                  
-                  <div className="flex items-center space-x-2">
-                    <FieldToggle 
-                      enabled={requirePhoneNumber}
-                      onToggle={(checked) => toggleFieldRequirement('requirePhoneNumber', checked)}
-                    />
-                  </div>
-                </div>
-              </div>
             </div>
           )}
         </div>
@@ -974,7 +983,7 @@ const AgentFormFieldsTab = ({ agent, fieldSection = 'in_conversation' }: AgentFo
                       <FormLabel className="text-gray-700">{activeSection === 'post_conversation' ? 'Required field' : 'Required field'}</FormLabel>
                       <p className="text-sm text-gray-500">
                         {activeSection === 'post_conversation' 
-                          ? "AI will be instructed that this field must be extracted if present in the conversation"
+                          ? "This field should always be provided by the agent"
                           : "Users must answer this field before the conversation can be completed"
                         }
                       </p>
