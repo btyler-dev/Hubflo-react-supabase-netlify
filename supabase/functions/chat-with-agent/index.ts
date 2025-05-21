@@ -28,6 +28,7 @@ import {
   extractFunctionCalls,
   processFunctionCalls,
   processWebSearch,
+  detectSchedulingRequest,
 } from "@/tool-handler.ts";
 
 serve(async (req) => {
@@ -79,6 +80,9 @@ serve(async (req) => {
     if (!lastUserMessage) {
       throw new Error("No user message found in the conversation");
     }
+
+    // Check if user is attempting to schedule when it's not available
+    detectSchedulingRequest(lastUserMessage, agent);
 
     // Fetch form fields if Supabase credentials are available
     const formFields = await fetchFormFields(agent.id);

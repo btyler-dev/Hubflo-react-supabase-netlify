@@ -1,7 +1,7 @@
 /**
  * Tool handler service for processing OpenAI function calls
  */
-import { FunctionCall, CalendlyInfo } from "./types.ts";
+import { FunctionCall, CalendlyInfo, Agent } from "./types.ts";
 import * as logger from "./logger.ts";
 
 /**
@@ -104,6 +104,51 @@ export function processFunctionCalls(
   }
 
   return { additionalContent, calendlyInfo, toolOutputs: toolOutputsToSend };
+}
+
+/**
+ * Check if the user message contains a scheduling request when scheduling is disabled
+ * This helps detect mismatches between AI responses and agent capabilities
+ */
+export function detectSchedulingRequest(
+  lastUserMessage: { content: string },
+  agent: Agent
+): void {
+  // Check if scheduling is disabled
+  const schedulingEnabled =
+    typeof agent.skills_scheduling === "object" &&
+    agent.skills_scheduling !== null &&
+    (agent.skills_scheduling as any).enabled === true;
+
+  if (!schedulingEnabled) {
+    // Check if message contains scheduling keywords
+    const messageText = lastUserMessage.content.toLowerCase();
+    const schedulingKeywords = [
+      "book",
+      "schedule",
+      "appointment",
+      "meeting",
+      "slot",
+      "calendar",
+      "call",
+      "booking",
+    ];
+
+    const containsSchedulingRequest = schedulingKeywords.some((keyword) =>
+      messageText.includes(keyword)
+    );
+
+    if (containsSchedulingRequest) {
+      logger.warn(
+        "Scheduling request detected but scheduling is DISABLED for this agent",
+        "CAL",
+        {
+          agent_id: agent.id,
+          message_excerpt: lastUserMessage.content.substring(0, 50),
+        }
+      );
+    }
+  }
 }
 
 /**

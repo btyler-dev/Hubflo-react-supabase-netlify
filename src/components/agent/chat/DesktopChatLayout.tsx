@@ -11,6 +11,7 @@ import { FollowUpSuggestions } from '@/components/agent/chat/FollowUpSuggestions
 import { parseRichContent } from '@/utils/richContentParser';
 import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { filterRichContentByCapabilities } from '@/utils/richContentParser';
 
 // Define custom organization type for UI-specific properties
 type OrganizationWithUI = Tables<"organizations"> & {
@@ -50,7 +51,7 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
     textColor,
     conversationState
   } = useChatContext();
-  
+
   const [searchParams] = useSearchParams();
   const hideNavBar = searchParams.get('hideNavBar') === 'true';
   const isEmbedded = searchParams.get('embed') === 'true' || searchParams.get('embedBubble') === 'true';
@@ -64,24 +65,25 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
   const showConversationStarters = chatMessages.length === 1 && agent?.conversation_starters?.length > 0;
 
   // Get the last agent message for follow-up suggestions
-  const lastAgentMessage = chatMessages.length > 0 
-    ? [...chatMessages].reverse().find(m => m.type === "agent") 
+  const lastAgentMessage = chatMessages.length > 0
+    ? [...chatMessages].reverse().find(m => m.type === "agent")
     : null;
-  
+
   // Extract follow-up suggestions and scheduling widgets
-  const richContent = lastAgentMessage 
-    ? parseRichContent(lastAgentMessage.content) 
-    : { bottomContent: [], belowContent: [] };
-  
+  const parsedContent = lastAgentMessage
+    ? parseRichContent(lastAgentMessage.content)
+    : { cleanContent: '', insideContent: [], bottomContent: [], belowContent: [] };
+  const richContent = filterRichContentByCapabilities(parsedContent, agent);
+
   // Check if there's a scheduling widget
   const hasSchedulingWidget = richContent.belowContent?.some(item => item.type === 'SCHEDULING');
-  
+
   // Combine all suggestions
   const followUpSuggestions = [
     ...richContent.bottomContent.filter(item => item.type === 'FOLLOWUP').map(item => item.content),
     ...(hasSchedulingWidget ? ["I've booked a slot"] : [])
   ];
-  
+
   // Only show follow-ups if they exist and we're not showing conversation starters
   const showFollowUps = followUpSuggestions.length > 0 && !showConversationStarters;
 
@@ -89,12 +91,12 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
   const containerStyle = isEmbedded
     ? { background: 'transparent' }
     : {
-        background: `linear-gradient(to bottom, ${organization?.brand_color || '#3b82f6'}15 0%, #ffffff 100%)`,
-      };
+      background: `linear-gradient(to bottom, ${organization?.brand_color || '#3b82f6'}15 0%, #ffffff 100%)`,
+    };
 
   const hasCustomBackground = organization?.chat_background &&
-                            organization.chat_background !== 'default' &&
-                            organization.chat_background !== 'Default - Linear Background';
+    organization.chat_background !== 'default' &&
+    organization.chat_background !== 'Default - Linear Background';
 
   const customBackgroundUrl = hasCustomBackground
     ? supabase.storage.from('image_library').getPublicUrl(`chat_backgrounds/${organization.chat_background}`).data.publicUrl
@@ -104,7 +106,7 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
     <div className={`flex flex-col ${isEmbedded ? 'h-full' : 'h-screen'} w-full overflow-hidden`}>
       {/* Navbar - only shown if not explicitly hidden */}
       {!hideNavBar && !hideHeader && (
-        <PublicAgentNavBar 
+        <PublicAgentNavBar
           organization={organization}
           agent={agent}
           brandColor={brandColor}
@@ -112,7 +114,7 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
       )}
 
       {/* Main Chat Area */}
-      <div 
+      <div
         className="flex-1 flex flex-col overflow-hidden relative"
         style={containerStyle}
       >
@@ -221,15 +223,15 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
                     </div>
                   </div>
                 )}
-                
+
                 {/* Follow-up suggestions - right aligned, no full-width border */}
                 {showFollowUps && (
                   <div className="max-w-[770px] mx-auto p-4">
                     <div className="flex justify-end">
-                      <FollowUpSuggestions 
-                        suggestions={followUpSuggestions} 
-                        onSuggestionClick={handleSendMessage} 
-                        brandColor={brandColor} 
+                      <FollowUpSuggestions
+                        suggestions={followUpSuggestions}
+                        onSuggestionClick={handleSendMessage}
+                        brandColor={brandColor}
                       />
                     </div>
                   </div>
@@ -256,22 +258,22 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
           )}
         </div>
       </div>
-      
+
       {/* Footer */}
       {/* Legal disclaimer removed as requested */}
-      
+
       {/* Powered by Hubflo */}
       <div className="px-4 py-2 text-center bg-gray-100 border-t">
-        <a 
-          href="https://hubflo.com/agents" 
-          target="_blank" 
+        <a
+          href="https://hubflo.com/agents"
+          target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center justify-center text-gray-400 text-xs hover:underline transition-all"
         >
           <div className="w-4 h-4 rounded-full overflow-hidden mr-1.5 flex-shrink-0">
-            <img 
-              src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20squared%20hubflo.webp" 
-              alt="Hubflo Logo" 
+            <img
+              src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20squared%20hubflo.webp"
+              alt="Hubflo Logo"
               className="w-full h-full object-cover"
             />
           </div>
