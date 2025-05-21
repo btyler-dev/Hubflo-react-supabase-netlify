@@ -15,6 +15,7 @@ import { useMessageSending } from "@/hooks/chat/useMessageSending";
 import { saveUserMessage, saveAssistantMessage, saveSystemMessage } from "@/services/messages";
 import { Tables } from "@/types/database.types";
 import { chatPersistenceService } from "@/services/chatPersistenceService";
+import { supabase } from "@/lib/supabase";
 
 interface ChatProviderProps {
   agent: Tables<"agents">;
@@ -234,6 +235,28 @@ export const ChatProvider = ({
         } catch (saveErr) {
           console.error("Failed to save assistant message to database:", saveErr);
           // Continue with the conversation even if saving fails
+        }
+
+        // Increment conversations_this_month for the organization
+        if (organization?.id) {
+          try {
+            // Fetch current value
+            const { data: orgData, error: orgError } = await supabase
+              .from('organizations')
+              .select('conversations_this_month')
+              .eq('id', organization.id)
+              .single();
+            if (!orgError && orgData) {
+              const currentCount = orgData.conversations_this_month || 0;
+              await supabase
+                .from('organizations')
+                .update({ conversations_this_month: currentCount + 1 })
+                .eq('id', organization.id);
+              console.log('[CHAT CONTEXT] Incremented conversations_this_month for organization:', organization.id);
+            }
+          } catch (err) {
+            console.error('Failed to increment conversations_this_month:', err);
+          }
         }
 
         if (data.conversationState === 'completed') {
