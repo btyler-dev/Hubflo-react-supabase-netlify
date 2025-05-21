@@ -81,7 +81,14 @@ const PricingPage = () => {
       if (sessionError) throw sessionError;
 
       // Open Stripe Checkout in new tab
-      window.open(sessionData.url, '_blank');
+      const checkoutWindow = window.open(sessionData.url, '_blank');
+      if (!checkoutWindow) {
+        toast({
+          variant: "destructive",
+          title: "Popup blocked",
+          description: "Please allow popups for this site to complete checkout."
+        });
+      }
     } catch (error: any) {
       toast({
         variant: "destructive",

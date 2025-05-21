@@ -1,5 +1,9 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/lib/supabase";
+import { Tables } from "@/types/database.types";
 
 type PageHeaderProps = {
   title: string;
@@ -7,11 +11,25 @@ type PageHeaderProps = {
   children?: React.ReactNode;
 };
 
+type PlanRow = Tables<'plans'>;
+
 const PageHeader: React.FC<PageHeaderProps> = ({
   title,
   subtitle,
-  children
+  children,
 }) => {
+  const navigate = useNavigate();
+  const { organization } = useAuth();
+  const [plans, setPlans] = useState<PlanRow[]>([]);
+
+  useEffect(() => {
+    supabase.from('plans').select('*').then(({ data }) => setPlans(data || []));
+  }, []);
+
+  const currentPlan = plans.find(p => p.id === organization?.plan_id);
+  const isBusinessPlus = currentPlan?.stripe_price_id === 'price_business_plus';
+  console.log(currentPlan);
+
   return (
     <div className="sticky top-0 z-50 w-full bg-white border-b border-gray-200 py-3 px-6 flex items-center justify-between">
       <div className="flex items-center gap-2">
@@ -22,12 +40,15 @@ const PageHeader: React.FC<PageHeaderProps> = ({
       </div>
       <div className="flex items-center gap-2">
         {children}
-        <Button 
-          size="sm" 
-          className="bg-[#ecb22d] hover:bg-[#ecb22d]/90 text-white border-0"
-        >
-          Upgrade
-        </Button>
+        {!isBusinessPlus && (
+          <Button
+            size="sm"
+            className="bg-[#ecb22d] hover:bg-[#ecb22d]/90 text-white border-0"
+            onClick={() => navigate("/pricing")}
+          >
+            Upgrade
+          </Button>
+        )}
         <Button variant="ghost" size="icon" className="text-2xl hover:bg-transparent p-0">
           🎁
         </Button>

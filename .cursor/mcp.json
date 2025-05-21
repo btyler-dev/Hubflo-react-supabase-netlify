@@ -9,12 +9,12 @@
         "sbp_380dc797825f7ba0998305f374cec9b56cf6a1a5"
       ]
     },
-    "stripe": {
-      "command": "npx",
-      "args": ["-y", "@stripe/mcp", "--tools=all"],
-      "env": {
-        "STRIPE_SECRET_KEY": "sk_test_51RMTmdCeIY520d3hSQ3Kh4e7hY8SCYjJzaNtrzG97HvKDrwwi8tVWfVpd5IFyl96Lb3q8agYAglDXk03UiyytNby00pTOGUJ8J"
-      }
-    }
+"stripe": {
+     "command": "npx",
+     "args": ["-y", "@stripe/mcp", "--tools=all"],
+     "env": {
+      "STRIPE_SECRET_KEY": "${STRIPE_TEST_KEY}"
+     }
+   }
   }
 }

@@ -37,8 +37,22 @@ serve(async (req) => {
       webhookSecret
     );
     switch (event.type) {
+      case "customer.subscription.created": {
+        // Update stripe_subscription_id on DB
+        const subscription = event.data.object;
+        const organizationId = subscription.metadata.organizationId;
+        const { error: updateError } = await supabaseClient
+          .from("organizations")
+          .update({
+            stripe_subscription_id: subscription.id,
+          })
+          .eq("id", organizationId);
+        if (updateError) throw updateError;
+        break;
+      }
       case "customer.subscription.updated": {
         const subscription = event.data.object;
+        console.log(subscription);
         const organizationId = subscription.metadata.organizationId;
         const planId = subscription.metadata.planId;
         if (!organizationId || !planId) {

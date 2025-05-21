@@ -51,6 +51,8 @@ serve(async (req) => {
     }
     // Create a new Stripe customer
     const customer = await stripe.customers.create({
+      name: `org-${organization.id}`,
+      description: `Organization: ${organization.name}`,
       metadata: {
         organizationId: organization.id,
         organizationName: organization.name,

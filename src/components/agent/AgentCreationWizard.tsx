@@ -11,6 +11,7 @@ import { generateAgentSetup, createFormFieldsFromQuestions } from "@/services/ag
 import { checkPlanLimits } from "@/lib/planLimits";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
+import { updateOrganization } from "@/services/organizations";
 
 // Define a type for the personas since it might not be in database.types.ts yet
 interface Persona {
@@ -544,6 +545,28 @@ const AgentCreationWizard = ({ onClose }: { onClose: () => void }) => {
 
       // Clear any cached agent data
       clearAllCaches();
+
+      // Increment active_agents_count for the organization
+      try {
+        // Fetch the current value (if available)
+        const { data: orgData, error: orgError } = await supabase
+          .from("organizations")
+          .select("active_agents_count")
+          .eq("id", organization.id)
+          .single();
+        if (orgError) throw orgError;
+        const currentCount = orgData?.active_agents_count || 0;
+        // Use the updateOrganization service
+        await updateOrganization(organization.id, { active_agents_count: currentCount + 1 });
+      } catch (err) {
+        console.error("Failed to increment active_agents_count:", err);
+        toast({
+          variant: "destructive",
+          title: "Warning",
+          description: "Agent created, but failed to update organization agent count. Please refresh your dashboard.",
+        });
+        // Consider if we need to roll back agent creation here or retry the count update
+      }
 
       // Show success state
       setIsSuccess(true);

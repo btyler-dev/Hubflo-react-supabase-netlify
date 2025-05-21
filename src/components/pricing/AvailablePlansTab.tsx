@@ -46,7 +46,11 @@ const AvailablePlansTab = ({ plans, organization, processing, onSubscribe }: Ava
           </CardHeader>
           <CardContent className="flex-grow">
             <ul className="space-y-4">
-              {renderFeature(true, `${plan.features.max_active_agents === null ? 'Unlimited' : plan.features.max_active_agents} Active Agents`)}
+              {renderFeature(
+                plan.features.max_active_agents === null ||
+                  plan.features.max_active_agents > 0,
+                `${plan.features.max_active_agents === null ? 'Unlimited' : plan.features.max_active_agents} Active Agents`
+              )}
               {renderFeature(true, `${plan.features.max_conversations_per_month.toLocaleString()} Conversations/Month`)}
               {renderFeature(true, `${plan.features.max_knowledge_items === null ? 'Unlimited' : plan.features.max_knowledge_items} Knowledge Items`)}
               {renderFeature(true, `${plan.features.max_files === null ? 'Unlimited' : plan.features.max_files} Files`)}
