@@ -18,6 +18,7 @@ import { X, MessageCircle } from "lucide-react";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import ChatBubble from "@/components/agent/ChatBubble";
 import AgentSkillsTab from "@/components/agent/tabs/AgentSkillsTab";
+import AgentRulesTab from "@/components/agent/tabs/rules/AgentRulesTab";
 
 const AgentDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -184,6 +185,10 @@ const AgentDetail = () => {
 
               <TabsContent value="skills" className="h-full w-full mt-0">
                 <AgentSkillsTab agent={agent} updateAgent={updateAgent} />
+              </TabsContent>
+
+              <TabsContent value="rules" className="h-full w-full mt-0">
+                <AgentRulesTab agentId={agent.id} />
               </TabsContent>
 
               <TabsContent value="publish" className="h-full w-full mt-0">

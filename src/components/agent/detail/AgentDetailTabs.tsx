@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Settings, Eye, FormInput, Share, MessageSquare, Zap } from "lucide-react";
+import { Settings, Eye, FormInput, Share, MessageSquare, Zap, Book } from "lucide-react";
 import { useAgentConversations } from "@/hooks/chat/useAgentConversations";
 
 type AgentDetailTabsProps = {
@@ -64,6 +64,16 @@ const AgentDetailTabs = ({
         <span className="flex items-center">
           <Zap className="w-4 h-4 mr-1.5" />
           Skills
+        </span>
+      </div>
+
+      <div
+        className={`app-header-tab ${activeTab === "rules" ? "active" : ""}`}
+        onClick={() => handleTabClick("rules")}
+      >
+        <span className="flex items-center">
+          <Book className="w-4 h-4 mr-1.5" />
+          Rules
         </span>
       </div>
 
