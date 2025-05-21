@@ -225,7 +225,7 @@ const AppSidebar = () => {
           <img 
             src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20horizontal%20white%20agents.svg" 
             alt="FirmAgent Logo" 
-            className="h-[50px] w-auto" 
+            className="h-[50px] w-auto pr-5" 
           />
         </div>
         <ScrollArea className="h-[calc(100vh-200px)]">
