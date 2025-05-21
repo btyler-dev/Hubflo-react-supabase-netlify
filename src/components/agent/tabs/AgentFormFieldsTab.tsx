@@ -24,6 +24,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import * as SwitchPrimitives from "@radix-ui/react-switch";
 import { cn } from "@/lib/utils";
+import { InfoBanner } from "@/components/ui/info-banner";
 
 type Agent = Tables<"agents">;
 type DbFormField = Tables<"form_fields">;
@@ -631,13 +632,10 @@ const AgentFormFieldsTab = ({ agent }: AgentFormFieldsTabProps) => {
       ) : !isEditing ? (
         <div className="space-y-6">
           {/* Info Box at the top */}
-          <div className="bg-gray-100 rounded-lg p-4 mb-4 border border-gray-300">
-            <p className="text-sm text-gray-700 flex items-start">
-              <Info className="h-4 w-4 mr-2 text-blue-600 mt-0.5 flex-shrink-0" />
-              Fields can be collected by the AI during a conversation with a user.
-              The AI will ask for these fields to gather information.
-            </p>
-          </div>
+          <InfoBanner>
+            Fields can be collected by the AI during a conversation with a user.
+            The AI will ask for these fields to gather information.
+          </InfoBanner>
         
           {/* Initial Inputs Section - Combining System Fields and Pre-Conversation Fields */}
           <div>

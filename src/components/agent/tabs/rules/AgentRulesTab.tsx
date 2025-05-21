@@ -4,7 +4,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Plus, Info } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { InfoBanner } from "@/components/ui/info-banner";
 import RuleCard from "@/components/rules/RuleCard";
 import CreateRuleModal from "@/components/rules/CreateRuleModal";
 import { Rule } from "@/pages/RulesList";
@@ -76,13 +76,10 @@ const AgentRulesTab = ({ agentId }: AgentRulesTabProps) => {
 
   return (
     <div className="container mx-auto py-6 max-w-4xl">
-      <Alert className="mb-6 bg-muted/50">
-        <Info className="h-4 w-4" />
-        <AlertDescription>
-          Rules help your agent behave consistently or handle specific scenarios in a predefined way. 
-          They're entirely optional and can be added at any time.
-        </AlertDescription>
-      </Alert>
+      <InfoBanner>
+        Rules help your agent behave consistently or handle specific scenarios in a predefined way. 
+        They're entirely optional and can be added at any time.
+      </InfoBanner>
       
       <div className="flex justify-between items-center mb-6">
         <h3 className="text-lg font-medium">Rules</h3>
