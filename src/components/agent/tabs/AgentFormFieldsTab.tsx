@@ -33,6 +33,7 @@ interface FormField extends DbFormField {
   fieldType?: string; // text, select, textarea, etc.
   options?: string[]; // For select fields
   field_type: string; // 'in_conversation' or 'post_conversation'
+  description?: string; // Add this to fix the linter error
 }
 
 // System reserved fields
@@ -180,7 +181,7 @@ const FieldCard: React.FC<FieldCardProps> = ({
           </span>
         )}
       </div>
-      {'description' in field && field.description && (
+      {'description' in field && typeof field.description === 'string' && (
         <p className="text-sm text-gray-500">{field.description}</p>
       )}
     </div>
@@ -296,50 +297,6 @@ const AgentFormFieldsTab = ({ agent, fieldSection = 'in_conversation' }: AgentFo
     // This will trigger a component refresh
     setRefreshTrigger(Date.now());
   }, []);
-
-  // System fields that are always required and cannot be removed
-  const systemFields: SystemField[] = [
-    {
-      id: 'system-name',
-      title: 'Name',
-      fieldType: 'text',
-      icon: <User className="h-4 w-4 mr-2 text-gray-500" />,
-      is_required: true,
-      isSystem: true,
-      toggleable: true,
-      enabled: requireName
-    },
-    {
-      id: 'system-email',
-      title: 'Email',
-      fieldType: 'email',
-      icon: <Mail className="h-4 w-4 mr-2 text-gray-500" />,
-      is_required: true,
-      isSystem: true,
-      toggleable: true,
-      enabled: requireEmail
-    },
-    {
-      id: 'system-phone',
-      title: 'Phone Number',
-      fieldType: 'phone',
-      icon: <Phone className="h-4 w-4 mr-2 text-gray-500" />,
-      is_required: true,
-      isSystem: true,
-      toggleable: true,
-      enabled: requirePhoneNumber
-    }
-  ].filter(field => !field.toggleable || field.enabled) as SystemField[];
-
-  // Sort fields by their type (in_conversation or post_conversation)
-  const inConversationFields = formFields.filter(f => (f as FormField).field_type === 'in_conversation' || !(f as FormField).field_type);
-  const postConversationFields = formFields.filter(f => (f as FormField).field_type === 'post_conversation');
-  const preSessionFields = formFields.filter(f => (f as FormField).field_type === 'pre-session');
-
-  // Filter fields based on the active section
-  const filteredFields = fieldSection 
-    ? formFields.filter(f => (f as FormField).field_type === fieldSection)
-    : formFields;
 
   // Fetch form fields for this agent
   useEffect(() => {
@@ -793,6 +750,11 @@ const AgentFormFieldsTab = ({ agent, fieldSection = 'in_conversation' }: AgentFo
     }
   };
 
+  // Filter fields based on the active section
+  const filteredFields = fieldSection 
+    ? formFields.filter(f => (f as FormField).field_type === fieldSection)
+    : formFields;
+
   return (
     <div className="w-full">
       {isLoading ? (
@@ -837,12 +799,12 @@ const AgentFormFieldsTab = ({ agent, fieldSection = 'in_conversation' }: AgentFo
                     <FieldCard 
                       key={field.id}
                       field={field}
-                      index={formFields.indexOf(field)}
+                      index={index}
                       onEdit={handleEditField}
                       onMoveUp={(idx) => handleMoveField(idx, 'up')}
                       onMoveDown={(idx) => handleMoveField(idx, 'down')}
                       onDelete={handleDeleteField}
-                      totalFields={formFields.length}
+                      totalFields={filteredFields.length}
                     />
                   )}
                 </div>
@@ -877,12 +839,12 @@ const AgentFormFieldsTab = ({ agent, fieldSection = 'in_conversation' }: AgentFo
                     <FieldCard 
                       key={field.id}
                       field={field}
-                      index={formFields.indexOf(field)}
+                      index={index}
                       onEdit={handleEditField}
                       onMoveUp={(idx) => handleMoveField(idx, 'up')}
                       onMoveDown={(idx) => handleMoveField(idx, 'down')}
                       onDelete={handleDeleteField}
-                      totalFields={formFields.length}
+                      totalFields={filteredFields.length}
                     />
                   )}
                 </div>
@@ -924,12 +886,12 @@ const AgentFormFieldsTab = ({ agent, fieldSection = 'in_conversation' }: AgentFo
                     <FieldCard 
                       key={field.id}
                       field={field}
-                      index={formFields.indexOf(field)}
+                      index={index}
                       onEdit={handleEditField}
                       onMoveUp={(idx) => handleMoveField(idx, 'up')}
                       onMoveDown={(idx) => handleMoveField(idx, 'down')}
                       onDelete={handleDeleteField}
-                      totalFields={formFields.length}
+                      totalFields={filteredFields.length}
                     />
                   )}
                 </div>
