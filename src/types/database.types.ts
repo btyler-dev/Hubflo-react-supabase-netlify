@@ -1256,6 +1256,14 @@ export type Database = {
         Args: { options: string[]; catalog: unknown }
         Returns: undefined
       }
+      increment_org_usage: {
+        Args: { org_id: string; inc_files: number; inc_storage: number }
+        Returns: undefined
+      }
+      increment_organization_counter: {
+        Args: { org_id: string; counter_name: string; increment_by: number }
+        Returns: undefined
+      }
       is_super_admin: {
         Args: Record<PropertyKey, never>
         Returns: boolean

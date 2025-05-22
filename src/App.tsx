@@ -39,6 +39,7 @@ import ContactsPage from "@/pages/Contacts";
 import AuthCallback from "@/pages/AuthCallback";
 import Home from "@/pages/Home";
 import PricingPage from "@/pages/pricing/PricingPage";
+import "./App.css";
 
 export default function App() {
   const [isHydrated, setIsHydrated] = useState(false);

@@ -23,6 +23,8 @@ export interface KnowledgeItem {
   created_at: string | null;
   updated_at: string | null;
   is_active: boolean | null;
+  ai_processed?: boolean | null;
+  ai_file_id?: string | null;
 }
 
 export const useKnowledgeItems = (type?: KnowledgeItemType) => {
@@ -225,10 +227,10 @@ export const useDeleteKnowledgeItem = () => {
       }
 
       // If the item has been processed for AI search, delete from OpenAI
-      if ((item as any)?.ai_processed && (item as any)?.ai_file_id) {
-        console.log(`Deleting file ${(item as any)?.ai_file_id} from OpenAI`);
+      if (item?.ai_processed && item?.ai_file_id) {
+        console.log(`Deleting file ${item.ai_file_id} from OpenAI`);
         try {
-          const deleteResult = await fileService.deleteFile((item as any)?.ai_file_id);
+          const deleteResult = await fileService.deleteFile(item.ai_file_id);
           if (!deleteResult.success) {
             console.error(
               "Failed to delete file from OpenAI:",

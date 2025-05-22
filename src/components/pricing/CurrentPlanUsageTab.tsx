@@ -8,7 +8,8 @@ interface CurrentPlanUsageTabProps {
 }
 
 const getUsagePercentage = (current: number, limit: number | null) => {
-  if (limit === null) return 0;
+  if (limit === null) return 0;          // unlimited
+  if (limit <= 0) return 100;            // feature disabled
   return Math.min(Math.round((current / limit) * 100), 100);
 };
 

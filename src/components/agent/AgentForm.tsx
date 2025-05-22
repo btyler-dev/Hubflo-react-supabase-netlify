@@ -86,7 +86,7 @@ const AgentForm = ({ agent, isEditMode = false, hideSubmitButton = false }: Agen
     try {
       // Check plan limits before proceeding (only for new agents)
       if (!isEditMode) {
-        const limitError = await checkPlanLimits(organization.id);
+        const limitError = await checkPlanLimits(organization.id, "active_agents");
         if (limitError) {
           setPlanLimitError(limitError.message);
           setIsSubmitting(false);

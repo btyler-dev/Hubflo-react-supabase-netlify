@@ -13,7 +13,7 @@
      "command": "npx",
      "args": ["-y", "@stripe/mcp", "--tools=all"],
      "env": {
-      "STRIPE_SECRET_KEY": "${STRIPE_TEST_KEY}"
+      "STRIPE_SECRET_KEY": "${STRIPE_SECRET_KEY}"
      }
    }
   }

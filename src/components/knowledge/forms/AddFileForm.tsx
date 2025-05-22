@@ -243,13 +243,11 @@ const AddFileForm = ({ onSuccess }: AddFileFormProps) => {
               setIsUploading(false);
               return;
             }
-            await supabase
-              .from('organizations')
-              .update({
-                files_count: currentFiles + 1,
-                storage_usage_mb: currentStorage + fileSizeMB
-              })
-              .eq('id', orgId);
+            await supabase.rpc('increment_org_usage', {
+              org_id: orgId,
+              inc_files: 1,
+              inc_storage: fileSizeMB,
+            });
             console.log('[KNOWLEDGE] Incremented files_count by 1 and storage_usage_mb by', fileSizeMB, 'for organization:', orgId);
           }
         } catch (err) {

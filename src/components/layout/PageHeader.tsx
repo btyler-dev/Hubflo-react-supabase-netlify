@@ -11,7 +11,7 @@ type PageHeaderProps = {
   children?: React.ReactNode;
 };
 
-type PlanRow = Tables<'plans'>;
+type PlanRow = Tables<"plans">;
 
 const PageHeader: React.FC<PageHeaderProps> = ({
   title,
@@ -23,11 +23,22 @@ const PageHeader: React.FC<PageHeaderProps> = ({
   const [plans, setPlans] = useState<PlanRow[]>([]);
 
   useEffect(() => {
-    supabase.from('plans').select('*').then(({ data }) => setPlans(data || []));
-  }, []);
+    if (organization?.id) {
+      supabase
+        .from("plans")
+        .select("*")
+        .then(({ data, error }) => {
+          if (error) {
+            console.error("Error fetching plans:", error);
+            return;
+          }
+          setPlans(data || []);
+        });
+    }
+  }, [organization?.id]);
 
-  const currentPlan = plans.find(p => p.id === organization?.plan_id);
-  const isBusinessPlus = currentPlan?.stripe_price_id === 'price_business_plus';
+  const currentPlan = plans.find((p) => p.id === organization?.plan_id);
+  const isBusinessPlus = currentPlan?.stripe_price_id === "price_business_plus";
 
   return (
     <div className="sticky top-0 z-50 w-full bg-white border-b border-gray-200 py-3 px-6 flex items-center justify-between">
@@ -48,7 +59,11 @@ const PageHeader: React.FC<PageHeaderProps> = ({
             Upgrade
           </Button>
         )}
-        <Button variant="ghost" size="icon" className="text-2xl hover:bg-transparent p-0">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="text-2xl hover:bg-transparent p-0"
+        >
           🎁
         </Button>
       </div>
@@ -56,4 +71,4 @@ const PageHeader: React.FC<PageHeaderProps> = ({
   );
 };
 
-export default PageHeader; 
+export default PageHeader;

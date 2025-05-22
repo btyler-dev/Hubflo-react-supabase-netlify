@@ -254,19 +254,21 @@ export const ChatProvider = ({
         // Increment conversations_this_month for the organization
         if (organization?.id) {
           try {
-            // Fetch current value
-            const { data: orgData, error: orgError } = await supabase
-              .from('organizations')
-              .select('conversations_this_month')
-              .eq('id', organization.id)
-              .single();
-            if (!orgError && orgData) {
-              const currentCount = orgData.conversations_this_month || 0;
-              await supabase
-                .from('organizations')
-                .update({ conversations_this_month: currentCount + 1 })
-                .eq('id', organization.id);
-              console.log('[CHAT CONTEXT] Incremented conversations_this_month for organization:', organization.id);
+            const { error: updateError } = await supabase.rpc(
+              "increment_organization_counter",
+              {
+                org_id: organization.id,
+                counter_name: "conversations_this_month",
+                increment_by: 1,
+              }
+            );
+            if (!updateError) {
+              console.log(
+                "[CHAT CONTEXT] Incremented conversations_this_month for organization:",
+                organization.id
+              );
+            } else {
+              throw updateError;
             }
           } catch (err) {
             console.error('Failed to increment conversations_this_month:', err);
