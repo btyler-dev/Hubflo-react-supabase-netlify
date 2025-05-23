@@ -4,7 +4,10 @@
  */
 
 import * as logger from "./logger.ts";
-import { callOpenAIVectorStoreAPI } from "./openai-service.ts";
+import {
+  callOpenAIVectorStoreAPI,
+  callOpenAIVectorStoreFileAPI,
+} from "./openai-service.ts";
 import {
   VectorStoreResponse,
   VectorStoreFileAttachmentResponse,
@@ -98,8 +101,9 @@ export async function attachFileToVectorStore(
   );
 
   try {
-    const response = await callOpenAIVectorStoreAPI(
-      `${vectorStoreId}/files`,
+    const response = await callOpenAIVectorStoreFileAPI(
+      vectorStoreId,
+      "",
       "POST",
       apiKey,
       {
@@ -132,8 +136,9 @@ export async function listFilesInVectorStore(
   logger.info(`Listing files in vector store ${vectorStoreId}`, "VECTOR");
 
   try {
-    const response = (await callOpenAIVectorStoreAPI(
-      `${vectorStoreId}/files`,
+    const response = (await callOpenAIVectorStoreFileAPI(
+      vectorStoreId,
+      "",
       "GET",
       apiKey
     )) as VectorStoreFileListResponse;
