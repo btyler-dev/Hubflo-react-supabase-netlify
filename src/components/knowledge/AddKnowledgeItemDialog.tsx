@@ -12,9 +12,10 @@ interface AddKnowledgeItemDialogProps {
   onOpenChange: (open: boolean) => void;
   itemType: string;
   onSuccess?: (item?: KnowledgeItem) => void;
+  agentId?: string | null;
 }
 
-const AddKnowledgeItemDialog = ({ open, onOpenChange, itemType, onSuccess }: AddKnowledgeItemDialogProps) => {
+const AddKnowledgeItemDialog = ({ open, onOpenChange, itemType, onSuccess, agentId }: AddKnowledgeItemDialogProps) => {
   const [activeTab, setActiveTab] = useState(
     itemType === "snippets"
       ? "snippets"
@@ -42,6 +43,7 @@ const AddKnowledgeItemDialog = ({ open, onOpenChange, itemType, onSuccess }: Add
           <DialogTitle>Add to Knowledge Base</DialogTitle>
           <DialogDescription>
             Add a new item to your organization's knowledge base
+            {agentId ? " for a specific agent" : ""}
           </DialogDescription>
         </DialogHeader>
 
@@ -70,7 +72,7 @@ const AddKnowledgeItemDialog = ({ open, onOpenChange, itemType, onSuccess }: Add
           </TabsContent>
 
           <TabsContent value="files">
-            <AddFileForm onSuccess={handleSuccess} />
+            <AddFileForm onSuccess={handleSuccess} agentId={agentId} />
           </TabsContent>
         </Tabs>
       </DialogContent>
