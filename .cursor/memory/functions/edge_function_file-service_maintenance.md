@@ -9,9 +9,26 @@ The `file-service` edge function handles file uploads and vector store operation
 
 ## Function Structure
 
-**Location**: `supabase/functions/file-service/index.ts`
-**Size**: ~680 lines (single file implementation)
+**Location**: `supabase/functions/file-service/`
+**Architecture**: Modular structure with separate lib files
 **Purpose**: OpenAI file and vector store management
+
+### New Modular Architecture (Post-Main Merge)
+
+**Main Files**:
+
+- `index.ts`: Main entry point and request routing (~60 lines)
+- `config.toml`: Function configuration
+- `deno.json`: Deno configuration and import map
+
+**Library Modules** (`lib/` directory):
+
+- `openai-service.ts`: OpenAI API interaction layer (250 lines)
+- `vector-store-service.ts`: Vector store management (228 lines)
+- `file-service.ts`: File upload and management (311 lines)
+- `types.ts`: TypeScript type definitions (108 lines)
+- `utils.ts`: Utility functions and CORS headers (63 lines)
+- `logger.ts`: Structured logging system (74 lines)
 
 ## Key Functionality
 
@@ -21,6 +38,7 @@ The `file-service` edge function handles file uploads and vector store operation
 - **Text-to-file conversion** for snippet uploads
 - **Source type tracking** for uploaded files
 - **Purpose specification** (assistants, fine-tune, etc.)
+- **Agent-specific file management** with automatic vector store attachment
 
 ### 2. Vector Store Operations
 
@@ -28,6 +46,7 @@ The `file-service` edge function handles file uploads and vector store operation
 - **File attachment** to vector stores
 - **Vector store listing** and management
 - **Organization-based vector store mapping**
+- **Agent-specific vector stores** for isolated file management
 
 ### 3. File Management
 
@@ -35,51 +54,54 @@ The `file-service` edge function handles file uploads and vector store operation
 - **File existence checking** before operations
 - **File listing** with purpose filtering
 - **Vector store file listing**
+- **Agent file listing** and transfer capabilities
 
 ## Recent Critical Fix (2025-01-27)
 
-### Problem: "Body already consumed" Error
+### Problem: "Body already consumed" Error in Modular Structure
 
-**Issue**: Multiple locations in the code were attempting to read the same HTTP response body twice:
+**Issue**: After merging main branch, the new modular structure still contained the same HTTP response body double consumption pattern in the `openai-service.ts` file.
+
+**Root Cause**: Three API functions (`callOpenAIFileAPI`, `callOpenAIVectorStoreAPI`, `callOpenAIVectorStoreFileAPI`) were attempting to read response bodies twice:
 
 1. First as JSON with `response.json()`
 2. Then as text with `response.text()` for error logging
 
-**Root Cause**: In JavaScript/Deno, response bodies are streams that can only be consumed once.
+### Solution Applied to Modular Structure
 
-**Error Pattern**:
+**Fixed Locations in `lib/openai-service.ts`**:
 
-```typescript
-// INCORRECT - causes "Body already consumed" error
-try {
-  data = await response.json(); // First consumption
-} catch (error) {
-  const text = await response.text(); // ❌ Second consumption - ERROR!
-}
-```
-
-### Solution Applied
-
-**Fixed Locations**:
-
-1. **Request body parsing** (lines 82-89)
-2. **Vector store list response** (lines 153-159)
-3. **Vector store list error handling** (lines 184-187)
-4. **Create vector store error handling** (lines 222-225)
-5. **Create vector store success parsing** (lines 243-250)
-6. **Attach file error handling** (lines 307-310)
-7. **Attach file success parsing** (lines 328-335)
+1. **callOpenAIFileAPI** (lines 57-60)
+2. **callOpenAIVectorStoreAPI** (lines 133-136)
+3. **callOpenAIVectorStoreFileAPI** (lines 215-218)
 
 **Fix Strategy**:
 
 - Removed all attempts to read response bodies twice
 - Replaced detailed error logging with simpler error messages
 - Maintained error handling functionality without body re-consumption
+- Applied consistent pattern across all three API functions
 
-**Safe Patterns Preserved**:
+**Before (Problematic)**:
 
-- File deletion logic (lines 466, 502, 521) - correctly uses only `.text()` for error responses
-- Success responses that only call `.json()` once
+```typescript
+try {
+  errorData = await response.json();
+} catch (err) {
+  const rawText = await response.text(); // ❌ Second consumption - ERROR!
+}
+```
+
+**After (Fixed)**:
+
+```typescript
+try {
+  errorData = await response.json();
+} catch (err) {
+  // Don't try to read response.text() after response.json() failed - body is already consumed
+  logger.error("Failed to parse error response as JSON", "API");
+}
+```
 
 ## Environment Dependencies
 
@@ -97,15 +119,21 @@ try {
 ### Current Approach (Post-Fix)
 
 ```typescript
-// CORRECT - single consumption pattern
+// CORRECT - single consumption pattern in modular structure
 try {
   const data = await response.json();
   // Handle success
 } catch (jsonError) {
-  console.error("Could not parse response as JSON:", jsonError);
+  logger.error("Failed to parse error response as JSON", "API");
   throw new Error(`API error: ${response.status} - Response parse failed`);
 }
 ```
+
+### Structured Logging
+
+- Uses dedicated `logger.ts` module for consistent logging
+- Categorized logging with context (API, UPLOAD, VECTOR, etc.)
+- Debug, info, error levels with structured data
 
 ### Graceful 404 Handling
 
@@ -121,13 +149,28 @@ try {
 - Supports consolidated snippet uploads as JSON files
 - Handles organization-based vector store mapping
 
+### Agent-Specific Features (New)
+
+- **Agent file isolation**: Each agent can have its own vector store
+- **Automatic attachment**: Files uploaded with agent_id automatically attach to agent's vector store
+- **File transfer**: Ability to transfer files between agents
+- **Agent file listing**: List files specific to an agent
+
 ### Vector Store Integration
 
-- Creates one vector store per organization
-- Attaches multiple files to organization vector stores
+- Creates one vector store per organization (general)
+- Creates agent-specific vector stores when needed
+- Attaches multiple files to appropriate vector stores
 - Supports file existence checking before operations
 
 ## Performance Considerations
+
+### Modular Architecture Benefits
+
+- **Separation of concerns**: Each module has a specific responsibility
+- **Code reusability**: Shared utilities and types across modules
+- **Maintainability**: Easier to locate and fix issues
+- **Testing**: Individual modules can be tested in isolation
 
 ### File Upload Optimization
 
@@ -139,7 +182,7 @@ try {
 
 - Continues operations even if preliminary checks fail
 - Graceful degradation for network issues
-- Comprehensive logging for debugging
+- Comprehensive structured logging for debugging
 
 ## Known Constraints
 
@@ -154,15 +197,17 @@ try {
 - Standard library version: `@0.168.0`
 - Compatible with Deno v1.45.2
 - Uses Supabase Edge Runtime
+- Import map configuration in `deno.json`
 
 ## Future Maintenance Notes
 
 ### When Adding New Endpoints
 
 1. **Never read response bodies twice** - use single consumption pattern
-2. **Handle both JSON and non-JSON responses** appropriately
-3. **Include comprehensive error logging** without body re-consumption
-4. **Test error scenarios** to ensure no body consumption issues
+2. **Use the modular structure** - add new functionality to appropriate lib modules
+3. **Follow logging patterns** - use structured logging with appropriate context
+4. **Include comprehensive error handling** without body re-consumption
+5. **Test error scenarios** to ensure no body consumption issues
 
 ### Monitoring Points
 
@@ -170,8 +215,11 @@ try {
 - Monitor OpenAI API rate limits and quotas
 - Track file upload success rates
 - Monitor vector store operation performance
+- Track agent-specific file operations
 
 ## Related Memory Files
 
 - `knowledge_snippets_and_vector_store.md`: Integration context
 - `rag_integration_supabase.md`: Implementation examples
+- `edge_function_file_service_agent_specific_features.md`: Agent-specific functionality
+- `edge_function_file_service_refactor_plan.md`: Refactoring documentation
