@@ -128,6 +128,7 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
     if (currentStep > 1) {
       setCurrentStep(currentStep - 1);
     }
+    // If already on step 1, do nothing (don't go to step 0)
   };
 
   const completeOnboarding = async () => {

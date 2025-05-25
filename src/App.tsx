@@ -77,7 +77,8 @@ export default function App() {
           <Route path="/" element={<ProtectedRoute><Outlet /></ProtectedRoute>}>
             <Route index element={<Home />} />
             <Route path="/home" element={<Home />} />
-            <Route path="/organization-setup" element={<OrganizationSetup />} />
+            {/* Organization setup - no longer needed since orgs are created during registration */}
+            {/* <Route path="/organization-setup" element={<OrganizationSetup />} /> */}
 
             <Route path="/settings/general" element={<GeneralSetupPage />} />
             <Route path="/settings/appearance" element={<AppearanceSettingsPage />} />

@@ -1,4 +1,3 @@
-
 import { useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -12,7 +11,7 @@ const Dashboard = () => {
 
   useEffect(() => {
     if (user && userProfile && !organization) {
-      navigate("/organization-setup");
+      navigate("/home");
     }
   }, [user, userProfile, organization, navigate]);
 

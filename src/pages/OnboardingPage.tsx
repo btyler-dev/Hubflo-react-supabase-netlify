@@ -24,9 +24,16 @@ export default function OnboardingPage() {
     return <Navigate to="/login" replace />;
   }
 
-  // Redirect to organization-setup if no organization
+  // If no organization, show loading (this shouldn't happen after registration)
   if (!organization) {
-    return <Navigate to="/organization-setup" replace />;
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Loading organization data...</p>
+        </div>
+      </div>
+    );
   }
 
   // Always show the onboarding flow - no restrictions!
