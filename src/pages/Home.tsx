@@ -374,7 +374,7 @@ const Home = () => {
 
   return (
     <MainLayout>
-      <div className="container mx-auto py-4 sm:py-8 px-2 sm:px-4 w-full max-w-full">
+      <div className="container mx-auto py-4 sm:py-8 px-2 sm:px-4 w-full max-w-[56rem]">
         {/* Welcome Header with Stats inside */}
         <div className="mb-8 sm:mb-20 relative w-full">
           <div className="bg-gradient-to-t from-amber-100 via-amber-50 to-white p-4 sm:p-8 md:p-12 pt-[3rem] sm:pt-[3rem] rounded-2xl relative overflow-hidden w-full">

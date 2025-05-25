@@ -554,3 +554,94 @@ export const updateTemplate = async (
     return { error };
   }
 };
+
+/**
+ * Duplicate a template to create a new agent
+ */
+export const duplicateTemplateToAgent = async (
+  templateId: string,
+  userId: string,
+  organizationId: string
+): Promise<{ success: boolean; agentId?: string; error?: string }> => {
+  try {
+    // Get the template
+    const { data: template, error: templateError } = await supabase
+      .from("agents")
+      .select("*")
+      .eq("id", templateId)
+      .single();
+
+    if (templateError) throw templateError;
+    if (!template) throw new Error("Template not found");
+
+    // Get form fields separately to avoid type issues with relations
+    const { data: formFields } = await supabase
+      .from("form_fields")
+      .select("*")
+      .eq("agent_id", templateId);
+
+    // Create new agent from template
+    const { data: newAgent, error: agentError } = await supabase
+      .from("agents")
+      .insert({
+        title: template.title,
+        description: template.description,
+        organization_id: organizationId,
+        created_by: userId,
+        persona_id: template.persona_id || null,
+        industry_id: template.industry_id || null,
+        template_source_id: templateId, // Track the source template
+        
+        // Copy all template fields
+        welcome_message: template.welcome_message,
+        conversation_starters: template.conversation_starters,
+        thank_you_message: template.thank_you_message,
+        instructions: template.instructions,
+        restrictions: template.restrictions,
+        avatar_url: template.avatar_url,
+        
+        // Set as non-template
+        is_template: false,
+        is_active: true
+      })
+      .select()
+      .single();
+
+    if (agentError) throw agentError;
+
+    // Copy form fields if any exist
+    if (formFields && formFields.length > 0) {
+      console.log(`Copying ${formFields.length} form fields from template`);
+      
+      const formFieldsToInsert = formFields.map((field) => ({
+        title: field.title,
+        field_type: field.field_type,
+        answer_type: field.answer_type,
+        instructions: field.instructions,
+        is_required: field.is_required,
+        options: field.options,
+        position: field.position,
+        agent_id: newAgent.id,
+      }));
+
+      const { error: formFieldsError } = await supabase
+        .from("form_fields")
+        .insert(formFieldsToInsert);
+
+      if (formFieldsError) {
+        console.error("Error copying form fields:", formFieldsError);
+        // Continue anyway, as the agent was created successfully
+      } else {
+        console.log("Successfully copied form fields to new agent");
+      }
+    }
+
+    // Clear caches since we've created a new agent
+    clearAllCaches();
+
+    return { success: true, agentId: newAgent.id };
+  } catch (error: any) {
+    console.error("Error duplicating template:", error);
+    return { success: false, error: error.message };
+  }
+};
