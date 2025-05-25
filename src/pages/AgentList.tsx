@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Trash2, Plus, Building, AlertCircle, Power, Users, BookTemplate, Copy, ExternalLink, MessageCircle } from "lucide-react";
+import { Trash2, Plus, Building, AlertCircle, Power, Users, BookTemplate, Copy, ExternalLink, MessageCircle, Edit, TrendingUp, Calendar } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import MainLayout from "@/components/layout/MainLayout";
@@ -48,6 +48,11 @@ const AgentList = () => {
   const [selectedAgentName, setSelectedAgentName] = useState("");
   const [isDeleteButtonDisabled, setIsDeleteButtonDisabled] = useState(true);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [agentStats, setAgentStats] = useState<Record<string, {
+    total: number;
+    last30Days: number;
+    last24Hours: number;
+  }>>({});
 
   // Keep reference to whether templates have been loaded
   const templatesLoadedRef = useRef(false);
@@ -63,6 +68,63 @@ const AgentList = () => {
       description: ""
     }
   });
+
+  // Function to get gradient color based on agent ID
+  const getAgentGradient = (id: string): string => {
+    const colors = [
+      "from-blue-500 to-blue-700", 
+      "from-purple-500 to-purple-700", 
+      "from-pink-500 to-pink-700", 
+      "from-green-500 to-green-700", 
+      "from-amber-400 to-amber-600", 
+      "from-cyan-500 to-cyan-700", 
+      "from-indigo-500 to-indigo-700", 
+      "from-rose-500 to-rose-700",
+      "from-emerald-500 to-emerald-700",
+      "from-orange-500 to-orange-700"
+    ];
+    
+    const index = id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0) % colors.length;
+    return `bg-gradient-to-br ${colors[index]}`;
+  };
+
+  // Function to fetch agent statistics
+  const fetchAgentStats = async (agentId: string) => {
+    try {
+      const now = new Date();
+      const last24Hours = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+      const last30Days = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+
+      // Fetch total conversations
+      const { count: totalCount } = await supabase
+        .from("conversations")
+        .select("*", { count: 'exact', head: true })
+        .eq("agent_id", agentId);
+
+      // Fetch last 30 days conversations
+      const { count: last30DaysCount } = await supabase
+        .from("conversations")
+        .select("*", { count: 'exact', head: true })
+        .eq("agent_id", agentId)
+        .gte("created_at", last30Days.toISOString());
+
+      // Fetch last 24 hours conversations
+      const { count: last24HoursCount } = await supabase
+        .from("conversations")
+        .select("*", { count: 'exact', head: true })
+        .eq("agent_id", agentId)
+        .gte("created_at", last24Hours.toISOString());
+
+      return {
+        total: totalCount || 0,
+        last30Days: last30DaysCount || 0,
+        last24Hours: last24HoursCount || 0
+      };
+    } catch (error) {
+      console.error("Error fetching agent stats:", error);
+      return { total: 0, last30Days: 0, last24Hours: 0 };
+    }
+  };
 
   const fetchAgentsData = async () => {
     if (!user) {
@@ -97,6 +159,23 @@ const AgentList = () => {
       console.log("Agents data:", data);
       setAgents(data || []);
       setConversationCounts(counts || {});
+
+      // Fetch detailed stats for each agent
+      if (data && data.length > 0) {
+        const statsPromises = data.map(async (agent: any) => {
+          const stats = await fetchAgentStats(agent.id);
+          return { agentId: agent.id, stats };
+        });
+
+        const statsResults = await Promise.all(statsPromises);
+        const statsMap = statsResults.reduce((acc, { agentId, stats }) => {
+          acc[agentId] = stats;
+          return acc;
+        }, {} as Record<string, any>);
+
+        setAgentStats(statsMap);
+      }
+
       setOrganizationError(null);
     } catch (error: any) {
       console.error("Failed to load agents:", error);
@@ -127,28 +206,19 @@ const AgentList = () => {
   const handleDelete = async () => {
     if (!deleteAgentId) return;
 
+    setIsDeleting(true);
     try {
-      setIsDeleting(true);
+      const { error } = await deleteAgent(deleteAgentId, organization?.id || "");
+      if (error) throw error;
 
-      if (!organization) {
-        throw new Error("Organization ID is required");
-      }
+      toast({
+        title: "Agent deleted",
+        description: "The agent has been successfully deleted."
+      });
 
-      // Call the deleteAgent function from templateService
-      const { error, success } = await deleteAgent(deleteAgentId, organization.id);
-
-      if (error) {
-        throw new Error(typeof error === 'string' ? error : "Failed to delete agent");
-      }
-
-      if (success) {
-        setAgents(agents.filter(agent => agent.id !== deleteAgentId));
-
-        toast({
-          title: "Agent deleted",
-          description: "The agent has been successfully deleted."
-        });
-      }
+      setIsDeleteDialogOpen(false);
+      setDeleteAgentId(null);
+      await fetchAgentsData();
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -157,11 +227,6 @@ const AgentList = () => {
       });
     } finally {
       setIsDeleting(false);
-      setDeleteAgentId(null);
-      setIsDeleteDialogOpen(false);
-      setDeleteConfirmText("");
-      setSelectedAgentName("");
-      setIsDeleteButtonDisabled(true);
     }
   };
 
@@ -273,6 +338,11 @@ const AgentList = () => {
     navigate(`/agents/${id}`);
   };
 
+  const handleViewConversations = (e: React.MouseEvent, agentId: string) => {
+    e.stopPropagation();
+    navigate(`/agents/${agentId}`, { state: { activeTab: 'conversations' } });
+  };
+
   const getInitials = (name: string) => {
     return name.split(' ').map(word => word[0]).join('').toUpperCase().substring(0, 2);
   };
@@ -301,7 +371,7 @@ const AgentList = () => {
     <MainLayout>
       <PageHeader title="Agents" />
       
-      <div className="container mx-auto py-6 max-w-4xl">
+      <div className="container mx-auto py-6 max-w-6xl">
         <div className="flex justify-between items-center mb-6">
           <div className="flex items-center gap-4">
             <h1 className="text-2xl font-semibold">My Agents</h1>
@@ -333,16 +403,22 @@ const AgentList = () => {
 
         {/* Main Content */}
         {isLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="space-y-4">
             {[...Array(6)].map((_, i) => (
-              <Card key={i} className="animate-pulse">
-                <CardHeader className="space-y-2">
-                  <div className="h-4 bg-muted rounded w-3/4"></div>
-                  <div className="h-3 bg-muted rounded w-1/2"></div>
-                </CardHeader>
-                <CardContent>
-                  <div className="h-3 bg-muted rounded w-full mb-2"></div>
-                  <div className="h-3 bg-muted rounded w-2/3"></div>
+              <Card key={i} className="animate-pulse h-32">
+                <CardContent className="p-6">
+                  <div className="flex items-center gap-6">
+                    <div className="h-20 w-20 bg-muted rounded-full"></div>
+                    <div className="flex-1 space-y-3">
+                      <div className="h-6 bg-muted rounded w-48"></div>
+                      <div className="h-4 bg-muted rounded w-32"></div>
+                      <div className="flex gap-4">
+                        <div className="h-4 bg-muted rounded w-20"></div>
+                        <div className="h-4 bg-muted rounded w-20"></div>
+                        <div className="h-4 bg-muted rounded w-20"></div>
+                      </div>
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
             ))}
@@ -362,121 +438,138 @@ const AgentList = () => {
             </CardContent>
           </Card>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="space-y-4">
             {agents.map((agent) => {
-              const createdDate = new Date(agent.created_at);
-              const isRecent = Date.now() - createdDate.getTime() < 7 * 24 * 60 * 60 * 1000; // 7 days
-              const conversationCount = conversationCounts[agent.id] || 0;
+              const stats = agentStats[agent.id] || { total: 0, last30Days: 0, last24Hours: 0 };
               const isActive = agent.is_active;
+              const gradientClass = getAgentGradient(agent.id);
 
               return (
-                <Card key={agent.id} className="group hover:shadow-lg transition-all duration-200 border-l-4" style={{
-                  borderLeftColor: getConsistentColor(agent.id)
-                }}>
-                  <CardHeader className="relative">
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-2">
-                          <Avatar className="h-8 w-8">
+                <Card 
+                  key={agent.id} 
+                  className="group hover:shadow-lg transition-all duration-300 cursor-pointer border-0 shadow-md"
+                  onClick={() => handleNavigateToDetail(agent.id)}
+                  style={{
+                    boxShadow: `0 4px 20px ${getConsistentColor(agent.id)}20`
+                  }}
+                >
+                  <CardContent className="p-6">
+                    <div className="flex items-center gap-6">
+                      {/* Avatar Column */}
+                      <div className="flex-shrink-0">
+                        <div className={`relative p-1 rounded-full ${gradientClass}`}>
+                          <Avatar className="h-20 w-20 border-4 border-white">
                             <AvatarImage src={agent.avatar_url || ""} />
-                            <AvatarFallback style={{ backgroundColor: getConsistentColor(agent.id) }}>
-                              {agent.title.charAt(0)}
+                            <AvatarFallback className="text-xl font-bold text-white bg-transparent">
+                              {getInitials(agent.agent_name || agent.title)}
                             </AvatarFallback>
                           </Avatar>
-                          <CardTitle className="text-lg font-semibold group-hover:text-primary transition-colors cursor-pointer" 
-                                     onClick={() => handleNavigateToDetail(agent.id)}>
-                            {agent.title}
-                          </CardTitle>
-                        </div>
-                        <div className="flex items-center gap-2 mb-2">
-                          {!isActive && (
-                            <Badge variant="secondary" className="text-xs bg-gray-100">
-                              <Power className="h-3 w-3 mr-1" />
-                              Inactive
-                            </Badge>
-                          )}
-                          {isRecent && (
-                            <Badge variant="outline" className="text-xs border-green-200 text-green-700 bg-green-50">
-                              New
-                            </Badge>
+                          {isActive && (
+                            <div className="absolute -bottom-1 -right-1 h-6 w-6 bg-green-500 border-2 border-white rounded-full"></div>
                           )}
                         </div>
-                        <CardDescription className="text-sm text-muted-foreground line-clamp-2">
-                          {agent.description || "No description provided"}
-                        </CardDescription>
                       </div>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="flex items-center justify-between text-xs text-muted-foreground mb-3">
-                      <span>Created {format(createdDate, "MMM d, yyyy")}</span>
-                      <div className="flex items-center gap-1">
-                        <MessageCircle className="h-3 w-3" />
-                        <span>{conversationCount} conversation{conversationCount !== 1 ? 's' : ''}</span>
+
+                      {/* Content Column */}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-start justify-between">
+                          <div className="flex-1 min-w-0">
+                            {/* Main Title (Agent Name) */}
+                            <h3 className="text-xl font-bold text-gray-900 group-hover:text-blue-600 transition-colors truncate">
+                              {agent.agent_name || agent.title}
+                            </h3>
+                            
+                            {/* Subtitle (Title/Description) */}
+                            <p className="text-lg text-gray-600 mt-1 truncate">
+                              {agent.title}
+                            </p>
+
+                            {/* Stats Row */}
+                            <div className="flex items-center gap-6 mt-4 text-sm text-gray-500">
+                              <div className="flex items-center gap-2">
+                                <MessageCircle className="h-4 w-4" />
+                                <span className="font-medium">{stats.total}</span>
+                                <span>conversations</span>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <Calendar className="h-4 w-4" />
+                                <span className="font-medium">{stats.last30Days}</span>
+                                <span>last 30 days</span>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <TrendingUp className="h-4 w-4" />
+                                <span className="font-medium">{stats.last24Hours}</span>
+                                <span>last 24h</span>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Action Buttons */}
+                          <div className="flex items-center gap-2 ml-4">
+                            <Button
+                              onClick={(e) => handleViewConversations(e, agent.id)}
+                              className="bg-blue-600 hover:bg-blue-700 text-white"
+                              size="sm"
+                            >
+                              <MessageCircle className="h-4 w-4 mr-2" />
+                              View Conversations
+                            </Button>
+                            
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={(e) => copyAgentLink(e, agent.id)}
+                              className="text-gray-600 hover:text-gray-800"
+                            >
+                              <Copy className="h-4 w-4" />
+                            </Button>
+                            
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                navigate(`/agents/${agent.id}?tab=settings`);
+                              }}
+                              className="text-gray-600 hover:text-gray-800"
+                            >
+                              <Edit className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </CardContent>
-                  <CardFooter className="pt-0">
-                    <div className="flex gap-2 w-full">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="flex-1"
-                        onClick={() => handleNavigateToDetail(agent.id)}
-                      >
-                        View Details
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => openDeleteDialog(agent.id, agent.title)}
-                        className="text-destructive hover:text-destructive"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </CardFooter>
                 </Card>
               );
             })}
           </div>
         )}
 
-        <Dialog open={isDeleteDialogOpen} onOpenChange={(open) => {
-          if (!open) {
-            // Reset all state when dialog is closed
-            setDeleteConfirmText("");
-            setSelectedAgentName("");
-            setIsDeleteButtonDisabled(true);
-          }
-          setIsDeleteDialogOpen(open);
-        }}>
+        {/* Delete Dialog */}
+        <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Delete Agent</DialogTitle>
-              <DialogDescription className="mt-2">
-                This action cannot be undone.
+              <DialogDescription>
+                This action cannot be undone. This will permanently delete the agent and all its conversations.
+                <br /><br />
+                Please type <strong>delete</strong> to confirm.
               </DialogDescription>
             </DialogHeader>
-
-            <div className="py-2 space-y-4">
-              <div className="p-3 bg-red-50 rounded-md border border-red-200">
-                <div className="font-medium text-red-800">You are deleting:</div>
-                <div className="text-red-600 font-medium mt-1">{selectedAgentName}</div>
-              </div>
-
-              <div>
-                <label htmlFor="confirm-delete" className="text-sm font-medium">
-                  To confirm, type <span className="font-bold">delete</span> below:
-                </label>
-                <Input
-                  id="confirm-delete"
-                  className="mt-2"
-                  placeholder="delete"
-                  value={deleteConfirmText}
-                  onChange={handleDeleteConfirmChange}
-                />
-              </div>
+            
+            <div className="py-4">
+              <Label htmlFor="deleteConfirm" className="text-sm font-medium">
+                Type "delete" to confirm:
+              </Label>
+              <Input
+                id="deleteConfirm"
+                value={deleteConfirmText}
+                onChange={handleDeleteConfirmChange}
+                placeholder="delete"
+                className="mt-2"
+                disabled={isDeleting}
+              />
             </div>
 
             <DialogFooter>
