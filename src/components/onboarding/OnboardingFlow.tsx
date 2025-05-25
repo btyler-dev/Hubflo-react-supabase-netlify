@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useOnboarding } from '@/contexts/OnboardingContext';
 import { OnboardingProgress } from './OnboardingProgress';
 import { BusinessProfileStep } from './steps/BusinessProfileStep';
@@ -10,6 +11,7 @@ export function OnboardingFlow() {
   const { data, currentStep, totalSteps, isLoading, updateData, nextStep, previousStep, completeOnboarding } = useOnboarding();
   const { toast } = useToast();
   const [isProcessing, setIsProcessing] = useState(false);
+  const navigate = useNavigate();
 
   const handleStepNext = async (stepData: Partial<OnboardingData>) => {
     setIsProcessing(true);
@@ -49,6 +51,20 @@ export function OnboardingFlow() {
       case 2:
         return <MainGoalStep {...stepProps} />;
       default:
+        // Defensive programming: handle unexpected step values
+        console.error(`Unexpected onboarding step: ${currentStep}. Valid steps are 1-${totalSteps}`);
+        toast({
+          variant: 'destructive',
+          title: 'Navigation Error',
+          description: `Invalid step ${currentStep}. Redirecting to step 1.`
+        });
+        // Reset to first step if we encounter an invalid step
+        setTimeout(() => {
+          if (currentStep !== 1) {
+            // Only reset if we're not already on step 1 to avoid infinite loops
+            navigate('/user-onboarding'); // Use React Router navigation
+          }
+        }, 2000);
         return <BusinessProfileStep {...stepProps} />;
     }
   };

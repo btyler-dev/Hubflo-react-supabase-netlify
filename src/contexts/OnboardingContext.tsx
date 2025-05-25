@@ -1,9 +1,10 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
-import { OnboardingData, OnboardingMeta } from '@/types/onboarding.types';
 import { useToast } from '@/hooks/use-toast';
+import { OnboardingData, OnboardingMeta, OnboardingStep } from '@/types/onboarding.types';
+import { CompanySize, ReferralSource, OnboardingProfile } from '@/types/onboarding.types';
 
 interface OnboardingContextType {
   data: OnboardingData;
@@ -52,11 +53,19 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
   // Load existing onboarding data when organization is available
   useEffect(() => {
     if (organization) {
+      // Type-safe access to organization properties
+      const orgData = organization as unknown as {
+        company_size?: CompanySize;
+        referral_source?: ReferralSource;
+        onboarding_profile?: OnboardingProfile;
+        onboarding_meta?: OnboardingMeta;
+      };
+      
       const existingData: OnboardingData = {
-        company_size: (organization as any).company_size || undefined,
-        referral_source: (organization as any).referral_source || undefined,
-        onboarding_profile: (organization as any).onboarding_profile || undefined,
-        onboarding_meta: (organization as any).onboarding_meta || {
+        company_size: orgData.company_size || undefined,
+        referral_source: orgData.referral_source || undefined,
+        onboarding_profile: orgData.onboarding_profile || undefined,
+        onboarding_meta: orgData.onboarding_meta || {
           completed: false,
           current_step: 1,
           completed_steps: []
@@ -73,30 +82,47 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
     
     setIsLoading(true);
     try {
-      const newData = { ...data, ...stepData };
+      // Use functional setState to avoid race conditions
+      let updatedData: OnboardingData;
+      let updatedMeta: OnboardingMeta;
       
-      // Calculate the step to save (current step or next step if advancing)
-      const stepToSave = advanceStep && currentStep < totalSteps ? currentStep + 1 : currentStep;
+      setData(prevData => {
+        const newData = { ...prevData, ...stepData };
+        
+        // Calculate the step to save (current step or next step if advancing)
+        const stepToSave = advanceStep && currentStep < totalSteps ? currentStep + 1 : currentStep;
+        
+        // Update onboarding meta
+        updatedMeta = {
+          ...(newData.onboarding_meta || {}),
+          completed: false,
+          current_step: stepToSave,
+          completed_steps: Array.from(new Set([
+            ...(newData.onboarding_meta?.completed_steps || []),
+            currentStep
+          ]))
+        };
+        
+        newData.onboarding_meta = updatedMeta;
+        updatedData = newData;
+        
+        return newData;
+      });
       
-      // Update onboarding meta
-      const updatedMeta: OnboardingMeta = {
-        ...(newData.onboarding_meta || {}),
-        completed: false,
-        current_step: stepToSave,
-        completed_steps: Array.from(new Set([
-          ...(newData.onboarding_meta?.completed_steps || []),
-          currentStep
-        ]))
+      // Save to database with the updated data
+      interface UpdatePayload {
+        company_size?: CompanySize;
+        referral_source?: ReferralSource;
+        onboarding_profile?: OnboardingProfile;
+        onboarding_meta: OnboardingMeta;
+      }
+      
+      const updatePayload: UpdatePayload = {
+        onboarding_meta: updatedMeta
       };
-      
-      newData.onboarding_meta = updatedMeta;
-      
-      // Save to database
-      const updatePayload: any = {};
       if (stepData.company_size !== undefined) updatePayload.company_size = stepData.company_size;
       if (stepData.referral_source !== undefined) updatePayload.referral_source = stepData.referral_source;
       if (stepData.onboarding_profile !== undefined) updatePayload.onboarding_profile = stepData.onboarding_profile;
-      updatePayload.onboarding_meta = updatedMeta;
 
       const { error } = await supabase
         .from('organizations')
@@ -105,10 +131,9 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
 
       if (error) throw error;
 
-      setData(newData);
       await refreshProfile();
       
-      console.log('Onboarding data updated:', newData);
+      console.log('Onboarding data updated:', updatedData);
     } catch (error) {
       console.error('Error updating onboarding data:', error);
       toast({

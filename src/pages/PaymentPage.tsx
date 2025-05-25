@@ -3,10 +3,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Check, CreditCard } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 
 export default function PaymentPage() {
   const { user, organization } = useAuth();
+  const navigate = useNavigate();
 
   // Redirect to login if not authenticated
   if (!user) {
@@ -23,7 +24,7 @@ export default function PaymentPage() {
 
   const handleSkip = () => {
     // Redirect to home for now
-    window.location.href = '/home';
+    navigate('/home');
   };
 
   return (
