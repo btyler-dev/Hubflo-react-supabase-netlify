@@ -43,7 +43,7 @@ export interface OnboardingStep {
 // Props for step components
 export interface OnboardingStepProps {
   data: OnboardingData;
-  onNext: (stepData: Partial<OnboardingData>) => void;
+  onNext: (stepData: Partial<OnboardingData>) => Promise<void>;
   onPrevious: () => void;
   onSkip?: () => void;
   isLoading?: boolean;

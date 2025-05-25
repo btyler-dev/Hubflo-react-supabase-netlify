@@ -7,13 +7,16 @@ interface OnboardingProgressProps {
 }
 
 export function OnboardingProgress({ currentStep, totalSteps }: OnboardingProgressProps) {
-  const progressPercentage = (currentStep / totalSteps) * 100;
+  // Handle edge cases: ensure totalSteps > 0 and clamp currentStep
+  const safeTotalSteps = Math.max(totalSteps, 1);
+  const safeCurrentStep = Math.max(0, Math.min(currentStep, safeTotalSteps));
+  const progressPercentage = (safeCurrentStep / safeTotalSteps) * 100;
 
   return (
     <div className="w-full max-w-2xl mx-auto mb-8">
       <div className="flex justify-between items-center mb-2">
         <span className="text-sm font-medium text-muted-foreground">
-          Step {currentStep} of {totalSteps}
+          Step {safeCurrentStep} of {safeTotalSteps}
         </span>
         <span className="text-sm font-medium text-muted-foreground">
           {Math.round(progressPercentage)}% complete

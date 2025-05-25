@@ -26,6 +26,16 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
   const { organization, refreshProfile } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
+  
+  // Define the steps configuration - add new steps here
+  const ONBOARDING_STEPS = [
+    { id: 'business_profile', title: 'Business Profile' },
+    { id: 'main_goals', title: 'Main Goals' },
+    // Future steps will be added here
+  ];
+  
+  const totalSteps = ONBOARDING_STEPS.length;
+  
   const [data, setData] = useState<OnboardingData>({
     company_size: undefined,
     referral_source: undefined,
@@ -38,7 +48,6 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
   });
   const [currentStep, setCurrentStep] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
-  const totalSteps = 2; // Will increase as we add more steps
 
   // Load existing onboarding data when organization is available
   useEffect(() => {
@@ -79,23 +88,22 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
       
       newData.onboarding_meta = updatedMeta;
       
-      // TODO: Uncomment after migration is applied
       // Save to database
-      // const updatePayload: any = {};
-      // if (stepData.company_size !== undefined) updatePayload.company_size = stepData.company_size;
-      // if (stepData.referral_source !== undefined) updatePayload.referral_source = stepData.referral_source;
-      // if (stepData.onboarding_profile !== undefined) updatePayload.onboarding_profile = stepData.onboarding_profile;
-      // updatePayload.onboarding_meta = updatedMeta;
+      const updatePayload: any = {};
+      if (stepData.company_size !== undefined) updatePayload.company_size = stepData.company_size;
+      if (stepData.referral_source !== undefined) updatePayload.referral_source = stepData.referral_source;
+      if (stepData.onboarding_profile !== undefined) updatePayload.onboarding_profile = stepData.onboarding_profile;
+      updatePayload.onboarding_meta = updatedMeta;
 
-      // const { error } = await supabase
-      //   .from('organizations')
-      //   .update(updatePayload)
-      //   .eq('id', organization.id);
+      const { error } = await supabase
+        .from('organizations')
+        .update(updatePayload)
+        .eq('id', organization.id);
 
-      // if (error) throw error;
+      if (error) throw error;
 
       setData(newData);
-      // await refreshProfile();
+      await refreshProfile();
       
       console.log('Onboarding data updated:', newData);
     } catch (error) {
@@ -135,15 +143,14 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
         completed_at: new Date().toISOString()
       };
 
-      // TODO: Uncomment after migration is applied
-      // const { error } = await supabase
-      //   .from('organizations')
-      //   .update({ onboarding_meta: completedMeta })
-      //   .eq('id', organization.id);
+      const { error } = await supabase
+        .from('organizations')
+        .update({ onboarding_meta: completedMeta })
+        .eq('id', organization.id);
 
-      // if (error) throw error;
+      if (error) throw error;
 
-      // await refreshProfile();
+      await refreshProfile();
       
       console.log('Onboarding completed:', completedMeta);
       

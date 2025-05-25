@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { OnboardingStepProps, ReferralSource } from '@/types/onboarding.types';
+import { useToast } from '@/hooks/use-toast';
 
 type MainObjective = 'generate_leads' | 'close_deals' | 'streamline_communication' | 'better_support';
 
@@ -24,6 +25,7 @@ const REFERRAL_SOURCE_OPTIONS = [
 ];
 
 export function MainGoalStep({ data, onNext, onPrevious, isLoading }: OnboardingStepProps) {
+  const { toast } = useToast();
   const [selectedObjectives, setSelectedObjectives] = useState<MainObjective[]>(
     data.onboarding_profile?.main_objectives || []
   );
@@ -40,13 +42,22 @@ export function MainGoalStep({ data, onNext, onPrevious, isLoading }: Onboarding
   const handleNext = async () => {
     if (selectedObjectives.length === 0 || !referralSource) return;
 
-    await onNext({
-      referral_source: referralSource,
-      onboarding_profile: {
-        ...data.onboarding_profile,
-        main_objectives: selectedObjectives,
-      },
-    });
+    try {
+      await onNext({
+        referral_source: referralSource,
+        onboarding_profile: {
+          ...data.onboarding_profile,
+          main_objectives: selectedObjectives,
+        },
+      });
+    } catch (error) {
+      console.error('Error saving main goals:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Failed to save your goals. Please try again.'
+      });
+    }
   };
 
   const isValid = selectedObjectives.length > 0 && referralSource;

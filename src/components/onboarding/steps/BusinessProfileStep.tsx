@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { OnboardingStepProps, CompanySize, UserRole } from '@/types/onboarding.types';
+import { useToast } from '@/hooks/use-toast';
 
 const COMPANY_SIZE_OPTIONS = [
   { value: 'just_me' as CompanySize, label: 'Just me' },
@@ -23,19 +24,29 @@ const USER_ROLE_OPTIONS = [
 ];
 
 export function BusinessProfileStep({ data, onNext, isLoading }: OnboardingStepProps) {
+  const { toast } = useToast();
   const [companySize, setCompanySize] = useState<CompanySize | undefined>(data.company_size);
   const [userRole, setUserRole] = useState<UserRole | undefined>(data.onboarding_profile?.user_role);
 
   const handleNext = async () => {
     if (!companySize || !userRole) return;
 
-    await onNext({
-      company_size: companySize,
-      onboarding_profile: {
-        ...data.onboarding_profile,
-        user_role: userRole,
-      },
-    });
+    try {
+      await onNext({
+        company_size: companySize,
+        onboarding_profile: {
+          ...data.onboarding_profile,
+          user_role: userRole,
+        },
+      });
+    } catch (error) {
+      console.error('Error saving business profile:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Failed to save your business profile. Please try again.'
+      });
+    }
   };
 
   const isValid = companySize && userRole;
