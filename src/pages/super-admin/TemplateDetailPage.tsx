@@ -34,6 +34,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
 
 type TemplateAgent = Tables<"agents">;
 
@@ -41,8 +42,10 @@ type TemplateAgent = Tables<"agents">;
 const templateFormSchema = z.object({
     title: z.string().min(1, "Title is required"),
     description: z.string().optional(),
-    category: z.string().min(1, "Category is required"),
+    industry_id: z.string().optional(),
+    persona_id: z.string().optional(),
     instructions: z.string().optional(),
+    hidden_template_instructions: z.string().optional(),
     avatar_url: z.string().optional(),
     is_active: z.boolean().default(true),
     welcome_message: z.string().optional(),
@@ -58,7 +61,8 @@ const TemplateDetailPage = () => {
     const { toast } = useToast();
     const [template, setTemplate] = useState<TemplateAgent | null>(null);
     const [isLoading, setIsLoading] = useState(true);
-    const [categories, setCategories] = useState<string[]>([]);
+    const [industries, setIndustries] = useState<Tables<"industries">[]>([]);
+    const [personas, setPersonas] = useState<Tables<"personas">[]>([]);
     const [isEditing, setIsEditing] = useState(false);
 
     // Set up form with default values
@@ -67,8 +71,10 @@ const TemplateDetailPage = () => {
         defaultValues: {
             title: "",
             description: "",
-            category: "",
+            industry_id: "",
+            persona_id: "",
             instructions: "",
+            hidden_template_instructions: "",
             avatar_url: "",
             is_active: true,
             welcome_message: "",
@@ -90,19 +96,17 @@ const TemplateDetailPage = () => {
             setIsLoading(true);
             console.log(`Fetching template with ID: ${templateId}`);
 
-            // First fetch all template agents to get categories
-            const { data: allTemplates, error: fetchError } = await fetchTemplateAgents({ is_template: true });
+            // Fetch industries and personas with type assertions
+            const [industriesResponse, personasResponse] = await Promise.all([
+                (supabase as any).from("industries").select("*").order("name"),
+                (supabase as any).from("personas").select("*").order("avatar_name")
+            ]);
 
-            if (fetchError) throw fetchError;
+            if (industriesResponse.error) throw industriesResponse.error;
+            if (personasResponse.error) throw personasResponse.error;
 
-            if (allTemplates) {
-                // Extract unique categories
-                const uniqueCategories = Array.from(
-                    new Set(allTemplates.map(t => t.category || "Unknown"))
-                ) as string[];
-
-                setCategories(uniqueCategories);
-            }
+            setIndustries(industriesResponse.data || [] as Tables<"industries">[]);
+            setPersonas(personasResponse.data || [] as Tables<"personas">[]);
 
             // Fetch specific template
             const { data, error } = await getTemplateById(templateId);
@@ -126,15 +130,17 @@ const TemplateDetailPage = () => {
             form.reset({
                 title: data.title || "",
                 description: data.description || "",
-                category: data.category || "",
+                industry_id: (data as any).industry_id || "",
+                persona_id: (data as any).persona_id || "",
                 instructions: data.instructions || "",
+                hidden_template_instructions: (data as any).hidden_template_instructions || "",
                 avatar_url: data.avatar_url || "",
                 is_active: data.is_active || false,
                 welcome_message: data.welcome_message || "",
                 thank_you_message: data.thank_you_message || "",
                 goal: (data as TemplateAgent).goal || "",
                 agent_name: data.agent_name || "",
-                allow_web_search: (data as TemplateAgent).allow_web_search || "true",
+                allow_web_search: String((data as TemplateAgent).allow_web_search || "true"),
             });
 
             console.log("Template loaded successfully");
@@ -159,7 +165,6 @@ const TemplateDetailPage = () => {
             const { data, error } = await updateTemplate(template.id, {
                 title: values.title,
                 description: values.description,
-                category: values.category,
                 instructions: values.instructions,
                 avatar_url: values.avatar_url,
                 is_active: values.is_active,
@@ -167,9 +172,14 @@ const TemplateDetailPage = () => {
                 thank_you_message: values.thank_you_message,
                 goal: values.goal,
                 agent_name: values.agent_name,
-                allow_web_search: values.allow_web_search,
+                allow_web_search: values.allow_web_search === "true" ? 
+                  { google_search: true, company_website: false, links: [] } :
+                  { google_search: false, company_website: false, links: [] },
+                hidden_template_instructions: values.hidden_template_instructions,
+                industry_id: values.industry_id || null,
+                persona_id: values.persona_id || null,
                 updated_at: new Date().toISOString(),
-            });
+            } as any);
 
             if (error) throw error;
 
@@ -355,23 +365,51 @@ const TemplateDetailPage = () => {
 
                                             <FormField
                                                 control={form.control}
-                                                name="category"
+                                                name="industry_id"
                                                 render={({ field }) => (
                                                     <FormItem>
-                                                        <FormLabel>Category</FormLabel>
+                                                        <FormLabel>Industry</FormLabel>
                                                         <Select
                                                             onValueChange={field.onChange}
                                                             defaultValue={field.value}
                                                         >
                                                             <FormControl>
                                                                 <SelectTrigger>
-                                                                    <SelectValue placeholder="Select a category" />
+                                                                    <SelectValue placeholder="Select an industry" />
                                                                 </SelectTrigger>
                                                             </FormControl>
                                                             <SelectContent>
-                                                                {categories.map(category => (
-                                                                    <SelectItem key={category} value={category}>
-                                                                        {category}
+                                                                {industries.map(industry => (
+                                                                    <SelectItem key={industry.id} value={industry.id}>
+                                                                        {industry.name}
+                                                                    </SelectItem>
+                                                                ))}
+                                                            </SelectContent>
+                                                        </Select>
+                                                        <FormMessage />
+                                                    </FormItem>
+                                                )}
+                                            />
+
+                                            <FormField
+                                                control={form.control}
+                                                name="persona_id"
+                                                render={({ field }) => (
+                                                    <FormItem>
+                                                        <FormLabel>Persona</FormLabel>
+                                                        <Select
+                                                            onValueChange={field.onChange}
+                                                            defaultValue={field.value}
+                                                        >
+                                                            <FormControl>
+                                                                <SelectTrigger>
+                                                                    <SelectValue placeholder="Select a persona" />
+                                                                </SelectTrigger>
+                                                            </FormControl>
+                                                            <SelectContent>
+                                                                {personas.map(persona => (
+                                                                    <SelectItem key={persona.id} value={persona.id}>
+                                                                        {persona.avatar_name}
                                                                     </SelectItem>
                                                                 ))}
                                                             </SelectContent>
@@ -430,8 +468,13 @@ const TemplateDetailPage = () => {
                                     </div>
 
                                     <div>
-                                        <h3 className="text-sm font-medium text-gray-500">Category</h3>
-                                        <p className="mt-1 text-sm">{template.category || "Uncategorized"}</p>
+                                        <h3 className="text-sm font-medium text-gray-500">Industry</h3>
+                                        <p className="mt-1 text-sm">{(template as any).industry_id ? industries.find(i => i.id === (template as any).industry_id)?.name : "No Industry"}</p>
+                                    </div>
+
+                                    <div>
+                                        <h3 className="text-sm font-medium text-gray-500">Persona</h3>
+                                        <p className="mt-1 text-sm">{(template as any).persona_id ? personas.find(p => p.id === (template as any).persona_id)?.avatar_name : "No Persona"}</p>
                                     </div>
 
                                     <div>
@@ -526,6 +569,29 @@ const TemplateDetailPage = () => {
 
                                             <FormField
                                                 control={form.control}
+                                                name="hidden_template_instructions"
+                                                render={({ field }) => (
+                                                    <FormItem>
+                                                        <FormLabel>Hidden Template Instructions</FormLabel>
+                                                        <FormControl>
+                                                            <Textarea
+                                                                placeholder="Internal instructions for template usage (not visible to end users)"
+                                                                className="resize-none"
+                                                                rows={4}
+                                                                {...field}
+                                                                value={field.value || ""}
+                                                            />
+                                                        </FormControl>
+                                                        <FormDescription>
+                                                            These instructions are only visible to administrators and help with template management.
+                                                        </FormDescription>
+                                                        <FormMessage />
+                                                    </FormItem>
+                                                )}
+                                            />
+
+                                            <FormField
+                                                control={form.control}
                                                 name="allow_web_search"
                                                 render={({ field }) => (
                                                     <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
@@ -570,6 +636,12 @@ const TemplateDetailPage = () => {
                                     <div>
                                         <h3 className="text-sm font-medium text-gray-500">Goal</h3>
                                         <p className="mt-1 text-sm">{template.goal || "No goal specified"}</p>
+                                    </div>
+
+                                    <div>
+                                        <h3 className="text-sm font-medium text-gray-500">Hidden Template Instructions</h3>
+                                        <p className="mt-1 text-sm">{(template as any).hidden_template_instructions || "No special instructions"}</p>
+                                        <p className="mt-1 text-xs text-gray-400">Admin-only field for template management</p>
                                     </div>
 
                                     <div>
