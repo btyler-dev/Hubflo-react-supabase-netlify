@@ -72,16 +72,16 @@ const AgentList = () => {
   // Function to get gradient color based on agent ID
   const getAgentGradient = (id: string): string => {
     const colors = [
-      "from-blue-500/50 to-blue-700", 
-      "from-purple-500/50 to-purple-700", 
-      "from-pink-500/50 to-pink-700", 
-      "from-green-500/50 to-green-700", 
-      "from-amber-400/50 to-amber-600", 
-      "from-cyan-500/50 to-cyan-700", 
-      "from-indigo-500/50 to-indigo-700", 
-      "from-rose-500/50 to-rose-700",
-      "from-emerald-500/50 to-emerald-700",
-      "from-orange-500/50 to-orange-700"
+      "from-blue-100 to-blue-300", 
+      "from-purple-100 to-purple-300", 
+      "from-pink-100 to-pink-300", 
+      "from-green-100 to-green-300", 
+      "from-amber-100 to-amber-300", 
+      "from-cyan-100 to-cyan-300", 
+      "from-indigo-100 to-indigo-300", 
+      "from-rose-100 to-rose-300",
+      "from-emerald-100 to-emerald-300",
+      "from-orange-100 to-orange-300"
     ];
     
     const index = id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0) % colors.length;
@@ -408,17 +408,17 @@ const AgentList = () => {
         {isLoading ? (
           <div className="space-y-4">
             {[...Array(6)].map((_, i) => (
-              <Card key={i} className="animate-pulse h-32 border border-gray-200">
-                <CardContent className="p-6">
+              <Card key={i} className="h-32 border border-gray-200">
+                <CardContent className="p-5">
                   <div className="flex items-center gap-6">
-                    <div className="h-20 w-20 bg-muted rounded-full"></div>
+                    <div className="h-20 w-20 bg-gray-100 rounded-full"></div>
                     <div className="flex-1 space-y-3">
-                      <div className="h-6 bg-muted rounded w-48"></div>
-                      <div className="h-4 bg-muted rounded w-32"></div>
+                      <div className="h-6 bg-gray-100 rounded w-48"></div>
+                      <div className="h-4 bg-gray-100 rounded w-32"></div>
                       <div className="flex gap-4">
-                        <div className="h-4 bg-muted rounded w-20"></div>
-                        <div className="h-4 bg-muted rounded w-20"></div>
-                        <div className="h-4 bg-muted rounded w-20"></div>
+                        <div className="h-4 bg-gray-100 rounded w-20"></div>
+                        <div className="h-4 bg-gray-100 rounded w-20"></div>
+                        <div className="h-4 bg-gray-100 rounded w-20"></div>
                       </div>
                     </div>
                   </div>
@@ -441,7 +441,7 @@ const AgentList = () => {
             </CardContent>
           </Card>
         ) : (
-          <div className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {agents.map((agent) => {
               const stats = agentStats[agent.id] || { total: 0, last30Days: 0, last24Hours: 0 };
               const isActive = agent.is_active;
@@ -450,81 +450,96 @@ const AgentList = () => {
               return (
                 <Card 
                   key={agent.id} 
-                  className="group hover:shadow-md transition-all duration-300 cursor-pointer border border-gray-200 hover:border-gray-300"
+                  className="group hover:shadow-md transition-all duration-300 cursor-pointer border border-gray-200 hover:border-gray-300 overflow-hidden"
                   onClick={() => handleNavigateToDetail(agent.id)}
                 >
-                  <CardContent className="p-6">
-                    <div className="flex items-center gap-6">
-                      {/* Avatar Column */}
-                      <div className="flex-shrink-0">
-                        <div className={`relative p-0.5 rounded-full ${gradientClass}`}>
-                          <Avatar className="h-20 w-20 border border-white">
-                            <AvatarImage src={agent.avatar_url || ""} />
-                            <AvatarFallback 
-                              className="text-lg font-bold text-white"
-                              style={{ backgroundColor: `${getConsistentColor(agent.id)}80` }}
-                            >
-                              {getInitials(agent.agent_name || agent.title)}
-                            </AvatarFallback>
-                          </Avatar>
+                  {/* Colored banner */}
+                  <div className={`h-20 w-full ${gradientClass.replace('bg-gradient-to-br', 'bg-gradient-to-r')}`}></div>
+                  
+                  <CardContent className="p-5 relative">
+                    {/* Avatar overlapping banner */}
+                    <div className="absolute -top-12 left-5">
+                      <div className={`relative p-0.5 rounded-full ${gradientClass}`}>
+                        <Avatar className="h-32 w-32 border-2 border-white">
+                          <AvatarImage src={agent.avatar_url || ""} />
+                          <AvatarFallback 
+                            className="text-xl font-bold text-white"
+                            style={{ backgroundColor: `${getConsistentColor(agent.id)}80` }}
+                          >
+                            {getInitials(agent.agent_name || agent.title)}
+                          </AvatarFallback>
+                        </Avatar>
+                      </div>
+                    </div>
+
+                    {/* Content - left aligned */}
+                    <div className="text-left">
+                      {/* Avatar and Agent Info Row */}
+                      <div className="flex items-center gap-6 mb-8">
+                        {/* Space for avatar (since it's positioned absolute) */}
+                        <div className="w-32 flex-shrink-0"></div>
+                        
+                        {/* Agent Info Column */}
+                        <div className="flex-1 min-w-0">
+                          {/* Main Title (Agent Name) */}
+                          <h3 className="text-2xl font-bold text-gray-900 truncate">
+                            {agent.agent_name || "Set a name"}
+                          </h3>
+                          
+                          {/* Subtitle (Title/Description) */}
+                          <p className="text-base text-gray-600 truncate">
+                            {agent.title || "Set a title"}
+                          </p>
                         </div>
                       </div>
 
-                      {/* Content Column */}
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-start justify-between">
-                          <div className="flex-1 min-w-0">
-                            {/* Main Title (Agent Name) */}
-                            <h3 className="text-lg font-bold text-gray-900 group-hover:text-blue-600 transition-colors truncate">
-                              {agent.agent_name || agent.title}
-                            </h3>
-                            
-                            {/* Subtitle (Title/Description) */}
-                            <p className="text-sm text-gray-600 truncate">
-                              {agent.title}
-                            </p>
-
-                            {/* Stats Row */}
-                            <div className="flex items-center gap-6 mt-4 text-sm text-gray-500">
-                              <div className="flex items-center gap-2">
-                                <MessageCircle className="h-4 w-4" />
-                                <span className="font-medium">{stats.total}</span>
-                                <span>conversations</span>
-                              </div>
-                              <div className="flex items-center gap-2">
-                                <Calendar className="h-4 w-4" />
-                                <span className="font-medium">{stats.last30Days}</span>
-                                <span>last 30 days</span>
-                              </div>
-                              <div className="flex items-center gap-2">
-                                <TrendingUp className="h-4 w-4" />
-                                <span className="font-medium">{stats.last24Hours}</span>
-                                <span>last 24h</span>
-                              </div>
-                            </div>
+                      {/* Stats without header */}
+                      <div className="mb-8">
+                        <div className="grid grid-cols-3 gap-3">
+                          <div>
+                            <div className="text-sm text-gray-500 mb-1">Total conv.</div>
+                            <div className="text-base font-medium text-gray-900">{stats.total}</div>
                           </div>
-
-                          {/* Action Buttons */}
-                          <div className="flex items-center gap-2 ml-4">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={(e) => copyAgentLink(e, agent.id)}
-                              className="text-gray-600 hover:text-gray-800"
-                            >
-                              <Copy className="h-4 w-4" />
-                            </Button>
-                            
-                            <Button
-                              onClick={(e) => handleViewConversations(e, agent.id)}
-                              variant="outline"
-                              size="sm"
-                            >
-                              <MessageCircle className="h-4 w-4 mr-2" />
-                              View Conversations
-                            </Button>
+                          <div>
+                            <div className="text-sm text-gray-500 mb-1">Last 30 days</div>
+                            <div className="text-base font-medium text-gray-900">{stats.last30Days}</div>
+                          </div>
+                          <div>
+                            <div className="text-sm text-gray-500 mb-1">Last 24h</div>
+                            <div className="text-base font-medium text-gray-900">{stats.last24Hours}</div>
                           </div>
                         </div>
+                      </div>
+
+                      {/* Action Buttons */}
+                      <div className="flex gap-2">
+                        <Button
+                          onClick={(e) => handleViewConversations(e, agent.id)}
+                          variant="outline"
+                          size="sm"
+                        >
+                          View Conversations
+                        </Button>
+                        
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={(e) => copyAgentLink(e, agent.id)}
+                          className="text-gray-600 hover:text-gray-800"
+                          title="Copy agent link"
+                        >
+                          <Copy className="h-4 w-4" />
+                        </Button>
+
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={(e) => openAgentChat(e, agent.id)}
+                          className="text-gray-600 hover:text-gray-800"
+                          title="Preview agent"
+                        >
+                          <ExternalLink className="h-4 w-4" />
+                        </Button>
                       </div>
                     </div>
                   </CardContent>
