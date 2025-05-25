@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { z } from "zod";
@@ -62,8 +61,8 @@ const OrganizationSetup = () => {
         description: "Your organization has been set up successfully.",
       });
       
-      // Redirect to dashboard
-      navigate("/dashboard");
+      // Redirect to home
+      navigate("/home");
     } catch (error: any) {
       console.error("Error creating organization:", error);
       toast({

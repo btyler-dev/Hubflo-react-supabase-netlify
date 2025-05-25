@@ -57,36 +57,39 @@ export type Database = {
       agent_chat_users: {
         Row: {
           created_at: string | null
+          created_by_email: string | null
           email: string | null
           id: string
           is_anonymous: boolean | null
           metadata: Json | null
           name: string | null
           phone: string | null
-          updated_at: string | null
           pre_session_fields: Json | null
+          updated_at: string | null
         }
         Insert: {
           created_at?: string | null
+          created_by_email?: string | null
           email?: string | null
           id?: string
           is_anonymous?: boolean | null
           metadata?: Json | null
           name?: string | null
           phone?: string | null
-          updated_at?: string | null
           pre_session_fields?: Json | null
+          updated_at?: string | null
         }
         Update: {
           created_at?: string | null
+          created_by_email?: string | null
           email?: string | null
           id?: string
           is_anonymous?: boolean | null
           metadata?: Json | null
           name?: string | null
           phone?: string | null
-          updated_at?: string | null
           pre_session_fields?: Json | null
+          updated_at?: string | null
         }
         Relationships: []
       }
@@ -136,7 +139,8 @@ export type Database = {
         Row: {
           agent_name: string | null
           ai_creation_prompt: string | null
-          allow_web_search: string
+          allow_file_search: Json | null
+          allow_web_search: Json | null
           avatar_url: string | null
           banner: string | null
           category: string | null
@@ -147,7 +151,9 @@ export type Database = {
           description: string | null
           fts: unknown | null
           goal: string | null
+          hidden_template_instructions: string | null
           id: string
+          industry_id: string | null
           instructions: string | null
           is_active: boolean | null
           is_public: boolean | null
@@ -159,6 +165,10 @@ export type Database = {
           public_id: string | null
           restrictions: string | null
           skills_scheduling: Json | null
+          splash_page_subtitle: string | null
+          splash_page_title: string | null
+          start_button_text: string | null
+          template_source_id: string | null
           thank_you_message: string | null
           title: string
           updated_at: string
@@ -167,7 +177,8 @@ export type Database = {
         Insert: {
           agent_name?: string | null
           ai_creation_prompt?: string | null
-          allow_web_search?: string
+          allow_file_search?: Json | null
+          allow_web_search?: Json | null
           avatar_url?: string | null
           banner?: string | null
           category?: string | null
@@ -178,7 +189,9 @@ export type Database = {
           description?: string | null
           fts?: unknown | null
           goal?: string | null
+          hidden_template_instructions?: string | null
           id?: string
+          industry_id?: string | null
           instructions?: string | null
           is_active?: boolean | null
           is_public?: boolean | null
@@ -190,6 +203,10 @@ export type Database = {
           public_id?: string | null
           restrictions?: string | null
           skills_scheduling?: Json | null
+          splash_page_subtitle?: string | null
+          splash_page_title?: string | null
+          start_button_text?: string | null
+          template_source_id?: string | null
           thank_you_message?: string | null
           title: string
           updated_at?: string
@@ -198,7 +215,8 @@ export type Database = {
         Update: {
           agent_name?: string | null
           ai_creation_prompt?: string | null
-          allow_web_search?: string
+          allow_file_search?: Json | null
+          allow_web_search?: Json | null
           avatar_url?: string | null
           banner?: string | null
           category?: string | null
@@ -209,7 +227,9 @@ export type Database = {
           description?: string | null
           fts?: unknown | null
           goal?: string | null
+          hidden_template_instructions?: string | null
           id?: string
+          industry_id?: string | null
           instructions?: string | null
           is_active?: boolean | null
           is_public?: boolean | null
@@ -221,6 +241,10 @@ export type Database = {
           public_id?: string | null
           restrictions?: string | null
           skills_scheduling?: Json | null
+          splash_page_subtitle?: string | null
+          splash_page_title?: string | null
+          start_button_text?: string | null
+          template_source_id?: string | null
           thank_you_message?: string | null
           title?: string
           updated_at?: string
@@ -228,10 +252,24 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "agents_industry_id_fkey"
+            columns: ["industry_id"]
+            isOneToOne: false
+            referencedRelation: "industries"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "agents_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agents_template_source_id_fkey"
+            columns: ["template_source_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
             referencedColumns: ["id"]
           },
           {
@@ -325,6 +363,7 @@ export type Database = {
           agent_chat_user_id: string | null
           agent_id: string
           created_at: string
+          event_scheduled: boolean | null
           id: string
           state: string
           summary: string | null
@@ -335,6 +374,7 @@ export type Database = {
           agent_chat_user_id?: string | null
           agent_id: string
           created_at?: string
+          event_scheduled?: boolean | null
           id?: string
           state?: string
           summary?: string | null
@@ -345,6 +385,7 @@ export type Database = {
           agent_chat_user_id?: string | null
           agent_id?: string
           created_at?: string
+          event_scheduled?: boolean | null
           id?: string
           state?: string
           summary?: string | null
@@ -395,33 +436,39 @@ export type Database = {
       form_fields: {
         Row: {
           agent_id: string | null
+          answer_type: string
           created_at: string | null
           field_type: string
           id: string
           instructions: string | null
           is_required: boolean | null
+          options: string[] | null
           position: number | null
           title: string
           updated_at: string | null
         }
         Insert: {
           agent_id?: string | null
+          answer_type?: string
           created_at?: string | null
           field_type?: string
           id?: string
           instructions?: string | null
           is_required?: boolean | null
+          options?: string[] | null
           position?: number | null
           title: string
           updated_at?: string | null
         }
         Update: {
           agent_id?: string | null
+          answer_type?: string
           created_at?: string | null
           field_type?: string
           id?: string
           instructions?: string | null
           is_required?: boolean | null
+          options?: string[] | null
           position?: number | null
           title?: string
           updated_at?: string | null
@@ -436,8 +483,36 @@ export type Database = {
           },
         ]
       }
+      industries: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          emoji: string | null
+          id: string
+          name: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          emoji?: string | null
+          id?: string
+          name: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          emoji?: string | null
+          id?: string
+          name?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       knowledge_items: {
         Row: {
+          agent_id: string | null
           ai_file_id: string | null
           ai_processed: boolean | null
           content: string | null
@@ -457,6 +532,7 @@ export type Database = {
           url: string | null
         }
         Insert: {
+          agent_id?: string | null
           ai_file_id?: string | null
           ai_processed?: boolean | null
           content?: string | null
@@ -476,6 +552,7 @@ export type Database = {
           url?: string | null
         }
         Update: {
+          agent_id?: string | null
           ai_file_id?: string | null
           ai_processed?: boolean | null
           content?: string | null
@@ -495,6 +572,13 @@ export type Database = {
           url?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "knowledge_items_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "knowledge_items_organization_id_fkey"
             columns: ["organization_id"]
@@ -551,23 +635,39 @@ export type Database = {
       }
       organizations: {
         Row: {
+          active_agents_count: number | null
           banner_url: string | null
           brand_color: string | null
           business_overview: string | null
           chat_background: string | null
+          company_size: string | null
           contact_info: Json | null
+          conversations_reset_date: string | null
+          conversations_this_month: number | null
           created_at: string | null
-          display_hubflo_branding: boolean
+          current_period_end: string | null
+          display_hubflo_branding: boolean | null
+          files_count: number | null
           general_instructions: string | null
           general_restrictions: string | null
           id: string
+          industry_id: string | null
           is_super_admin: boolean | null
+          knowledge_items_count: number | null
           legal_disclaimer: string | null
           logo_url: string | null
           name: string
+          onboarding_meta: Json | null
+          onboarding_profile: Json | null
+          plan_id: string | null
+          referral_source: string | null
           response_length: string | null
           response_length_description: string | null
           services_overview: string | null
+          storage_usage_mb: number | null
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          subscription_status: string | null
           tone_of_voice: string | null
           tone_of_voice_description: string | null
           updated_at: string | null
@@ -575,23 +675,39 @@ export type Database = {
           website_content: string | null
         }
         Insert: {
+          active_agents_count?: number | null
           banner_url?: string | null
           brand_color?: string | null
           business_overview?: string | null
           chat_background?: string | null
+          company_size?: string | null
           contact_info?: Json | null
+          conversations_reset_date?: string | null
+          conversations_this_month?: number | null
           created_at?: string | null
-          display_hubflo_branding?: boolean
+          current_period_end?: string | null
+          display_hubflo_branding?: boolean | null
+          files_count?: number | null
           general_instructions?: string | null
           general_restrictions?: string | null
           id?: string
+          industry_id?: string | null
           is_super_admin?: boolean | null
+          knowledge_items_count?: number | null
           legal_disclaimer?: string | null
           logo_url?: string | null
           name: string
+          onboarding_meta?: Json | null
+          onboarding_profile?: Json | null
+          plan_id?: string | null
+          referral_source?: string | null
           response_length?: string | null
           response_length_description?: string | null
           services_overview?: string | null
+          storage_usage_mb?: number | null
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          subscription_status?: string | null
           tone_of_voice?: string | null
           tone_of_voice_description?: string | null
           updated_at?: string | null
@@ -599,30 +715,61 @@ export type Database = {
           website_content?: string | null
         }
         Update: {
+          active_agents_count?: number | null
           banner_url?: string | null
           brand_color?: string | null
           business_overview?: string | null
           chat_background?: string | null
+          company_size?: string | null
           contact_info?: Json | null
+          conversations_reset_date?: string | null
+          conversations_this_month?: number | null
           created_at?: string | null
-          display_hubflo_branding?: boolean
+          current_period_end?: string | null
+          display_hubflo_branding?: boolean | null
+          files_count?: number | null
           general_instructions?: string | null
           general_restrictions?: string | null
           id?: string
+          industry_id?: string | null
           is_super_admin?: boolean | null
+          knowledge_items_count?: number | null
           legal_disclaimer?: string | null
           logo_url?: string | null
           name?: string
+          onboarding_meta?: Json | null
+          onboarding_profile?: Json | null
+          plan_id?: string | null
+          referral_source?: string | null
           response_length?: string | null
           response_length_description?: string | null
           services_overview?: string | null
+          storage_usage_mb?: number | null
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          subscription_status?: string | null
           tone_of_voice?: string | null
           tone_of_voice_description?: string | null
           updated_at?: string | null
           website?: string | null
           website_content?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "organizations_industry_id_fkey"
+            columns: ["industry_id"]
+            isOneToOne: false
+            referencedRelation: "industries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "organizations_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       personas: {
         Row: {
@@ -674,6 +821,110 @@ export type Database = {
           },
         ]
       }
+      plan_features: {
+        Row: {
+          can_collect_files: boolean | null
+          can_collect_phone: boolean | null
+          can_custom_domain: boolean | null
+          can_human_escalation: boolean | null
+          can_multi_language: boolean | null
+          can_remove_powered_by: boolean | null
+          can_web_search: boolean | null
+          created_at: string
+          has_custom_onboarding: boolean | null
+          id: string
+          max_active_agents: number | null
+          max_conversations_per_month: number | null
+          max_files: number | null
+          max_knowledge_items: number | null
+          max_storage_mb: number | null
+          plan_id: string
+          updated_at: string
+        }
+        Insert: {
+          can_collect_files?: boolean | null
+          can_collect_phone?: boolean | null
+          can_custom_domain?: boolean | null
+          can_human_escalation?: boolean | null
+          can_multi_language?: boolean | null
+          can_remove_powered_by?: boolean | null
+          can_web_search?: boolean | null
+          created_at?: string
+          has_custom_onboarding?: boolean | null
+          id?: string
+          max_active_agents?: number | null
+          max_conversations_per_month?: number | null
+          max_files?: number | null
+          max_knowledge_items?: number | null
+          max_storage_mb?: number | null
+          plan_id: string
+          updated_at?: string
+        }
+        Update: {
+          can_collect_files?: boolean | null
+          can_collect_phone?: boolean | null
+          can_custom_domain?: boolean | null
+          can_human_escalation?: boolean | null
+          can_multi_language?: boolean | null
+          can_remove_powered_by?: boolean | null
+          can_web_search?: boolean | null
+          created_at?: string
+          has_custom_onboarding?: boolean | null
+          id?: string
+          max_active_agents?: number | null
+          max_conversations_per_month?: number | null
+          max_files?: number | null
+          max_knowledge_items?: number | null
+          max_storage_mb?: number | null
+          plan_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plan_features_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      plans: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean | null
+          monthly_price: number
+          name: string
+          stripe_price_id: string
+          stripe_product_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          monthly_price: number
+          name: string
+          stripe_price_id: string
+          stripe_product_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          monthly_price?: number
+          name?: string
+          stripe_price_id?: string
+          stripe_product_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -714,6 +965,7 @@ export type Database = {
       }
       rules: {
         Row: {
+          agent_id: string
           created_at: string | null
           id: string
           organization_id: string
@@ -722,6 +974,7 @@ export type Database = {
           when_condition: string
         }
         Insert: {
+          agent_id: string
           created_at?: string | null
           id?: string
           organization_id: string
@@ -730,6 +983,7 @@ export type Database = {
           when_condition: string
         }
         Update: {
+          agent_id?: string
           created_at?: string | null
           id?: string
           organization_id?: string
@@ -738,6 +992,13 @@ export type Database = {
           when_condition?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "rules_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "rules_organization_id_fkey"
             columns: ["organization_id"]
@@ -777,32 +1038,9 @@ export type Database = {
         }
         Relationships: []
       }
-      template_categories: {
-        Row: {
-          created_at: string | null
-          description: string | null
-          id: string
-          name: string
-          updated_at: string | null
-        }
-        Insert: {
-          created_at?: string | null
-          description?: string | null
-          id?: string
-          name: string
-          updated_at?: string | null
-        }
-        Update: {
-          created_at?: string | null
-          description?: string | null
-          id?: string
-          name?: string
-          updated_at?: string | null
-        }
-        Relationships: []
-      }
       vector_store_mappings: {
         Row: {
+          agent_id: string | null
           created_at: string | null
           id: string
           organization_id: string
@@ -810,6 +1048,7 @@ export type Database = {
           vector_store_id: string
         }
         Insert: {
+          agent_id?: string | null
           created_at?: string | null
           id?: string
           organization_id: string
@@ -817,6 +1056,7 @@ export type Database = {
           vector_store_id: string
         }
         Update: {
+          agent_id?: string | null
           created_at?: string | null
           id?: string
           organization_id?: string
@@ -824,6 +1064,13 @@ export type Database = {
           vector_store_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "vector_store_mappings_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "vector_store_mappings_organization_id_fkey"
             columns: ["organization_id"]
@@ -833,35 +1080,211 @@ export type Database = {
           },
         ]
       }
+      wrappers_fdw_stats: {
+        Row: {
+          bytes_in: number | null
+          bytes_out: number | null
+          create_times: number | null
+          created_at: string
+          fdw_name: string
+          metadata: Json | null
+          rows_in: number | null
+          rows_out: number | null
+          updated_at: string
+        }
+        Insert: {
+          bytes_in?: number | null
+          bytes_out?: number | null
+          create_times?: number | null
+          created_at?: string
+          fdw_name: string
+          metadata?: Json | null
+          rows_in?: number | null
+          rows_out?: number | null
+          updated_at?: string
+        }
+        Update: {
+          bytes_in?: number | null
+          bytes_out?: number | null
+          create_times?: number | null
+          created_at?: string
+          fdw_name?: string
+          metadata?: Json | null
+          rows_in?: number | null
+          rows_out?: number | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      airtable_fdw_handler: {
+        Args: Record<PropertyKey, never>
+        Returns: unknown
+      }
+      airtable_fdw_meta: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          name: string
+          version: string
+          author: string
+          website: string
+        }[]
+      }
+      airtable_fdw_validator: {
+        Args: { options: string[]; catalog: unknown }
+        Returns: undefined
+      }
+      auth0_fdw_handler: {
+        Args: Record<PropertyKey, never>
+        Returns: unknown
+      }
+      auth0_fdw_meta: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          name: string
+          version: string
+          author: string
+          website: string
+        }[]
+      }
+      auth0_fdw_validator: {
+        Args: { options: string[]; catalog: unknown }
+        Returns: undefined
+      }
+      big_query_fdw_handler: {
+        Args: Record<PropertyKey, never>
+        Returns: unknown
+      }
+      big_query_fdw_meta: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          name: string
+          version: string
+          author: string
+          website: string
+        }[]
+      }
+      big_query_fdw_validator: {
+        Args: { options: string[]; catalog: unknown }
+        Returns: undefined
+      }
+      click_house_fdw_handler: {
+        Args: Record<PropertyKey, never>
+        Returns: unknown
+      }
+      click_house_fdw_meta: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          name: string
+          version: string
+          author: string
+          website: string
+        }[]
+      }
+      click_house_fdw_validator: {
+        Args: { options: string[]; catalog: unknown }
+        Returns: undefined
+      }
+      cognito_fdw_handler: {
+        Args: Record<PropertyKey, never>
+        Returns: unknown
+      }
+      cognito_fdw_meta: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          name: string
+          version: string
+          author: string
+          website: string
+        }[]
+      }
+      cognito_fdw_validator: {
+        Args: { options: string[]; catalog: unknown }
+        Returns: undefined
+      }
       create_organization: {
         Args: { org_name: string; user_id: string }
         Returns: undefined
       }
+      firebase_fdw_handler: {
+        Args: Record<PropertyKey, never>
+        Returns: unknown
+      }
+      firebase_fdw_meta: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          name: string
+          version: string
+          author: string
+          website: string
+        }[]
+      }
+      firebase_fdw_validator: {
+        Args: { options: string[]; catalog: unknown }
+        Returns: undefined
+      }
+      get_conversation_discovered_values: {
+        Args: { conv_id: string }
+        Returns: {
+          id: string
+          conversation_id: string
+          key_name: string
+          value: string
+          created_at: string
+          updated_at: string
+        }[]
+      }
+      get_discovered_values: {
+        Args: { conv_id: string }
+        Returns: {
+          id: string
+          conversation_id: string
+          key_name: string
+          value: string
+          created_at: string
+          updated_at: string
+        }[]
+      }
       get_organization_by_id: {
         Args: { org_id: string }
         Returns: {
+          active_agents_count: number | null
           banner_url: string | null
           brand_color: string | null
           business_overview: string | null
           chat_background: string | null
+          company_size: string | null
           contact_info: Json | null
+          conversations_reset_date: string | null
+          conversations_this_month: number | null
           created_at: string | null
-          display_hubflo_branding: boolean
+          current_period_end: string | null
+          display_hubflo_branding: boolean | null
+          files_count: number | null
           general_instructions: string | null
           general_restrictions: string | null
           id: string
+          industry_id: string | null
           is_super_admin: boolean | null
+          knowledge_items_count: number | null
           legal_disclaimer: string | null
           logo_url: string | null
           name: string
+          onboarding_meta: Json | null
+          onboarding_profile: Json | null
+          plan_id: string | null
+          referral_source: string | null
           response_length: string | null
           response_length_description: string | null
           services_overview: string | null
+          storage_usage_mb: number | null
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          subscription_status: string | null
           tone_of_voice: string | null
           tone_of_voice_description: string | null
           updated_at: string | null
@@ -872,6 +1295,7 @@ export type Database = {
       get_public_knowledge: {
         Args: { org_id: string }
         Returns: {
+          agent_id: string | null
           ai_file_id: string | null
           ai_processed: boolean | null
           content: string | null
@@ -894,6 +1318,7 @@ export type Database = {
       get_public_rules: {
         Args: { org_id: string }
         Returns: {
+          agent_id: string
           created_at: string | null
           id: string
           organization_id: string
@@ -902,9 +1327,51 @@ export type Database = {
           when_condition: string
         }[]
       }
+      hello_world_fdw_handler: {
+        Args: Record<PropertyKey, never>
+        Returns: unknown
+      }
+      hello_world_fdw_meta: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          name: string
+          version: string
+          author: string
+          website: string
+        }[]
+      }
+      hello_world_fdw_validator: {
+        Args: { options: string[]; catalog: unknown }
+        Returns: undefined
+      }
+      increment_org_usage: {
+        Args: { org_id: string; inc_files: number; inc_storage: number }
+        Returns: undefined
+      }
+      increment_organization_counter: {
+        Args: { org_id: string; counter_name: string; increment_by: number }
+        Returns: undefined
+      }
       is_super_admin: {
         Args: Record<PropertyKey, never>
         Returns: boolean
+      }
+      logflare_fdw_handler: {
+        Args: Record<PropertyKey, never>
+        Returns: unknown
+      }
+      logflare_fdw_meta: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          name: string
+          version: string
+          author: string
+          website: string
+        }[]
+      }
+      logflare_fdw_validator: {
+        Args: { options: string[]; catalog: unknown }
+        Returns: undefined
       }
       match_documents: {
         Args: {
@@ -922,9 +1389,98 @@ export type Database = {
           similarity: number
         }[]
       }
+      mssql_fdw_handler: {
+        Args: Record<PropertyKey, never>
+        Returns: unknown
+      }
+      mssql_fdw_meta: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          name: string
+          version: string
+          author: string
+          website: string
+        }[]
+      }
+      mssql_fdw_validator: {
+        Args: { options: string[]; catalog: unknown }
+        Returns: undefined
+      }
+      redis_fdw_handler: {
+        Args: Record<PropertyKey, never>
+        Returns: unknown
+      }
+      redis_fdw_meta: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          name: string
+          version: string
+          author: string
+          website: string
+        }[]
+      }
+      redis_fdw_validator: {
+        Args: { options: string[]; catalog: unknown }
+        Returns: undefined
+      }
+      reset_monthly_conversations: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      s3_fdw_handler: {
+        Args: Record<PropertyKey, never>
+        Returns: unknown
+      }
+      s3_fdw_meta: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          name: string
+          version: string
+          author: string
+          website: string
+        }[]
+      }
+      s3_fdw_validator: {
+        Args: { options: string[]; catalog: unknown }
+        Returns: undefined
+      }
+      stripe_fdw_handler: {
+        Args: Record<PropertyKey, never>
+        Returns: unknown
+      }
+      stripe_fdw_meta: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          name: string
+          version: string
+          author: string
+          website: string
+        }[]
+      }
+      stripe_fdw_validator: {
+        Args: { options: string[]; catalog: unknown }
+        Returns: undefined
+      }
       user_belongs_to_organization: {
         Args: { org_id: string }
         Returns: boolean
+      }
+      wasm_fdw_handler: {
+        Args: Record<PropertyKey, never>
+        Returns: unknown
+      }
+      wasm_fdw_meta: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          name: string
+          version: string
+          author: string
+          website: string
+        }[]
+      }
+      wasm_fdw_validator: {
+        Args: { options: string[]; catalog: unknown }
+        Returns: undefined
       }
     }
     Enums: {

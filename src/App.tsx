@@ -15,6 +15,8 @@ import AgentEdit from "@/pages/AgentEdit";
 import AgentDetail from "@/pages/AgentDetail";
 import RulesList from "@/pages/RulesList";
 import Onboarding from "@/pages/Onboarding";
+import OnboardingPage from "@/pages/OnboardingPage";
+import PaymentPage from "@/pages/PaymentPage";
 import NotFound from "@/pages/NotFound";
 import PublicAgentAPI from "@/pages/PublicAgentAPI";
 import KnowledgeBase from "@/pages/KnowledgeBase";
@@ -67,9 +69,13 @@ export default function App() {
           <Route path="/auth/:publicId" element={<PublicAgentAuth />} />
           <Route path="/api/agents/:publicId/public" element={<PublicAgentAPI />} />
 
+          {/* New onboarding and payment routes */}
+          <Route path="/user-onboarding" element={<ProtectedRoute><OnboardingPage /></ProtectedRoute>} />
+          <Route path="/onboarding" element={<Navigate to="/user-onboarding" replace />} />
+          <Route path="/payment" element={<ProtectedRoute><PaymentPage /></ProtectedRoute>} />
+
           <Route path="/" element={<ProtectedRoute><Outlet /></ProtectedRoute>}>
             <Route index element={<Home />} />
-            <Route path="/onboarding" element={<Navigate to="/" replace />} />
             <Route path="/home" element={<Home />} />
             <Route path="/organization-setup" element={<OrganizationSetup />} />
 

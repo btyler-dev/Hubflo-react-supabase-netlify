@@ -24,7 +24,7 @@ const ModernRegister = () => {
 
   // If user is already logged in, redirect to onboarding
   if (user) {
-    navigate("/onboarding", { replace: true });
+    navigate("/user-onboarding", { replace: true });
     return null;
   }
 

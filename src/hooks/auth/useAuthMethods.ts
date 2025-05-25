@@ -44,7 +44,7 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
         description: "You have successfully signed in.",
       });
 
-      return { error: null, redirectTo: "/onboarding" };
+      return { error: null, redirectTo: "/user-onboarding" };
     } catch (error) {
       toast({
         variant: "destructive",
