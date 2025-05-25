@@ -12,13 +12,13 @@ ALTER TABLE industries ADD COLUMN emoji VARCHAR(10);
 
 -- 3. Add new columns to agents table
 ALTER TABLE agents 
-ADD COLUMN industry_id UUID REFERENCES industries(id),
+ADD COLUMN industry_id UUID REFERENCES industries(id) ON DELETE SET NULL,
 ADD COLUMN hidden_template_instructions TEXT,
-ADD COLUMN template_source_id UUID REFERENCES agents(id);
+ADD COLUMN template_source_id UUID REFERENCES agents(id) ON DELETE SET NULL;
 
 -- 4. Add industry_id to organizations table
 ALTER TABLE organizations 
-ADD COLUMN industry_id UUID REFERENCES industries(id);
+ADD COLUMN industry_id UUID REFERENCES industries(id) ON DELETE SET NULL;
 
 -- 5. Add indexes for better performance
 CREATE INDEX IF NOT EXISTS idx_agents_industry_id ON agents(industry_id);
