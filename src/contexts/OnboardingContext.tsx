@@ -97,7 +97,7 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
 
       const { error } = await supabase
         .from('organizations')
-        .update(updatePayload)
+        .update(updatePayload as any)
         .eq('id', organization.id);
 
       if (error) throw error;
@@ -146,7 +146,7 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
 
       const { error } = await supabase
         .from('organizations')
-        .update({ onboarding_meta: completedMeta })
+        .update({ onboarding_meta: completedMeta } as any)
         .eq('id', organization.id);
 
       if (error) throw error;
