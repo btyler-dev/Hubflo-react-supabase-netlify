@@ -70,14 +70,32 @@ export function buildTools(agent: Agent, vectorStoreId: string | null): any[] {
     }
   }
 
-  // Add built-in file_search tool if vector store ID was found
-  if (vectorStoreId) {
-    tools.push({
-      type: "file_search",
-      vector_store_ids: [vectorStoreId],
-    });
+  // Check if file search is enabled for this agent
+  const fileSearchSettings = agent.allow_file_search;
+  const isFileSearchEnabled =
+    fileSearchSettings &&
+    typeof fileSearchSettings === "object" &&
+    fileSearchSettings.enabled === true;
 
-    logger.info("Added built-in file_search capability", "RAG");
+  // Add built-in file_search tool if file search is enabled or if legacy vector store ID was found
+  if (isFileSearchEnabled || vectorStoreId) {
+    const vectorStoreIds: string[] = [];
+
+    if (vectorStoreId) {
+      vectorStoreIds.push(vectorStoreId);
+    }
+
+    if (vectorStoreIds.length > 0) {
+      tools.push({
+        type: "file_search",
+        vector_store_ids: vectorStoreIds,
+      });
+
+      logger.info(
+        `Added file_search capability for agent ${agent.id} with vector stores: ${vectorStoreIds.join(", ")}`,
+        "RAG"
+      );
+    }
   }
 
   // Check if web search is enabled for this agent

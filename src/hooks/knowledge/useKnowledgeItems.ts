@@ -22,9 +22,15 @@ export interface KnowledgeItem {
   created_at: string | null;
   updated_at: string | null;
   is_active: boolean | null;
+  ai_processed?: boolean | null;
+  ai_file_id?: string | null;
+  agent_id?: string | null;
 }
 
-export const useKnowledgeItems = (type?: KnowledgeItemType) => {
+export const useKnowledgeItems = (
+  type?: KnowledgeItemType,
+  agentId?: string | null
+) => {
   const [items, setItems] = useState<KnowledgeItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -47,6 +53,16 @@ export const useKnowledgeItems = (type?: KnowledgeItemType) => {
         query = query.eq("type", type);
       }
 
+      if (agentId !== undefined) {
+        if (agentId === null) {
+          // When null, fetch items with no agent (organization-level)
+          query = query.is("agent_id", null);
+        } else {
+          // When a specific agent ID is provided, fetch only those items
+          query = query.eq("agent_id", agentId);
+        }
+      }
+
       query = query.order("created_at", { ascending: false });
 
       const { data, error: fetchError } = await query;
@@ -66,7 +82,7 @@ export const useKnowledgeItems = (type?: KnowledgeItemType) => {
     } finally {
       setIsLoading(false);
     }
-  }, [organization?.id, type, toast]);
+  }, [organization?.id, type, agentId, toast]);
 
   useEffect(() => {
     fetchItems();
@@ -130,6 +146,7 @@ export const useCreateKnowledgeItem = () => {
         url: item.url || null,
         created_by: user?.id || null,
         is_active: true,
+        agent_id: item.agent_id || null,
       };
 
       const { data, error: insertError } = await supabase

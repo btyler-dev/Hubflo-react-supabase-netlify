@@ -18,6 +18,7 @@ export type KnowledgeItem = {
   is_active?: boolean | null;
   ai_processed?: boolean | null;
   ai_file_id?: string | null;
+  agent_id?: string | null;
 };
 
 // Memoize the Supabase URLs and keys
@@ -54,6 +55,7 @@ export interface FileUploadResponse {
   purpose: string;
   status: string;
   status_details: any;
+  agent_id?: string;
 }
 
 /**
@@ -88,7 +90,11 @@ export interface SyncResults {
  */
 export async function uploadFile(
   file: File,
-  metadata?: Record<string, string>
+  purpose: string = "assistants",
+  sourceType: string | null = null,
+  metadata?: Record<string, any>,
+  agentId?: string,
+  organizationId?: string
 ) {
   try {
     const { functionsUrl, anonKey } = getSupabaseUrls();
@@ -100,7 +106,19 @@ export async function uploadFile(
     // Use the Edge Function to upload to avoid exposing API keys
     const formData = new FormData();
     formData.append("file", file);
-    formData.append("purpose", "assistants");
+    formData.append("purpose", purpose);
+
+    if (sourceType) {
+      formData.append("source_type", sourceType);
+    }
+
+    if (agentId) {
+      formData.append("agent_id", agentId);
+    }
+
+    if (organizationId) {
+      formData.append("organization_id", organizationId);
+    }
 
     // Note: We don't send metadata to the Edge Function because
     // OpenAI Files API doesn't support it, but we can still use
@@ -112,7 +130,7 @@ export async function uploadFile(
     }
 
     console.log(
-      `[fileService] Uploading file ${file.name} (${file.size} bytes)`
+      `[fileService] Uploading file ${file.name} (${file.size} bytes) ${agentId ? `for agent ${agentId}` : ""}`
     );
 
     const response = await fetch(`${functionsUrl}/file-service`, {
@@ -149,7 +167,9 @@ export async function uploadFile(
 export async function uploadTextContent(
   content: string,
   filename: string,
-  metadata?: Record<string, string>
+  metadata?: Record<string, any>,
+  agentId?: string,
+  organizationId?: string
 ) {
   try {
     const { functionsUrl, anonKey } = getSupabaseUrls();
@@ -163,16 +183,22 @@ export async function uploadTextContent(
     const textFile = new File([textBlob], filename, { type: "text/plain" });
 
     console.log(
-      `[fileService] Uploading text content as file: ${filename} (${textFile.size} bytes)`
+      `[fileService] Uploading text content as file: ${filename} (${textFile.size} bytes) ${agentId ? `for agent ${agentId}` : ""}`
     );
 
     // Use the Edge Function to upload to avoid exposing API keys
     const formData = new FormData();
     formData.append("file", textFile);
     formData.append("purpose", "assistants");
-
-    // Add source type for potential filtering
     formData.append("source_type", "snippet");
+
+    if (agentId) {
+      formData.append("agent_id", agentId);
+    }
+
+    if (organizationId) {
+      formData.append("organization_id", organizationId);
+    }
 
     if (metadata) {
       console.log(`[fileService] Text content metadata:`, metadata);
@@ -221,7 +247,7 @@ export async function getOrCreateVectorStore(
     }
 
     // Create a name that includes the organization ID to ensure uniqueness
-    const fullName = `${name}-${organizationId}`;
+    const fullName = `org-files-${organizationId}`;
 
     console.log(`[fileService] Getting or creating vector store: ${fullName}`);
 
@@ -248,27 +274,229 @@ export async function getOrCreateVectorStore(
     );
 
     // Also save the mapping in our database for future reference
-    const { error } = await supabase
-      .from("vector_store_mappings" as any)
-      .upsert(
-        {
-          organization_id: organizationId,
-          vector_store_id: result.id,
-          updated_at: new Date().toISOString(),
-        },
-        {
-          onConflict: "organization_id",
-        }
-      );
-
-    if (error) {
-      console.error("[fileService] Error saving vector store mapping:", error);
-      // Continue anyway since we have the vector store ID
-    }
+    await supabase.from("vector_stores").upsert(
+      {
+        organization_id: organizationId,
+        vector_store_id: result.id,
+        name: fullName,
+        type: name,
+        created_at: new Date().toISOString(),
+      },
+      { onConflict: "organization_id,type" }
+    );
 
     return { success: true, data: result as VectorStoreResponse };
   } catch (error) {
     console.error("[fileService] Error with vector store operation:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
+/**
+ * Creates or gets an agent-specific vector store
+ */
+export async function getOrCreateAgentVectorStore(
+  agentId: string,
+  organizationId: string
+) {
+  try {
+    const { functionsUrl, anonKey } = getSupabaseUrls();
+
+    if (!functionsUrl) {
+      throw new Error("VITE_SUPABASE_URL environment variable is not set");
+    }
+
+    // Create a name using the agent-specific naming convention
+    const fullName = `agent-files-${agentId}`;
+
+    console.log(
+      `[fileService] Getting or creating agent vector store: ${fullName}`
+    );
+
+    const response = await fetch(`${functionsUrl}/file-service`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${anonKey}`,
+      },
+      body: JSON.stringify({
+        action: "createAgentVectorStore",
+        agentId,
+        organizationId,
+      }),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.error || "Failed to create agent vector store");
+    }
+
+    const result = await response.json();
+    console.log(
+      `[fileService] Agent vector store operation successful, ID: ${result.id}`
+    );
+
+    // Also save the mapping in our database for future reference
+    await supabase.from("vector_stores").upsert(
+      {
+        organization_id: organizationId,
+        agent_id: agentId,
+        vector_store_id: result.id,
+        name: fullName,
+        type: "agent-files",
+        created_at: new Date().toISOString(),
+      },
+      { onConflict: "agent_id" }
+    );
+
+    return { success: true, data: result as VectorStoreResponse };
+  } catch (error) {
+    console.error(
+      "[fileService] Error with agent vector store operation:",
+      error
+    );
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
+/**
+ * Get the vector store ID for a specific agent
+ */
+export async function getVectorStoreIdForAgent(agentId: string) {
+  try {
+    // First check if we have this mapping in our database
+    const { data, error } = await supabase
+      .from("vector_stores")
+      .select("vector_store_id")
+      .eq("agent_id", agentId)
+      .single();
+
+    if (error) {
+      throw error;
+    }
+
+    if (data && data.vector_store_id) {
+      return { success: true, data: { id: data.vector_store_id } };
+    }
+
+    return { success: false, error: "Vector store not found for agent" };
+  } catch (error) {
+    console.error(
+      "[fileService] Error getting vector store ID for agent:",
+      error
+    );
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
+/**
+ * Transfer a file from one agent to another
+ */
+export async function transferFile(
+  fileId: string,
+  targetAgentId: string,
+  sourceAgentId: string | null,
+  organizationId: string
+) {
+  try {
+    const { functionsUrl, anonKey } = getSupabaseUrls();
+
+    if (!functionsUrl) {
+      throw new Error("VITE_SUPABASE_URL environment variable is not set");
+    }
+
+    console.log(
+      `[fileService] Transferring file ${fileId} from ${sourceAgentId || "organization"} to agent ${targetAgentId}`
+    );
+
+    const response = await fetch(`${functionsUrl}/file-service`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${anonKey}`,
+      },
+      body: JSON.stringify({
+        action: "transferFile",
+        file_id: fileId,
+        target_agent_id: targetAgentId,
+        source_agent_id: sourceAgentId,
+        organization_id: organizationId,
+      }),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.error || "Failed to transfer file");
+    }
+
+    const result = await response.json();
+
+    // Also update the knowledge_items table to reflect the transfer
+    if (result.success) {
+      await supabase
+        .from("knowledge_items")
+        .update({ agent_id: targetAgentId })
+        .eq("ai_file_id", fileId);
+    }
+
+    console.log(`[fileService] File transfer successful`);
+    return { success: true, data: result };
+  } catch (error) {
+    console.error("[fileService] Error transferring file:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
+/**
+ * List files for a specific agent
+ */
+export async function listAgentFiles(agentId: string, organizationId: string) {
+  try {
+    const { functionsUrl, anonKey } = getSupabaseUrls();
+
+    if (!functionsUrl) {
+      throw new Error("VITE_SUPABASE_URL environment variable is not set");
+    }
+
+    console.log(`[fileService] Listing files for agent ${agentId}`);
+
+    const response = await fetch(`${functionsUrl}/file-service`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${anonKey}`,
+      },
+      body: JSON.stringify({
+        action: "listAgentFiles",
+        agent_id: agentId,
+        organization_id: organizationId,
+      }),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.error || "Failed to list agent files");
+    }
+
+    const result = await response.json();
+    console.log(
+      `[fileService] Successfully listed ${result.data.length} files for agent`
+    );
+    return { success: true, data: result.data };
+  } catch (error) {
+    console.error("[fileService] Error listing agent files:", error);
     return {
       success: false,
       error: error instanceof Error ? error.message : String(error),
@@ -1109,4 +1337,8 @@ export default {
   listFiles,
   listFilesInVectorStore,
   checkFilesInVectorStore,
+  getOrCreateAgentVectorStore,
+  getVectorStoreIdForAgent,
+  transferFile,
+  listAgentFiles,
 };
