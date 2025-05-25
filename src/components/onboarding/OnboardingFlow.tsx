@@ -40,6 +40,7 @@ export function OnboardingFlow() {
       onNext: handleStepNext,
       onPrevious: previousStep,
       isLoading: isLoading || isProcessing,
+      showPrevious: currentStep > 1,
     };
 
     switch (currentStep) {

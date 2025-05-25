@@ -23,7 +23,7 @@ const USER_ROLE_OPTIONS = [
   { value: 'other' as UserRole, label: 'Other' },
 ];
 
-export function BusinessProfileStep({ data, onNext, isLoading }: OnboardingStepProps) {
+export function BusinessProfileStep({ data, onNext, onPrevious, isLoading, showPrevious = false }: OnboardingStepProps) {
   const { toast } = useToast();
   const [companySize, setCompanySize] = useState<CompanySize | undefined>(data.company_size);
   const [userRole, setUserRole] = useState<UserRole | undefined>(data.onboarding_profile?.user_role);
@@ -101,7 +101,17 @@ export function BusinessProfileStep({ data, onNext, isLoading }: OnboardingStepP
           </div>
 
           {/* Navigation */}
-          <div className="flex justify-end pt-6">
+          <div className={`flex pt-6 ${showPrevious ? 'justify-between' : 'justify-end'}`}>
+            {showPrevious && (
+              <Button
+                variant="outline"
+                onClick={onPrevious}
+                disabled={isLoading}
+                className="px-8"
+              >
+                Previous
+              </Button>
+            )}
             <Button
               onClick={handleNext}
               disabled={!isValid || isLoading}

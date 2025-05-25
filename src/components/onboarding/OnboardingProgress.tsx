@@ -13,16 +13,23 @@ export function OnboardingProgress({ currentStep, totalSteps }: OnboardingProgre
   const progressPercentage = (safeCurrentStep / safeTotalSteps) * 100;
 
   return (
-    <div className="w-full max-w-2xl mx-auto mb-8">
-      <div className="flex justify-between items-center mb-2">
-        <span className="text-sm font-medium text-muted-foreground">
-          Step {safeCurrentStep} of {safeTotalSteps}
-        </span>
-        <span className="text-sm font-medium text-muted-foreground">
-          {Math.round(progressPercentage)}% complete
-        </span>
+    <div className="w-full max-w-2xl mx-auto mb-12">
+      <div className="text-center mb-6">
+        <h1 className="text-3xl font-bold text-gray-900 mb-2">Welcome to Hubflo</h1>
+        <p className="text-lg text-gray-600">Let's set up your AI agent in just a few steps</p>
       </div>
-      <Progress value={progressPercentage} className="h-2" />
+      
+      <div className="bg-white rounded-lg p-6 shadow-sm border">
+        <div className="flex justify-between items-center mb-3">
+          <span className="text-sm font-medium text-gray-700">
+            Step {safeCurrentStep} of {safeTotalSteps}
+          </span>
+          <span className="text-sm font-medium text-gray-700">
+            {Math.round(progressPercentage)}% complete
+          </span>
+        </div>
+        <Progress value={progressPercentage} className="h-3" />
+      </div>
     </div>
   );
 } 

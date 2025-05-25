@@ -24,7 +24,7 @@ const REFERRAL_SOURCE_OPTIONS = [
   { value: 'other' as ReferralSource, label: 'Other' },
 ];
 
-export function MainGoalStep({ data, onNext, onPrevious, isLoading }: OnboardingStepProps) {
+export function MainGoalStep({ data, onNext, onPrevious, isLoading, showPrevious = true }: OnboardingStepProps) {
   const { toast } = useToast();
   const [selectedObjectives, setSelectedObjectives] = useState<MainObjective[]>(
     data.onboarding_profile?.main_objectives || []
@@ -118,15 +118,17 @@ export function MainGoalStep({ data, onNext, onPrevious, isLoading }: Onboarding
           </div>
 
           {/* Navigation */}
-          <div className="flex justify-between pt-6">
-            <Button
-              variant="outline"
-              onClick={onPrevious}
-              disabled={isLoading}
-              className="px-8"
-            >
-              Previous
-            </Button>
+          <div className={`flex pt-6 ${showPrevious ? 'justify-between' : 'justify-end'}`}>
+            {showPrevious && (
+              <Button
+                variant="outline"
+                onClick={onPrevious}
+                disabled={isLoading}
+                className="px-8"
+              >
+                Previous
+              </Button>
+            )}
             <Button
               onClick={handleNext}
               disabled={!isValid || isLoading}

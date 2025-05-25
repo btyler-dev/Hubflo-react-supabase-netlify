@@ -47,4 +47,5 @@ export interface OnboardingStepProps {
   onPrevious: () => void;
   onSkip?: () => void;
   isLoading?: boolean;
+  showPrevious?: boolean;
 } 
