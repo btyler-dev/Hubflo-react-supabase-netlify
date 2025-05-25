@@ -193,7 +193,10 @@ const AgentList = () => {
   useEffect(() => {
     if (user) {
       if (organization) {
-        fetchAgentsData();
+        // Only fetch if we don't have agents data or if organization changed
+        if (agents.length === 0 || !organization.id) {
+          fetchAgentsData();
+        }
         setOrganizationError(null);
       } else {
         console.log("No organization found for user", userProfile);
@@ -201,7 +204,7 @@ const AgentList = () => {
         setIsLoading(false);
       }
     }
-  }, [user, organization]);
+  }, [user, organization?.id]); // Only depend on organization.id, not the full object
 
   const handleDelete = async () => {
     if (!deleteAgentId) return;
@@ -480,7 +483,7 @@ const AgentList = () => {
                             </h3>
                             
                             {/* Subtitle (Title/Description) */}
-                            <p className="text-sm text-gray-600 mt-1 truncate">
+                            <p className="text-sm text-gray-600 truncate">
                               {agent.title}
                             </p>
 
@@ -522,18 +525,6 @@ const AgentList = () => {
                               className="text-gray-600 hover:text-gray-800"
                             >
                               <Copy className="h-4 w-4" />
-                            </Button>
-                            
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                navigate(`/agents/${agent.id}?tab=settings`);
-                              }}
-                              className="text-gray-600 hover:text-gray-800"
-                            >
-                              <Edit className="h-4 w-4" />
                             </Button>
                           </div>
                         </div>
