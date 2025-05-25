@@ -14,7 +14,7 @@ export function OnboardingFlow() {
   const handleStepNext = async (stepData: Partial<OnboardingData>) => {
     setIsProcessing(true);
     try {
-      await updateData(stepData);
+      await updateData(stepData, true);
       
       if (currentStep === totalSteps) {
         // Last step - complete onboarding

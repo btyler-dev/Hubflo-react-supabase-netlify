@@ -10,7 +10,7 @@ interface OnboardingContextType {
   currentStep: number;
   totalSteps: number;
   isLoading: boolean;
-  updateData: (stepData: Partial<OnboardingData>) => Promise<void>;
+  updateData: (stepData: Partial<OnboardingData>, advanceStep?: boolean) => Promise<void>;
   nextStep: () => void;
   previousStep: () => void;
   completeOnboarding: () => Promise<void>;
@@ -68,18 +68,21 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
     }
   }, [organization]);
 
-  const updateData = async (stepData: Partial<OnboardingData>) => {
+  const updateData = async (stepData: Partial<OnboardingData>, advanceStep: boolean = false) => {
     if (!organization?.id) return;
     
     setIsLoading(true);
     try {
       const newData = { ...data, ...stepData };
       
+      // Calculate the step to save (current step or next step if advancing)
+      const stepToSave = advanceStep && currentStep < totalSteps ? currentStep + 1 : currentStep;
+      
       // Update onboarding meta
       const updatedMeta: OnboardingMeta = {
         ...(newData.onboarding_meta || {}),
         completed: false,
-        current_step: currentStep,
+        current_step: stepToSave,
         completed_steps: Array.from(new Set([
           ...(newData.onboarding_meta?.completed_steps || []),
           currentStep
@@ -113,6 +116,7 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
         title: 'Error saving progress',
         description: 'Failed to save your progress. Please try again.'
       });
+      throw error; // Re-throw so the calling function knows there was an error
     } finally {
       setIsLoading(false);
     }
