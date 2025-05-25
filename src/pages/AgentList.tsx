@@ -438,7 +438,7 @@ const AgentList = () => {
             </CardContent>
           </Card>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-6">
             {agents.map((agent) => {
               const stats = agentStats[agent.id] || { total: 0, last30Days: 0, last24Hours: 0 };
               const isActive = agent.is_active;
@@ -457,7 +457,10 @@ const AgentList = () => {
                         <div className={`relative p-0.5 rounded-full ${gradientClass}`}>
                           <Avatar className="h-20 w-20 border border-white">
                             <AvatarImage src={agent.avatar_url || ""} />
-                            <AvatarFallback className="text-xl font-bold text-white bg-transparent">
+                            <AvatarFallback 
+                              className="text-lg font-bold text-white"
+                              style={{ backgroundColor: `${getConsistentColor(agent.id)}80` }}
+                            >
                               {getInitials(agent.agent_name || agent.title)}
                             </AvatarFallback>
                           </Avatar>
@@ -472,7 +475,7 @@ const AgentList = () => {
                         <div className="flex items-start justify-between">
                           <div className="flex-1 min-w-0">
                             {/* Main Title (Agent Name) */}
-                            <h3 className="text-base font-bold text-gray-900 group-hover:text-blue-600 transition-colors truncate">
+                            <h3 className="text-lg font-bold text-gray-900 group-hover:text-blue-600 transition-colors truncate">
                               {agent.agent_name || agent.title}
                             </h3>
                             
@@ -507,14 +510,13 @@ const AgentList = () => {
                               onClick={(e) => handleViewConversations(e, agent.id)}
                               variant="outline"
                               size="sm"
-                              className="border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white"
                             >
                               <MessageCircle className="h-4 w-4 mr-2" />
                               View Conversations
                             </Button>
                             
                             <Button
-                              variant="outline"
+                              variant="ghost"
                               size="sm"
                               onClick={(e) => copyAgentLink(e, agent.id)}
                               className="text-gray-600 hover:text-gray-800"
@@ -523,7 +525,7 @@ const AgentList = () => {
                             </Button>
                             
                             <Button
-                              variant="outline"
+                              variant="ghost"
                               size="sm"
                               onClick={(e) => {
                                 e.stopPropagation();
