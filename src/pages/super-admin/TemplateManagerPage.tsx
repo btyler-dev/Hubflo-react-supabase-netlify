@@ -110,9 +110,10 @@ const TemplateManagerPage = () => {
         const filtered = templates.filter(template => {
             const titleMatch = template.title?.toLowerCase().includes(term);
             const descMatch = template.description?.toLowerCase().includes(term);
-            const industryMatch = template.industries?.name?.toLowerCase().includes(term);
-            const personaMatch = template.personas?.avatar_name?.toLowerCase().includes(term) || 
-                                template.personas?.type?.toLowerCase().includes(term);
+            const industryMatch = (template.industries?.name ?? "").toLowerCase().includes(term);
+            const personaMatch = 
+              (template.personas?.avatar_name ?? "").toLowerCase().includes(term) ||
+              (template.personas?.type ?? "").toLowerCase().includes(term);
             const idMatch = template.id?.toLowerCase().includes(term);
 
             return titleMatch || descMatch || industryMatch || personaMatch || idMatch;
