@@ -371,7 +371,7 @@ const AgentList = () => {
     <MainLayout>
       <PageHeader title="Agents" />
       
-      <div className="container mx-auto py-6 max-w-6xl">
+      <div className="container mx-auto py-6 max-w-[65rem]">
         <div className="flex justify-between items-center mb-6">
           <div className="flex items-center gap-4">
             <h1 className="text-2xl font-semibold">My Agents</h1>
@@ -405,7 +405,7 @@ const AgentList = () => {
         {isLoading ? (
           <div className="space-y-4">
             {[...Array(6)].map((_, i) => (
-              <Card key={i} className="animate-pulse h-32">
+              <Card key={i} className="animate-pulse h-32 border border-gray-200">
                 <CardContent className="p-6">
                   <div className="flex items-center gap-6">
                     <div className="h-20 w-20 bg-muted rounded-full"></div>
@@ -447,18 +447,15 @@ const AgentList = () => {
               return (
                 <Card 
                   key={agent.id} 
-                  className="group hover:shadow-lg transition-all duration-300 cursor-pointer border-0 shadow-md"
+                  className="group hover:shadow-lg transition-all duration-300 cursor-pointer border border-gray-200 hover:border-gray-300"
                   onClick={() => handleNavigateToDetail(agent.id)}
-                  style={{
-                    boxShadow: `0 4px 20px ${getConsistentColor(agent.id)}20`
-                  }}
                 >
                   <CardContent className="p-6">
                     <div className="flex items-center gap-6">
                       {/* Avatar Column */}
                       <div className="flex-shrink-0">
-                        <div className={`relative p-1 rounded-full ${gradientClass}`}>
-                          <Avatar className="h-20 w-20 border-4 border-white">
+                        <div className={`relative p-0.5 rounded-full ${gradientClass}`}>
+                          <Avatar className="h-20 w-20 border border-white">
                             <AvatarImage src={agent.avatar_url || ""} />
                             <AvatarFallback className="text-xl font-bold text-white bg-transparent">
                               {getInitials(agent.agent_name || agent.title)}
@@ -475,12 +472,12 @@ const AgentList = () => {
                         <div className="flex items-start justify-between">
                           <div className="flex-1 min-w-0">
                             {/* Main Title (Agent Name) */}
-                            <h3 className="text-xl font-bold text-gray-900 group-hover:text-blue-600 transition-colors truncate">
+                            <h3 className="text-base font-bold text-gray-900 group-hover:text-blue-600 transition-colors truncate">
                               {agent.agent_name || agent.title}
                             </h3>
                             
                             {/* Subtitle (Title/Description) */}
-                            <p className="text-lg text-gray-600 mt-1 truncate">
+                            <p className="text-sm text-gray-600 mt-1 truncate">
                               {agent.title}
                             </p>
 
@@ -508,8 +505,9 @@ const AgentList = () => {
                           <div className="flex items-center gap-2 ml-4">
                             <Button
                               onClick={(e) => handleViewConversations(e, agent.id)}
-                              className="bg-blue-600 hover:bg-blue-700 text-white"
+                              variant="outline"
                               size="sm"
+                              className="border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white"
                             >
                               <MessageCircle className="h-4 w-4 mr-2" />
                               View Conversations
