@@ -12,8 +12,8 @@ interface OnboardingContextType {
   totalSteps: number;
   isLoading: boolean;
   updateData: (stepData: Partial<OnboardingData>, advanceStep?: boolean) => Promise<void>;
-  nextStep: () => void;
-  previousStep: () => void;
+  nextStep: () => Promise<void>;
+  previousStep: () => Promise<void>;
   completeOnboarding: () => Promise<void>;
 }
 
@@ -47,8 +47,10 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
       completed_steps: []
     }
   });
-  const [currentStep, setCurrentStep] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
+
+  // Derive currentStep from data instead of separate state
+  const currentStep = data.onboarding_meta?.current_step || 1;
 
   // Load existing onboarding data when organization is available
   useEffect(() => {
@@ -73,7 +75,6 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
       };
       
       setData(existingData);
-      setCurrentStep(existingData.onboarding_meta?.current_step || 1);
     }
   }, [organization]);
 
@@ -147,17 +148,35 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
     }
   };
 
-  const nextStep = () => {
+  const nextStep = async () => {
     if (currentStep < totalSteps) {
-      setCurrentStep(currentStep + 1);
+      const newStep = currentStep + 1;
+      const updatedMeta: OnboardingMeta = {
+        ...(data.onboarding_meta || {}),
+        completed: false,
+        current_step: newStep,
+        completed_steps: Array.from(new Set([
+          ...(data.onboarding_meta?.completed_steps || []),
+          currentStep
+        ]))
+      };
+      
+      await updateData({ onboarding_meta: updatedMeta }, false);
     }
   };
 
-  const previousStep = () => {
+  const previousStep = async () => {
     if (currentStep > 1) {
-      setCurrentStep(currentStep - 1);
+      const newStep = currentStep - 1;
+      const updatedMeta: OnboardingMeta = {
+        ...(data.onboarding_meta || {}),
+        completed: false,
+        current_step: newStep,
+        completed_steps: data.onboarding_meta?.completed_steps || []
+      };
+      
+      await updateData({ onboarding_meta: updatedMeta }, false);
     }
-    // If already on step 1, do nothing (don't go to step 0)
   };
 
   const completeOnboarding = async () => {

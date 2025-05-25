@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { OnboardingStepProps, ReferralSource } from '@/types/onboarding.types';
 import { useToast } from '@/hooks/use-toast';
@@ -74,9 +75,17 @@ export function MainGoalStep({ data, onNext, onPrevious, isLoading, showPrevious
         <CardContent className="space-y-8">
           {/* Main Objectives */}
           <div className="space-y-4">
-            <h3 className="text-lg font-medium">What's your main objective right now?</h3>
+            <h3 id="objectives-label" className="text-lg font-medium">What's your main objective right now?</h3>
             <p className="text-sm text-muted-foreground">(select one or more)</p>
-            <div className="space-y-3">
+            <div 
+              className="space-y-3" 
+              role="group" 
+              aria-labelledby="objectives-label"
+              aria-describedby="objectives-description"
+            >
+              <div id="objectives-description" className="sr-only">
+                Select one or more main objectives for your business
+              </div>
               {MAIN_OBJECTIVES.map((objective) => (
                 <div key={objective.value} className="flex items-center space-x-3">
                   <Checkbox
@@ -84,13 +93,17 @@ export function MainGoalStep({ data, onNext, onPrevious, isLoading, showPrevious
                     checked={selectedObjectives.includes(objective.value)}
                     onCheckedChange={() => handleObjectiveToggle(objective.value)}
                     disabled={isLoading}
+                    aria-describedby={`${objective.value}-description`}
                   />
-                  <label
+                  <Label
                     htmlFor={objective.value}
                     className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
                   >
                     {objective.label}
-                  </label>
+                  </Label>
+                  <span id={`${objective.value}-description`} className="sr-only">
+                    {objective.label} objective option
+                  </span>
                 </div>
               ))}
             </div>

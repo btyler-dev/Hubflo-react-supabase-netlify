@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useOnboarding } from '@/contexts/OnboardingContext';
 import { OnboardingProgress } from './OnboardingProgress';
@@ -13,6 +13,27 @@ export function OnboardingFlow() {
   const [isProcessing, setIsProcessing] = useState(false);
   const navigate = useNavigate();
 
+  // Handle invalid step values with useEffect
+  useEffect(() => {
+    if (currentStep < 1 || currentStep > totalSteps) {
+      console.error(`Invalid onboarding step: ${currentStep}. Valid steps are 1-${totalSteps}`);
+      toast({
+        variant: 'destructive',
+        title: 'Navigation Error',
+        description: `Invalid step ${currentStep}. Resetting to step 1.`
+      });
+      
+      // Reset to step 1 by updating the onboarding meta
+      const resetMeta = {
+        ...(data.onboarding_meta || {}),
+        completed: false,
+        current_step: 1,
+        completed_steps: []
+      };
+      updateData({ onboarding_meta: resetMeta }, false);
+    }
+  }, [currentStep, totalSteps, data.onboarding_meta, updateData, toast]);
+
   const handleStepNext = async (stepData: Partial<OnboardingData>) => {
     setIsProcessing(true);
     try {
@@ -22,7 +43,7 @@ export function OnboardingFlow() {
         // Last step - complete onboarding
         await completeOnboarding();
       } else {
-        nextStep();
+        await nextStep();
       }
     } catch (error) {
       console.error('Error processing onboarding step:', error);
@@ -51,20 +72,7 @@ export function OnboardingFlow() {
       case 2:
         return <MainGoalStep {...stepProps} />;
       default:
-        // Defensive programming: handle unexpected step values
-        console.error(`Unexpected onboarding step: ${currentStep}. Valid steps are 1-${totalSteps}`);
-        toast({
-          variant: 'destructive',
-          title: 'Navigation Error',
-          description: `Invalid step ${currentStep}. Redirecting to step 1.`
-        });
-        // Reset to first step if we encounter an invalid step
-        setTimeout(() => {
-          if (currentStep !== 1) {
-            // Only reset if we're not already on step 1 to avoid infinite loops
-            navigate('/user-onboarding'); // Use React Router navigation
-          }
-        }, 2000);
+        // Fallback for invalid steps (useEffect will handle the reset)
         return <BusinessProfileStep {...stepProps} />;
     }
   };
