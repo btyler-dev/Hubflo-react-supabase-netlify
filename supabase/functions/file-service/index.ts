@@ -85,20 +85,8 @@ serve(async (req) => {
     } catch (parseError) {
       console.error("[ERROR] Failed to parse request JSON:", parseError);
 
-      // Try to log the raw request body to help with debugging
-      try {
-        const rawText = await req.text();
-        console.error(
-          `[ERROR] Raw request body (first 500 chars): ${rawText.substring(0, 500)}`
-        );
-        if (rawText.startsWith("<!DOCTYPE") || rawText.startsWith("<html")) {
-          console.error(
-            "[ERROR] Received HTML response instead of JSON. This may indicate a network error, proxy issue, or auth problem."
-          );
-        }
-      } catch (textError) {
-        console.error("[ERROR] Could not read raw request body:", textError);
-      }
+      // Don't try to read req.text() after req.json() failed - body is already consumed
+      console.error("[ERROR] Request body could not be parsed as JSON");
 
       return new Response(
         JSON.stringify({
@@ -157,9 +145,9 @@ serve(async (req) => {
               "[ERROR] Failed to parse vector stores response:",
               jsonError
             );
-            const rawText = await listResponse.text();
+            // Don't try to read listResponse.text() after listResponse.json() failed - body is already consumed
             console.error(
-              `[ERROR] Raw response (first 500 chars): ${rawText.substring(0, 500)}`
+              "[ERROR] Vector stores response could not be parsed as JSON"
             );
             throw new Error(
               `Failed to parse vector stores response: ${jsonError.message}`
@@ -185,9 +173,10 @@ serve(async (req) => {
             errorData = await listResponse.json();
             console.error(`[ERROR] Vector stores list error:`, errorData);
           } catch (jsonError) {
-            const rawText = await listResponse.text();
+            // Don't try to read listResponse.text() after listResponse.json() failed - body is already consumed
             console.error(
-              `[ERROR] Vector stores list error (raw): ${rawText.substring(0, 500)}`
+              `[ERROR] Vector stores list error - could not parse response as JSON:`,
+              jsonError
             );
           }
           // Continue to create a new store even if listing fails
@@ -223,12 +212,13 @@ serve(async (req) => {
             error = await createResponse.json();
             console.error(`[ERROR] Create vector store error:`, error);
           } catch (jsonError) {
-            const rawText = await createResponse.text();
+            // Don't try to read createResponse.text() after createResponse.json() failed - body is already consumed
             console.error(
-              `[ERROR] Create vector store error (raw): ${rawText.substring(0, 500)}`
+              `[ERROR] Create vector store error - could not parse response as JSON:`,
+              jsonError
             );
             throw new Error(
-              `OpenAI API error: ${createResponse.status} - Raw response parse failed`
+              `OpenAI API error: ${createResponse.status} - Response parse failed`
             );
           }
 
@@ -248,9 +238,9 @@ serve(async (req) => {
             "[ERROR] Failed to parse create vector store response:",
             jsonError
           );
-          const rawText = await createResponse.text();
+          // Don't try to read createResponse.text() after createResponse.json() failed - body is already consumed
           console.error(
-            `[ERROR] Raw response (first 500 chars): ${rawText.substring(0, 500)}`
+            "[ERROR] Create vector store response could not be parsed as JSON"
           );
           throw new Error(
             `Failed to parse create vector store response: ${jsonError.message}`
@@ -308,12 +298,13 @@ serve(async (req) => {
             error = await attachResponse.json();
             console.error(`[ERROR] Attach file error:`, error);
           } catch (jsonError) {
-            const rawText = await attachResponse.text();
+            // Don't try to read attachResponse.text() after attachResponse.json() failed - body is already consumed
             console.error(
-              `[ERROR] Attach file error (raw): ${rawText.substring(0, 500)}`
+              `[ERROR] Attach file error - could not parse response as JSON:`,
+              jsonError
             );
             throw new Error(
-              `OpenAI API error: ${attachResponse.status} - Raw response parse failed`
+              `OpenAI API error: ${attachResponse.status} - Response parse failed`
             );
           }
 
@@ -333,9 +324,9 @@ serve(async (req) => {
             "[ERROR] Failed to parse attach file response:",
             jsonError
           );
-          const rawText = await attachResponse.text();
+          // Don't try to read attachResponse.text() after attachResponse.json() failed - body is already consumed
           console.error(
-            `[ERROR] Raw response (first 500 chars): ${rawText.substring(0, 500)}`
+            "[ERROR] Attach file response could not be parsed as JSON"
           );
           throw new Error(
             `Failed to parse attach file response: ${jsonError.message}`
