@@ -303,173 +303,144 @@ const AgentList = () => {
       
       <div className="container mx-auto py-6 max-w-4xl">
         <div className="flex justify-between items-center mb-6">
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <div className="flex justify-between items-center mb-6">
-              <TabsList>
-                <TabsTrigger value="my-agents" className="flex items-center">
-                  <Users className="h-4 w-4 mr-2" />
-                  My Agents
-                </TabsTrigger>
-                <TabsTrigger value="templates" className="flex items-center">
-                  <BookTemplate className="h-4 w-4 mr-2" />
-                  Templates
-                </TabsTrigger>
-              </TabsList>
-              
-              {activeTab === "my-agents" && (
-                <Button
-                  onClick={() => setIsCreateModalOpen(true)}
-                  disabled={!organization}
-                  size="sm"
-                >
-                  <Plus className="mr-2 h-4 w-4" />
-                  Create New Agent
-                </Button>
-              )}
-            </div>
+          <div className="flex items-center gap-4">
+            <h1 className="text-2xl font-semibold">My Agents</h1>
+          </div>
+          
+          <Button
+            onClick={() => setIsCreateModalOpen(true)}
+            disabled={!organization}
+            size="sm"
+          >
+            <Plus className="mr-2 h-4 w-4" />
+            Create New Agent
+          </Button>
+        </div>
 
-            {/* My Agents Tab Content */}
-            <div className={`${activeTab === 'my-agents' ? 'block' : 'hidden'}`}>
-              {organizationError && (
-                <Alert variant="destructive" className="mb-6">
-                  <AlertCircle className="h-4 w-4" />
-                  <AlertTitle>Organization Required</AlertTitle>
-                  <AlertDescription>
-                    {organizationError}
-                    <div className="mt-4">
-                      <Button onClick={handleSetupOrganization} variant="secondary">
-                        <Building className="mr-2 h-4 w-4" />
-                        Set Up Organization
+        {/* Organization Error Alert */}
+        {organizationError && (
+          <Alert className="mb-6">
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle>Organization Setup Required</AlertTitle>
+            <AlertDescription className="flex flex-col gap-2">
+              <span>{organizationError}</span>
+              <Button onClick={handleSetupOrganization} size="sm" className="w-fit">
+                Set up organization
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {/* Main Content */}
+        {isLoading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[...Array(6)].map((_, i) => (
+              <Card key={i} className="animate-pulse">
+                <CardHeader className="space-y-2">
+                  <div className="h-4 bg-muted rounded w-3/4"></div>
+                  <div className="h-3 bg-muted rounded w-1/2"></div>
+                </CardHeader>
+                <CardContent>
+                  <div className="h-3 bg-muted rounded w-full mb-2"></div>
+                  <div className="h-3 bg-muted rounded w-2/3"></div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        ) : organizationError ? null : agents.length === 0 ? (
+          <Card className="bg-muted/50">
+            <CardContent className="py-12 flex flex-col items-center justify-center">
+              <Building className="h-12 w-12 text-muted-foreground mb-4" />
+              <h3 className="text-xl font-semibold mb-2">No agents yet</h3>
+              <p className="text-muted-foreground mb-6 text-center max-w-md">
+                Create your first AI agent to help automate customer interactions and provide valuable assistance.
+              </p>
+              <Button onClick={() => setIsCreateModalOpen(true)} disabled={!organization}>
+                <Plus className="mr-2 h-4 w-4" />
+                Create New Agent
+              </Button>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {agents.map((agent) => {
+              const createdDate = new Date(agent.created_at);
+              const isRecent = Date.now() - createdDate.getTime() < 7 * 24 * 60 * 60 * 1000; // 7 days
+              const conversationCount = conversationCounts[agent.id] || 0;
+              const isActive = agent.is_active;
+
+              return (
+                <Card key={agent.id} className="group hover:shadow-lg transition-all duration-200 border-l-4" style={{
+                  borderLeftColor: getConsistentColor(agent.id)
+                }}>
+                  <CardHeader className="relative">
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-2">
+                          <Avatar className="h-8 w-8">
+                            <AvatarImage src={agent.avatar_url || ""} />
+                            <AvatarFallback style={{ backgroundColor: getConsistentColor(agent.id) }}>
+                              {agent.title.charAt(0)}
+                            </AvatarFallback>
+                          </Avatar>
+                          <CardTitle className="text-lg font-semibold group-hover:text-primary transition-colors cursor-pointer" 
+                                     onClick={() => handleNavigateToDetail(agent.id)}>
+                            {agent.title}
+                          </CardTitle>
+                        </div>
+                        <div className="flex items-center gap-2 mb-2">
+                          {!isActive && (
+                            <Badge variant="secondary" className="text-xs bg-gray-100">
+                              <Power className="h-3 w-3 mr-1" />
+                              Inactive
+                            </Badge>
+                          )}
+                          {isRecent && (
+                            <Badge variant="outline" className="text-xs border-green-200 text-green-700 bg-green-50">
+                              New
+                            </Badge>
+                          )}
+                        </div>
+                        <CardDescription className="text-sm text-muted-foreground line-clamp-2">
+                          {agent.description || "No description provided"}
+                        </CardDescription>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="flex items-center justify-between text-xs text-muted-foreground mb-3">
+                      <span>Created {format(createdDate, "MMM d, yyyy")}</span>
+                      <div className="flex items-center gap-1">
+                        <MessageCircle className="h-3 w-3" />
+                        <span>{conversationCount} conversation{conversationCount !== 1 ? 's' : ''}</span>
+                      </div>
+                    </div>
+                  </CardContent>
+                  <CardFooter className="pt-0">
+                    <div className="flex gap-2 w-full">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="flex-1"
+                        onClick={() => handleNavigateToDetail(agent.id)}
+                      >
+                        View Details
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => openDeleteDialog(agent.id, agent.title)}
+                        className="text-destructive hover:text-destructive"
+                      >
+                        <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>
-                  </AlertDescription>
-                </Alert>
-              )}
-
-              {isLoading ? (
-                <div className="flex justify-center py-12">
-                  <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
-                </div>
-              ) : agents.length === 0 && !organizationError ? (
-                <Card className="bg-muted/50">
-                  <CardContent className="py-12 flex flex-col items-center justify-center">
-                    <Building className="h-12 w-12 text-muted-foreground mb-4" />
-                    <h3 className="text-xl font-semibold mb-2">No agents yet</h3>
-                    <p className="text-muted-foreground mb-6 text-center max-w-md">
-                      Create your first AI agent to help automate customer interactions and provide valuable assistance.
-                    </p>
-                    <Button onClick={() => setActiveTab("templates")} disabled={!organization}>
-                      <Plus className="mr-2 h-4 w-4" />
-                      Use a Template
-                    </Button>
-                  </CardContent>
+                  </CardFooter>
                 </Card>
-              ) : !organizationError && (
-                <div className="space-y-4">
-                  {agents.map(agent => {
-                    const colorClass = getConsistentColor(agent.id);
-                    const conversationCount = conversationCounts[agent.id] || 0;
-
-                    return (
-                      <Card
-                        key={agent.id}
-                        className="overflow-hidden hover:shadow-md transition-shadow cursor-pointer bg-transparent border-gray-200"
-                      >
-                        <div className={`h-1 w-full ${colorClass}`}></div>
-                        <div className="p-4 flex items-center justify-between" onClick={() => handleNavigateToDetail(agent.id)}>
-                          <div className="flex items-center gap-4">
-                            {agent.avatar_url ? (
-                              typeof agent.avatar_url === 'string' && IconMap[agent.avatar_url] ? (
-                                // If avatar_url is a Lucide icon name
-                                <Avatar className="h-12 w-12 rounded-full">
-                                  <AvatarFallback className={`${colorClass} text-white`}>
-                                    <LucideIconByName name={agent.avatar_url} size={20} />
-                                  </AvatarFallback>
-                                </Avatar>
-                              ) : (
-                                // If avatar_url is an image URL
-                                <Avatar className="h-12 w-12 rounded-full">
-                                  <AvatarImage src={agent.avatar_url} />
-                                  <AvatarFallback className={`${colorClass} text-white`}>
-                                    {getInitials(agent.title)}
-                                  </AvatarFallback>
-                                </Avatar>
-                              )
-                            ) : (
-                              <div className={`h-12 w-12 rounded-full flex items-center justify-center text-white ${colorClass}`}>
-                                {getInitials(agent.title)}
-                              </div>
-                            )}
-
-                            <div>
-                              <h4 className="text-xl truncate text-[#060520] font-medium">
-                                {agent.title}
-                              </h4>
-                              <CardDescription className="text-sm text-muted-foreground">
-                                {agent.agent_name || "Unnamed Agent"} • Created {format(new Date(agent.created_at), "MMM d, yyyy")}
-                              </CardDescription>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-3">
-                            <Badge variant="outline" className="flex items-center gap-1">
-                              <MessageCircle className="h-3 w-3" />
-                              {conversationCount}
-                            </Badge>
-
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="text-muted-foreground"
-                              onClick={(e) => copyAgentLink(e, agent.public_id)}
-                              title="Copy link"
-                            >
-                              <Copy className="h-4 w-4" />
-                            </Button>
-
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="text-muted-foreground"
-                              onClick={(e) => openAgentChat(e, agent.public_id)}
-                              title="Open chat"
-                            >
-                              <ExternalLink className="h-4 w-4" />
-                            </Button>
-
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                openDeleteDialog(agent.id, agent.title);
-                              }}
-                              title="Delete agent"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </div>
-                      </Card>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {/* Templates Tab Content - Always rendered but conditionally displayed */}
-            <div
-              className={`${activeTab === 'templates' ? 'block' : 'hidden'}`}
-              onFocus={() => {
-                // Mark templates as loaded when this tab gains focus
-                templatesLoadedRef.current = true;
-              }}
-            >
-              <TemplateAgentsList onSelect={handleTemplateSelect} />
-            </div>
-          </Tabs>
-        </div>
+              );
+            })}
+          </div>
+        )}
 
         <Dialog open={isDeleteDialogOpen} onOpenChange={(open) => {
           if (!open) {

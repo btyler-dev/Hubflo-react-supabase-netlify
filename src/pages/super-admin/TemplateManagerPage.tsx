@@ -25,8 +25,12 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
+import { supabase } from "@/integrations/supabase/client";
 
-type TemplateAgent = Tables<"agents">;
+type TemplateAgent = Tables<"agents"> & {
+    industries?: Tables<"industries"> | null;
+    personas?: Tables<"personas"> | null;
+};
 
 const TemplateManagerPage = () => {
     const [templates, setTemplates] = useState<TemplateAgent[]>([]);
@@ -34,7 +38,7 @@ const TemplateManagerPage = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [searchTerm, setSearchTerm] = useState("");
-    const [categories, setCategories] = useState<string[]>([]);
+    const [industries, setIndustries] = useState<Tables<"industries">[]>([]);
     const { toast } = useToast();
     const navigate = useNavigate();
 
@@ -51,33 +55,40 @@ const TemplateManagerPage = () => {
             setIsLoading(true);
             console.log("Fetching template agents...");
 
-            const { data, error } = await fetchTemplateAgents({ is_template: true });
+            // Fetch templates with industry and persona relationships
+            const { data, error } = await supabase
+                .from("agents")
+                .select(`
+                    *,
+                    industries (id, name, emoji),
+                    personas (id, avatar_name, type)
+                `)
+                .eq("is_template", true)
+                .order("created_at", { ascending: false });
 
             if (error) throw error;
 
-            if (!data) {
-                setTemplates([]);
-                setFilteredTemplates([]);
-                return;
-            }
-
-            const templatesWithDefaults = data.map((template: Partial<TemplateAgent>) => ({
+            const templatesWithDefaults = (data || []).map((template: any) => ({
                 ...template,
-                category: template.category || "Unknown",
-                banner: template.banner || null
+                industries: template.industries || null,
+                personas: template.personas || null
             })) as TemplateAgent[];
 
-            // Extract unique categories
-            const uniqueCategories = Array.from(
-                new Set(templatesWithDefaults.map(t => t.category || "Unknown"))
+            // Extract unique industries
+            const uniqueIndustries = Array.from(
+                new Map(
+                    templatesWithDefaults
+                        .filter(t => t.industries)
+                        .map(t => [t.industries!.id, t.industries!])
+                ).values()
             );
 
             setTemplates(templatesWithDefaults);
             setFilteredTemplates(templatesWithDefaults);
-            setCategories(uniqueCategories);
+            setIndustries(uniqueIndustries);
 
             console.log(`Fetched ${templatesWithDefaults.length} templates`);
-        } catch (error) {
+        } catch (error: any) {
             console.error("Error fetching templates:", error);
             toast({
                 variant: "destructive",
@@ -99,10 +110,12 @@ const TemplateManagerPage = () => {
         const filtered = templates.filter(template => {
             const titleMatch = template.title?.toLowerCase().includes(term);
             const descMatch = template.description?.toLowerCase().includes(term);
-            const categoryMatch = template.category?.toLowerCase().includes(term);
+            const industryMatch = template.industries?.name?.toLowerCase().includes(term);
+            const personaMatch = template.personas?.avatar_name?.toLowerCase().includes(term) || 
+                                template.personas?.type?.toLowerCase().includes(term);
             const idMatch = template.id?.toLowerCase().includes(term);
 
-            return titleMatch || descMatch || categoryMatch || idMatch;
+            return titleMatch || descMatch || industryMatch || personaMatch || idMatch;
         });
 
         setFilteredTemplates(filtered);
@@ -168,7 +181,7 @@ const TemplateManagerPage = () => {
                     <div className="flex justify-between items-center mb-6">
                         <TabsList>
                             <TabsTrigger value="templates">Templates</TabsTrigger>
-                            <TabsTrigger value="categories">Categories</TabsTrigger>
+                            <TabsTrigger value="industries">Industries</TabsTrigger>
                         </TabsList>
 
                         <div className="flex gap-2">
@@ -222,7 +235,8 @@ const TemplateManagerPage = () => {
                                             <TableHeader>
                                                 <TableRow>
                                                     <TableHead>Name</TableHead>
-                                                    <TableHead>Category</TableHead>
+                                                    <TableHead>Persona</TableHead>
+                                                    <TableHead>Industry</TableHead>
                                                     <TableHead>Created</TableHead>
                                                     <TableHead>Status</TableHead>
                                                     <TableHead className="text-right">Actions</TableHead>
@@ -245,13 +259,28 @@ const TemplateManagerPage = () => {
                                                             </div>
                                                         </TableCell>
                                                         <TableCell>
-                                                            <Badge variant="outline">{template.category}</Badge>
+                                                            {template.personas ? (
+                                                                <Badge variant="outline" className="bg-blue-50 text-blue-700">
+                                                                    👤 {template.personas.avatar_name}
+                                                                </Badge>
+                                                            ) : (
+                                                                <Badge variant="secondary">No Persona</Badge>
+                                                            )}
+                                                        </TableCell>
+                                                        <TableCell>
+                                                            {template.industries ? (
+                                                                <Badge variant="outline">
+                                                                    {template.industries.emoji} {template.industries.name}
+                                                                </Badge>
+                                                            ) : (
+                                                                <Badge variant="secondary">No Industry</Badge>
+                                                            )}
                                                         </TableCell>
                                                         <TableCell>{formatDate(template.created_at)}</TableCell>
                                                         <TableCell>
                                                             <div className="flex items-center gap-2">
                                                                 {template.is_active ? (
-                                                                    <Badge variant="success" className="bg-green-100 text-green-800">
+                                                                    <Badge variant="outline" className="bg-green-100 text-green-800">
                                                                         <Check className="h-3 w-3 mr-1" /> Active
                                                                     </Badge>
                                                                 ) : (
@@ -295,27 +324,35 @@ const TemplateManagerPage = () => {
                         </Card>
                     </TabsContent>
 
-                    <TabsContent value="categories">
+                    <TabsContent value="industries">
                         <Card>
                             <CardHeader>
-                                <CardTitle>Template Categories</CardTitle>
+                                <CardTitle>Template Industries</CardTitle>
                                 <CardDescription>
-                                    Manage categories for organizing agent templates
+                                    Overview of industries represented in agent templates
                                 </CardDescription>
                             </CardHeader>
                             <CardContent>
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                    {categories.map((category) => {
-                                        const count = templates.filter(t => t.category === category).length;
+                                    {industries.map((industry) => {
+                                        const count = templates.filter(t => t.industries?.id === industry.id).length;
                                         return (
-                                            <Card key={category} className="overflow-hidden">
+                                            <Card key={industry.id} className="overflow-hidden">
                                                 <CardHeader className="pb-2">
-                                                    <CardTitle className="text-lg">{category}</CardTitle>
+                                                    <CardTitle className="text-lg flex items-center gap-2">
+                                                        <span className="text-2xl">{industry.emoji}</span>
+                                                        {industry.name}
+                                                    </CardTitle>
                                                 </CardHeader>
                                                 <CardContent>
                                                     <p className="text-sm text-muted-foreground">
                                                         Contains {count} template{count !== 1 ? 's' : ''}
                                                     </p>
+                                                    {industry.description && (
+                                                        <p className="text-xs text-muted-foreground mt-1">
+                                                            {industry.description}
+                                                        </p>
+                                                    )}
                                                 </CardContent>
                                             </Card>
                                         );
