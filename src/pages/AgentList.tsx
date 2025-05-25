@@ -72,16 +72,16 @@ const AgentList = () => {
   // Function to get gradient color based on agent ID
   const getAgentGradient = (id: string): string => {
     const colors = [
-      "from-blue-500 to-blue-700", 
-      "from-purple-500 to-purple-700", 
-      "from-pink-500 to-pink-700", 
-      "from-green-500 to-green-700", 
-      "from-amber-400 to-amber-600", 
-      "from-cyan-500 to-cyan-700", 
-      "from-indigo-500 to-indigo-700", 
-      "from-rose-500 to-rose-700",
-      "from-emerald-500 to-emerald-700",
-      "from-orange-500 to-orange-700"
+      "from-blue-500/50 to-blue-700", 
+      "from-purple-500/50 to-purple-700", 
+      "from-pink-500/50 to-pink-700", 
+      "from-green-500/50 to-green-700", 
+      "from-amber-400/50 to-amber-600", 
+      "from-cyan-500/50 to-cyan-700", 
+      "from-indigo-500/50 to-indigo-700", 
+      "from-rose-500/50 to-rose-700",
+      "from-emerald-500/50 to-emerald-700",
+      "from-orange-500/50 to-orange-700"
     ];
     
     const index = id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0) % colors.length;
