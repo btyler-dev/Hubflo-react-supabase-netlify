@@ -640,6 +640,7 @@ export type Database = {
           brand_color: string | null
           business_overview: string | null
           chat_background: string | null
+          company_size: string | null
           contact_info: Json | null
           conversations_reset_date: string | null
           conversations_this_month: number | null
@@ -656,7 +657,10 @@ export type Database = {
           legal_disclaimer: string | null
           logo_url: string | null
           name: string
+          onboarding_meta: Json | null
+          onboarding_profile: Json | null
           plan_id: string | null
+          referral_source: string | null
           response_length: string | null
           response_length_description: string | null
           services_overview: string | null
@@ -676,6 +680,7 @@ export type Database = {
           brand_color?: string | null
           business_overview?: string | null
           chat_background?: string | null
+          company_size?: string | null
           contact_info?: Json | null
           conversations_reset_date?: string | null
           conversations_this_month?: number | null
@@ -692,7 +697,10 @@ export type Database = {
           legal_disclaimer?: string | null
           logo_url?: string | null
           name: string
+          onboarding_meta?: Json | null
+          onboarding_profile?: Json | null
           plan_id?: string | null
+          referral_source?: string | null
           response_length?: string | null
           response_length_description?: string | null
           services_overview?: string | null
@@ -712,6 +720,7 @@ export type Database = {
           brand_color?: string | null
           business_overview?: string | null
           chat_background?: string | null
+          company_size?: string | null
           contact_info?: Json | null
           conversations_reset_date?: string | null
           conversations_this_month?: number | null
@@ -728,7 +737,10 @@ export type Database = {
           legal_disclaimer?: string | null
           logo_url?: string | null
           name?: string
+          onboarding_meta?: Json | null
+          onboarding_profile?: Json | null
           plan_id?: string | null
+          referral_source?: string | null
           response_length?: string | null
           response_length_description?: string | null
           services_overview?: string | null
@@ -1245,6 +1257,7 @@ export type Database = {
           brand_color: string | null
           business_overview: string | null
           chat_background: string | null
+          company_size: string | null
           contact_info: Json | null
           conversations_reset_date: string | null
           conversations_this_month: number | null
@@ -1261,7 +1274,10 @@ export type Database = {
           legal_disclaimer: string | null
           logo_url: string | null
           name: string
+          onboarding_meta: Json | null
+          onboarding_profile: Json | null
           plan_id: string | null
+          referral_source: string | null
           response_length: string | null
           response_length_description: string | null
           services_overview: string | null
