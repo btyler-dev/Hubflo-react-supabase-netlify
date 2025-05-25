@@ -374,7 +374,7 @@ const AgentList = () => {
     <MainLayout>
       <PageHeader title="Agents" />
       
-      <div className="container mx-auto py-6 max-w-[65rem]">
+      <div className="container mx-auto py-6 max-w-[56rem]">
         <div className="flex justify-between items-center mb-6">
           <div className="flex items-center gap-4">
             <h1 className="text-2xl font-semibold">My Agents</h1>
@@ -450,7 +450,7 @@ const AgentList = () => {
               return (
                 <Card 
                   key={agent.id} 
-                  className="group hover:shadow-lg transition-all duration-300 cursor-pointer border border-gray-200 hover:border-gray-300"
+                  className="group hover:shadow-md transition-all duration-300 cursor-pointer border border-gray-200 hover:border-gray-300"
                   onClick={() => handleNavigateToDetail(agent.id)}
                 >
                   <CardContent className="p-6">
@@ -467,9 +467,6 @@ const AgentList = () => {
                               {getInitials(agent.agent_name || agent.title)}
                             </AvatarFallback>
                           </Avatar>
-                          {isActive && (
-                            <div className="absolute -bottom-1 -right-1 h-6 w-6 bg-green-500 border-2 border-white rounded-full"></div>
-                          )}
                         </div>
                       </div>
 
@@ -510,21 +507,21 @@ const AgentList = () => {
                           {/* Action Buttons */}
                           <div className="flex items-center gap-2 ml-4">
                             <Button
-                              onClick={(e) => handleViewConversations(e, agent.id)}
-                              variant="outline"
-                              size="sm"
-                            >
-                              <MessageCircle className="h-4 w-4 mr-2" />
-                              View Conversations
-                            </Button>
-                            
-                            <Button
                               variant="ghost"
                               size="sm"
                               onClick={(e) => copyAgentLink(e, agent.id)}
                               className="text-gray-600 hover:text-gray-800"
                             >
                               <Copy className="h-4 w-4" />
+                            </Button>
+                            
+                            <Button
+                              onClick={(e) => handleViewConversations(e, agent.id)}
+                              variant="outline"
+                              size="sm"
+                            >
+                              <MessageCircle className="h-4 w-4 mr-2" />
+                              View Conversations
                             </Button>
                           </div>
                         </div>
