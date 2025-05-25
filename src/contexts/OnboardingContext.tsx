@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { OnboardingData, OnboardingMeta } from '@/types/onboarding.types';
@@ -24,7 +25,17 @@ interface OnboardingProviderProps {
 export function OnboardingProvider({ children }: OnboardingProviderProps) {
   const { organization, refreshProfile } = useAuth();
   const { toast } = useToast();
-  const [data, setData] = useState<OnboardingData>({});
+  const navigate = useNavigate();
+  const [data, setData] = useState<OnboardingData>({
+    company_size: undefined,
+    referral_source: undefined,
+    onboarding_profile: undefined,
+    onboarding_meta: {
+      completed: false,
+      current_step: 1,
+      completed_steps: []
+    }
+  });
   const [currentStep, setCurrentStep] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
   const totalSteps = 2; // Will increase as we add more steps
@@ -57,7 +68,7 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
       
       // Update onboarding meta
       const updatedMeta: OnboardingMeta = {
-        ...newData.onboarding_meta,
+        ...(newData.onboarding_meta || {}),
         completed: false,
         current_step: currentStep,
         completed_steps: Array.from(new Set([
@@ -117,7 +128,7 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
     setIsLoading(true);
     try {
       const completedMeta: OnboardingMeta = {
-        ...data.onboarding_meta,
+        ...(data.onboarding_meta || {}),
         completed: true,
         current_step: totalSteps,
         completed_steps: Array.from({ length: totalSteps }, (_, i) => i + 1),
@@ -137,7 +148,7 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
       console.log('Onboarding completed:', completedMeta);
       
       // Redirect to payment page
-      window.location.href = '/payment';
+      navigate('/payment');
     } catch (error) {
       console.error('Error completing onboarding:', error);
       toast({

@@ -25,7 +25,7 @@ const REFERRAL_SOURCE_OPTIONS = [
 
 export function MainGoalStep({ data, onNext, onPrevious, isLoading }: OnboardingStepProps) {
   const [selectedObjectives, setSelectedObjectives] = useState<MainObjective[]>(
-    (data.onboarding_profile as any)?.main_objectives || []
+    data.onboarding_profile?.main_objectives || []
   );
   const [referralSource, setReferralSource] = useState<ReferralSource | undefined>(data.referral_source);
 

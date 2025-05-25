@@ -1,20 +1,36 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useOnboarding } from '@/contexts/OnboardingContext';
 import { OnboardingProgress } from './OnboardingProgress';
 import { BusinessProfileStep } from './steps/BusinessProfileStep';
 import { MainGoalStep } from './steps/MainGoalStep';
+import { OnboardingData } from '@/types/onboarding.types';
+import { useToast } from '@/hooks/use-toast';
 
 export function OnboardingFlow() {
   const { data, currentStep, totalSteps, isLoading, updateData, nextStep, previousStep, completeOnboarding } = useOnboarding();
+  const { toast } = useToast();
+  const [isProcessing, setIsProcessing] = useState(false);
 
-  const handleStepNext = async (stepData: any) => {
-    await updateData(stepData);
-    
-    if (currentStep === totalSteps) {
-      // Last step - complete onboarding
-      await completeOnboarding();
-    } else {
-      nextStep();
+  const handleStepNext = async (stepData: Partial<OnboardingData>) => {
+    setIsProcessing(true);
+    try {
+      await updateData(stepData);
+      
+      if (currentStep === totalSteps) {
+        // Last step - complete onboarding
+        await completeOnboarding();
+      } else {
+        nextStep();
+      }
+    } catch (error) {
+      console.error('Error processing onboarding step:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Failed to save your progress. Please try again.'
+      });
+    } finally {
+      setIsProcessing(false);
     }
   };
 
@@ -23,7 +39,7 @@ export function OnboardingFlow() {
       data,
       onNext: handleStepNext,
       onPrevious: previousStep,
-      isLoading,
+      isLoading: isLoading || isProcessing,
     };
 
     switch (currentStep) {
