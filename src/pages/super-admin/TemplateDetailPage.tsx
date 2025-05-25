@@ -172,7 +172,9 @@ const TemplateDetailPage = () => {
                 thank_you_message: values.thank_you_message,
                 goal: values.goal,
                 agent_name: values.agent_name,
-                allow_web_search: values.allow_web_search,
+                allow_web_search: values.allow_web_search === "true" ? 
+                  { google_search: true, company_website: false, links: [] } :
+                  { google_search: false, company_website: false, links: [] },
                 hidden_template_instructions: values.hidden_template_instructions,
                 industry_id: values.industry_id || null,
                 persona_id: values.persona_id || null,
