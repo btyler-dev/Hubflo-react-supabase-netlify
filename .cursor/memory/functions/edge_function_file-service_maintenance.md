@@ -103,6 +103,144 @@ try {
 }
 ```
 
+## Comprehensive Logging Enhancement (2025-01-27)
+
+### Enhanced Logging System
+
+**New Logger Functions Added to `lib/logger.ts`**:
+
+- `logFileUpload()`: Detailed file upload information with metadata
+- `logOpenAIRequest()`: Request details with redacted auth headers
+- `logOpenAIResponse()`: Response details with timing and success indicators
+- `logVectorStoreOperation()`: Vector store operation tracking
+- `logTiming()`: Performance timing for operations
+- `success()`: Success message logging with emojis
+
+**New Log Tags**:
+
+- `OPENAI`: OpenAI API specific operations
+- `RESPONSE`: API response logging
+- `REQUEST`: API request logging
+- `SUCCESS`: Success operations
+- `TIMING`: Performance timing information
+
+### Detailed Logging Implementation
+
+**File Upload Process Logging**:
+
+```typescript
+// Example log output for file upload:
+[FN:file-service][UPLOAD] 🚀 Processing file upload request
+[FN:file-service][UPLOAD] 📁 File upload initiated {filename: "document.pdf", size: "1024 bytes (1.00 KB)", ...}
+[FN:file-service][UPLOAD] 📤 Starting file upload to OpenAI
+[FN:file-service][OPENAI] 🚀 OpenAI API Request: POST https://api.openai.com/v1/files
+[FN:file-service][SUCCESS] ✅ OpenAI API Response: 200 OK
+[FN:file-service][SUCCESS] ✅ File operation completed: document.pdf
+[FN:file-service][TIMING] ⏱️ File upload to OpenAI completed in 1250ms
+[FN:file-service][SUCCESS] 🎉 File upload process completed successfully
+```
+
+**Vector Store Operation Logging**:
+
+```typescript
+// Example log output for vector store operations:
+[FN:file-service][VECTOR] 🔍 Checking for existing vector store: agent-files-123
+[FN:file-service][VECTOR] 🔗 Attaching file to vector store
+[FN:file-service][SUCCESS] ✅ Vector store operation completed
+[FN:file-service][TIMING] ⏱️ Vector store attachment completed in 800ms
+```
+
+### Enhanced Error Tracking
+
+**Comprehensive Error Information**:
+
+- Request/response timing even for failed operations
+- Structured error data with context
+- Operation-specific error categorization
+- Detailed API error responses from OpenAI
+
+**Error Log Example**:
+
+```typescript
+[FN:file-service][OPENAI][ERROR] ❌ OpenAI Files API error: 400
+[FN:file-service][TIMING] ⏱️ Failed file upload process completed in 500ms
+[FN:file-service][UPLOAD][ERROR] ❌ Error processing file upload: {error details}
+```
+
+### Performance Monitoring
+
+**Timing Tracking**:
+
+- Individual API call timing
+- Complete operation timing (end-to-end)
+- Sub-operation timing (upload vs vector store attachment)
+- Failed operation timing for debugging
+
+**Performance Log Examples**:
+
+```typescript
+[FN:file-service][TIMING] ⏱️ File upload to OpenAI completed in 1250ms
+[FN:file-service][TIMING] ⏱️ Vector store attachment completed in 800ms
+[FN:file-service][TIMING] ⏱️ Complete file upload process completed in 2100ms
+```
+
+### Security Considerations
+
+**Sensitive Data Protection**:
+
+- Authorization headers are redacted in logs: `Authorization: "[REDACTED]"`
+- File content is not logged, only metadata
+- API keys are never exposed in log output
+- Personal data in filenames is preserved for debugging but can be filtered
+
+### How to Enable Detailed Logging
+
+**Environment Variable**:
+Set `DEBUG=true` in your environment to enable detailed debug logging:
+
+```bash
+# In Supabase Edge Function environment
+DEBUG=true
+```
+
+**Log Levels**:
+
+- **Always shown**: `error()`, `critical()`, `success()`, `info()` (with specific tags)
+- **Debug only**: `debug()` calls (only when DEBUG=true)
+- **Timing**: Always shown for performance monitoring
+- **OpenAI operations**: Always shown for API tracking
+
+**Filtering Logs**:
+Use log tags to filter specific operations:
+
+```bash
+# Filter for upload operations only
+grep "\[UPLOAD\]" logs
+
+# Filter for OpenAI API calls
+grep "\[OPENAI\]" logs
+
+# Filter for timing information
+grep "\[TIMING\]" logs
+
+# Filter for errors
+grep "\[ERROR\]" logs
+```
+
+**Log Structure**:
+
+```
+[FN:file-service][TAG][LEVEL] MESSAGE {structured_data}
+```
+
+Where:
+
+- `FN:file-service`: Function identifier
+- `TAG`: Operation category (UPLOAD, VECTOR, OPENAI, etc.)
+- `LEVEL`: Log level (ERROR, SUCCESS, DEBUG, etc.)
+- `MESSAGE`: Human-readable message with emojis
+- `structured_data`: JSON object with detailed information
+
 ## Environment Dependencies
 
 **Required Environment Variables**:
