@@ -41,8 +41,8 @@
     }
     
     .ai-chat-widget-bubble {
-      width: 60px;
-      height: 60px;
+      width: 80px;
+      height: 80px;
       border-radius: 50%;
       background-color: #060520;
       display: flex;
@@ -78,12 +78,12 @@
     .ai-chat-widget-bubble::after {
       content: '';
       position: absolute;
-      width: calc(100% + 10px);
-      height: calc(100% + 10px);
-      top: -5px;
-      left: -5px;
+      width: calc(100% + 12px);
+      height: calc(100% + 12px);
+      top: -6px;
+      left: -6px;
       border-radius: 50%;
-      background-color: rgba(255, 255, 255, 0.2);
+      background-color: var(--halo-color, rgba(255, 255, 255, 0.2));
       animation: ai-chat-widget-avatar-pulse 2s infinite;
       z-index: 1;
     }
@@ -91,15 +91,15 @@
     @keyframes ai-chat-widget-avatar-pulse {
       0% {
         transform: scale(1);
-        opacity: 0.7;
+        opacity: 1;
       }
       50% {
-        transform: scale(1.2);
-        opacity: 0;
+        transform: scale(1.15);
+        opacity: 0.3;
       }
       100% {
         transform: scale(1);
-        opacity: 0;
+        opacity: 1;
       }
     }
     
@@ -569,6 +569,33 @@
         // Update colors
         header.style.backgroundColor = brandColor;
         bubble.style.backgroundColor = brandColor;
+
+        // Update the halo ring color to match brand color - use direct style instead of CSS variable
+        const haloColor = brandColor + '66'; // Add 40% opacity
+        
+        // Apply the halo color directly to the pseudo-element by updating the CSS rule
+        const existingStyle = document.querySelector('#ai-chat-widget-halo-style');
+        if (existingStyle) {
+          existingStyle.remove();
+        }
+        
+        const haloStyle = document.createElement('style');
+        haloStyle.id = 'ai-chat-widget-halo-style';
+        haloStyle.textContent = `
+          .ai-chat-widget-bubble::after {
+            content: '';
+            position: absolute;
+            width: calc(100% + 16px);
+            height: calc(100% + 16px);
+            top: -8px;
+            left: -8px;
+            border-radius: 50%;
+            background-color: ${haloColor};
+            animation: ai-chat-widget-avatar-pulse 2s infinite;
+            z-index: 1;
+          }
+        `;
+        document.head.appendChild(haloStyle);
 
         // Handle the avatar image
         if (displayLogo) {

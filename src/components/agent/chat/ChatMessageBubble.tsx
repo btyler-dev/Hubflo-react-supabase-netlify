@@ -31,7 +31,7 @@ const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
   if (isLoading) {
     return (
       <div className="flex items-start gap-2 animate-pulse">
-        <Avatar className="h-8 w-8">
+        <Avatar className="h-[60px] w-[60px]">
           <AvatarFallback>
             {agent?.agent_name?.substring(0, 2) || agent?.title?.substring(0, 2) || 'AI'}
           </AvatarFallback>
@@ -86,7 +86,7 @@ const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
     <div className="mb-6">
       {/* Message bubble with avatar */}
       <div className="flex items-start gap-2">
-        <Avatar className="h-8 w-8">
+        <Avatar className="h-[60px] w-[60px]">
           {avatarUrl ? (
             <AvatarImage src={avatarUrl} alt={agent?.agent_name || agent?.title || 'AI'} />
           ) : (

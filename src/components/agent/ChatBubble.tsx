@@ -103,7 +103,7 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
         <button
           onClick={toggleChat}
           className="avatar-container relative rounded-full shadow-lg p-0 overflow-visible"
-          style={{ width: '60px', height: '60px' }}
+          style={{ width: '80px', height: '80px' }}
         >
           <div className="relative h-full w-full">
             <Avatar className="h-full w-full relative z-10">
@@ -130,7 +130,7 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
 
             {/* Pulse animation element positioned around the avatar */}
             <span
-              className="absolute inset-[-5px] rounded-full z-0"
+              className="absolute inset-[-6px] rounded-full z-0"
               style={{
                 backgroundColor: `${brandColor}66`, // Using hex alpha for 40% opacity
                 animation: 'avatar-pulse 2s infinite'
