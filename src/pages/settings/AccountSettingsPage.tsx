@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import Stripe from 'stripe';
+import Stripe from "stripe";
 
 // AccountSettingsPage: User account and subscription management
 function AccountSettingsPage() {
@@ -34,7 +34,9 @@ function AccountSettingsPage() {
   }, []);
 
   // Find the current plan name
-  const planName = plans.find((p) => p.id === organization?.plan_id)?.name || (plansLoading ? "Loading..." : "Unknown Plan");
+  const planName =
+    plans.find((p) => p.id === organization?.plan_id)?.name ||
+    (plansLoading ? "Loading..." : "Unknown Plan");
 
   // Handler for Manage Subscription button
   async function handleManageSubscription() {
@@ -42,27 +44,37 @@ function AccountSettingsPage() {
       toast({
         variant: "destructive",
         title: "No Stripe customer found",
-        description: "Your organization does not have a Stripe customer ID. Please contact support."
+        description:
+          "Your organization does not have a Stripe customer ID. Please contact support.",
       });
       return;
     }
     setRedirecting(true);
     try {
-      // WARNING: Never expose your secret key in production! This is for development/internal use only.
-      const stripe = new Stripe(import.meta.env.VITE_STRIPE_SECRET_KEY as string, {
-        // @ts-ignore: For development only, ignore apiVersion type
-        apiVersion: '2023-10-16' as any
-      });
-      const session = await stripe.billingPortal.sessions.create({
-        customer: organization.stripe_customer_id,
-        return_url: window.location.origin + '/settings/account'
-      });
-      window.location.href = session.url;
+      const { data, error } = await supabase.functions.invoke(
+        "create-billing-portal",
+        {
+          body: {
+            customerId: organization.stripe_customer_id,
+            returnUrl: window.location.origin + "/settings/account",
+          },
+        }
+      );
+      if (error) {
+        console.error("Error creating billing portal:", error);
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: error.message || "Could not redirect to Stripe portal.",
+        });
+        throw error;
+      }
+      window.location.href = data.url;
     } catch (err: any) {
       toast({
         variant: "destructive",
         title: "Error",
-        description: err.message || "Could not redirect to Stripe portal."
+        description: err.message || "Could not redirect to Stripe portal.",
       });
     } finally {
       setRedirecting(false);
@@ -116,4 +128,4 @@ function AccountSettingsPage() {
   );
 }
 
-export default AccountSettingsPage; 
+export default AccountSettingsPage;
