@@ -409,7 +409,7 @@ const TemplateSelectionStep = ({
         <p className="text-gray-600 text-center mb-4">
           {selectedPersona?.id === "custom" 
             ? "Select a template to start from, or create a completely custom agent from scratch."
-            : "We've found templates that match your persona and industry. You can also view all available templates."
+            : "We've found templates that match your persona and industry."
           }
         </p>
       </div>
@@ -685,10 +685,10 @@ const AgentCreationWizard = ({ onClose }: { onClose: () => void }) => {
         {/* Success message */}
         <div className="text-center max-w-md">
           <h2 className="text-3xl font-bold text-gray-800 mb-4 animate-fade-in">
-            ✨ Agent Created!
+            🔧 Building your agent...
           </h2>
           <p className="text-gray-600 text-lg animate-fade-in" style={{ animationDelay: '0.3s' }}>
-            Your AI agent is ready and will be available in just a moment...
+            Your AI agent is being created and will be ready in just a moment...
           </p>
         </div>
         
