@@ -28,6 +28,13 @@ function AccountSettingsPage() {
         .eq("is_active", true);
       if (!error && data) {
         setPlans(data);
+      } else if (error) {
+        console.error("Error fetching plans:", error);
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: error.message || "Could not load subscription plans. Please refresh the page.",
+        });
       }
       setPlansLoading(false);
     }
