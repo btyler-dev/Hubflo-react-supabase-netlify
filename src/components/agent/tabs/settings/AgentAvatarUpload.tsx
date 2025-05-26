@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Upload, Image } from "lucide-react";
@@ -84,6 +83,12 @@ const AgentAvatarUpload = ({
           title: "Avatar updated",
           description: "Your agent's avatar has been updated successfully.",
         });
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Failed to update avatar",
+          description: "Avatar was uploaded but failed to save to agent. Please try again.",
+        });
       }
     } catch (error: any) {
       console.error("Storage error:", error);
@@ -106,6 +111,12 @@ const AgentAvatarUpload = ({
         toast({
           title: "Avatar updated",
           description: "Your agent's avatar has been updated from the library.",
+        });
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Failed to update avatar",
+          description: "Failed to update agent avatar. Please try again.",
         });
       }
     } catch (error: any) {

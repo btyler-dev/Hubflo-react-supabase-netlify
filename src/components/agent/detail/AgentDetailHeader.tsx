@@ -51,7 +51,32 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
     // Trim the title and check if it's actually changed
     const trimmedTitle = title.trim();
     if (updateAgent && trimmedTitle !== agent.title && trimmedTitle !== '') {
-      await updateAgent({ title: trimmedTitle });
+      try {
+        const success = await updateAgent({ title: trimmedTitle });
+        if (!success) {
+          toast({
+            variant: "destructive",
+            title: "Update failed",
+            description: "Failed to update agent title. Please try again.",
+          });
+          // Reset to original value on failure
+          setTitle(agent.title || '');
+        } else {
+          toast({
+            title: "Title updated",
+            description: "Agent title has been updated successfully.",
+          });
+        }
+      } catch (error: any) {
+        console.error("Error updating title:", error);
+        toast({
+          variant: "destructive",
+          title: "Update failed",
+          description: error.message || "Failed to update agent title.",
+        });
+        // Reset to original value on error
+        setTitle(agent.title || '');
+      }
     } else {
       // If no change or empty, reset to original value
       setTitle(agent.title || '');
@@ -67,7 +92,32 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
     // Trim the name and check if it's actually changed
     const trimmedName = name.trim();
     if (updateAgent && trimmedName !== agent.agent_name && trimmedName !== '') {
-      await updateAgent({ agent_name: trimmedName });
+      try {
+        const success = await updateAgent({ agent_name: trimmedName });
+        if (!success) {
+          toast({
+            variant: "destructive",
+            title: "Update failed",
+            description: "Failed to update agent name. Please try again.",
+          });
+          // Reset to original value on failure
+          setName(agent.agent_name || '');
+        } else {
+          toast({
+            title: "Name updated",
+            description: "Agent name has been updated successfully.",
+          });
+        }
+      } catch (error: any) {
+        console.error("Error updating name:", error);
+        toast({
+          variant: "destructive",
+          title: "Update failed",
+          description: error.message || "Failed to update agent name.",
+        });
+        // Reset to original value on error
+        setName(agent.agent_name || '');
+      }
     } else {
       // If no change or empty, reset to original value
       setName(agent.agent_name || '');
@@ -122,7 +172,16 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
         .getPublicUrl(fileName);
 
       const newAvatarUrl = publicUrlData.publicUrl;
-      await updateAgent({ avatar_url: newAvatarUrl });
+      const success = await updateAgent({ avatar_url: newAvatarUrl });
+      
+      if (!success) {
+        toast({
+          variant: "destructive",
+          title: "Failed to update avatar",
+          description: "Avatar was uploaded but failed to save to agent. Please try again.",
+        });
+        return;
+      }
 
       toast({
         title: "Avatar updated",
@@ -144,7 +203,16 @@ const AgentDetailHeader = ({ agent, error, updateAgent, children, actions }: Age
     if (!updateAgent) return;
 
     try {
-      await updateAgent({ avatar_url: url });
+      const success = await updateAgent({ avatar_url: url });
+      
+      if (!success) {
+        toast({
+          variant: "destructive",
+          title: "Failed to update avatar",
+          description: "Failed to update agent avatar. Please try again.",
+        });
+        return;
+      }
 
       toast({
         title: "Avatar updated",

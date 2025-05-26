@@ -565,6 +565,20 @@ export const duplicateTemplateToAgent = async (
   userId: string,
   organizationId: string
 ): Promise<{ success: boolean; agentId?: string; error?: string }> => {
+  // Input validation
+  if (!templateId?.trim()) {
+    console.error("[duplicateTemplateToAgent] Template ID is required");
+    return { success: false, error: "Template ID is required" };
+  }
+  if (!userId?.trim()) {
+    console.error("[duplicateTemplateToAgent] User ID is required");
+    return { success: false, error: "User ID is required" };
+  }
+  if (!organizationId?.trim()) {
+    console.error("[duplicateTemplateToAgent] Organization ID is required");
+    return { success: false, error: "Organization ID is required" };
+  }
+
   let createdAgentId: string | null = null;
   
   try {
@@ -701,9 +715,6 @@ export const duplicateTemplateToAgent = async (
       console.log(`[duplicateTemplateToAgent] Successfully copied ${rules.length} rules`);
     }
 
-    // Clear caches since we've created a new agent
-    clearAllCaches();
-
     console.log(`[duplicateTemplateToAgent] Successfully completed duplication. New agent ID: ${newAgent.id}`);
     return { success: true, agentId: newAgent.id };
 
@@ -743,5 +754,8 @@ export const duplicateTemplateToAgent = async (
       success: false, 
       error: error.message || "Failed to duplicate template" 
     };
+  } finally {
+    // Clear caches in all cases to prevent stale data
+    clearAllCaches();
   }
 };
