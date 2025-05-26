@@ -41,6 +41,7 @@ const settingsItems = [
   { to: "/settings/general", label: "General Setup", icon: Cog },
   { to: "/settings/appearance", label: "Appearance", icon: Palette },
   { to: "/pricing", label: "Pricing & Plans", icon: CreditCard },
+  { to: "/settings/account", label: "Account Settings", icon: UserCog },
 ];
 
 // Advanced Settings navigation items

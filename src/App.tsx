@@ -46,6 +46,7 @@ import ContactsPage from "@/pages/Contacts";
 import AuthCallback from "@/pages/AuthCallback";
 import Home from "@/pages/Home";
 import PricingPage from "@/pages/pricing/PricingPage";
+import AccountSettingsPage from "@/pages/settings/AccountSettingsPage";
 import "./App.css";
 
 export default function App() {
@@ -107,6 +108,7 @@ export default function App() {
             path="/settings/appearance"
             element={<AppearanceSettingsPage />}
           />
+          <Route path="/settings/account" element={<AccountSettingsPage />} />
           <Route path="/settings/admin" element={<AdminDashboardPage />} />
           <Route
             path="/settings/admin/templates"
