@@ -63,142 +63,21 @@ const PricingPage = () => {
 
     setProcessing(true);
     try {
-      const stripe = new Stripe(import.meta.env.VITE_STRIPE_SECRET_KEY);
-      // create customer if not exists (profiles table has email and organization_id) and update organization with stripe_customer_id
-      if (!organization.stripe_customer_id) {
-        const { data: profileData, error: profileError } = await supabase
-          .from("profiles")
-          .select("email")
-          .eq("organization_id", organization.id);
-        if (profileError) throw profileError;
-        const customer = await stripe.customers.create({
-          email: profileData[0].email,
-          name: `org-${organization.id}`,
-          metadata: {
-            organization_id: organization.id,
+      // Use Supabase Edge Function to handle Stripe logic securely
+      const { data, error } = await supabase.functions.invoke(
+        "create-stripe-checkout",
+        {
+          body: {
+            organizationId: organization.id,
+            planId,
           },
-        });
-        organization.stripe_customer_id = customer.id;
-        const { error: organizationError } = await supabase
-          .from("organizations")
-          .update({ stripe_customer_id: customer.id })
-          .eq("id", organization.id);
-        if (organizationError) throw organizationError;
-      }
-
-      // get price id with lookup from plans
-      const prices = await stripe.prices.list({
-        lookup_keys: [plans.find((p) => p.id === planId)?.stripe_price_id],
-      });
-
-      let session:
-        | Stripe.Response<Stripe.BillingPortal.Session>
-        | Stripe.Response<Stripe.Checkout.Session>;
-
-      if (!organization.stripe_subscription_id) {
-        // create subscription using checkout session and redirect to the session url and redirect to the pricing page again
-        session = await stripe.checkout.sessions.create({
-          customer: organization.stripe_customer_id,
-          line_items: [
-            {
-              price: prices.data[0].id,
-              quantity: 1,
-            },
-          ],
-          success_url: `${window.location.origin}/pricing`,
-          cancel_url: `${window.location.origin}/pricing`,
-          mode: "subscription",
-          allow_promotion_codes: true,
-          subscription_data: {
-            metadata: {
-              organizationId: organization.id,
-              planId: planId,
-            },
-          },
-          payment_method_types: ["card"],
-          billing_address_collection: "auto",
-        });
-      } else {
-        // get subscription item id
-        const subscriptionItem = await stripe.subscriptionItems.list({
-          subscription: organization.stripe_subscription_id,
-        });
-        if (subscriptionItem.data.length === 0) {
-          throw new Error("Subscription item not found");
         }
-        // create customer portal configuration
-        const configuration = await stripe.billingPortal.configurations.create({
-          features: {
-            subscription_update: {
-              enabled: true,
-              proration_behavior: "always_invoice",
-              products: [
-                {
-                  product: prices.data[0].product as string,
-                  prices: [prices.data[0].id],
-                },
-              ],
-              default_allowed_updates: ["price"],
-            },
-            payment_method_update: {
-              enabled: true,
-            },
-          },
-        });
-        // create billing portal session
-        session = await stripe.billingPortal.sessions.create({
-          customer: organization.stripe_customer_id,
-          configuration: configuration.id,
-          flow_data: {
-            type: "subscription_update_confirm",
-            subscription_update_confirm: {
-              subscription: organization.stripe_subscription_id,
-              items: [
-                {
-                  id: subscriptionItem.data[0].id,
-                  quantity: 1,
-                  price: prices.data[0].id,
-                },
-              ],
-            },
-            after_completion: {
-              type: "redirect",
-              redirect: {
-                return_url: `${window.location.origin}/pricing`,
-              },
-            },
-          },
-        });
+      );
+      if (error || !data?.url) {
+        throw error || new Error("No session URL returned");
       }
-      // redirect to the session url
-      window.location.href = session.url;
-      // Create or get Stripe customer
-      // const { data: customerData, error: customerError } = await supabase.functions.invoke('create-stripe-customer', {
-      //   body: { organizationId: organization.id }
-      // });
-
-      // if (customerError) throw customerError;
-
-      // // Create Stripe checkout session
-      // const { data: sessionData, error: sessionError } = await supabase.functions.invoke('create-stripe-checkout', {
-      //   body: {
-      //     organizationId: organization.id,
-      //     planId,
-      //     customerId: customerData.customerId
-      //   }
-      // });
-
-      // if (sessionError) throw sessionError;
-
-      // // Open Stripe Checkout in new tab
-      // const checkoutWindow = window.open(sessionData.url, '_blank');
-      // if (!checkoutWindow) {
-      //   toast({
-      //     variant: "destructive",
-      //     title: "Popup blocked",
-      //     description: "Please allow popups for this site to complete checkout."
-      //   });
-      // }
+      // Redirect to Stripe session URL
+      window.location.href = data.url;
     } catch (error: any) {
       toast({
         variant: "destructive",

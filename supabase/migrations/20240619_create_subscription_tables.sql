@@ -100,11 +100,12 @@ CREATE TRIGGER update_subscription_status_trigger
 
 -- Create function to reset monthly conversation count
 CREATE OR REPLACE FUNCTION reset_monthly_conversations()
-RETURNS void AS $$
-BEGIN
-    UPDATE organizations
-    SET conversations_this_month = 0,
-        conversations_reset_date = timezone('utc'::text, now())
-    WHERE conversations_reset_date < date_trunc('month', timezone('utc'::text, now()));
-END;
-$$ LANGUAGE plpgsql;
+ RETURNS void AS $$
+ BEGIN
+     UPDATE organizations
+     SET conversations_this_month = 0,
+         conversations_reset_date = timezone('utc'::text, now())
+    WHERE conversations_reset_date IS NULL 
+       OR conversations_reset_date < date_trunc('month', timezone('utc'::text, now()));
+ END;
+ $$ LANGUAGE plpgsql;

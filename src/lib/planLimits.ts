@@ -37,6 +37,9 @@ export async function checkPlanLimits(
   }
 
   const plan = organization.plans;
+  if (!plan || !plan.plan_features || plan.plan_features.length === 0) {
+    throw new Error("Plan features not found for organization");
+  }
   const features = plan.plan_features[0];
 
   // Only check the requested limit, or all if not specified
@@ -53,14 +56,16 @@ export async function checkPlanLimits(
     }
   }
 
-  if (!limitType || limitType === "conversations") {
-    const conversationsThisMonth = organization.conversations_this_month || 0;
-    if (conversationsThisMonth >= features.max_conversations_per_month) {
-      return {
-        message: `You have reached the maximum number of monthly conversations (${features.max_conversations_per_month}) for your plan.`,
-        limit: features.max_conversations_per_month,
-        current: conversationsThisMonth
-      };
+if (!limitType || limitType === "conversations") {
+    if (features.max_conversations_per_month !== null) {
+      const conversationsThisMonth = organization.conversations_this_month || 0;
+      if (conversationsThisMonth >= features.max_conversations_per_month) {
+        return {
+          message: `You have reached the maximum number of monthly conversations (${features.max_conversations_per_month}) for your plan.`,
+          limit: features.max_conversations_per_month,
+          current: conversationsThisMonth
+        };
+      }
     }
   }
 
@@ -90,16 +95,18 @@ export async function checkPlanLimits(
     }
   }
 
-  if (!limitType || limitType === "storage") {
-    const storageUsage = organization.storage_usage_mb || 0;
-    // If fileSizeMB is provided, check if the new file would exceed the limit
-    const totalStorage = fileSizeMB ? storageUsage + fileSizeMB : storageUsage;
-    if (totalStorage > features.max_storage_mb) {
-      return {
-        message: `You have reached the maximum storage limit (${features.max_storage_mb}MB) for your plan.`,
-        limit: features.max_storage_mb,
-        current: storageUsage
-      };
+if (!limitType || limitType === "storage") {
+    if (features.max_storage_mb !== null) {
+      const storageUsage = organization.storage_usage_mb || 0;
+      // If fileSizeMB is provided, check if the new file would exceed the limit
+      const totalStorage = fileSizeMB ? storageUsage + fileSizeMB : storageUsage;
+      if (totalStorage > features.max_storage_mb) {
+        return {
+          message: `You have reached the maximum storage limit (${features.max_storage_mb}MB) for your plan.`,
+          limit: features.max_storage_mb,
+          current: totalStorage
+        };
+      }
     }
   }
 

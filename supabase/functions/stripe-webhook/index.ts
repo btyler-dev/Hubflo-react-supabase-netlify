@@ -78,22 +78,27 @@ serve(async (req) => {
           `Handling subscription.updated for org ${organizationId}, subscription ${subscription.id}, status ${subscriptionStatus}`
         );
         if (subscriptionStatus === "active") {
-          const oldAmount =
-            (prevSubscription?.item as any)?.data?.[0]?.price?.unit_amount || 0;
-          const newAmount =
-            (subscription?.item as any)?.data?.[0]?.price?.unit_amount || 0;
-          if (newAmount < oldAmount) {
-            // make a refund to the customer if the price has decreased
-            const latestInvoice = await stripe.invoices.retrieve(
-              subscription.latest_invoice as string
-            );
-            await stripe.refunds.create({
-              charge: latestInvoice.charge as string,
-            });
-            console.log(
-              `Refund created for org ${organizationId}, amount ${oldAmount - newAmount}`
-            );
-          }
+          // Safely extract previous items with proper type checking
+          const prevItems = prevSubscription?.items;
+          const oldAmount = (prevItems && 'data' in prevItems && Array.isArray(prevItems.data) && prevItems.data.length > 0)
+            ? prevItems.data[0]?.price?.unit_amount || 0
+            : 0;
+          const currentItems = subscription.items?.data;
+          const newAmount = (currentItems && currentItems.length > 0)
+            ? currentItems[0]?.price?.unit_amount || 0
+            : 0;
+          
+           if (newAmount < oldAmount) {
+            // Calculate the price difference
+            const priceDifference = oldAmount - newAmount;
+            // TODO: Implement proper proration logic based on billing cycle
+            // This should calculate the actual refund amount based on:
+            // - Time remaining in the current billing period
+            // - Whether the customer has already been charged for this period
+             console.log(
+              `Price decreased for org ${organizationId}, difference: ${priceDifference}. TODO: Implement proration logic.`
+             );
+           }
           const { data: plan, error: planError } = await supabaseClient
             .from("plans")
             .select("id")

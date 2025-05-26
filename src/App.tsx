@@ -60,14 +60,15 @@ export default function App() {
     setIsHydrated(true);
   }, []);
 
-  useEffect(() => {
-    if (
-      organization?.subscription_status !== "active" &&
-      location.pathname !== "/pricing"
-    ) {
-      navigate("/pricing", { replace: true });
-    }
-  }, [organization]);
+useEffect(() => {
+     if (
+      organization &&
+       organization?.subscription_status !== "active" &&
+       location.pathname !== "/pricing"
+     ) {
+       navigate("/pricing", { replace: true });
+     }
+  }, [organization, location.pathname, navigate]);
 
   if (!isHydrated) {
     return null;
@@ -99,12 +100,11 @@ export default function App() {
             </ProtectedRoute>
           }
         >
-          <Route index element={<Home />} />
-          <Route path="/onboarding" element={<Navigate to="/" replace />} />
-          <Route path="/organization-setup" element={<OrganizationSetup />} />
-          <Route path="/home" element={<Home />} />
-          <Route path="/pricing" element={<PricingPage />} />
-          <Route path="/organization-setup" element={<OrganizationSetup />} />
+<Route index element={<Home />} />
+           <Route path="/onboarding" element={<Navigate to="/" replace />} />
+           <Route path="/organization-setup" element={<OrganizationSetup />} />
+           <Route path="/home" element={<Home />} />
+           <Route path="/pricing" element={<PricingPage />} />
 
           <Route path="/settings/general" element={<GeneralSetupPage />} />
           <Route
