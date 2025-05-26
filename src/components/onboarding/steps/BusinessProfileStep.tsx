@@ -49,7 +49,7 @@ export function BusinessProfileStep({ data, onNext, onPrevious, isLoading, showP
     }
   };
 
-  const isValid = companySize && userRole;
+  const isValid = Boolean(companySize && userRole);
 
   return (
     <div className="max-w-2xl mx-auto">

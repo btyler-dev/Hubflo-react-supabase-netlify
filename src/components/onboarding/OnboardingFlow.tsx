@@ -42,8 +42,6 @@ export function OnboardingFlow() {
       if (currentStep === totalSteps) {
         // Last step - complete onboarding
         await completeOnboarding();
-      } else {
-        await nextStep();
       }
     } catch (error) {
       console.error('Error processing onboarding step:', error);

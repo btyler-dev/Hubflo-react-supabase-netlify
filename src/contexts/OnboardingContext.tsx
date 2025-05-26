@@ -83,34 +83,31 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
     
     setIsLoading(true);
     try {
-      // Use functional setState to avoid race conditions
-      let updatedData: OnboardingData;
-      let updatedMeta: OnboardingMeta;
+      // Calculate the step to save (current step or next step if advancing)
+      const stepToSave = advanceStep && currentStep < totalSteps ? currentStep + 1 : currentStep;
       
-      setData(prevData => {
-        const newData = { ...prevData, ...stepData };
-        
-        // Calculate the step to save (current step or next step if advancing)
-        const stepToSave = advanceStep && currentStep < totalSteps ? currentStep + 1 : currentStep;
-        
-        // Update onboarding meta
-        updatedMeta = {
-          ...(newData.onboarding_meta || {}),
-          completed: false,
-          current_step: stepToSave,
-          completed_steps: Array.from(new Set([
-            ...(newData.onboarding_meta?.completed_steps || []),
-            currentStep
-          ]))
-        };
-        
-        newData.onboarding_meta = updatedMeta;
-        updatedData = newData;
-        
-        return newData;
-      });
+      // Update onboarding meta
+      const updatedMeta: OnboardingMeta = {
+        ...(data.onboarding_meta || {}),
+        completed: false,
+        current_step: stepToSave,
+        completed_steps: Array.from(new Set([
+          ...(data.onboarding_meta?.completed_steps || []),
+          ...(advanceStep ? [currentStep] : [])
+        ]))
+      };
       
-      // Save to database with the updated data
+      // Prepare the new data
+      const newData = { 
+        ...data, 
+        ...stepData, 
+        onboarding_meta: updatedMeta 
+      };
+      
+      // Update local state first for immediate UI feedback
+      setData(newData);
+      
+      // Save to database
       interface UpdatePayload {
         company_size?: CompanySize;
         referral_source?: ReferralSource;
@@ -132,17 +129,22 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
 
       if (error) throw error;
 
-      await refreshProfile();
+      // Only refresh profile if we're saving actual data changes, not just navigation
+      if (stepData.company_size !== undefined || stepData.referral_source !== undefined || stepData.onboarding_profile !== undefined) {
+        await refreshProfile();
+      }
       
-      console.log('Onboarding data updated:', updatedData);
+      console.log('Onboarding data updated:', newData);
     } catch (error) {
       console.error('Error updating onboarding data:', error);
+      // Revert local state on error
+      setData(data);
       toast({
         variant: 'destructive',
         title: 'Error saving progress',
         description: 'Failed to save your progress. Please try again.'
       });
-      throw error; // Re-throw so the calling function knows there was an error
+      throw error;
     } finally {
       setIsLoading(false);
     }
@@ -161,7 +163,27 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
         ]))
       };
       
-      await updateData({ onboarding_meta: updatedMeta }, false);
+      // Update local state immediately
+      setData(prev => ({ ...prev, onboarding_meta: updatedMeta }));
+      
+      // Then update database without refreshing profile (just navigation)
+      try {
+        const { error } = await supabase
+          .from('organizations')
+          .update({ onboarding_meta: updatedMeta } as any)
+          .eq('id', organization!.id);
+
+        if (error) throw error;
+      } catch (error) {
+        console.error('Error updating step:', error);
+        // Revert on error
+        setData(data);
+        toast({
+          variant: 'destructive',
+          title: 'Navigation Error',
+          description: 'Failed to navigate to next step.'
+        });
+      }
     }
   };
 
@@ -175,7 +197,27 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
         completed_steps: data.onboarding_meta?.completed_steps || []
       };
       
-      await updateData({ onboarding_meta: updatedMeta }, false);
+      // Update local state immediately
+      setData(prev => ({ ...prev, onboarding_meta: updatedMeta }));
+      
+      // Then update database without refreshing profile (just navigation)
+      try {
+        const { error } = await supabase
+          .from('organizations')
+          .update({ onboarding_meta: updatedMeta } as any)
+          .eq('id', organization!.id);
+
+        if (error) throw error;
+      } catch (error) {
+        console.error('Error updating step:', error);
+        // Revert on error
+        setData(data);
+        toast({
+          variant: 'destructive',
+          title: 'Navigation Error',
+          description: 'Failed to navigate to previous step.'
+        });
+      }
     }
   };
 

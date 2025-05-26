@@ -8,7 +8,7 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 DECLARE
-  organization_id UUID;
+  new_organization_id UUID;
 BEGIN
   -- Create the organization with proper onboarding initialization
   INSERT INTO public.organizations (
@@ -17,13 +17,18 @@ BEGIN
   )
   VALUES (
     org_name,
-    '{"completed": false, "current_step": 1, "completed_steps": [], "started_at": "' || NOW()::text || '"}'::jsonb
+    jsonb_build_object(
+      'completed', false,
+      'current_step', 1,
+      'completed_steps', '[]'::jsonb,
+      'started_at', NOW()::text
+    )
   )
-  RETURNING id INTO organization_id;
+  RETURNING id INTO new_organization_id;
   
   -- Link the organization to the user's profile
   UPDATE public.profiles
-  SET organization_id = organization_id
+  SET organization_id = new_organization_id
   WHERE id = user_id;
 END;
 $$; 

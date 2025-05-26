@@ -4,16 +4,14 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { OnboardingStepProps, ReferralSource } from '@/types/onboarding.types';
+import { OnboardingStepProps, ReferralSource, MainObjective } from '@/types/onboarding.types';
 import { useToast } from '@/hooks/use-toast';
 
-type MainObjective = 'generate_leads' | 'close_deals' | 'streamline_communication' | 'better_support';
-
-const MAIN_OBJECTIVES = [
-  { value: 'generate_leads' as MainObjective, label: 'Generate more leads' },
-  { value: 'close_deals' as MainObjective, label: 'Close more deals' },
-  { value: 'streamline_communication' as MainObjective, label: 'Streamline client communication' },
-  { value: 'better_support' as MainObjective, label: 'Provide better support' },
+const MAIN_OBJECTIVES: Array<{ value: MainObjective; label: string }> = [
+  { value: 'generate_leads', label: 'Generate more leads' },
+  { value: 'close_deals', label: 'Close more deals' },
+  { value: 'streamline_communication', label: 'Streamline client communication' },
+  { value: 'better_support', label: 'Provide better support' },
 ];
 
 const REFERRAL_SOURCE_OPTIONS = [
@@ -61,7 +59,7 @@ export function MainGoalStep({ data, onNext, onPrevious, isLoading, showPrevious
     }
   };
 
-  const isValid = selectedObjectives.length > 0 && referralSource;
+  const isValid = Boolean(selectedObjectives.length > 0 && referralSource);
 
   return (
     <div className="max-w-2xl mx-auto">
