@@ -273,7 +273,7 @@ const Home = () => {
       
       {/* Full width banner without any margins - moved outside container */}
       <div className="w-full">
-        <div className="bg-gradient-to-t from-amber-100 via-amber-50 to-white p-6 pb-0 flex flex-col justify-between max-h-[280px] overflow-hidden relative">
+        <div className="bg-gradient-to-t from-amber-100 via-amber-50 to-white p-6 pb-8 flex flex-col justify-center items-center overflow-hidden relative">
           <div className="absolute -left-16 -top-16 w-32 h-32 bg-gradient-to-t from-yellow-400 to-amber-300 rounded-full opacity-20 blur-2xl"></div>
           <div className="absolute -right-16 -bottom-16 w-32 h-32 bg-gradient-to-t from-amber-400 to-yellow-300 rounded-full opacity-20 blur-2xl"></div>
           
@@ -296,25 +296,23 @@ const Home = () => {
             }}
           />
           
-          <div className="flex justify-center relative z-10">
-            <div className="text-center">
-              <h1 className="text-[32px] font-bold mb-4 sm:mb-8 tracking-tight">
-                Welcome to your{' '}
-                <span className="bg-clip-text text-transparent bg-gradient-to-r from-yellow-500 to-amber-500">
-                  team's HQ
-                </span>
-              </h1>
-              
-              <Button 
-                onClick={openAgentCreationModal}
-                size="lg" 
-                className="bg-[rgb(6,5,32)] hover:bg-[rgb(6,5,32)]/90 text-white border-0"
-              >
-                <span className="text-base">
-                  Hire a new AI employee
-                </span>
-              </Button>
-            </div>
+          <div className="text-center relative z-10">
+            <h1 className="text-[32px] font-bold mb-4 sm:mb-8 tracking-tight">
+              Welcome to your{' '}
+              <span className="bg-clip-text text-transparent bg-gradient-to-r from-yellow-500 to-amber-500">
+                team's HQ
+              </span>
+            </h1>
+            
+            <Button 
+              onClick={openAgentCreationModal}
+              size="lg" 
+              className="bg-[rgb(6,5,32)] hover:bg-[rgb(6,5,32)]/90 text-white border-0"
+            >
+              <span className="text-base">
+                Hire a new AI employee
+              </span>
+            </Button>
           </div>
         </div>
       </div>
