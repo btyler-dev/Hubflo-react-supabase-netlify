@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
-import { Settings, Eye, FormInput, Share, MessageSquare, Zap, Book, Files } from "lucide-react";
+import { Settings, Eye, FormInput, Share, MessageSquare, Zap, Book, Files, Shield } from "lucide-react";
 import { useAgentConversations } from "@/hooks/chat/useAgentConversations";
+import { useAuth } from "@/contexts/AuthContext";
 
 type AgentDetailTabsProps = {
   activeTab: string;
@@ -16,6 +17,7 @@ const AgentDetailTabs = ({
   showPreviewTab = true
 }: AgentDetailTabsProps) => {
   const { count, isLoading } = useAgentConversations(agentId);
+  const { isAdmin } = useAuth();
 
   // Define an array of all field-related tab keys
   const fieldTabKeys = ["fields-pre-chat", "fields-in-chat", "fields-post-chat"];
@@ -114,6 +116,19 @@ const AgentDetailTabs = ({
           Publish
         </span>
       </div>
+
+      {/* Admin Tab - Only show for super admins */}
+      {isAdmin && (
+        <div
+          className={`app-header-tab ${activeTab === "admin" ? "active" : ""}`}
+          onClick={() => handleTabClick("admin")}
+        >
+          <span className="flex items-center">
+            <Shield className="w-4 h-4 mr-1.5" />
+            Admin
+          </span>
+        </div>
+      )}
     </>
   );
 };
