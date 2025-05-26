@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Globe, Calendar, Video, FileText, Mail, AlertCircle, Settings, Languages, PhoneCall, BellRing, MessageSquarePlus } from "lucide-react";
 import SkillCard from "../skills/SkillCard";
 import { toast } from "sonner";
@@ -8,6 +8,7 @@ import SchedulingSkillModal, { SchedulingSkillConfig } from "../skills/Schedulin
 import WebSearchModal from "../skills/WebSearchModal";
 import { WebSearchSettings, isWebSearchEnabled, convertLegacyWebSearchSetting } from "@/types/webSearchSettings";
 import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
 
 interface AgentSkillsTabProps {
   agent: any;
@@ -21,6 +22,33 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
   const [isSchedulingModalOpen, setIsSchedulingModalOpen] = useState(false);
   const [isWebSearchModalOpen, setIsWebSearchModalOpen] = useState(false);
   
+  // Plan features state
+  const [planFeatures, setPlanFeatures] = useState<any | null>(null);
+  const [featuresLoading, setFeaturesLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchPlanFeatures() {
+      if (!organization?.plan_id) {
+        setPlanFeatures(null);
+        setFeaturesLoading(false);
+        return;
+      }
+      setFeaturesLoading(true);
+      const { data, error } = await supabase
+        .from("plan_features")
+        .select("*")
+        .eq("plan_id", organization.plan_id)
+        .single();
+      if (!error && data) {
+        setPlanFeatures(data);
+      } else {
+        setPlanFeatures(null);
+      }
+      setFeaturesLoading(false);
+    }
+    fetchPlanFeatures();
+  }, [organization?.plan_id]);
+
   // Web search skill state
   const webSearchSettings = typeof agent.allow_web_search === 'string'
     ? convertLegacyWebSearchSetting(agent.allow_web_search)
@@ -202,6 +230,19 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
     );
   };
   
+  // Render loading state while fetching features
+  if (featuresLoading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <span className="text-gray-500">Loading plan features...</span>
+      </div>
+    );
+  }
+
+  // Helper booleans for feature gating
+  const canWebSearch = !!planFeatures?.can_web_search;
+  const canHumanEscalation = !!planFeatures?.can_human_escalation;
+
   return (
     <div className="space-y-6 py-2">
       <div className="mb-6">
@@ -211,27 +252,29 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
       {/* All Skills Grid Layout */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {/* Web Search Skill */}
-        <div className={isWebSearchActive ? "relative" : ""}>
-          {isWebSearchActive && (
-            <Badge 
-              className="absolute -top-2 right-6 z-10 bg-green-500 text-white font-semibold" 
-              variant="secondary"
-            >
-              Active
-            </Badge>
-          )}
-          <div className={isWebSearchActive ? "ring-1 ring-green-300 rounded-lg h-full" : "h-full"}>
-            <SkillCard
-              icon={<Globe className="h-5 w-5" />}
-              title="Web Search"
-              subtitle="Allow your agent to search the web for up-to-date information beyond its training data"
-              enabled={isWebSearchActive}
-              onToggle={handleWebSearchToggle}
-              vertical={true}
-              configSection={isWebSearchActive ? renderWebSearchConfigSection() : undefined}
-            />
+        {canWebSearch && (
+          <div className={isWebSearchActive ? "relative" : ""}>
+            {isWebSearchActive && (
+              <Badge 
+                className="absolute -top-2 right-6 z-10 bg-green-500 text-white font-semibold" 
+                variant="secondary"
+              >
+                Active
+              </Badge>
+            )}
+            <div className={isWebSearchActive ? "ring-1 ring-green-300 rounded-lg h-full" : "h-full"}>
+              <SkillCard
+                icon={<Globe className="h-5 w-5" />}
+                title="Web Search"
+                subtitle="Allow your agent to search the web for up-to-date information beyond its training data"
+                enabled={isWebSearchActive}
+                onToggle={handleWebSearchToggle}
+                vertical={true}
+                configSection={isWebSearchActive ? renderWebSearchConfigSection() : undefined}
+              />
+            </div>
           </div>
-        </div>
+        )}
         
         {/* Scheduling Skill */}
         <div className={isSchedulingEnabled ? "relative" : ""}>
@@ -278,12 +321,14 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
         </div>
         
         {/* Talk to Human */}
-        <DisabledSkill
-          icon={<PhoneCall className="h-5 w-5" />}
-          title="Talk to Human"
-          subtitle="Allow users to request escalation to a human agent when they need additional assistance"
-          comingSoonMessage="Seamless handoff to human support coming soon"
-        />
+        {canHumanEscalation && (
+          <DisabledSkill
+            icon={<PhoneCall className="h-5 w-5" />}
+            title="Talk to Human"
+            subtitle="Allow users to request escalation to a human agent when they need additional assistance"
+            comingSoonMessage="Seamless handoff to human support coming soon"
+          />
+        )}
         
         {/* Slack Notifications */}
         <DisabledSkill

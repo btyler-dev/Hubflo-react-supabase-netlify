@@ -1,7 +1,14 @@
-import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from "react-router-dom";
+import {
+  Routes,
+  Route,
+  Navigate,
+  Outlet,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
 import { useState, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
-import { AuthProvider } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/AuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
@@ -43,89 +50,151 @@ import "./App.css";
 
 export default function App() {
   const [isHydrated, setIsHydrated] = useState(false);
+  const { organization } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
 
   useEffect(() => {
     setIsHydrated(true);
   }, []);
+
+  useEffect(() => {
+    if (
+      organization?.subscription_status !== "active" &&
+      location.pathname !== "/pricing"
+    ) {
+      navigate("/pricing", { replace: true });
+    }
+  }, [organization]);
 
   if (!isHydrated) {
     return null;
   }
 
   return (
-    <AuthProvider>
-      <Router>
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/forgot-password" element={<ForgotPassword />} />
-          <Route path="/reset-password" element={<ResetPassword />} />
-          <Route path="/auth/callback" element={<AuthCallback />} />
+    <>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/auth/callback" element={<AuthCallback />} />
 
-          {/* Public facing agent routes - these should be outside the ProtectedRoute */}
-          <Route path="/chat/:publicId" element={<PublicAgentChat />} />
-          <Route path="/auth/:publicId" element={<PublicAgentAuth />} />
-          <Route path="/api/agents/:publicId/public" element={<PublicAgentAPI />} />
+        {/* Public facing agent routes - these should be outside the ProtectedRoute */}
+        <Route path="/chat/:publicId" element={<PublicAgentChat />} />
+        <Route path="/auth/:publicId" element={<PublicAgentAuth />} />
+        <Route
+          path="/api/agents/:publicId/public"
+          element={<PublicAgentAPI />}
+        />
 
-          <Route path="/" element={<ProtectedRoute><Outlet /></ProtectedRoute>}>
-            <Route index element={<Navigate to="/home" replace />} />
-            <Route path="/onboarding" element={<Navigate to="/home" replace />} />
-            <Route path="/organization-setup" element={<OrganizationSetup />} />
-            <Route path="/home" element={<Home />} />
-            <Route path="/pricing" element={<PricingPage />} />
+        <Route
+          path="/"
+          element={
+            <ProtectedRoute>
+              <Outlet />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<Navigate to="/home" replace />} />
+          <Route path="/onboarding" element={<Navigate to="/home" replace />} />
+          <Route path="/organization-setup" element={<OrganizationSetup />} />
+          <Route path="/home" element={<Home />} />
+          <Route path="/pricing" element={<PricingPage />} />
 
-            <Route path="/settings/general" element={<GeneralSetupPage />} />
-            <Route path="/settings/appearance" element={<AppearanceSettingsPage />} />
-            <Route path="/settings/admin" element={<AdminDashboardPage />} />
-            <Route path="/settings/admin/templates" element={<AdminTemplatesPage />} />
-            <Route path="/super-admin" element={<SuperAdminPage />} />
-            <Route path="/super-admin/dashboard" element={<DashboardPage />} />
-            <Route path="/super-admin/templates" element={<TemplateManagerPage />} />
-            <Route path="/super-admin/templates/:id" element={<TemplateDetailPage />} />
-            <Route path="/super-admin/users" element={<UserManagementPage />} />
-            <Route path="/super-admin/organizations" element={<OrganizationsPage />} />
-            <Route path="/super-admin/system" element={<SystemSettingsPage />} />
+          <Route path="/settings/general" element={<GeneralSetupPage />} />
+          <Route
+            path="/settings/appearance"
+            element={<AppearanceSettingsPage />}
+          />
+          <Route path="/settings/admin" element={<AdminDashboardPage />} />
+          <Route
+            path="/settings/admin/templates"
+            element={<AdminTemplatesPage />}
+          />
+          <Route path="/super-admin" element={<SuperAdminPage />} />
+          <Route path="/super-admin/dashboard" element={<DashboardPage />} />
+          <Route
+            path="/super-admin/templates"
+            element={<TemplateManagerPage />}
+          />
+          <Route
+            path="/super-admin/templates/:id"
+            element={<TemplateDetailPage />}
+          />
+          <Route path="/super-admin/users" element={<UserManagementPage />} />
+          <Route
+            path="/super-admin/organizations"
+            element={<OrganizationsPage />}
+          />
+          <Route path="/super-admin/system" element={<SystemSettingsPage />} />
 
-            <Route path="/organization-settings" element={<Navigate to="/settings/general" replace />} />
-            <Route path="/settings/business" element={<Navigate to="/settings/general" replace />} />
-            <Route path="/settings/website" element={<Navigate to="/settings/general" replace />} />
-            <Route path="/settings/contact" element={<Navigate to="/settings/general" replace />} />
-            <Route path="/instructions" element={<Navigate to="/settings/general" replace />} />
-            <Route path="/settings" element={<Navigate to="/settings/general" replace />} />
+          <Route
+            path="/organization-settings"
+            element={<Navigate to="/settings/general" replace />}
+          />
+          <Route
+            path="/settings/business"
+            element={<Navigate to="/settings/general" replace />}
+          />
+          <Route
+            path="/settings/website"
+            element={<Navigate to="/settings/general" replace />}
+          />
+          <Route
+            path="/settings/contact"
+            element={<Navigate to="/settings/general" replace />}
+          />
+          <Route
+            path="/instructions"
+            element={<Navigate to="/settings/general" replace />}
+          />
+          <Route
+            path="/settings"
+            element={<Navigate to="/settings/general" replace />}
+          />
 
-            <Route path="/agents" element={<AgentList />} />
-            <Route path="/agents/create" element={<AgentCreate />} />
-            <Route path="/agents/:id" element={<AgentDetail />} />
-            <Route path="/agents/:id/edit" element={<AgentEdit />} />
+          <Route path="/agents" element={<AgentList />} />
+          <Route path="/agents/create" element={<AgentCreate />} />
+          <Route path="/agents/:id" element={<AgentDetail />} />
+          <Route path="/agents/:id/edit" element={<AgentEdit />} />
 
-            <Route path="/inbox" element={<InboxNew />} />
-            <Route path="/inbox-new" element={<Navigate to="/inbox" replace />} />
+          <Route path="/inbox" element={<InboxNew />} />
+          <Route path="/inbox-new" element={<Navigate to="/inbox" replace />} />
 
-            <Route path="/knowledge" element={<KnowledgeBase />} />
+          <Route path="/knowledge" element={<KnowledgeBase />} />
 
-            <Route path="/rules" element={<RulesList />} />
+          <Route path="/rules" element={<RulesList />} />
 
-            <Route path="/debug/edge-functions" element={<EdgeFunctionDebug />} />
-            <Route path="/preview-bubble/:publicId" element={<PreviewChatBubble />} />
-            <Route path="/contacts" element={<ContactsPage />} />
-          </Route>
+          <Route path="/debug/edge-functions" element={<EdgeFunctionDebug />} />
+          <Route
+            path="/preview-bubble/:publicId"
+            element={<PreviewChatBubble />}
+          />
+          <Route path="/contacts" element={<ContactsPage />} />
+        </Route>
 
-          <Route path="/debug/edge-functions" element={
+        <Route
+          path="/debug/edge-functions"
+          element={
             <ProtectedRoute>
               <EdgeFunctionDebug />
             </ProtectedRoute>
-          } />
+          }
+        />
 
-          <Route path="/firecrawl-debug" element={
+        <Route
+          path="/firecrawl-debug"
+          element={
             <ProtectedRoute>
               <FirecrawlDebug />
             </ProtectedRoute>
-          } />
+          }
+        />
 
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </Router>
+        <Route path="*" element={<NotFound />} />
+      </Routes>
       <Toaster />
-    </AuthProvider>
+    </>
   );
 }

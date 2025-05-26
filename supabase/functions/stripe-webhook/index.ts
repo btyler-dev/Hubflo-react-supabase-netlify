@@ -13,12 +13,15 @@ const webhookSecret = Deno.env.get("STRIPE_WEBHOOK_SECRET") || "";
 serve(async (req) => {
   // Handle CORS preflight requests
   if (req.method === "OPTIONS") {
+    console.log("Received CORS preflight request");
     return new Response(null, {
       headers: corsHeaders,
     });
   }
+  console.log(`Incoming request: ${req.method} ${req.url}`);
   const signature = req.headers.get("stripe-signature");
   if (!signature) {
+    console.error("No Stripe signature found in headers");
     return new Response(
       JSON.stringify({
         error: "No signature found",
@@ -31,91 +34,128 @@ serve(async (req) => {
   }
   try {
     const body = await req.text();
+    console.log("Request body received");
     const event = await stripe.webhooks.constructEventAsync(
       body,
       signature,
       webhookSecret
     );
+    console.log(`Stripe event constructed: ${event.type}`);
     switch (event.type) {
       case "customer.subscription.created": {
         // Update stripe_subscription_id on DB
         const subscription = event.data.object;
         const organizationId = subscription.metadata.organizationId;
+        console.log(
+          `Handling subscription.created for org ${organizationId}, subscription ${subscription.id}, plan ${subscription.metadata.planId}`
+        );
         const { error: updateError } = await supabaseClient
           .from("organizations")
           .update({
             stripe_subscription_id: subscription.id,
+            plan_id: subscription.metadata.planId,
+            subscription_status: subscription.status,
           })
           .eq("id", organizationId);
-        if (updateError) throw updateError;
+        if (updateError) {
+          console.error(
+            "Error updating organization on subscription.created:",
+            updateError
+          );
+          throw updateError;
+        }
+        console.log(
+          `Organization ${organizationId} updated with new subscription ${subscription.id}`
+        );
         break;
       }
       case "customer.subscription.updated": {
         const subscription = event.data.object;
-        console.log(subscription);
+        const prevSubscription = event.data.previous_attributes;
         const organizationId = subscription.metadata.organizationId;
-        const planId = subscription.metadata.planId;
-        if (!organizationId || !planId) {
-          throw new Error(
-            "Missing organization or plan ID in subscription metadata"
+        const subscriptionStatus = subscription.status;
+        console.log(
+          `Handling subscription.updated for org ${organizationId}, subscription ${subscription.id}, status ${subscriptionStatus}`
+        );
+        if (subscriptionStatus === "active") {
+          if (
+            subscription.items.data[0].price.unit_amount <
+            prevSubscription.items.data[0].price.unit_amount
+          ) {
+            const customer = await stripe.customers.retrieve(
+              subscription.customer
+            );
+            // make a refund to the customer if the price has decreased
+            const paymentIntent = await stripe.paymentIntents.create({
+              amount:
+                prevSubscription.items.data[0].price.unit_amount -
+                subscription.items.data[0].price.unit_amount,
+              currency: "usd",
+              customer: customer.id,
+              receipt_email: customer.email,
+            });
+            const { refund, error: refundError } = await stripe.refunds.create({
+              payment_intent: paymentIntent.id,
+            });
+            if (refundError) {
+              console.error("Error creating refund:", refundError);
+              throw refundError;
+            }
+            console.log("Refund created:", refund);
+          }
+          const { data: plan, error: planError } = await supabaseClient
+            .from("plans")
+            .select("id")
+            .eq("stripe_price_id", subscription.items.data[0].price.lookup_key)
+            .single();
+          if (planError) {
+            console.error(
+              "Error fetching plan for active subscription:",
+              planError
+            );
+            throw planError;
+          }
+          const planId = plan.id;
+          console.log(`Fetched planId ${planId} for org ${organizationId}`);
+          const { error: updateError } = await supabaseClient
+            .from("organizations")
+            .update({
+              plan_id: planId,
+              subscription_status: subscriptionStatus,
+            })
+            .eq("id", organizationId);
+          if (updateError) {
+            console.error(
+              "Error updating organization for active subscription:",
+              updateError
+            );
+            throw updateError;
+          }
+          console.log(
+            `Organization ${organizationId} updated to plan ${planId} and status active`
+          );
+        } else {
+          const { error: updateError } = await supabaseClient
+            .from("organizations")
+            .update({
+              subscription_status: subscriptionStatus,
+            })
+            .eq("id", organizationId);
+          if (updateError) {
+            console.error(
+              "Error updating organization for non-active subscription:",
+              updateError
+            );
+            throw updateError;
+          }
+          console.log(
+            `Organization ${organizationId} updated to status ${subscriptionStatus}`
           );
         }
-        const subscriptionStatus = subscription.status;
-        const currentPeriodEnd = new Date(
-          subscription.items.data[0].current_period_end * 1000
-        ).toISOString();
-        // Update organization subscription status
-        const { error: updateError } = await supabaseClient
-          .from("organizations")
-          .update({
-            stripe_subscription_id: subscription.id,
-            subscription_status: subscriptionStatus,
-            current_period_end: currentPeriodEnd,
-            plan_id: subscriptionStatus === "active" ? planId : null,
-          })
-          .eq("id", organizationId);
-        if (updateError) throw updateError;
         break;
       }
-      case "invoice.payment_succeeded": {
-        const invoice = event.data.object;
-        const subscription = await stripe.subscriptions.retrieve(
-          invoice.parent.subscription_details.subscription
-        );
-        const organizationId = subscription.metadata.organizationId;
-        if (!organizationId) {
-          throw new Error("Missing organization ID in subscription metadata");
-        }
-        // Reset monthly usage counters on successful payment
-        const { error: updateError } = await supabaseClient
-          .from("organizations")
-          .update({
-            conversations_this_month: 0,
-            conversations_reset_date: new Date().toISOString(),
-          })
-          .eq("id", organizationId);
-        if (updateError) throw updateError;
-        break;
-      }
-      case "invoice.payment_failed": {
-        const invoice = event.data.object;
-        const subscription = await stripe.subscriptions.retrieve(
-          invoice.subscription
-        );
-        const organizationId = subscription.metadata.organizationId;
-        if (!organizationId) {
-          throw new Error("Missing organization ID in subscription metadata");
-        }
-        // Update organization subscription status to past_due
-        const { error: updateError } = await supabaseClient
-          .from("organizations")
-          .update({
-            subscription_status: "past_due",
-          })
-          .eq("id", organizationId);
-        if (updateError) throw updateError;
-        break;
-      }
+      default:
+        console.log(`Unhandled Stripe event type: ${event.type}`);
     }
     return new Response(
       JSON.stringify({
@@ -127,7 +167,10 @@ serve(async (req) => {
       }
     );
   } catch (error) {
-    console.error("Error:", error);
+    console.error(
+      "Error in Stripe webhook handler:",
+      error && (error.stack || error.message || error)
+    );
     return new Response(
       JSON.stringify({
         error: error.message,
