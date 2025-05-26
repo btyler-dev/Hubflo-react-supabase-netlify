@@ -58,13 +58,10 @@ export async function callOpenAIFileAPI(
       errorData = await response.json();
       logger.error(`OpenAI API error: ${response.status}`, "API", errorData);
     } catch (err) {
-      const rawText = await response.text();
-      logger.error(
-        `Failed to parse error response: ${rawText.substring(0, 500)}`,
-        "API"
-      );
+      // Don't try to read response.text() after response.json() failed - body is already consumed
+      logger.error(`Failed to parse error response as JSON`, "API");
       throw new Error(
-        `OpenAI API error: ${response.status} - Raw response parse failed`
+        `OpenAI API error: ${response.status} - Response parse failed`
       );
     }
 
@@ -137,13 +134,10 @@ export async function callOpenAIVectorStoreAPI(
       errorData = await response.json();
       logger.error(`OpenAI API error: ${response.status}`, "API", errorData);
     } catch (err) {
-      const rawText = await response.text();
-      logger.error(
-        `Failed to parse error response: ${rawText.substring(0, 500)}`,
-        "API"
-      );
+      // Don't try to read response.text() after response.json() failed - body is already consumed
+      logger.error(`Failed to parse error response as JSON`, "API");
       throw new Error(
-        `OpenAI API error: ${response.status} - Raw response parse failed`
+        `OpenAI API error: ${response.status} - Response parse failed`
       );
     }
 
@@ -222,13 +216,10 @@ export async function callOpenAIVectorStoreFileAPI(
       errorData = await response.json();
       logger.error(`OpenAI API error: ${response.status}`, "API", errorData);
     } catch (err) {
-      const rawText = await response.text();
-      logger.error(
-        `Failed to parse error response: ${rawText.substring(0, 500)}`,
-        "API"
-      );
+      // Don't try to read response.text() after response.json() failed - body is already consumed
+      logger.error(`Failed to parse error response as JSON`, "API");
       throw new Error(
-        `OpenAI API error: ${response.status} - Raw response parse failed`
+        `OpenAI API error: ${response.status} - Response parse failed`
       );
     }
 
