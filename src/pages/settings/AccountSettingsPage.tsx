@@ -5,8 +5,12 @@ import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import Stripe from "stripe";
 import MainLayout from "@/components/layout/MainLayout";
+
+interface Plan {
+  id: string;
+  name: string;
+}
 
 // AccountSettingsPage: User account and subscription management
 function AccountSettingsPage() {
@@ -16,7 +20,7 @@ function AccountSettingsPage() {
   const [redirecting, setRedirecting] = useState(false);
 
   // State for all plans
-  const [plans, setPlans] = useState<any[]>([]);
+  const [plans, setPlans] = useState<Plan[]>([]);
   const [plansLoading, setPlansLoading] = useState(true);
 
   useEffect(() => {
