@@ -86,8 +86,10 @@ async function handleFileUpload(
   req: Request,
   apiKey: string
 ): Promise<Response> {
+  const uploadStartTime = Date.now();
+
   try {
-    logger.info("Processing file upload request", "UPLOAD");
+    logger.info("🚀 Processing file upload request", "UPLOAD");
 
     // Parse form data
     const formData = await req.formData();
@@ -101,6 +103,7 @@ async function handleFileUpload(
 
     // Validate request
     if (!file) {
+      logger.error("No file provided in upload request", "UPLOAD");
       return new Response(
         JSON.stringify({ error: "No file provided in the request" }),
         {
@@ -110,17 +113,13 @@ async function handleFileUpload(
       );
     }
 
-    logger.debug("File upload details", "UPLOAD", {
-      filename: file.name,
-      size: file.size,
-      type: file.type,
-      purpose,
-      sourceType,
-      agent_id: agentId,
-      organization_id: organizationId,
-    });
+    // Log detailed file upload information
+    logger.logFileUpload(file, purpose, sourceType, agentId, organizationId);
 
-    // Upload the file
+    // Upload the file to OpenAI
+    logger.info("📤 Starting file upload to OpenAI", "UPLOAD");
+    const fileUploadStartTime = Date.now();
+
     const result = await fileService.uploadFile(
       file,
       purpose,
@@ -130,13 +129,28 @@ async function handleFileUpload(
       organizationId || undefined
     );
 
+    const fileUploadEndTime = Date.now();
+    logger.logTiming(
+      "File upload to OpenAI",
+      fileUploadStartTime,
+      fileUploadEndTime
+    );
+
+    logger.success(`File uploaded to OpenAI successfully`, "UPLOAD", {
+      fileId: result.id,
+      filename: result.filename,
+      bytes: result.bytes,
+      purpose: result.purpose,
+    });
+
     // If agent ID and organization ID are provided, handle vector store attachment
     if (agentId && organizationId) {
       try {
         logger.info(
-          `Processing agent-specific vector store for file`,
+          `🔗 Processing agent-specific vector store attachment`,
           "VECTOR"
         );
+        const vectorStoreStartTime = Date.now();
 
         // Get or create the agent's vector store
         const vectorStore =
@@ -146,6 +160,13 @@ async function handleFileUpload(
             apiKey
           );
 
+        logger.logVectorStoreOperation(
+          "get_or_create",
+          vectorStore.id,
+          result.id,
+          true
+        );
+
         // Attach the file to the agent's vector store
         await vectorStoreService.attachFileToVectorStore(
           vectorStore.id,
@@ -153,23 +174,72 @@ async function handleFileUpload(
           apiKey
         );
 
-        logger.info(
-          `File attached to agent vector store: ${vectorStore.id}`,
-          "VECTOR"
+        const vectorStoreEndTime = Date.now();
+        logger.logTiming(
+          "Vector store attachment",
+          vectorStoreStartTime,
+          vectorStoreEndTime
+        );
+
+        logger.logVectorStoreOperation(
+          "attach_file",
+          vectorStore.id,
+          result.id,
+          true
+        );
+        logger.success(
+          `File attached to agent vector store successfully`,
+          "VECTOR",
+          {
+            vectorStoreId: vectorStore.id,
+            fileId: result.id,
+            agentId,
+            organizationId,
+          }
         );
       } catch (vectorError) {
+        logger.logVectorStoreOperation(
+          "attach_file",
+          "unknown",
+          result.id,
+          false
+        );
         logger.error(
           "Error handling agent vector store:",
           "VECTOR",
           vectorError
         );
         // Continue despite vector store error, since the file is already uploaded
+        logger.info(
+          "Continuing despite vector store error - file upload was successful",
+          "UPLOAD"
+        );
       }
     }
 
+    const totalEndTime = Date.now();
+    logger.logTiming(
+      "Complete file upload process",
+      uploadStartTime,
+      totalEndTime
+    );
+
+    logger.success("🎉 File upload process completed successfully", "UPLOAD", {
+      fileId: result.id,
+      filename: result.filename,
+      totalDuration: `${totalEndTime - uploadStartTime}ms`,
+      hasVectorStore: !!(agentId && organizationId),
+    });
+
     return createSuccessResponse(result);
   } catch (error) {
-    logger.error("Error processing file upload:", "UPLOAD", error);
+    const errorEndTime = Date.now();
+    logger.logTiming(
+      "Failed file upload process",
+      uploadStartTime,
+      errorEndTime
+    );
+    logger.error("❌ Error processing file upload:", "UPLOAD", error);
     return createErrorResponse(error);
   }
 }

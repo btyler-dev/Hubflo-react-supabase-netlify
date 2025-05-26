@@ -42,26 +42,40 @@ export async function getOrCreateVectorStore(
   name: string,
   apiKey: string
 ): Promise<VectorStoreResponse> {
+  const operationStartTime = Date.now();
+
   // First, try to get existing vector store
   try {
-    logger.info(`Checking for existing vector store: ${name}`, "VECTOR");
+    logger.info(`🔍 Checking for existing vector store: ${name}`, "VECTOR");
+    const listStartTime = Date.now();
+
     const vectorStores = (await callOpenAIVectorStoreAPI(
       "",
       "GET",
       apiKey
     )) as VectorStoreListResponse;
 
+    logger.logTiming("Vector store list operation", listStartTime);
+
     const existingStore = vectorStores.data?.find(
       (store: VectorStore) => store.name === name
     );
 
     if (existingStore) {
-      logger.info(
-        `Found existing vector store: ${existingStore.id} (${name})`,
-        "VECTOR"
+      logger.logTiming("Get existing vector store", operationStartTime);
+      logger.success(
+        `Found existing vector store: ${existingStore.id}`,
+        "VECTOR",
+        {
+          vectorStoreId: existingStore.id,
+          name: existingStore.name,
+          created_at: new Date(existingStore.created_at * 1000).toISOString(),
+        }
       );
       return existingStore;
     }
+
+    logger.info(`No existing vector store found with name: ${name}`, "VECTOR");
   } catch (fetchError) {
     logger.error("Error fetching vector stores:", "VECTOR", fetchError);
     // Continue to create a new store even if listing fails
@@ -69,13 +83,26 @@ export async function getOrCreateVectorStore(
 
   // Create new vector store
   try {
-    logger.info(`Creating new vector store: ${name}`, "VECTOR");
+    logger.info(`🆕 Creating new vector store: ${name}`, "VECTOR");
+    const createStartTime = Date.now();
 
     const newStore = await callOpenAIVectorStoreAPI("", "POST", apiKey, {
       body: { name },
     });
 
-    logger.info(`Created new vector store: ${newStore.id} (${name})`, "VECTOR");
+    logger.logTiming("Vector store creation", createStartTime);
+    logger.logTiming(
+      "Complete get/create vector store operation",
+      operationStartTime
+    );
+
+    logger.success(`Created new vector store successfully`, "VECTOR", {
+      vectorStoreId: newStore.id,
+      name: newStore.name,
+      status: newStore.status,
+      file_counts: newStore.file_counts,
+    });
+
     return newStore;
   } catch (createError) {
     logger.error("Error creating vector store:", "VECTOR", createError);
@@ -95,10 +122,13 @@ export async function attachFileToVectorStore(
   fileId: string,
   apiKey: string
 ): Promise<VectorStoreFileAttachmentResponse> {
-  logger.info(
-    `Attaching file ${fileId} to vector store ${vectorStoreId}`,
-    "VECTOR"
-  );
+  const attachStartTime = Date.now();
+
+  logger.info(`🔗 Attaching file to vector store`, "VECTOR", {
+    vectorStoreId,
+    fileId,
+    operation: "attach_file",
+  });
 
   try {
     const response = await callOpenAIVectorStoreFileAPI(
@@ -111,14 +141,23 @@ export async function attachFileToVectorStore(
       }
     );
 
-    logger.info(`File attached successfully: ${fileId}`, "VECTOR");
+    logger.logTiming("File attachment to vector store", attachStartTime);
+    logger.success(`File attached to vector store successfully`, "VECTOR", {
+      vectorStoreId,
+      fileId,
+      attachmentId: response.id,
+      object: response.object,
+      created_at: new Date(response.created_at * 1000).toISOString(),
+    });
+
     return response;
   } catch (attachError) {
-    logger.error(
-      "Error attaching file to vector store:",
-      "VECTOR",
-      attachError
-    );
+    logger.logTiming("Failed file attachment", attachStartTime);
+    logger.error("❌ Error attaching file to vector store:", "VECTOR", {
+      vectorStoreId,
+      fileId,
+      error: attachError,
+    });
     throw attachError;
   }
 }
@@ -133,7 +172,9 @@ export async function listFilesInVectorStore(
   vectorStoreId: string,
   apiKey: string
 ): Promise<VectorStoreFileListResponse> {
-  logger.info(`Listing files in vector store ${vectorStoreId}`, "VECTOR");
+  const listStartTime = Date.now();
+
+  logger.info(`📋 Listing files in vector store: ${vectorStoreId}`, "VECTOR");
 
   try {
     const response = (await callOpenAIVectorStoreFileAPI(
@@ -143,13 +184,27 @@ export async function listFilesInVectorStore(
       apiKey
     )) as VectorStoreFileListResponse;
 
-    logger.debug(
-      `Found ${response.data?.length || 0} files in vector store`,
-      "VECTOR"
-    );
+    logger.logTiming("Vector store file listing", listStartTime);
+    logger.success(`Files listed successfully from vector store`, "VECTOR", {
+      vectorStoreId,
+      fileCount: response.data?.length || 0,
+      hasMore: response.has_more,
+      files:
+        response.data?.map((file) => ({
+          id: file.id,
+          object: file.object,
+          file_id: file.file_id,
+          created_at: new Date(file.created_at * 1000).toISOString(),
+        })) || [],
+    });
+
     return response;
   } catch (listError) {
-    logger.error("Error listing files in vector store:", "VECTOR", listError);
+    logger.logTiming("Failed vector store file listing", listStartTime);
+    logger.error("❌ Error listing files in vector store:", "VECTOR", {
+      vectorStoreId,
+      error: listError,
+    });
     throw listError;
   }
 }
