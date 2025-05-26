@@ -270,34 +270,42 @@ const Home = () => {
   return (
     <MainLayout>
       <PageHeader title="Home" />
-      <div className="container mx-auto py-4 sm:py-8 px-2 sm:px-4 w-full max-w-[56rem]">
-        {/* Welcome Header */}
-        <div className="mb-8 sm:mb-12 relative w-full">
-          <div className="bg-gradient-to-t from-amber-100 via-amber-50 to-white p-4 sm:p-8 md:p-12 rounded-2xl relative overflow-hidden w-full">
-            <div className="absolute -left-16 -top-16 w-32 h-32 bg-gradient-to-t from-yellow-400 to-amber-300 rounded-full opacity-20 blur-2xl"></div>
-            <div className="absolute -right-16 -bottom-16 w-32 h-32 bg-gradient-to-t from-amber-400 to-yellow-300 rounded-full opacity-20 blur-2xl"></div>
-            
-            {/* WhatsApp-style Background Pattern Overlay */}
-            <div
-              style={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                backgroundImage: `url(https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/chat_backgrounds/Whatsapp-Style-Background.svg)`,
-                backgroundSize: 'cover',
-                backgroundPosition: 'center center',
-                backgroundRepeat: 'no-repeat',
-                opacity: 0.06, // Much more subtle
-                zIndex: 1,
-                pointerEvents: 'none',
-                borderRadius: '1rem', // Match the rounded-2xl of the container
-                filter: 'sepia(0.3) saturate(0.8) hue-rotate(20deg)', // More subtle tinting
-              }}
+      
+      {/* Full width banner without any margins - moved outside container */}
+      <div className="w-full">
+        <div className="bg-gradient-to-t from-amber-100 via-amber-50 to-white p-6 pb-0 flex flex-col justify-between max-h-[280px] overflow-hidden relative">
+          <div className="absolute -left-16 -top-16 w-32 h-32 bg-gradient-to-t from-yellow-400 to-amber-300 rounded-full opacity-20 blur-2xl"></div>
+          <div className="absolute -right-16 -bottom-16 w-32 h-32 bg-gradient-to-t from-amber-400 to-yellow-300 rounded-full opacity-20 blur-2xl"></div>
+          
+          {/* WhatsApp-style Background Pattern Overlay */}
+          <div
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              backgroundImage: `url(https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/chat_backgrounds/Whatsapp-Style-Background.svg)`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center center',
+              backgroundRepeat: 'no-repeat',
+              opacity: 0.06, // Much more subtle
+              zIndex: 1,
+              pointerEvents: 'none',
+              filter: 'sepia(0.3) saturate(0.8) hue-rotate(20deg)', // More subtle tinting
+            }}
+          />
+          
+          <div className="flex justify-center relative z-10">
+            <img 
+              src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/hubflo%20agents%20horizontal%20dark.svg" 
+              alt="Hubflo Agents Logo" 
+              className="h-[50px] w-auto" 
             />
-            
-            <div className="relative z-10 flex flex-col items-center text-center">
+          </div>
+          
+          <div className="flex justify-center mt-4 relative z-10">
+            <div className="text-center">
               <h1 className="text-[32px] font-bold mb-4 sm:mb-8 tracking-tight">
                 Welcome to your{' '}
                 <span className="bg-clip-text text-transparent bg-gradient-to-r from-yellow-500 to-amber-500">
@@ -317,7 +325,10 @@ const Home = () => {
             </div>
           </div>
         </div>
+      </div>
 
+      {/* Content container for the rest of the page */}
+      <div className="container mx-auto py-4 sm:py-8 px-2 sm:px-4 w-full max-w-[56rem]">
         {/* Stat Cards - Outside of welcome box */}
         <div className="mb-8 sm:mb-16">
           <Tabs defaultValue="30d" onValueChange={setTimeFrame}>
