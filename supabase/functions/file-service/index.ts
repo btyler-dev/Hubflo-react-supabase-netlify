@@ -112,9 +112,13 @@ serve(async (req) => {
                 );
               }
             }
-          } catch (listError) {
+          } catch (listError: unknown) {
+            const errorMessage =
+              listError instanceof Error
+                ? listError.message
+                : String(listError);
             console.log(
-              `[DEBUG] Could not list vector stores: ${listError.message}`
+              `[DEBUG] Could not list vector stores: ${errorMessage}`
             );
           }
 
@@ -145,9 +149,13 @@ serve(async (req) => {
                   `[DEBUG] Could not create vector store: ${createResponse.status}`
                 );
               }
-            } catch (createError) {
+            } catch (createError: unknown) {
+              const errorMessage =
+                createError instanceof Error
+                  ? createError.message
+                  : String(createError);
               console.log(
-                `[DEBUG] Error creating vector store: ${createError.message}`
+                `[DEBUG] Error creating vector store: ${errorMessage}`
               );
             }
           }
@@ -177,15 +185,23 @@ serve(async (req) => {
                   `[DEBUG] Could not attach file to vector store: ${attachResponse.status}`
                 );
               }
-            } catch (attachError) {
+            } catch (attachError: unknown) {
+              const errorMessage =
+                attachError instanceof Error
+                  ? attachError.message
+                  : String(attachError);
               console.log(
-                `[DEBUG] Error attaching file to vector store: ${attachError.message}`
+                `[DEBUG] Error attaching file to vector store: ${errorMessage}`
               );
             }
           }
-        } catch (vectorError) {
+        } catch (vectorError: unknown) {
+          const errorMessage =
+            vectorError instanceof Error
+              ? vectorError.message
+              : String(vectorError);
           console.log(
-            `[DEBUG] Vector store processing failed, but file upload succeeded: ${vectorError.message}`
+            `[DEBUG] Vector store processing failed, but file upload succeeded: ${errorMessage}`
           );
         }
       }
@@ -200,12 +216,14 @@ serve(async (req) => {
     try {
       body = await req.json();
       console.log(`[DEBUG] Request body action: ${body.action}`);
-    } catch (parseError) {
+    } catch (parseError: unknown) {
       console.error("[ERROR] Failed to parse request JSON:", parseError);
+      const errorMessage =
+        parseError instanceof Error ? parseError.message : String(parseError);
       return new Response(
         JSON.stringify({
           error: "Invalid JSON in request body",
-          details: parseError.message,
+          details: errorMessage,
         }),
         {
           status: 400,
@@ -556,9 +574,13 @@ serve(async (req) => {
               }
             );
           }
-        } catch (vectorError) {
+        } catch (vectorError: unknown) {
+          const errorMessage =
+            vectorError instanceof Error
+              ? vectorError.message
+              : String(vectorError);
           console.log(
-            `[DEBUG] Vector store processing failed for text file: ${vectorError.message}`
+            `[DEBUG] Vector store processing failed for text file: ${errorMessage}`
           );
         }
       }
@@ -711,8 +733,10 @@ serve(async (req) => {
         return new Response(JSON.stringify(data), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
-      } catch (error) {
+      } catch (error: unknown) {
         console.error("[ERROR] Error listing files in vector store:", error);
+        const errorMessage =
+          error instanceof Error ? error.message : String(error);
 
         // Return empty list on error to prevent breaking the UI
         return new Response(
@@ -720,7 +744,7 @@ serve(async (req) => {
             object: "list",
             data: [],
             has_more: false,
-            error: error.message,
+            error: errorMessage,
           }),
           {
             headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -814,14 +838,16 @@ serve(async (req) => {
             headers: { ...corsHeaders, "Content-Type": "application/json" },
           }
         );
-      } catch (error) {
+      } catch (error: unknown) {
         console.error("[ERROR] Error listing agent files:", error);
+        const errorMessage =
+          error instanceof Error ? error.message : String(error);
         return new Response(
           JSON.stringify({
             agent_id,
             organization_id,
             files: [],
-            error: error.message,
+            error: errorMessage,
           }),
           {
             headers: { ...corsHeaders, "Content-Type": "application/json" },

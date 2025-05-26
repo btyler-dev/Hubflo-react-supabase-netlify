@@ -264,3 +264,58 @@ OPENAI_API_KEY = "required"
 
 - **`chat-with-agent`**: Uses vector stores for RAG functionality
 - **`_shared/cors.ts`**: Shared CORS configuration
+
+## Recent Updates
+
+### 2024-12-XX: Refactored Duplicated API Logic
+
+**Problem**: The three OpenAI API functions (`callOpenAIFileAPI`, `callOpenAIVectorStoreAPI`, `callOpenAIVectorStoreFileAPI`) contained duplicated timeout and fetch logic, leading to maintenance issues and potential inconsistencies.
+
+**Solution**: Extracted the common timeout, fetch, and response handling logic into a shared utility function `makeOpenAIRequest()`.
+
+**Changes Made**:
+
+1. **Created Shared Utility Function**: `makeOpenAIRequest()`
+
+   - Handles timeout logic with 30-second AbortController
+   - Manages fetch request with proper error handling
+   - Processes response with consistent error parsing
+   - Supports custom success logging callbacks
+   - Centralizes all common API request patterns
+
+2. **Refactored All Three API Functions**:
+
+   - `callOpenAIFileAPI`: Now uses shared utility with file-specific headers and logging
+   - `callOpenAIVectorStoreAPI`: Uses shared utility with vector store headers and logging
+   - `callOpenAIVectorStoreFileAPI`: Uses shared utility with vector store file headers and logging
+
+3. **Benefits Achieved**:
+
+   - **Reduced Code Duplication**: ~200 lines of duplicated code eliminated
+   - **Centralized Timeout Logic**: All API calls use consistent 30-second timeout
+   - **Unified Error Handling**: Consistent error parsing and messaging across all APIs
+   - **Easier Maintenance**: Changes to timeout or error handling only need to be made in one place
+   - **Type Safety**: Proper TypeScript error handling with unknown type guards
+
+4. **Function Signatures Preserved**: All public API functions maintain their original signatures for backward compatibility
+
+**Code Structure**:
+
+```typescript
+// Shared utility (private)
+async function makeOpenAIRequest(
+  url: string,
+  method: string,
+  headers: Record<string, string>,
+  body: string | FormData | undefined,
+  apiContext: string,
+  successLogData?: (data: any) => Record<string, any>
+): Promise<any>
+
+// Public API functions (refactored to use utility)
+export async function callOpenAIFileAPI(...)
+export async function callOpenAIVectorStoreAPI(...)
+export async function callOpenAIVectorStoreFileAPI(...)
+```
+
+This refactoring significantly improves code maintainability while preserving all existing functionality and logging capabilities.
