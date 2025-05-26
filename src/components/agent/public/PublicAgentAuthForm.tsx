@@ -294,15 +294,15 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
             {headerAvatarUrl ? (
               typeof headerAvatarUrl === 'string' && IconMap[headerAvatarUrl] ? (
                 // If avatar_url is a Lucide icon name
-                <div className="h-10 w-10 rounded-full bg-white p-1 flex items-center justify-center">
-                  <LucideIconByName name={headerAvatarUrl} size={20} className="text-gray-700" />
+                <div className="h-15 w-15 rounded-full bg-white p-1 flex items-center justify-center">
+                  <LucideIconByName name={headerAvatarUrl} size={30} className="text-gray-700" />
                 </div>
               ) : (
                 // If avatar_url is an image URL
                 <img
                   src={headerAvatarUrl}
                   alt={displayName}
-                  className="h-10 w-10 object-contain rounded-full bg-white p-1"
+                  className="h-15 w-15 object-contain rounded-full bg-white p-1"
                 />
               )
             ) : null}
@@ -401,14 +401,14 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
           >
             {avatarUrl ? (
               typeof avatarUrl === 'string' && IconMap[avatarUrl] ? (
-                <div className="h-10 w-10 rounded-full bg-white flex items-center justify-center">
-                  <LucideIconByName name={avatarUrl} size={20} className="text-gray-700" />
+                <div className="h-15 w-15 rounded-full bg-white flex items-center justify-center">
+                  <LucideIconByName name={avatarUrl} size={30} className="text-gray-700" />
                 </div>
               ) : (
                 <img
                   src={avatarUrl}
                   alt={displayName}
-                  className="h-10 w-10 object-contain rounded-full bg-white p-1"
+                  className="h-15 w-15 object-contain rounded-full bg-white p-1"
                 />
               )
             ) : null}
