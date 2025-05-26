@@ -20,28 +20,23 @@ export function OnboardingFlow() {
       toast({
         variant: 'destructive',
         title: 'Navigation Error',
-        description: `Invalid step ${currentStep}. Resetting to step 1.`
+        description: `Invalid step ${currentStep}. The onboarding will be reset.`
       });
-      
-      // Reset to step 1 by updating the onboarding meta
-      const resetMeta = {
-        ...(data.onboarding_meta || {}),
-        completed: false,
-        current_step: 1,
-        completed_steps: []
-      };
-      updateData({ onboarding_meta: resetMeta }, false);
+      // Note: Reset is now handled by the OnboardingContext
     }
-  }, [currentStep, totalSteps, data.onboarding_meta, updateData, toast]);
+  }, [currentStep, totalSteps, toast]);
 
   const handleStepNext = async (stepData: Partial<OnboardingData>) => {
     setIsProcessing(true);
     try {
+      // Compute if this is the last step BEFORE updateData to avoid stale variable
+      const isLastStep = currentStep === totalSteps;
+      
       await updateData(stepData, true);
       
-      if (currentStep === totalSteps) {
-        // Last step - complete onboarding
-        await completeOnboarding();
+      if (isLastStep) {
+      // Last step - complete onboarding
+      await completeOnboarding();
       }
     } catch (error) {
       console.error('Error processing onboarding step:', error);
