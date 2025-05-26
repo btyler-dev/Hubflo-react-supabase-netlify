@@ -17,8 +17,8 @@ export const GuestGuard = ({ children }: GuestGuardProps) => {
 
   // If user is already authenticated, redirect to dashboard or the intended destination
   if (user) {
-    // Get the redirect path from state or default to onboarding
-    const from = location.state?.from?.pathname || "/onboarding";
+    // Get the redirect path from state or default to user-onboarding
+    const from = location.state?.from?.pathname || "/user-onboarding";
     return <Navigate to={from} replace />;
   }
 

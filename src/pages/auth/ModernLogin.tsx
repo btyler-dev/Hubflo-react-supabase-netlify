@@ -26,8 +26,8 @@ const ModernLogin = () => {
   const navigate = useNavigate();
   const location = useLocation();
   
-  // Get the redirect path from location state, or default to "/onboarding"
-  const from = location.state?.from?.pathname || "/onboarding";
+  // Get the redirect path from location state, or default to "/user-onboarding"
+  const from = location.state?.from?.pathname || "/user-onboarding";
   
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),

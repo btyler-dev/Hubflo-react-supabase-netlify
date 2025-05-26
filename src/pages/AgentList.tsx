@@ -279,7 +279,7 @@ const AgentList = () => {
         description: "You must be part of an organization to create an agent."
       });
       setIsCreateModalOpen(false);
-      navigate("/organization-setup");
+      navigate("/home");
       return;
     }
 
@@ -334,7 +334,7 @@ const AgentList = () => {
   };
 
   const handleSetupOrganization = () => {
-    navigate("/organization-setup");
+    navigate("/home");
   };
 
   const handleNavigateToDetail = (id: string) => {
