@@ -297,14 +297,6 @@ const Home = () => {
           />
           
           <div className="flex justify-center relative z-10">
-            <img 
-              src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/hubflo%20agents%20horizontal%20dark.svg" 
-              alt="Hubflo Agents Logo" 
-              className="h-[50px] w-auto" 
-            />
-          </div>
-          
-          <div className="flex justify-center mt-4 relative z-10">
             <div className="text-center">
               <h1 className="text-[32px] font-bold mb-4 sm:mb-8 tracking-tight">
                 Welcome to your{' '}
