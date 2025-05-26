@@ -78,18 +78,17 @@ serve(async (req) => {
           `Handling subscription.updated for org ${organizationId}, subscription ${subscription.id}, status ${subscriptionStatus}`
         );
         if (subscriptionStatus === "active") {
-          if (
-            subscription.items.data[0].price.unit_amount <
-            prevSubscription.items.data[0].price.unit_amount
-          ) {
+          const oldAmount =
+            (prevSubscription?.item as any)?.data?.[0]?.price?.unit_amount || 0;
+          const newAmount =
+            (subscription?.item as any)?.data?.[0]?.price?.unit_amount || 0;
+          if (newAmount < oldAmount) {
             const customer = await stripe.customers.retrieve(
               subscription.customer
             );
             // make a refund to the customer if the price has decreased
             const paymentIntent = await stripe.paymentIntents.create({
-              amount:
-                prevSubscription.items.data[0].price.unit_amount -
-                subscription.items.data[0].price.unit_amount,
+              amount: oldAmount - newAmount,
               currency: "usd",
               customer: customer.id,
               receipt_email: customer.email,
