@@ -108,10 +108,3 @@ BEGIN
     WHERE conversations_reset_date < date_trunc('month', timezone('utc'::text, now()));
 END;
 $$ LANGUAGE plpgsql;
-
--- Create a cron job to reset monthly conversations (runs at midnight UTC on the 1st of each month)
-SELECT cron.schedule(
-    'reset-monthly-conversations',
-    '0 0 1 * *',  -- At midnight on the 1st of each month
-    $$SELECT reset_monthly_conversations()$$
-); 
