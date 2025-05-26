@@ -520,7 +520,7 @@ const AgentCreationWizard = ({ onClose }: { onClose: () => void }) => {
     
     // If custom persona is selected, skip to agent creation
     if (currentPersona?.id === "custom") {
-      handleCreateAgent(null); // Create from scratch
+      handleCreateAgent(null, currentPersona); // Create from scratch, pass persona directly
     } else {
       setCurrentStep(currentStep + 1);
     }
@@ -537,7 +537,10 @@ const AgentCreationWizard = ({ onClose }: { onClose: () => void }) => {
     }
   };
 
-  const handleCreateAgent = async (template: any | null) => {
+  const handleCreateAgent = async (template: any | null, persona?: Persona | null) => {
+    // Use the passed persona or fall back to selectedPersona
+    const currentPersona = persona || selectedPersona;
+    
     if (!user || !organization) {
       toast({
         variant: "destructive",
@@ -547,7 +550,7 @@ const AgentCreationWizard = ({ onClose }: { onClose: () => void }) => {
       return;
     }
 
-    if (!selectedPersona) {
+    if (!currentPersona) {
       toast({
         variant: "destructive",
         title: "Error", 
@@ -587,11 +590,11 @@ const AgentCreationWizard = ({ onClose }: { onClose: () => void }) => {
         const { data, error } = await supabase
           .from("agents")
           .insert({
-            title: `${selectedPersona.avatar_name} Agent`,
-            description: selectedPersona.client_facing_description || null,
+            title: `${currentPersona.avatar_name} Agent`,
+            description: currentPersona.client_facing_description || null,
             organization_id: organization.id,
             created_by: user.id,
-            persona_id: selectedPersona.id === "custom" ? null : selectedPersona.id,
+            persona_id: currentPersona.id === "custom" ? null : currentPersona.id,
             industry_id: organization.industry_id,
             
             // Set basic defaults for custom agents
