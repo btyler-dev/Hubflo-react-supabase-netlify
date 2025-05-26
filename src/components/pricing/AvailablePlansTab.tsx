@@ -49,7 +49,7 @@ const AvailablePlansTab = ({ plans, organization, processing, onSubscribe }: Ava
               {renderFeature(
                 plan.features.max_active_agents === null ||
                   plan.features.max_active_agents > 0,
-                `${plan.features.max_active_agents === null ? 'Unlimited' : plan.features.max_active_agents} Active Agents`
+                `${plan.features.max_active_agents === null ? "Unlimited" : plan.features.max_active_agents} Active Agents`
               )}
               {renderFeature(
                 plan.features.max_conversations_per_month === null ||
@@ -60,9 +60,20 @@ const AvailablePlansTab = ({ plans, organization, processing, onSubscribe }: Ava
                     : plan.features.max_conversations_per_month.toLocaleString()
                 } Conversations/Month`
               )}
-              {renderFeature(true, `${plan.features.max_knowledge_items === null ? 'Unlimited' : plan.features.max_knowledge_items} Knowledge Items`)}
-              {renderFeature(true, `${plan.features.max_files === null ? 'Unlimited' : plan.features.max_files} Files`)}
-              {renderFeature(true, `${plan.features.max_storage_mb}MB Storage`)}
+              {renderFeature(
+                plan.features.max_knowledge_items === null ||
+                  plan.features.max_knowledge_items > 0,
+                `${plan.features.max_knowledge_items === null ? "Unlimited" : plan.features.max_knowledge_items} Knowledge Items`
+              )}
+              {renderFeature(
+                plan.features.max_files === null || plan.features.max_files > 0,
+                `${plan.features.max_files === null ? "Unlimited" : plan.features.max_files} Files`
+              )}
+              {renderFeature(
+                plan.features.max_storage_mb === null ||
+                  plan.features.max_storage_mb > 0,
+                `${plan.features.max_storage_mb === null ? "Unlimited" : plan.features.max_storage_mb}MB Storage`
+              )}
               {renderFeature(plan.features.can_human_escalation, 'Human Escalation')}
               {renderFeature(plan.features.can_web_search, 'Web Search')}
               {renderFeature(plan.features.can_collect_files, 'File Collection')}
