@@ -298,8 +298,23 @@ const AddFileForm = ({
       const fileExt = file.name.split(".").pop();
       const filePath = `${orgId}/${Date.now()}_${file.name}`;
 
-      // Upload file to storage
-      const { data: uploadData, error: uploadError } = await supabase.storage
+      // Calculate size once
+      const fileSizeMB = parseFloat((file.size / 1024 / 1024).toFixed(2));
+
+      // Check storage limits before uploading
+      limitError = await checkPlanLimits(orgId, "storage", fileSizeMB);
+      if (limitError) {
+        toast({
+          variant: "destructive",
+          title: "Plan Limit Reached",
+          description: limitError.message,
+        });
+        setIsUploading(false);
+        return;
+      }
+
+      // Proceed with the upload now that we know it fits the plan
+      const { error: uploadError } = await supabase.storage
         .from("knowledge_files")
         .upload(filePath, file);
 
