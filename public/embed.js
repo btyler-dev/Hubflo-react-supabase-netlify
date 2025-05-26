@@ -570,9 +570,32 @@
         header.style.backgroundColor = brandColor;
         bubble.style.backgroundColor = brandColor;
 
-        // Update the halo ring color to match brand color
+        // Update the halo ring color to match brand color - use direct style instead of CSS variable
         const haloColor = brandColor + '66'; // Add 40% opacity
-        bubble.style.setProperty('--halo-color', haloColor);
+        
+        // Apply the halo color directly to the pseudo-element by updating the CSS rule
+        const existingStyle = document.querySelector('#ai-chat-widget-halo-style');
+        if (existingStyle) {
+          existingStyle.remove();
+        }
+        
+        const haloStyle = document.createElement('style');
+        haloStyle.id = 'ai-chat-widget-halo-style';
+        haloStyle.textContent = `
+          .ai-chat-widget-bubble::after {
+            content: '';
+            position: absolute;
+            width: calc(100% + 16px);
+            height: calc(100% + 16px);
+            top: -8px;
+            left: -8px;
+            border-radius: 50%;
+            background-color: ${haloColor};
+            animation: ai-chat-widget-avatar-pulse 2s infinite;
+            z-index: 1;
+          }
+        `;
+        document.head.appendChild(haloStyle);
 
         // Handle the avatar image
         if (displayLogo) {
