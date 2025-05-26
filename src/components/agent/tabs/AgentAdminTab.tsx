@@ -26,12 +26,17 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Tables } from "@/types/database.types";
+import { Tables, TablesUpdate } from "@/types/database.types";
 import { Shield, Save } from "lucide-react";
 
 type Agent = Tables<"agents">;
 type Industry = Tables<"industries">;
 type Persona = Tables<"personas">;
+
+// Define the update data type for better type safety
+type AgentUpdateData = Pick<TablesUpdate<"agents">, 
+    "is_template" | "hidden_template_instructions" | "industry_id" | "persona_id"
+>;
 
 interface AgentAdminTabProps {
     agent: Agent;
@@ -59,9 +64,9 @@ const AgentAdminTab: React.FC<AgentAdminTabProps> = ({ agent, updateAgent }) => 
         resolver: zodResolver(adminFormSchema),
         defaultValues: {
             is_template: agent.is_template || false,
-            hidden_template_instructions: (agent as any).hidden_template_instructions || "",
-            industry_id: (agent as any).industry_id || "",
-            persona_id: (agent as any).persona_id || "",
+            hidden_template_instructions: agent.hidden_template_instructions || "",
+            industry_id: agent.industry_id || "",
+            persona_id: agent.persona_id || "",
         },
     });
 
@@ -88,7 +93,7 @@ const AgentAdminTab: React.FC<AgentAdminTabProps> = ({ agent, updateAgent }) => 
 
                 setIndustries(industriesData || []);
                 setPersonas(personasData || []);
-            } catch (error: any) {
+            } catch (error) {
                 console.error("Error fetching data:", error);
                 toast({
                     variant: "destructive",
@@ -107,21 +112,23 @@ const AgentAdminTab: React.FC<AgentAdminTabProps> = ({ agent, updateAgent }) => 
     useEffect(() => {
         form.reset({
             is_template: agent.is_template || false,
-            hidden_template_instructions: (agent as any).hidden_template_instructions || "",
-            industry_id: (agent as any).industry_id || "",
-            persona_id: (agent as any).persona_id || "",
+            hidden_template_instructions: agent.hidden_template_instructions || "",
+            industry_id: agent.industry_id || "",
+            persona_id: agent.persona_id || "",
         });
     }, [agent, form]);
 
     const onSubmit = async (values: AdminFormValues) => {
         setIsSaving(true);
         try {
-            const success = await updateAgent({
+            const updateData: AgentUpdateData = {
                 is_template: values.is_template,
                 hidden_template_instructions: values.hidden_template_instructions || null,
                 industry_id: values.industry_id || null,
                 persona_id: values.persona_id || null,
-            } as any);
+            };
+
+            const success = await updateAgent(updateData);
 
             if (success) {
                 toast({
@@ -129,7 +136,7 @@ const AgentAdminTab: React.FC<AgentAdminTabProps> = ({ agent, updateAgent }) => 
                     description: "Admin settings updated successfully",
                 });
             }
-        } catch (error: any) {
+        } catch (error) {
             console.error("Error updating admin settings:", error);
             toast({
                 variant: "destructive",

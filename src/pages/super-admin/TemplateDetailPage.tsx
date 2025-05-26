@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, Save, Trash2, Check, X } from "lucide-react";
 import MainLayout from "@/components/layout/MainLayout";
@@ -61,6 +61,7 @@ const TemplateDetailPage = () => {
     const [industries, setIndustries] = useState<Tables<"industries">[]>([]);
     const [personas, setPersonas] = useState<Tables<"personas">[]>([]);
     const [isEditing, setIsEditing] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
 
     // Set up form with default values
     const form = useForm<z.infer<typeof templateFormSchema>>({
@@ -79,190 +80,73 @@ const TemplateDetailPage = () => {
         }
     });
 
-    useEffect(() => {
-        if (id) {
-            fetchTemplate(id);
-        }
-    }, [id]);
+    const fetchTemplate = useCallback(async () => {
+        if (!id) return;
 
-    const fetchTemplate = async (templateId: string) => {
+        setIsLoading(true);
         try {
-            setIsLoading(true);
-            console.log(`Fetching template with ID: ${templateId}`);
-
-            // Fetch industries and personas with type assertions
-            const [industriesResponse, personasResponse] = await Promise.all([
-                (supabase as any).from("industries").select("*").order("name"),
-                (supabase as any).from("personas").select("*").order("avatar_name")
-            ]);
-
-            if (industriesResponse.error) throw industriesResponse.error;
-            if (personasResponse.error) throw personasResponse.error;
-
-            setIndustries(industriesResponse.data || [] as Tables<"industries">[]);
-            setPersonas(personasResponse.data || [] as Tables<"personas">[]);
-
-            // Fetch specific template
-            const { data, error } = await getTemplateById(templateId);
+            const { data, error } = await supabase
+                .from("agents")
+                .select(`
+                    *,
+                    organization:organizations(name),
+                    industry:industries(name, emoji),
+                    persona:personas(avatar_name, type)
+                `)
+                .eq("id", id)
+                .single();
 
             if (error) throw error;
 
-            if (!data) {
-                toast({
-                    variant: "destructive",
-                    title: "Template not found",
-                    description: "Could not find the requested template"
-                });
-                navigate("/super-admin/templates");
-                return;
-            }
-
-            // Set the template data and form values
-            setTemplate(data as TemplateAgent);
-
-            // Reset form with template values
-            form.reset({
-                title: data.title || "",
-                industry_id: (data as any).industry_id || "",
-                persona_id: (data as any).persona_id || "",
-                instructions: data.instructions || "",
-                hidden_template_instructions: (data as any).hidden_template_instructions || "",
-                avatar_url: data.avatar_url || "",
-                is_active: data.is_active || false,
-                welcome_message: data.welcome_message || "",
-                thank_you_message: data.thank_you_message || "",
-                agent_name: data.agent_name || "",
-            });
-
-            console.log("Template loaded successfully");
+            setTemplate(data);
         } catch (error) {
             console.error("Error fetching template:", error);
             toast({
                 variant: "destructive",
-                title: "Failed to load template",
-                description: error instanceof Error ? error.message : "An unknown error occurred"
+                title: "Error",
+                description: "Failed to load template",
             });
         } finally {
             setIsLoading(false);
         }
-    };
+    }, [id, toast]);
+
+    useEffect(() => {
+        fetchTemplate();
+    }, [fetchTemplate]);
 
     const onSubmit = async (values: z.infer<typeof templateFormSchema>) => {
         if (!template) return;
 
+        setIsSaving(true);
         try {
-            console.log("=== DEBUG: Template Update Started ===");
-            console.log("Template ID:", template.id);
-            console.log("Template is_template:", template.is_template);
-            console.log("Template organization_id:", template.organization_id);
-            console.log("Values to update:", values);
-
-            // Debug: Check current user authentication
-            const { data: { user }, error: authError } = await supabase.auth.getUser();
-            console.log("Current user:", { user: user?.id, email: user?.email, authError });
-
-            // Debug: Check if template exists and is accessible
-            const { data: checkData, error: checkError } = await supabase
+            const { data, error } = await supabase
                 .from("agents")
-                .select("id, title, is_template, organization_id, created_by")
-                .eq("id", template.id);
-            
-            console.log("Template accessibility check:", { checkData, checkError });
-
-            // Debug: Check current user's super-admin status
-            const { data: userCheck, error: userError } = await supabase
-                .from("profiles")
-                .select(`
-                    id,
-                    email,
-                    organization_id,
-                    organizations!inner(
-                        id,
-                        name,
-                        is_super_admin
-                    )
-                `)
-                .eq("id", user?.id);
-            
-            console.log("User super-admin check:", { userCheck, userError });
-
-            // Debug: Test a simple select query to verify RLS is working
-            const { data: rlsTest, error: rlsError } = await supabase
-                .from("agents")
-                .select("id, title")
-                .eq("is_template", true)
-                .limit(5);
-            
-            console.log("RLS test (can see templates):", { count: rlsTest?.length, rlsError });
-
-            // Debug: Try a direct update test first
-            console.log("=== Attempting direct update ===");
-            const { data: directUpdate, error: directError } = await supabase
-                .from("agents")
-                .update({ 
+                .update({
                     title: values.title,
-                    updated_at: new Date().toISOString()
+                    instructions: values.instructions,
+                    updated_at: new Date().toISOString(),
                 })
                 .eq("id", template.id)
-                .eq("is_template", true)
-                .select();
-
-            console.log("Direct update result:", { directUpdate, directError });
-
-            if (directError) {
-                console.error("Direct update failed:", directError);
-                throw directError;
-            }
-
-            // If direct update worked, try the full update through service
-            console.log("=== Attempting service update ===");
-            const { data, error } = await updateTemplate(template.id, {
-                title: values.title,
-                instructions: values.instructions,
-                avatar_url: values.avatar_url,
-                is_active: values.is_active,
-                welcome_message: values.welcome_message,
-                thank_you_message: values.thank_you_message,
-                agent_name: values.agent_name,
-                hidden_template_instructions: values.hidden_template_instructions,
-                industry_id: values.industry_id || null,
-                persona_id: values.persona_id || null,
-                updated_at: new Date().toISOString(),
-            } as any);
-
-            console.log("Service update result:", { data, error });
+                .select()
+                .single();
 
             if (error) throw error;
 
-            // Update template state
-            setTemplate(data as TemplateAgent);
-            setIsEditing(false);
-
+            setTemplate(data);
             toast({
-                title: "Template updated",
-                description: "Template has been saved successfully"
+                title: "Success",
+                description: "Template updated successfully",
             });
-
-            console.log("=== DEBUG: Template Update Completed Successfully ===");
         } catch (error) {
-            console.error("=== DEBUG: Template Update Failed ===");
-            console.error("Error details:", error);
-            console.error("Error type:", typeof error);
-            console.error("Error constructor:", error?.constructor?.name);
-            
-            if (error && typeof error === 'object') {
-                console.error("Error properties:", Object.keys(error));
-                console.error("Error message:", (error as any).message);
-                console.error("Error code:", (error as any).code);
-                console.error("Error details:", (error as any).details);
-                console.error("Error hint:", (error as any).hint);
-            }
-
+            console.error("Error updating template:", error);
             toast({
                 variant: "destructive",
-                title: "Failed to save template",
-                description: error instanceof Error ? error.message : "An unknown error occurred"
+                title: "Error",
+                description: "Failed to update template",
             });
+        } finally {
+            setIsSaving(false);
         }
     };
 
