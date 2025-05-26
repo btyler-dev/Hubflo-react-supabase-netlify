@@ -40,6 +40,11 @@ export interface WebSearchSettings {
   selected_links?: string[]; // Legacy format, deprecated
 }
 
+// File search settings type
+export interface FileSearchSettings {
+  enabled: boolean;
+}
+
 // Agent related types
 export interface Agent {
   id: string;
@@ -53,6 +58,7 @@ export interface Agent {
   response_length_description?: string;
   organization_id?: string;
   allow_web_search?: WebSearchSettings | "enabled" | "disabled"; // Support both new and legacy formats
+  allow_file_search?: FileSearchSettings; // New file search settings
   skills_scheduling?: {
     instructions?: string;
   };

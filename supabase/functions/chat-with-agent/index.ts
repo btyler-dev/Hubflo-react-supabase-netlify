@@ -49,9 +49,10 @@ serve(async (req) => {
     let requestBody: RequestBody;
     try {
       requestBody = await req.json();
-    } catch (e) {
-      logger.error("Failed to parse request body:", "GENERAL", e);
-      throw new Error("Invalid request format: " + e.message);
+    } catch (e: unknown) {
+      const error = e instanceof Error ? e : new Error(String(e));
+      logger.error("Failed to parse request body:", "GENERAL", error);
+      throw new Error("Invalid request format: " + error.message);
     }
 
     // Extract the required parameters from the payload
@@ -96,12 +97,19 @@ serve(async (req) => {
       );
     }
 
-    // Use the first available vector store for backward compatibility
-    const primaryVectorStoreId =
-      vectorStoreIds.length > 0 ? vectorStoreIds[0] : null;
+    // Log vector store configuration for debugging
+    if (vectorStoreIds.length > 0) {
+      logger.info(
+        `Agent ${agent.id} has access to ${vectorStoreIds.length} vector stores`,
+        "RAG"
+      );
+      logger.debug("Vector store IDs:", "RAG", vectorStoreIds);
+    } else {
+      logger.debug(`No vector stores available for agent ${agent.id}`, "RAG");
+    }
 
-    // Build tools for OpenAI
-    const tools = buildTools(agent, primaryVectorStoreId);
+    // Build tools for OpenAI with all available vector stores
+    const tools = buildTools(agent, vectorStoreIds);
 
     // Build OpenAI input array with all context and messages
     const input = buildOpenAIInput(
@@ -172,8 +180,9 @@ serve(async (req) => {
     return new Response(JSON.stringify(responsePayload), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
-  } catch (error) {
-    logger.error("Error in chat-with-agent function:", "GENERAL", error);
-    return createErrorResponse(error);
+  } catch (error: unknown) {
+    const errorObj = error instanceof Error ? error : new Error(String(error));
+    logger.error("Error in chat-with-agent function:", "GENERAL", errorObj);
+    return createErrorResponse(errorObj);
   }
 });
