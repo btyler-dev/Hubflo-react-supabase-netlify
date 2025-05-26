@@ -123,6 +123,9 @@ const PricingPage = () => {
         const subscriptionItem = await stripe.subscriptionItems.list({
           subscription: organization.stripe_subscription_id,
         });
+        if (subscriptionItem.data.length === 0) {
+          throw new Error("Subscription item not found");
+        }
         // create customer portal configuration
         const configuration = await stripe.billingPortal.configurations.create({
           features: {
