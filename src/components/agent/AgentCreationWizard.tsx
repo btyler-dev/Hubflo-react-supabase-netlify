@@ -94,7 +94,7 @@ const PersonaSelectionStep = ({
   selectedPersona, 
   setSelectedPersona 
 }: { 
-  onNext: () => void;
+  onNext: (persona?: Persona) => void;
   selectedPersona: Persona | null;
   setSelectedPersona: (persona: Persona | null) => void;
 }) => {
@@ -162,10 +162,19 @@ const PersonaSelectionStep = ({
   // Function to handle persona selection
   const handlePersonaSelect = (persona: Persona) => {
     setSelectedPersona(persona);
-    // Wait a moment before advancing to next step so the user can see the selection
-    setTimeout(() => {
-      onNext();
-    }, 300);
+    
+    // If "from scratch" is selected, immediately initiate agent creation
+    if (persona.id === "custom") {
+      // Wait a moment for visual feedback, then create agent
+      setTimeout(() => {
+        onNext(persona); // This will trigger agent creation in the main component
+      }, 300);
+    } else {
+      // For regular personas, advance to template selection
+      setTimeout(() => {
+        onNext(persona);
+      }, 300);
+    }
   };
 
   // Fetch personas when component mounts
@@ -224,62 +233,68 @@ const PersonaSelectionStep = ({
             <ChevronLeft className="h-6 w-6" />
           </Button>
           
-          <div 
-            ref={scrollContainerRef}
-            className="flex overflow-x-auto pb-6 pt-2 snap-x snap-mandatory space-x-5 no-scrollbar px-3 sm:px-10"
-          >
-            {personas.map((persona) => (
-              <div 
-                key={persona.id}
-                className={`snap-center flex-shrink-0 w-[220px] sm:w-[230px] h-[320px] rounded-xl persona-card-shadow transition-all duration-300 cursor-pointer focus:outline-none focus:ring-4 focus:ring-white/50 ${
-                  selectedPersona?.id === persona.id
-                    ? "ring-4 ring-white shadow-xl scale-105 z-10"
-                    : "hover:shadow-xl hover:scale-102"
-                } ${getPersonaColor(persona)}`}
-                onClick={() => handlePersonaSelect(persona)}
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    handlePersonaSelect(persona);
-                    e.preventDefault();
-                  }
-                }}
-              >
-                {selectedPersona?.id === persona.id && (
-                  <div className="absolute top-3 right-3 z-10">
-                    <CheckCircle className="h-6 w-6 text-white fill-white drop-shadow-md" />
-                  </div>
-                )}
-                <div className="flex flex-col h-full relative overflow-hidden">
-                  {/* Subtle gradient overlay */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-70 z-0"></div>
-                  
-                  {/* Avatar image at the top */}
-                  <div className="flex justify-center items-center pt-6 pb-3 relative z-10">
-                    {persona.avatar_image_url ? (
-                      <div className="w-32 h-32 rounded-full border-4 border-white/90 shadow-lg overflow-hidden bg-white/10">
-                        <img 
-                          src={persona.avatar_image_url} 
-                          alt={persona.avatar_name || "Persona"} 
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                    ) : (
-                      <div className="w-32 h-32 rounded-full bg-white/20 flex items-center justify-center text-white text-3xl font-bold border-4 border-white/90 shadow-lg">
-                        {persona.id === "custom" ? "✨" : persona.avatar_name?.substring(0, 2).toUpperCase() || "P"}
-                      </div>
-                    )}
-                  </div>
-                  
-                  {/* Card content below the avatar */}
-                  <div className="px-5 text-white z-10 text-center mt-2">
-                    <h3 className="text-2xl font-bold drop-shadow-sm mb-1">{persona.avatar_name}</h3>
-                    <p className="text-white/90 drop-shadow-sm text-sm mb-2">{persona.type}</p>
-                    <p className="text-white/80 text-xs italic line-clamp-3">"{persona.catch_phrase}"</p>
+          {/* Centering wrapper */}
+          <div className="flex justify-center">
+            <div 
+              ref={scrollContainerRef}
+              className="flex overflow-x-auto pb-6 pt-2 snap-x snap-mandatory space-x-5 no-scrollbar px-3 sm:px-10"
+              style={{
+                maxWidth: personas.length <= 3 ? 'fit-content' : '100%'
+              }}
+            >
+              {personas.map((persona) => (
+                <div 
+                  key={persona.id}
+                  className={`snap-center flex-shrink-0 w-[220px] sm:w-[230px] h-[320px] rounded-xl persona-card-shadow transition-all duration-300 cursor-pointer focus:outline-none focus:ring-4 focus:ring-white/50 ${
+                    selectedPersona?.id === persona.id
+                      ? "ring-4 ring-white shadow-xl scale-105 z-10"
+                      : "hover:shadow-xl hover:scale-102"
+                  } ${getPersonaColor(persona)}`}
+                  onClick={() => handlePersonaSelect(persona)}
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      handlePersonaSelect(persona);
+                      e.preventDefault();
+                    }
+                  }}
+                >
+                  {selectedPersona?.id === persona.id && (
+                    <div className="absolute top-3 right-3 z-10">
+                      <CheckCircle className="h-6 w-6 text-white fill-white drop-shadow-md" />
+                    </div>
+                  )}
+                  <div className="flex flex-col h-full relative overflow-hidden">
+                    {/* Subtle gradient overlay */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-70 z-0"></div>
+                    
+                    {/* Avatar image at the top */}
+                    <div className="flex justify-center items-center pt-6 pb-3 relative z-10">
+                      {persona.avatar_image_url ? (
+                        <div className="w-32 h-32 rounded-full border-4 border-white/90 shadow-lg overflow-hidden bg-white/10">
+                          <img 
+                            src={persona.avatar_image_url} 
+                            alt={persona.avatar_name || "Persona"} 
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+                      ) : (
+                        <div className="w-32 h-32 rounded-full bg-white/20 flex items-center justify-center text-white text-3xl font-bold border-4 border-white/90 shadow-lg">
+                          {persona.id === "custom" ? "✨" : persona.avatar_name?.substring(0, 2).toUpperCase() || "P"}
+                        </div>
+                      )}
+                    </div>
+                    
+                    {/* Card content below the avatar */}
+                    <div className="px-5 text-white z-10 text-center mt-2">
+                      <h3 className="text-2xl font-bold drop-shadow-sm mb-1">{persona.avatar_name}</h3>
+                      <p className="text-white/90 drop-shadow-sm text-sm mb-2">{persona.type}</p>
+                      <p className="text-white/80 text-xs italic line-clamp-3">"{persona.catch_phrase}"</p>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
           
           {/* Right scroll button */}
@@ -343,14 +358,18 @@ const TemplateSelectionStep = ({
         let filteredTemplates = templateData;
         
         if (selectedPersona && selectedPersona.id !== "custom") {
-          // Filter by persona if not custom
-          filteredTemplates = filteredTemplates.filter((template: any) => 
-            template.persona_id === selectedPersona.id
-          );
-        }
-        
-        if (organization.industry_id) {
-          // Further filter by organization industry
+          // For non-custom personas, show templates that match either:
+          // 1. The selected persona AND organization industry, OR
+          // 2. Just the organization industry (broader selection)
+          filteredTemplates = filteredTemplates.filter((template: any) => {
+            const matchesPersona = template.persona_id === selectedPersona.id;
+            const matchesIndustry = organization.industry_id && template.industry_id === organization.industry_id;
+            
+            // Include if matches persona OR matches organization industry
+            return matchesPersona || matchesIndustry;
+          });
+        } else if (organization.industry_id) {
+          // For custom persona, just filter by organization industry
           filteredTemplates = filteredTemplates.filter((template: any) => 
             template.industry_id === organization.industry_id
           );
@@ -390,7 +409,7 @@ const TemplateSelectionStep = ({
         <p className="text-gray-600 text-center mb-4">
           {selectedPersona?.id === "custom" 
             ? "Select a template to start from, or create a completely custom agent from scratch."
-            : "We've found templates that match your industry and persona. You can also view all templates or create from scratch."
+            : "We've found templates that match your persona and industry. You can also view all available templates."
           }
         </p>
       </div>
@@ -401,27 +420,29 @@ const TemplateSelectionStep = ({
         </div>
       ) : (
         <div className="space-y-6">
-          {/* Create from scratch option */}
-          <div 
-            className={`p-6 rounded-lg border-2 cursor-pointer transition-all hover:shadow-md ${
-              selectedTemplate === null
-                ? "border-[#ecb22d] bg-[#ecb22d]/10"
-                : "border-gray-200 hover:border-gray-300"
-            }`}
-            onClick={() => handleTemplateSelect(null)}
-          >
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white text-xl font-bold">
-                ✨
-              </div>
-              <div>
-                <h3 className="text-lg font-semibold">Create from Scratch</h3>
-                <p className="text-gray-600 text-sm">
-                  Build a completely custom agent tailored to your specific needs
-                </p>
+          {/* Create from scratch option - only show if custom persona selected */}
+          {selectedPersona?.id === "custom" && (
+            <div 
+              className={`p-6 rounded-lg border-2 cursor-pointer transition-all hover:shadow-md ${
+                selectedTemplate === null
+                  ? "border-[#ecb22d] bg-[#ecb22d]/10"
+                  : "border-gray-200 hover:border-gray-300"
+              }`}
+              onClick={() => handleTemplateSelect(null)}
+            >
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white text-xl font-bold">
+                  ✨
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold">Create from Scratch</h3>
+                  <p className="text-gray-600 text-sm">
+                    Build a completely custom agent tailored to your specific needs
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
+          )}
 
           {/* Template grid */}
           {displayedTemplates.length > 0 && (
@@ -493,8 +514,16 @@ const AgentCreationWizard = ({ onClose }: { onClose: () => void }) => {
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  const nextStep = () => {
-    setCurrentStep(currentStep + 1);
+  const nextStep = (persona?: Persona) => {
+    // Use the passed persona or the current selectedPersona
+    const currentPersona = persona || selectedPersona;
+    
+    // If custom persona is selected, skip to agent creation
+    if (currentPersona?.id === "custom") {
+      handleCreateAgent(null); // Create from scratch
+    } else {
+      setCurrentStep(currentStep + 1);
+    }
   };
 
   const prevStep = () => {
