@@ -127,7 +127,8 @@ export function formatUserInformation(user: AgentChatUser): string {
   // Check for industry field specifically (could be in various locations)
   const industry =
     user.industry ||
-    user.pre_session_fields?.industry ||
+    (typeof user.pre_session_fields === "object" &&
+      user.pre_session_fields?.industry) ||
     user.agentChatUserData?.industry;
   if (industry && String(industry).trim() && !result.includes("industry=")) {
     result += ` industry=${String(industry).trim()}`;

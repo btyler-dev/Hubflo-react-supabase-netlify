@@ -274,16 +274,23 @@ export async function getOrCreateVectorStore(
     );
 
     // Also save the mapping in our database for future reference
-    await supabase.from("vector_stores").upsert(
-      {
-        organization_id: organizationId,
-        vector_store_id: result.id,
-        name: fullName,
-        type: name,
-        created_at: new Date().toISOString(),
-      },
-      { onConflict: "organization_id,type" }
-    );
+    // TODO: Fix database constraints before re-enabling this
+    // Check if mapping already exists first
+    // const { data: existingMapping } = await supabase
+    //   .from("vector_store_mappings")
+    //   .select("id")
+    //   .eq("organization_id", organizationId)
+    //   .is("agent_id", null)
+    //   .single();
+
+    // if (!existingMapping) {
+    //   await supabase.from("vector_store_mappings").insert({
+    //     organization_id: organizationId,
+    //     agent_id: null,
+    //     vector_store_id: result.id,
+    //     created_at: new Date().toISOString(),
+    //   });
+    // }
 
     return { success: true, data: result as VectorStoreResponse };
   } catch (error) {
@@ -340,17 +347,23 @@ export async function getOrCreateAgentVectorStore(
     );
 
     // Also save the mapping in our database for future reference
-    await supabase.from("vector_stores").upsert(
-      {
-        organization_id: organizationId,
-        agent_id: agentId,
-        vector_store_id: result.id,
-        name: fullName,
-        type: "agent-files",
-        created_at: new Date().toISOString(),
-      },
-      { onConflict: "agent_id" }
-    );
+    // TODO: Fix database constraints before re-enabling this
+    // Check if mapping already exists first
+    // const { data: existingMapping } = await supabase
+    //   .from("vector_store_mappings")
+    //   .select("id")
+    //   .eq("organization_id", organizationId)
+    //   .eq("agent_id", agentId)
+    //   .single();
+
+    // if (!existingMapping) {
+    //   await supabase.from("vector_store_mappings").insert({
+    //     organization_id: organizationId,
+    //     agent_id: agentId,
+    //     vector_store_id: result.id,
+    //     created_at: new Date().toISOString(),
+    //   });
+    // }
 
     return { success: true, data: result as VectorStoreResponse };
   } catch (error) {
@@ -372,7 +385,7 @@ export async function getVectorStoreIdForAgent(agentId: string) {
   try {
     // First check if we have this mapping in our database
     const { data, error } = await supabase
-      .from("vector_stores")
+      .from("vector_store_mappings")
       .select("vector_store_id")
       .eq("agent_id", agentId)
       .single();
@@ -561,9 +574,10 @@ export async function attachFileToVectorStore(
 export async function getVectorStoreIdForOrganization(organizationId: string) {
   try {
     const { data, error } = await supabase
-      .from("vector_store_mappings" as any)
+      .from("vector_store_mappings")
       .select("vector_store_id")
       .eq("organization_id", organizationId)
+      .is("agent_id", null)
       .single();
 
     if (error) {
@@ -578,17 +592,14 @@ export async function getVectorStoreIdForOrganization(organizationId: string) {
       };
     }
 
-    // Type assertion to avoid TypeScript errors with data.vector_store_id
-    const vector_store_id = (data as any).vector_store_id;
-
-    if (!vector_store_id) {
+    if (!data.vector_store_id) {
       return {
         success: false,
         error: "Vector store ID is missing",
       };
     }
 
-    return { success: true, vectorStoreId: vector_store_id };
+    return { success: true, vectorStoreId: data.vector_store_id };
   } catch (error) {
     console.error("[fileService] Error getting vector store ID:", error);
     return {

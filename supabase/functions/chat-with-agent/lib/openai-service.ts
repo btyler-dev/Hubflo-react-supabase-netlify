@@ -32,9 +32,9 @@ export function isWebSearchEnabled(allowWebSearch: any): boolean {
 }
 
 /**
- * Build tools/functions for OpenAI
+ * Build tools/functions for OpenAI using the new Responses API file search pattern
  */
-export function buildTools(agent: Agent, vectorStoreId: string | null): any[] {
+export function buildTools(agent: Agent, vectorStoreIds: string[]): any[] {
   const tools: any[] = [];
 
   // Check if scheduling is enabled for this agent
@@ -77,25 +77,40 @@ export function buildTools(agent: Agent, vectorStoreId: string | null): any[] {
     typeof fileSearchSettings === "object" &&
     fileSearchSettings.enabled === true;
 
-  // Add built-in file_search tool if file search is enabled or if legacy vector store ID was found
-  if (isFileSearchEnabled || vectorStoreId) {
-    const vectorStoreIds: string[] = [];
+  // Add file_search tool using new Responses API pattern if enabled and vector stores available
+  if (isFileSearchEnabled && vectorStoreIds.length > 0) {
+    const fileSearchTool: any = {
+      type: "file_search",
+      vector_store_ids: vectorStoreIds,
+      max_num_results: 8, // Optimized for cost and performance (2-10 recommended)
+    };
 
-    if (vectorStoreId) {
-      vectorStoreIds.push(vectorStoreId);
+    // Add metadata filtering for agent context if agent has specific knowledge
+    if (vectorStoreIds.length > 1) {
+      // If we have multiple vector stores (agent + org), we can use metadata to prioritize
+      fileSearchTool.filters = {
+        metadata: {
+          // This would be set when uploading files to distinguish agent vs org content
+          // For now, we rely on vector store ordering (agent first, org second)
+        },
+      };
     }
 
-    if (vectorStoreIds.length > 0) {
-      tools.push({
-        type: "file_search",
-        vector_store_ids: vectorStoreIds,
-      });
+    tools.push(fileSearchTool);
 
-      logger.info(
-        `Added file_search capability for agent ${agent.id} with vector stores: ${vectorStoreIds.join(", ")}`,
-        "RAG"
-      );
-    }
+    logger.info(
+      `Added file_search capability for agent ${agent.id} with ${vectorStoreIds.length} vector stores: ${vectorStoreIds.join(", ")}`,
+      "RAG"
+    );
+    logger.info(
+      `File search configured with max_num_results: ${fileSearchTool.max_num_results}`,
+      "RAG"
+    );
+  } else if (isFileSearchEnabled && vectorStoreIds.length === 0) {
+    logger.warn(
+      `File search enabled for agent ${agent.id} but no vector stores available`,
+      "RAG"
+    );
   }
 
   // Check if web search is enabled for this agent
@@ -112,7 +127,7 @@ export function buildTools(agent: Agent, vectorStoreId: string | null): any[] {
 }
 
 /**
- * Call OpenAI API with structured request
+ * Call OpenAI API with structured request using Responses API
  */
 export async function callOpenAI(
   openAIApiKey: string,
@@ -127,9 +142,39 @@ export async function callOpenAI(
     model,
     input,
     tools,
-    tool_choice: "auto",
+    tool_choice: "auto", // Let OpenAI decide when to use file search
     temperature: 0.35,
   };
+
+  // Force file search for knowledge-heavy queries if file search is available
+  const hasFileSearch = tools.some((tool) => tool.type === "file_search");
+  if (hasFileSearch && lastUserMessage) {
+    // Check if the user message seems to be asking for specific information
+    const knowledgeKeywords = [
+      "what",
+      "how",
+      "explain",
+      "tell me about",
+      "information",
+      "details",
+      "policy",
+      "procedure",
+      "document",
+      "guide",
+      "manual",
+      "specification",
+    ];
+
+    const messageContent = lastUserMessage.content.toLowerCase();
+    const seemsLikeKnowledgeQuery = knowledgeKeywords.some((keyword) =>
+      messageContent.includes(keyword)
+    );
+
+    if (seemsLikeKnowledgeQuery) {
+      openAIRequestBody.tool_choice = "required";
+      logger.info("Forcing file search for knowledge-heavy query", "RAG");
+    }
+  }
 
   // If using previous response ID, add it and only send the latest user message
   if (
@@ -139,14 +184,18 @@ export async function callOpenAI(
   ) {
     openAIRequestBody.previous_response_id = previousResponseId;
     // Just add the latest user message when using previous_response_id
-    openAIRequestBody.input.push({
+    (openAIRequestBody.input as Array<Record<string, unknown>>).push({
       type: "message",
       role: "user",
       content: lastUserMessage.content,
     });
   }
 
-  logger.info(`Calling OpenAI API with ${input.length} input messages`, "API");
+  logger.info(
+    `Calling OpenAI Responses API with ${input.length} input messages`,
+    "API"
+  );
+  logger.debug("Tools configured:", "API", tools.map((t) => t.type).join(", "));
 
   // Call OpenAI Responses API
   const response = await fetch("https://api.openai.com/v1/responses", {
@@ -176,6 +225,14 @@ export async function callOpenAI(
       logger.error("Could not parse OpenAI error as JSON", "API");
     }
 
+    // Handle 403 errors gracefully (file search not enabled)
+    if (response.status === 403) {
+      logger.warn("File search may not be enabled in OpenAI dashboard", "RAG");
+      throw new Error(
+        "File search capability not available. Please enable File Search in your OpenAI dashboard under Settings → Beta features."
+      );
+    }
+
     throw new Error(
       `OpenAI API error (${response.status}): ${
         errorData?.error?.message || response.statusText || "Unknown error"
@@ -196,12 +253,22 @@ export async function callOpenAI(
         "API",
         data.output.map((item: any) => item.type).join(", ")
       );
+
+      // Log file search usage if present
+      const fileSearchCall = data.output.find(
+        (item: any) => item.type === "file_search_call"
+      );
+      if (fileSearchCall) {
+        logger.info("File search was used in this response", "RAG");
+        // Note: To get search results, add include=["output[*].file_search_call.search_results"] to request
+      }
     }
 
     return data;
-  } catch (e) {
-    logger.error("Failed to parse OpenAI response:", "API", e);
-    throw new Error("Failed to parse OpenAI response: " + e.message);
+  } catch (e: unknown) {
+    const error = e instanceof Error ? e : new Error(String(e));
+    logger.error("Failed to parse OpenAI response:", "API", error);
+    throw new Error("Failed to parse OpenAI response: " + error.message);
   }
 }
 
@@ -228,6 +295,15 @@ export function extractTextContent(data: any, agent?: Agent): string {
         "API",
         finalResponseContent.substring(0, 100) + "..."
       );
+
+      // Extract and format citations from the new Responses API format
+      if (textPart.annotations && textPart.annotations.length > 0) {
+        const citations = extractCitations(textPart.annotations);
+        if (citations.length > 0) {
+          finalResponseContent += "\n\n" + formatCitations(citations);
+          logger.info(`Added ${citations.length} citations to response`, "RAG");
+        }
+      }
     } else {
       logger.debug("No text content found in assistant message", "API");
     }
@@ -269,6 +345,45 @@ export function extractTextContent(data: any, agent?: Agent): string {
   }
 
   return finalResponseContent;
+}
+
+/**
+ * Extract citations from Responses API annotations
+ */
+export function extractCitations(
+  annotations: any[]
+): Array<{ file_id: string; text: string }> {
+  const citations: Array<{ file_id: string; text: string }> = [];
+
+  for (const annotation of annotations) {
+    if (annotation.type === "file_citation") {
+      citations.push({
+        file_id: annotation.file_id,
+        text: annotation.text || "Referenced content",
+      });
+      logger.debug(`Found citation for file: ${annotation.file_id}`, "RAG");
+    }
+  }
+
+  return citations;
+}
+
+/**
+ * Format citations for display
+ */
+export function formatCitations(
+  citations: Array<{ file_id: string; text: string }>
+): string {
+  if (citations.length === 0) return "";
+
+  const citationText = citations.length === 1 ? "Source:" : "Sources:";
+  const formattedCitations = citations
+    .map((citation, index) => {
+      return `[${index + 1}] ${citation.text} (File: ${citation.file_id})`;
+    })
+    .join("\n");
+
+  return `**${citationText}**\n${formattedCitations}`;
 }
 
 /**

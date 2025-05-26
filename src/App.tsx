@@ -22,6 +22,8 @@ import AgentEdit from "@/pages/AgentEdit";
 import AgentDetail from "@/pages/AgentDetail";
 import RulesList from "@/pages/RulesList";
 import Onboarding from "@/pages/Onboarding";
+import OnboardingPage from "@/pages/OnboardingPage";
+import PaymentPage from "@/pages/PaymentPage";
 import NotFound from "@/pages/NotFound";
 import PublicAgentAPI from "@/pages/PublicAgentAPI";
 import KnowledgeBase from "@/pages/KnowledgeBase";
@@ -60,14 +62,14 @@ export default function App() {
     setIsHydrated(true);
   }, []);
 
-useEffect(() => {
-     if (
+  useEffect(() => {
+    if (
       organization &&
-       organization?.subscription_status !== "active" &&
-       location.pathname !== "/pricing"
-     ) {
-       navigate("/pricing", { replace: true });
-     }
+      organization?.subscription_status !== "active" &&
+      location.pathname !== "/pricing"
+    ) {
+      navigate("/pricing", { replace: true });
+    }
   }, [organization, location.pathname, navigate]);
 
   if (!isHydrated) {
@@ -100,12 +102,31 @@ useEffect(() => {
             </ProtectedRoute>
           }
         >
-<Route index element={<Home />} />
-           <Route path="/onboarding" element={<Navigate to="/" replace />} />
-           <Route path="/organization-setup" element={<OrganizationSetup />} />
-           <Route path="/home" element={<Home />} />
-           <Route path="/pricing" element={<PricingPage />} />
-
+          <Route index element={<Home />} />
+          <Route path="/home" element={<Home />} />
+          <Route
+            path="/user-onboarding"
+            element={
+              <ProtectedRoute>
+                <OnboardingPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/onboarding"
+            element={<Navigate to="/user-onboarding" replace />}
+          />
+          <Route
+            path="/payment"
+            element={
+              <ProtectedRoute>
+                <PaymentPage />
+              </ProtectedRoute>
+            }
+          />
+          {/* Organization setup - no longer needed since orgs are created during registration */}
+          {/* <Route path="/organization-setup" element={<OrganizationSetup />} /> */}
+          <Route path="/pricing" element={<PricingPage />} />
           <Route path="/settings/general" element={<GeneralSetupPage />} />
           <Route
             path="/settings/appearance"

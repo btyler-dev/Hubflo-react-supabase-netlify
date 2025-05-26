@@ -146,8 +146,8 @@ const AddFileForm = ({
     filePath: string,
     title: string,
     description: string | null
-  ): Promise<string | false> => {
-    if (!orgId) return false;
+  ) => {
+    if (!orgId) return { success: false };
 
     try {
       setIsRetrying(true);
@@ -227,7 +227,7 @@ const AddFileForm = ({
         description: "Your file is now searchable by AI agents.",
       });
 
-      return uploadResult.data.id; // Return the AI file id
+      return { success: true, uploadResult: uploadResult.data };
     } catch (error) {
       console.error("Error processing file for AI:", error);
       setAiProcessingFailed(true);
@@ -239,7 +239,7 @@ const AddFileForm = ({
             ? error.message
             : "Failed to make file searchable by AI",
       });
-      return false;
+      return { success: false };
     } finally {
       setIsRetrying(false);
     }
@@ -248,13 +248,28 @@ const AddFileForm = ({
   const handleRetry = async () => {
     if (!savedItemData || !orgId) return;
 
-    await processFileForAI(
+    const aiResult = await processFileForAI(
       savedItemData.file,
       savedItemData.id,
       savedItemData.filePath,
       savedItemData.title,
       savedItemData.description
     );
+
+    // Update the database if AI processing was successful
+    if (aiResult.success && aiResult.uploadResult) {
+      const { error: updateError } = await supabase
+        .from("knowledge_items")
+        .update({
+          ai_processed: true,
+          ai_file_id: aiResult.uploadResult.id,
+        })
+        .eq("id", savedItemData.id);
+
+      if (updateError) {
+        console.error("Failed to update AI processing status:", updateError);
+      }
+    }
   };
 
   const onSubmit = async (values: z.infer<typeof fileSchema>) => {
@@ -406,7 +421,7 @@ const AddFileForm = ({
         });
 
         // Try to add file to OpenAI vector store for AI search
-        const aiFileId = await processFileForAI(
+        const aiResult = await processFileForAI(
           file,
           result.id,
           filePath,
@@ -415,13 +430,13 @@ const AddFileForm = ({
         );
 
         // Update the item with AI processing status
-        if (aiFileId) {
+        if (aiResult.success) {
           // Update the AI processing status in the database
           const { error: updateError } = await supabase
             .from("knowledge_items")
             .update({
               ai_processed: true,
-              ai_file_id: aiFileId,
+              ai_file_id: aiResult.uploadResult.id,
             })
             .eq("id", result.id);
 
@@ -432,7 +447,7 @@ const AddFileForm = ({
             );
           } else {
             item.ai_processed = true;
-            item.ai_file_id = aiFileId;
+            item.ai_file_id = aiResult.uploadResult.id;
           }
         }
 

@@ -21,7 +21,7 @@ interface AddLinkFormProps {
 
 const AddLinkForm = ({ onSuccess }: AddLinkFormProps) => {
   const { createItem, isLoading } = useCreateKnowledgeItem();
-  
+
   const form = useForm<z.infer<typeof linkSchema>>({
     resolver: zodResolver(linkSchema),
     defaultValues: {
@@ -83,10 +83,10 @@ const AddLinkForm = ({ onSuccess }: AddLinkFormProps) => {
             <FormItem>
               <FormLabel>Description (optional)</FormLabel>
               <FormControl>
-                <Textarea 
-                  placeholder="Enter a description for this link" 
+                <Textarea
+                  placeholder="Enter a description for this link"
                   className="resize-none h-24"
-                  {...field} 
+                  {...field}
                   value={field.value || ""}
                 />
               </FormControl>

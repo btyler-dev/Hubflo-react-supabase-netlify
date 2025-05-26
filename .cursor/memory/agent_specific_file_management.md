@@ -1,257 +1,370 @@
 # Agent-Specific File Management Implementation
 
-**Created:** 2024-12-19
-**Last Updated:** 2024-12-19
+**Created:** 2024-12-XX
+**Last Updated:** 2024-12-XX
 
 ## Overview
 
-Implemented a comprehensive agent-specific file management system that allows files to be uploaded and organized either at the organization level (accessible to all agents) or for specific agents (accessible only to that agent). The system includes a Finder/Explorer-style interface with context menus and file operations.
+This document captures the implementation of agent-specific file management features, including the Agent Knowledge tab, agent-specific vector stores, and the file upload workflow that allows files to be associated with specific agents rather than organization-wide.
 
-## Key Features Implemented
+## Key Components
 
-### 1. Agent-Specific File Upload
+### 1. Agent Knowledge Tab
 
-- **Toggle Switch**: Users can choose between organization-level or agent-specific uploads
-- **Agent Selector**: Dropdown to select which agent should have access to the file
-- **Visual Feedback**: Clear alerts showing upload destination
-- **Smart Defaults**: Inherits context from the current folder selection
+#### Location and Integration
 
-### 2. Finder/Explorer-Style Interface
+- **Component**: `src/components/agent/tabs/AgentKnowledgeTab.tsx`
+- **Location**: Agent detail page between Skills and Rules tabs
+- **Icon**: Files icon from lucide-react
+- **Purpose**: Manage agent-specific knowledge items (files, snippets, links)
 
-- **Left Sidebar**: Folder structure with organization files and agent folders
-- **File Count Badges**: Shows number of files in each folder
-- **Main Content Area**: File list with metadata (name, size, date)
-- **Visual Icons**: Building icon for organization, folder icons for agents
-- **Hover Effects**: Smooth transitions and interactive states
+#### Features
 
-### 3. File Operations
+- **Agent-Specific Context**: Automatically sets agent context for all operations
+- **File Management**: Upload and manage PDF files specific to the agent
+- **Snippet Management**: Create and edit text snippets for the agent
+- **Link Management**: Add and manage web links for the agent
+- **Visual Indicators**: Shows AI processing status for each item
+- **Retry Functionality**: Allows retry of failed AI processing
 
-- **Download**: Direct download from Supabase storage
-- **Transfer**: Move files between agents or to organization level
-- **Delete**: Remove files with confirmation dialog
-- **Context Menu**: Right-click access to all file operations
-
-### 4. Vector Store Management
-
-- **Organization Vector Store**: Named "org-files-{organizationId}"
-- **Agent Vector Stores**: Named "agent-files-{agentId}"
-- **Automatic Creation**: Vector stores created on-demand when files are uploaded
-- **OpenAI Integration**: Files automatically processed for AI search
-
-## Technical Implementation
-
-### File Service Updates
+#### Implementation Details
 
 ```typescript
-// New functions added to fileService.ts
--getOrCreateAgentVectorStore(agentId, organizationId) -
-  getVectorStoreIdForAgent(agentId) -
-  transferFile(fileId, targetAgentId, sourceAgentId, organizationId) -
-  listAgentFiles(agentId, organizationId);
+// AgentKnowledgeTab component structure
+interface AgentKnowledgeTabProps {
+  agentId: string;
+}
+
+// Key features:
+// - Uses agent-specific knowledge hooks
+// - Filters knowledge items by agent_id
+// - Provides agent-specific upload context
+// - Shows agent-specific sync status
 ```
 
-### Database Schema
+### 2. Agent-Specific Vector Stores
 
-- Added `agent_id` field to `knowledge_items` table
-- Files with `agent_id = null` are organization-level
-- Files with `agent_id` set are agent-specific
+#### Vector Store Naming Convention
 
-### Component Structure
+- **Agent Stores**: `agent-files-{agentId}`
+- **Organization Stores**: `org-files-{organizationId}`
+- **Purpose**: Isolate agent knowledge from organization-wide knowledge
 
+#### Database Schema
+
+```sql
+-- knowledge_items table supports agent-specific items
+CREATE TABLE knowledge_items (
+  id UUID PRIMARY KEY,
+  organization_id UUID NOT NULL,
+  agent_id UUID NULL,  -- NULL for org-wide, agent ID for agent-specific
+  title TEXT NOT NULL,
+  type TEXT NOT NULL,  -- 'file', 'snippet', 'link'
+  content TEXT,        -- For snippets
+  file_path TEXT,      -- For files
+  url TEXT,           -- For links
+  ai_processed BOOLEAN DEFAULT FALSE,
+  ai_file_id TEXT,    -- OpenAI file ID
+  created_at TIMESTAMP DEFAULT NOW(),
+  updated_at TIMESTAMP DEFAULT NOW()
+);
 ```
-KnowledgeFilesTab.tsx (Main interface)
-├── AddKnowledgeItemDialog.tsx (Modal wrapper)
-├── AddFileForm.tsx (Upload form with agent selection)
-├── useAgentList.ts (Hook for fetching agents)
-└── fileService.ts (Backend operations)
+
+#### Vector Store Management
+
+- **Creation**: Automatic creation when first agent-specific file is uploaded
+- **Isolation**: Each agent has its own vector store for knowledge isolation
+- **Fallback**: If agent-specific store fails, graceful degradation to organization store
+
+### 3. File Upload Workflow
+
+#### Agent-Specific Upload Process
+
+1. **Context Detection**: UI detects agent context from route/props
+2. **Agent Selection**: Form automatically sets agent-specific mode
+3. **Database Save**: Knowledge item saved with `agent_id` field set
+4. **Vector Store**: File uploaded to agent-specific vector store
+5. **AI Processing**: File processed and `ai_processed` flag updated
+
+#### Form Modifications
+
+```typescript
+// AddFileForm.tsx modifications for agent context
+interface AddFileFormProps {
+  onSuccess: (item?: KnowledgeItem) => void;
+  agentId?: string | null; // Agent context from parent
+}
+
+// Key changes:
+// - Auto-enable agent-specific mode when agentId provided
+// - Remove agent selection toggle when in agent context
+// - Update descriptions to reflect agent-specific upload
+// - Set agent_id in database record
 ```
 
-## UI Components and Patterns
+### 4. Service Layer Updates
 
-### Agent Selection Interface
+#### FileService Enhancements
 
-- **Switch Component**: Toggle between organization/agent-specific
-- **Select Component**: Agent dropdown with user icons
-- **Alert Components**: Visual feedback for upload destination
-- **Validation**: Prevents submission without agent selection when required
+```typescript
+// New agent-specific functions in fileService.ts
+export async function getOrCreateAgentVectorStore(
+  agentId: string,
+  organizationId: string
+): Promise<{ success: boolean; data?: VectorStoreResponse; error?: string }>;
 
-### File Browser Interface
+export async function transferFile(
+  fileId: string,
+  targetAgentId: string,
+  sourceAgentId: string | null,
+  organizationId: string
+): Promise<{ success: boolean; data?: any; error?: string }>;
 
-- **Sidebar Navigation**: Folder tree with file counts
-- **File List View**: Cards with file metadata and actions
-- **Context Menu**: Right-click operations (download, move, delete)
-- **Hover Actions**: Quick access buttons on file hover
-- **Empty States**: Helpful messaging when folders are empty
+export async function listAgentFiles(
+  agentId: string,
+  organizationId: string
+): Promise<{ success: boolean; data?: any[]; error?: string }>;
+```
 
-### File Operations
+#### Edge Function Support
 
-- **Transfer Dialog**: Visual agent selection instead of dropdown
-- **Delete Confirmation**: Standard alert dialog with file name
-- **Download Progress**: Toast notifications and loading states
-- **Error Handling**: Comprehensive error messages and retry options
+- **Agent Vector Store Creation**: `createAgentVectorStore` action
+- **File Transfer**: `transferFile` action for moving files between agents
+- **Agent File Listing**: `listAgentFiles` action for agent-specific file queries
 
-## Vector Store Architecture
+## UI/UX Implementation
 
-### Organization Files
+### 1. Agent Detail Page Integration
 
-- **Vector Store Name**: `org-files-{organizationId}`
-- **Access**: Available to all agents in the organization
-- **Use Case**: Shared documents, company policies, general knowledge
+#### Tab Structure
 
-### Agent Files
+```typescript
+// AgentDetailTabs.tsx - Updated tab structure
+const tabs = [
+  { key: "settings", label: "Settings", icon: Settings },
+  { key: "preview", label: "Preview", icon: Eye },
+  { key: "fields-pre-chat", label: "Fields", icon: FormInput },
+  { key: "publish", label: "Publish", icon: Share },
+  { key: "conversations", label: "Conversations", icon: MessageSquare },
+  { key: "skills", label: "Skills", icon: Zap },
+  { key: "knowledge", label: "Knowledge", icon: Files }, // NEW TAB
+  { key: "rules", label: "Rules", icon: Book },
+];
+```
 
-- **Vector Store Name**: `agent-files-{agentId}`
-- **Access**: Only available to the specific agent
-- **Use Case**: Agent-specific training data, specialized knowledge
+#### Context-Aware Forms
 
-### File Processing Flow
+- **Automatic Agent Context**: Forms detect agent context and adjust behavior
+- **Simplified UI**: Remove agent selection when context is clear
+- **Clear Labeling**: Update form descriptions to reflect agent-specific uploads
+- **Visual Feedback**: Show which agent files are being uploaded to
 
-1. File uploaded to Supabase Storage
-2. Record created in `knowledge_items` table with `agent_id`
-3. File uploaded to OpenAI for processing
-4. Appropriate vector store retrieved/created
-5. File attached to vector store
-6. Database updated with `ai_processed` status
+### 2. Knowledge Management Forms
 
-## Key Design Decisions
+#### AddFileForm Agent Integration
 
-### 1. Backward Compatibility
+```typescript
+// Agent-specific behavior in AddFileForm
+const [isAgentSpecific, setIsAgentSpecific] = useState(!!initialAgentId);
+const [selectedAgentId, setSelectedAgentId] = useState<string | null>(
+  initialAgentId || null
+);
 
-- Existing organization-level files remain accessible
-- No migration required for existing data
-- Gradual adoption of agent-specific features
+// When agentId prop is provided:
+// - isAgentSpecific defaults to true
+// - selectedAgentId defaults to provided agentId
+// - Agent selection toggle is hidden
+// - Form descriptions updated for agent context
+```
 
-### 2. Vector Store Naming Convention
+#### AddSnippetForm Agent Integration
 
-- Clear, predictable naming pattern
-- Easy to identify organization vs agent stores
-- Supports multiple organizations and agents
+- **Similar Pattern**: Same agent context detection as file form
+- **Agent-Specific Snippets**: Snippets saved with agent_id when in agent context
+- **Vector Store Routing**: Snippets uploaded to agent-specific vector store
 
-### 3. UI/UX Approach
+#### AddLinkForm Agent Integration
 
-- Familiar desktop file manager experience
-- Context menus for power users
-- Visual folder metaphor for organization
-- Clear visual indicators for file ownership
+- **Consistent Behavior**: Links also support agent-specific association
+- **Metadata Tracking**: Links saved with agent_id for proper filtering
 
-### 4. File Transfer Logic
+### 3. Visual Indicators and Feedback
 
-- Files can be moved between agents
-- Organization files can be moved to agents
-- Agent files can be moved to organization or other agents
-- Vector store associations updated automatically
+#### Agent Context Indicators
 
-## Performance Considerations
+```typescript
+// Visual feedback for agent-specific uploads
+{selectedAgentId && (
+  <Alert className="mt-2">
+    <User className="h-4 w-4" />
+    <AlertTitle>Agent-Specific File</AlertTitle>
+    <AlertDescription>
+      This file will be uploaded for <strong>{getSelectedAgentName()}</strong>
+      and will only be accessible to that agent.
+    </AlertDescription>
+  </Alert>
+)}
+```
 
-### 1. Lazy Loading
+#### Processing Status
 
-- Agent list loaded once and cached
-- File lists filtered client-side for responsiveness
-- Vector stores created only when needed
+- **AI Processing Indicators**: Show sync status for agent-specific items
+- **Retry Buttons**: Allow retry of failed AI processing for agent items
+- **Success Messages**: Confirm successful upload to agent-specific vector store
 
-### 2. Error Recovery
+## Technical Implementation Details
 
-- Retry mechanisms for failed AI processing
-- Graceful degradation when vector stores unavailable
-- Clear error messages with actionable steps
+### 1. Database Queries
 
-### 3. Memory Management
+#### Agent-Specific Knowledge Retrieval
 
-- Efficient file filtering and sorting
-- Minimal re-renders with proper React patterns
-- Cleanup of event listeners and subscriptions
+```sql
+-- Get all knowledge items for a specific agent
+SELECT * FROM knowledge_items
+WHERE agent_id = $1
+ORDER BY created_at DESC;
 
-## Future Enhancement Opportunities
+-- Get organization-wide knowledge (accessible to all agents)
+SELECT * FROM knowledge_items
+WHERE organization_id = $1 AND agent_id IS NULL
+ORDER BY created_at DESC;
 
-### 1. Bulk Operations
+-- Get all knowledge accessible to an agent (agent-specific + org-wide)
+SELECT * FROM knowledge_items
+WHERE organization_id = $1 AND (agent_id = $2 OR agent_id IS NULL)
+ORDER BY created_at DESC;
+```
 
-- Multi-select files for batch operations
-- Bulk transfer between agents
-- Batch delete with confirmation
+#### AI Processing Status Tracking
 
-### 2. File Sharing
+```sql
+-- Check AI processing status for agent items
+SELECT
+  type,
+  ai_processed,
+  COUNT(*) as count
+FROM knowledge_items
+WHERE agent_id = $1
+GROUP BY type, ai_processed;
+```
 
-- Share agent files with other agents temporarily
-- Permission-based access control
-- File sharing history and audit logs
+### 2. Vector Store Management
 
-### 3. Advanced Search
+#### Agent Vector Store Creation
 
-- Search across agent files
-- Filter by file type, date, processing status
-- Full-text search within file contents
+```typescript
+// Edge function logic for agent vector stores
+if (action === "createAgentVectorStore") {
+  const { agentId, organizationId } = body;
+  const vectorStoreName = `agent-files-${agentId}`;
 
-### 4. File Versioning
+  // Create or get existing vector store
+  const vectorStore = await createOrGetVectorStore(vectorStoreName);
 
-- Track file updates and changes
-- Version history for important documents
-- Rollback capabilities
+  // Save mapping in database (when constraints are fixed)
+  // await saveVectorStoreMapping(organizationId, agentId, vectorStore.id);
 
-## Testing Considerations
+  return vectorStore;
+}
+```
 
-### 1. File Upload Testing
+#### File Attachment Logic
 
-- Test organization vs agent-specific uploads
-- Verify vector store creation and association
-- Test file processing and AI integration
+```typescript
+// Determine which vector store to use
+const vectorStoreResult = finalAgentId
+  ? await fileService.getOrCreateAgentVectorStore(finalAgentId, orgId)
+  : await fileService.getOrCreateVectorStore("knowledge", orgId);
+```
 
-### 2. File Operations Testing
+### 3. Error Handling
 
-- Download functionality across different file types
-- Transfer operations between agents
-- Delete operations with proper cleanup
+#### Agent-Specific Error Scenarios
 
-### 3. UI/UX Testing
+1. **Agent Not Found**: Handle cases where agent ID is invalid
+2. **Vector Store Creation Failure**: Fallback to organization store
+3. **Permission Issues**: Ensure user has access to agent
+4. **Database Constraint Violations**: Handle agent_id foreign key constraints
 
-- Context menu functionality
-- Responsive design across devices
-- Accessibility compliance
+#### Graceful Degradation
 
-### 4. Error Scenario Testing
+- **Fallback to Organization Store**: If agent-specific store fails
+- **Continue Without Database Tracking**: If vector store mapping fails
+- **Retry Mechanisms**: Allow retry of failed agent-specific operations
 
-- Network failures during upload
-- Vector store creation failures
-- File corruption or invalid formats
+## Current Status and Issues
 
-## Maintenance Notes
+### ✅ Implemented Features
 
-### 1. Vector Store Cleanup
+- Agent Knowledge tab in agent detail page
+- Agent-specific file upload forms
+- Agent-specific vector store creation
+- Database schema supports agent_id field
+- UI context detection and automatic agent mode
+- Visual indicators for agent-specific uploads
 
-- Monitor for orphaned vector stores
-- Implement cleanup for deleted agents
-- Regular maintenance of file associations
+### ⚠️ Known Issues
 
-### 2. Storage Management
+1. **Database Constraints**: `vector_store_mappings` table needs constraint fixes
+2. **AI Processing Status**: Need to verify `ai_processed` updates work correctly
+3. **Error Recovery**: Limited automatic retry for failed operations
+4. **Performance**: No caching for vector store IDs
 
-- Monitor Supabase storage usage
-- Implement file size limits and quotas
-- Archive or compress old files
+### 🔄 In Progress
 
-### 3. Performance Monitoring
+- Debugging AI processing status updates
+- Fixing database constraint issues
+- Improving error handling and retry mechanisms
 
-- Track file upload success rates
-- Monitor vector store performance
-- Watch for memory leaks in file operations
+## Future Enhancements
 
-## Related Components and Files
+### 1. Advanced Agent Features
 
-### Core Files
+- **File Transfer Between Agents**: Move files from one agent to another
+- **Bulk Operations**: Upload multiple files to agent at once
+- **Agent Knowledge Analytics**: Track usage and effectiveness of agent knowledge
 
-- `src/components/knowledge/KnowledgeFilesTab.tsx`
-- `src/components/knowledge/forms/AddFileForm.tsx`
-- `src/services/fileService.ts`
-- `src/hooks/agent/useAgentList.ts`
+### 2. Permission and Security
 
-### Supporting Files
+- **Agent Access Control**: Ensure users can only access agents they own
+- **Knowledge Isolation**: Verify agent knowledge is properly isolated
+- **Audit Trail**: Track who uploads what to which agent
 
-- `src/hooks/knowledge/useKnowledgeItems.ts`
-- `src/types/knowledge.ts`
-- `supabase/functions/file-service/index.ts`
+### 3. Performance Optimizations
+
+- **Vector Store Caching**: Cache vector store IDs to reduce API calls
+- **Batch Processing**: Support batch uploads for multiple files
+- **Lazy Loading**: Load agent knowledge on demand
+
+### 4. User Experience
+
+- **Drag and Drop**: Support drag-and-drop file uploads
+- **Progress Indicators**: Show upload progress for large files
+- **Bulk Management**: Select and manage multiple knowledge items
+
+## Related Components
 
 ### Database Tables
 
-- `knowledge_items` (with agent_id field)
-- `agents` (for agent selection)
-- `organizations` (for organization context)
+- **`knowledge_items`**: Main storage with agent_id support
+- **`agents`**: Agent definitions and metadata
+- **`vector_store_mappings`**: Vector store ID tracking (needs fixes)
 
-This implementation provides a solid foundation for agent-specific file management while maintaining the flexibility to expand with additional features as needed.
+### UI Components
+
+- **`AgentKnowledgeTab`**: Main agent knowledge management interface
+- **`AddFileForm`**: File upload with agent context
+- **`AddSnippetForm`**: Snippet creation with agent context
+- **`AddLinkForm`**: Link management with agent context
+
+### Services
+
+- **`fileService.ts`**: Client-side service for file operations
+- **`file-service` Edge Function**: Server-side OpenAI integration
+- **Knowledge hooks**: React hooks for knowledge management
+
+### Integration Points
+
+- **Agent Detail Page**: Main entry point for agent knowledge management
+- **Chat Interface**: Uses agent-specific knowledge for RAG
+- **Organization Knowledge**: Fallback and shared knowledge access
