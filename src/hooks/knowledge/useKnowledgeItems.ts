@@ -3,7 +3,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import fileService from "@/services/fileService";
-import { checkPlanLimits } from "@/lib/planLimits";
+import { checkPlanLimits, PlanLimitError } from "@/lib/planLimits";
 
 export type KnowledgeItemType = "snippet" | "file" | "link";
 
@@ -110,8 +110,10 @@ export const useCreateKnowledgeItem = () => {
     }
 
     // Restrict by plan: check knowledge items limit
-    const limitError = await checkPlanLimits(organization.id, 'knowledge_items');
-    if (limitError) {
+    let limitError: PlanLimitError | null = null;
+    try {
+      limitError = await checkPlanLimits(organization.id, 'knowledge_items');
+    } catch (err) {
       setError(limitError.message);
       toast({
         variant: "destructive",
