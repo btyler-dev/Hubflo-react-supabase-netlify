@@ -1,607 +1,211 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { corsHeaders } from "../_shared/cors.ts";
 
-import {
-  corsHeaders,
-  createErrorResponse,
-  createSuccessResponse,
-  validateCredentials,
-} from "@/utils.ts";
-import * as logger from "@/logger.ts";
-import * as fileService from "@/file-service.ts";
-import * as vectorStoreService from "@/vector-store-service.ts";
-import {
-  FileUploadRequest,
-  TextUploadRequest,
-  FileDeleteRequest,
-  FileListRequest,
-  VectorStoreFileListRequest,
-  AgentFilesListRequest,
-  TransferFileRequest,
-  VectorStoreRequest,
-} from "@/types.ts";
-
-/**
- * Main entry point for the file-service edge function
- */
 serve(async (req) => {
-  // Handle CORS preflight requests
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    // Validate API credentials
-    const { openAIApiKey } = validateCredentials();
+    // Get OpenAI API key
+    const openAIApiKey = Deno.env.get("OPENAI_API_KEY");
 
-    // Handle file upload (multipart/form-data)
-    if (req.headers.get("content-type")?.includes("multipart/form-data")) {
-      return await handleFileUpload(req, openAIApiKey);
+    if (!openAIApiKey) {
+      throw new Error("Missing OpenAI API key");
     }
 
-    // Parse JSON request
-    const body = await req.json();
+    // Log the request information
+    console.log(`[DEBUG] Processing ${req.method} request to ${req.url}`);
+    console.log(`[DEBUG] Content-Type: ${req.headers.get("content-type")}`);
 
-    // Extract action from request
-    const { action } = body;
+    // Handle file upload
+    if (req.headers.get("content-type")?.includes("multipart/form-data")) {
+      const formData = await req.formData();
+      const file = formData.get("file") as File;
+      const purpose = (formData.get("purpose") as string) || "assistants";
+      const sourceType = (formData.get("source_type") as string) || null;
+      const agentId = (formData.get("agent_id") as string) || null;
+      const organizationId =
+        (formData.get("organization_id") as string) || null;
 
-    logger.info(`Processing ${action} request`, "GENERAL");
-
-    // Route to appropriate handler based on action
-    switch (action) {
-      case "createVectorStore":
-        return await handleCreateVectorStore(body, openAIApiKey);
-      case "attachFile":
-        return await handleAttachFile(body, openAIApiKey);
-      case "uploadTextAsFile":
-        return await handleUploadTextAsFile(body, openAIApiKey);
-      case "deleteFile":
-        return await handleDeleteFile(body, openAIApiKey);
-      case "listFiles":
-        return await handleListFiles(body, openAIApiKey);
-      case "listFilesInVectorStore":
-        return await handleListFilesInVectorStore(body, openAIApiKey);
-      // New agent-specific actions
-      case "listAgentFiles":
-        return await handleListAgentFiles(body, openAIApiKey);
-      case "transferFile":
-        return await handleTransferFile(body, openAIApiKey);
-      case "createAgentVectorStore":
-        return await handleCreateAgentVectorStore(body, openAIApiKey);
-      default:
-        return new Response(JSON.stringify({ error: "Invalid action" }), {
+      if (!file) {
+        return new Response(JSON.stringify({ error: "No file provided" }), {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
-    }
-  } catch (error) {
-    logger.error("Unhandled error in file-service:", "GENERAL", error);
-    return createErrorResponse(error);
-  }
-});
+      }
 
-/**
- * Handle file upload request
- */
-async function handleFileUpload(
-  req: Request,
-  apiKey: string
-): Promise<Response> {
-  const uploadStartTime = Date.now();
-
-  try {
-    logger.info("🚀 Processing file upload request", "UPLOAD");
-
-    // Parse form data
-    const formData = await req.formData();
-    const file = formData.get("file") as File;
-    const purpose = (formData.get("purpose") as string) || "assistants";
-    const sourceType = (formData.get("source_type") as string) || null;
-
-    // Get agent_id and organization_id if provided
-    const agentId = (formData.get("agent_id") as string) || null;
-    const organizationId = (formData.get("organization_id") as string) || null;
-
-    // Validate request
-    if (!file) {
-      logger.error("No file provided in upload request", "UPLOAD");
-      return new Response(
-        JSON.stringify({ error: "No file provided in the request" }),
-        {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
+      // Log information about the upload
+      console.log(
+        `Uploading file: ${file.name}, size: ${file.size} bytes, type: ${
+          file.type
+        }, source: ${sourceType || "unknown"}, agent: ${agentId || "none"}, org: ${organizationId || "none"}`
       );
-    }
 
-    // Log detailed file upload information
-    logger.logFileUpload(file, purpose, sourceType, agentId, organizationId);
+      // Prepare form data for OpenAI
+      const openAIFormData = new FormData();
+      openAIFormData.append("file", file);
+      openAIFormData.append("purpose", purpose);
 
-    // Upload the file to OpenAI
-    logger.info("📤 Starting file upload to OpenAI", "UPLOAD");
-    const fileUploadStartTime = Date.now();
+      // Upload to OpenAI
+      const uploadResponse = await fetch("https://api.openai.com/v1/files", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${openAIApiKey}`,
+        },
+        body: openAIFormData,
+      });
 
-    const result = await fileService.uploadFile(
-      file,
-      purpose,
-      sourceType,
-      apiKey,
-      agentId || undefined,
-      organizationId || undefined
-    );
-
-    const fileUploadEndTime = Date.now();
-    logger.logTiming(
-      "File upload to OpenAI",
-      fileUploadStartTime,
-      fileUploadEndTime
-    );
-
-    logger.success(`File uploaded to OpenAI successfully`, "UPLOAD", {
-      fileId: result.id,
-      filename: result.filename,
-      bytes: result.bytes,
-      purpose: result.purpose,
-    });
-
-    // If agent ID and organization ID are provided, handle vector store attachment
-    if (agentId && organizationId) {
-      try {
-        logger.info(
-          `🔗 Processing agent-specific vector store attachment`,
-          "VECTOR"
+      if (!uploadResponse.ok) {
+        const error = await uploadResponse.json();
+        throw new Error(
+          `OpenAI API error: ${uploadResponse.status} - ${
+            error.error?.message || "Unknown error"
+          }`
         );
-        const vectorStoreStartTime = Date.now();
+      }
 
-        // Get or create the agent's vector store
-        const vectorStore =
-          await vectorStoreService.getOrCreateAgentVectorStore(
-            agentId,
-            organizationId,
-            apiKey
+      const data = await uploadResponse.json();
+
+      // Add source_type to response if it was provided
+      if (sourceType) {
+        data.source_type = sourceType;
+      }
+
+      // If agent_id and organization_id are provided, try to attach to agent vector store
+      if (agentId && organizationId) {
+        try {
+          console.log(
+            `[DEBUG] Processing agent-specific vector store for agent ${agentId}`
           );
 
-        logger.logVectorStoreOperation(
-          "get_or_create",
-          vectorStore.id,
-          result.id,
-          true
-        );
+          // Create agent-specific vector store name
+          const vectorStoreName = `agent-files-${agentId}`;
 
-        // Attach the file to the agent's vector store
-        await vectorStoreService.attachFileToVectorStore(
-          vectorStore.id,
-          result.id,
-          apiKey
-        );
+          // Try to get or create the vector store
+          let vectorStoreId = null;
 
-        const vectorStoreEndTime = Date.now();
-        logger.logTiming(
-          "Vector store attachment",
-          vectorStoreStartTime,
-          vectorStoreEndTime
-        );
+          // First try to list existing vector stores to find the agent's store
+          try {
+            const listResponse = await fetch(
+              "https://api.openai.com/v1/vector_stores",
+              {
+                method: "GET",
+                headers: {
+                  Authorization: `Bearer ${openAIApiKey}`,
+                  "OpenAI-Beta": "assistants=v2",
+                  "Content-Type": "application/json",
+                },
+              }
+            );
 
-        logger.logVectorStoreOperation(
-          "attach_file",
-          vectorStore.id,
-          result.id,
-          true
-        );
-        logger.success(
-          `File attached to agent vector store successfully`,
-          "VECTOR",
-          {
-            vectorStoreId: vectorStore.id,
-            fileId: result.id,
-            agentId,
-            organizationId,
+            if (listResponse.ok) {
+              const vectorStores = await listResponse.json();
+              const existingStore = vectorStores.data?.find(
+                (store: any) => store.name === vectorStoreName
+              );
+
+              if (existingStore) {
+                vectorStoreId = existingStore.id;
+                console.log(
+                  `[DEBUG] Found existing agent vector store: ${vectorStoreId}`
+                );
+              }
+            }
+          } catch (listError) {
+            console.log(
+              `[DEBUG] Could not list vector stores: ${listError.message}`
+            );
           }
-        );
-      } catch (vectorError) {
-        logger.logVectorStoreOperation(
-          "attach_file",
-          "unknown",
-          result.id,
-          false
-        );
-        logger.error(
-          "Error handling agent vector store:",
-          "VECTOR",
-          vectorError
-        );
-        // Continue despite vector store error, since the file is already uploaded
-        logger.info(
-          "Continuing despite vector store error - file upload was successful",
-          "UPLOAD"
-        );
-      }
-    }
 
-    const totalEndTime = Date.now();
-    logger.logTiming(
-      "Complete file upload process",
-      uploadStartTime,
-      totalEndTime
-    );
+          // If no existing store found, create a new one
+          if (!vectorStoreId) {
+            try {
+              const createResponse = await fetch(
+                "https://api.openai.com/v1/vector_stores",
+                {
+                  method: "POST",
+                  headers: {
+                    Authorization: `Bearer ${openAIApiKey}`,
+                    "OpenAI-Beta": "assistants=v2",
+                    "Content-Type": "application/json",
+                  },
+                  body: JSON.stringify({ name: vectorStoreName }),
+                }
+              );
 
-    logger.success("🎉 File upload process completed successfully", "UPLOAD", {
-      fileId: result.id,
-      filename: result.filename,
-      totalDuration: `${totalEndTime - uploadStartTime}ms`,
-      hasVectorStore: !!(agentId && organizationId),
-    });
+              if (createResponse.ok) {
+                const newStore = await createResponse.json();
+                vectorStoreId = newStore.id;
+                console.log(
+                  `[DEBUG] Created new agent vector store: ${vectorStoreId}`
+                );
+              } else {
+                console.log(
+                  `[DEBUG] Could not create vector store: ${createResponse.status}`
+                );
+              }
+            } catch (createError) {
+              console.log(
+                `[DEBUG] Error creating vector store: ${createError.message}`
+              );
+            }
+          }
 
-    return createSuccessResponse(result);
-  } catch (error) {
-    const errorEndTime = Date.now();
-    logger.logTiming(
-      "Failed file upload process",
-      uploadStartTime,
-      errorEndTime
-    );
-    logger.error("❌ Error processing file upload:", "UPLOAD", error);
-    return createErrorResponse(error);
-  }
-}
+          // If we have a vector store, attach the file
+          if (vectorStoreId) {
+            try {
+              const attachResponse = await fetch(
+                `https://api.openai.com/v1/vector_stores/${vectorStoreId}/files`,
+                {
+                  method: "POST",
+                  headers: {
+                    Authorization: `Bearer ${openAIApiKey}`,
+                    "OpenAI-Beta": "assistants=v2",
+                    "Content-Type": "application/json",
+                  },
+                  body: JSON.stringify({ file_id: data.id }),
+                }
+              );
 
-/**
- * Handle create vector store request
- */
-async function handleCreateVectorStore(
-  body: VectorStoreRequest,
-  apiKey: string
-): Promise<Response> {
-  try {
-    logger.info("Processing create vector store request", "VECTOR");
-
-    const { name } = body;
-
-    // Validate request
-    if (!name) {
-      return new Response(
-        JSON.stringify({ error: "Vector store name is required" }),
-        {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
-      );
-    }
-
-    // Create the vector store
-    const result = await vectorStoreService.getOrCreateVectorStore(
-      name,
-      apiKey
-    );
-
-    return createSuccessResponse(result);
-  } catch (error) {
-    logger.error("Error creating vector store:", "VECTOR", error);
-    return createErrorResponse(error);
-  }
-}
-
-/**
- * Handle create agent vector store request
- */
-async function handleCreateAgentVectorStore(
-  body: VectorStoreRequest,
-  apiKey: string
-): Promise<Response> {
-  try {
-    logger.info("Processing create agent vector store request", "VECTOR");
-
-    const { agentId, organizationId } = body;
-
-    // Validate request
-    if (!agentId || !organizationId) {
-      return new Response(
-        JSON.stringify({ error: "Agent ID and Organization ID are required" }),
-        {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
-      );
-    }
-
-    // Create the agent vector store
-    const result = await vectorStoreService.getOrCreateAgentVectorStore(
-      agentId,
-      organizationId,
-      apiKey
-    );
-
-    return createSuccessResponse(result);
-  } catch (error) {
-    logger.error("Error creating agent vector store:", "VECTOR", error);
-    return createErrorResponse(error);
-  }
-}
-
-/**
- * Handle attach file to vector store request
- */
-async function handleAttachFile(
-  body: VectorStoreRequest,
-  apiKey: string
-): Promise<Response> {
-  try {
-    logger.info("Processing attach file request", "VECTOR");
-
-    const { vectorStoreId, fileId } = body;
-
-    // Validate request
-    if (!vectorStoreId || !fileId) {
-      return new Response(
-        JSON.stringify({ error: "Vector store ID and file ID are required" }),
-        {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
-      );
-    }
-
-    // Attach the file to the vector store
-    const result = await vectorStoreService.attachFileToVectorStore(
-      vectorStoreId,
-      fileId,
-      apiKey
-    );
-
-    return createSuccessResponse(result);
-  } catch (error) {
-    logger.error("Error attaching file to vector store:", "VECTOR", error);
-    return createErrorResponse(error);
-  }
-}
-
-/**
- * Handle upload text as file request
- */
-async function handleUploadTextAsFile(
-  body: TextUploadRequest,
-  apiKey: string
-): Promise<Response> {
-  try {
-    logger.info("Processing upload text as file request", "UPLOAD");
-
-    const { content, filename, agent_id, organization_id } = body;
-
-    // Validate request
-    if (!content || !filename) {
-      return new Response(
-        JSON.stringify({ error: "Content and filename are required" }),
-        {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
-      );
-    }
-
-    // Upload the text as a file
-    const result = await fileService.uploadTextAsFile(
-      content,
-      filename,
-      apiKey,
-      agent_id,
-      organization_id
-    );
-
-    // If agent ID and organization ID are provided, handle vector store attachment
-    if (agent_id && organization_id) {
-      try {
-        logger.info(
-          `Processing agent-specific vector store for text file`,
-          "VECTOR"
-        );
-
-        // Get or create the agent's vector store
-        const vectorStore =
-          await vectorStoreService.getOrCreateAgentVectorStore(
-            agent_id,
-            organization_id,
-            apiKey
+              if (attachResponse.ok) {
+                console.log(
+                  `[DEBUG] File attached to agent vector store successfully`
+                );
+              } else {
+                console.log(
+                  `[DEBUG] Could not attach file to vector store: ${attachResponse.status}`
+                );
+              }
+            } catch (attachError) {
+              console.log(
+                `[DEBUG] Error attaching file to vector store: ${attachError.message}`
+              );
+            }
+          }
+        } catch (vectorError) {
+          console.log(
+            `[DEBUG] Vector store processing failed, but file upload succeeded: ${vectorError.message}`
           );
-
-        // Attach the file to the agent's vector store
-        await vectorStoreService.attachFileToVectorStore(
-          vectorStore.id,
-          result.id,
-          apiKey
-        );
-
-        logger.info(
-          `Text file attached to agent vector store: ${vectorStore.id}`,
-          "VECTOR"
-        );
-      } catch (vectorError) {
-        logger.error(
-          "Error handling agent vector store:",
-          "VECTOR",
-          vectorError
-        );
-        // Continue despite vector store error, since the file is already uploaded
+        }
       }
-    }
 
-    return createSuccessResponse(result);
-  } catch (error) {
-    logger.error("Error uploading text as file:", "UPLOAD", error);
-    return createErrorResponse(error);
-  }
-}
-
-/**
- * Handle delete file request
- */
-async function handleDeleteFile(
-  body: FileDeleteRequest,
-  apiKey: string
-): Promise<Response> {
-  try {
-    logger.info("Processing delete file request", "DELETE");
-
-    const { fileId, agent_id } = body;
-
-    // Validate request
-    if (!fileId) {
-      return new Response(JSON.stringify({ error: "File ID is required" }), {
-        status: 400,
+      return new Response(JSON.stringify(data), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    // Delete the file
-    const result = await fileService.deleteFile(fileId, apiKey, agent_id);
-
-    return createSuccessResponse(result);
-  } catch (error) {
-    logger.error("Error deleting file:", "DELETE", error);
-    return createErrorResponse(error);
-  }
-}
-
-/**
- * Handle list files request
- */
-async function handleListFiles(
-  body: FileListRequest,
-  apiKey: string
-): Promise<Response> {
-  try {
-    logger.info("Processing list files request", "FILE");
-
-    const { purpose, agent_id } = body;
-
-    // List files from OpenAI
-    const result = await fileService.listFiles(apiKey, purpose, agent_id);
-
-    return createSuccessResponse(result);
-  } catch (error) {
-    logger.error("Error listing files:", "FILE", error);
-    return createErrorResponse(error);
-  }
-}
-
-/**
- * Handle list files in vector store request
- */
-async function handleListFilesInVectorStore(
-  body: VectorStoreFileListRequest,
-  apiKey: string
-): Promise<Response> {
-  try {
-    logger.info("Processing list files in vector store request", "VECTOR");
-
-    const { vectorStoreId } = body;
-
-    // Validate request
-    if (!vectorStoreId) {
-      return new Response(
-        JSON.stringify({ error: "Vector store ID is required" }),
-        {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
-      );
-    }
-
-    // List files in the vector store
-    const result = await vectorStoreService.listFilesInVectorStore(
-      vectorStoreId,
-      apiKey
-    );
-
-    return createSuccessResponse(result);
-  } catch (error) {
-    logger.error("Error listing files in vector store:", "VECTOR", error);
-    return createErrorResponse(error);
-  }
-}
-
-/**
- * Handle list agent files request
- */
-async function handleListAgentFiles(
-  body: AgentFilesListRequest,
-  apiKey: string
-): Promise<Response> {
-  try {
-    logger.info("Processing list agent files request", "FILE");
-
-    const { agent_id, organization_id } = body;
-
-    // Validate request
-    if (!agent_id || !organization_id) {
-      return new Response(
-        JSON.stringify({ error: "Agent ID and Organization ID are required" }),
-        {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
-      );
-    }
-
+    // Handle JSON requests for vector store operations
+    let body;
     try {
-      // Get the agent's vector store
-      const vectorStore = await vectorStoreService.getOrCreateAgentVectorStore(
-        agent_id,
-        organization_id,
-        apiKey
-      );
-
-      // Get files from that vector store
-      const result = await vectorStoreService.listFilesInVectorStore(
-        vectorStore.id,
-        apiKey
-      );
-
-      return createSuccessResponse({
-        agent_id,
-        organization_id,
-        vector_store_id: vectorStore.id,
-        files: result.data,
-      });
-    } catch (vectorStoreError) {
-      logger.error(
-        "Error with agent vector store:",
-        "VECTOR",
-        vectorStoreError
-      );
-
-      // Fallback to regular file listing filtered by agent ID
-      const allFiles = await fileService.listFiles(apiKey, undefined, agent_id);
-
-      return createSuccessResponse({
-        agent_id,
-        organization_id,
-        files: allFiles.data,
-        message:
-          "Retrieved from general file list, agent vector store error occurred",
-      });
-    }
-  } catch (error) {
-    logger.error("Error listing agent files:", "FILE", error);
-    return createErrorResponse(error);
-  }
-}
-
-/**
- * Handle transfer file request
- */
-async function handleTransferFile(
-  body: TransferFileRequest,
-  apiKey: string
-): Promise<Response> {
-  try {
-    logger.info("Processing transfer file request", "FILE");
-
-    const { file_id, target_agent_id, source_agent_id, organization_id } = body;
-
-    // Validate request
-    if (!file_id || !target_agent_id || !organization_id) {
+      body = await req.json();
+      console.log(`[DEBUG] Request body action: ${body.action}`);
+    } catch (parseError) {
+      console.error("[ERROR] Failed to parse request JSON:", parseError);
       return new Response(
         JSON.stringify({
-          error: "File ID, Target Agent ID, and Organization ID are required",
+          error: "Invalid JSON in request body",
+          details: parseError.message,
         }),
         {
           status: 400,
@@ -610,23 +214,670 @@ async function handleTransferFile(
       );
     }
 
-    // Transfer the file
-    const result = await fileService.transferFile(
-      file_id,
-      target_agent_id,
-      source_agent_id || null,
-      organization_id,
-      apiKey
-    );
+    const { action } = body;
 
-    // This would also handle:
-    // 1. Removing the file from the source agent's vector store (if applicable)
-    // 2. Adding the file to the target agent's vector store
-    // These operations would be implemented in a real system
+    if (action === "createVectorStore") {
+      const { name } = body;
 
-    return createSuccessResponse(result);
+      if (!name) {
+        return new Response(
+          JSON.stringify({ error: "Vector store name is required" }),
+          {
+            status: 400,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          }
+        );
+      }
+
+      // Try to get existing vector store first
+      try {
+        console.log(
+          `[DEBUG] Listing vector stores to check for existing store named: ${name}`
+        );
+        const listResponse = await fetch(
+          "https://api.openai.com/v1/vector_stores",
+          {
+            method: "GET",
+            headers: {
+              Authorization: `Bearer ${openAIApiKey}`,
+              "OpenAI-Beta": "assistants=v2",
+              "Content-Type": "application/json",
+            },
+          }
+        );
+
+        if (listResponse.ok) {
+          const vectorStores = await listResponse.json();
+          const existingStore = vectorStores.data?.find(
+            (store: any) => store.name === name
+          );
+
+          if (existingStore) {
+            console.log(
+              `[DEBUG] Found existing vector store: ${existingStore.id}`
+            );
+            return new Response(JSON.stringify(existingStore), {
+              headers: { ...corsHeaders, "Content-Type": "application/json" },
+            });
+          }
+        }
+      } catch (fetchError) {
+        console.error("[ERROR] Error fetching vector stores:", fetchError);
+      }
+
+      // Create new vector store
+      try {
+        console.log(`[DEBUG] Creating new vector store: ${name}`);
+        const createResponse = await fetch(
+          "https://api.openai.com/v1/vector_stores",
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${openAIApiKey}`,
+              "OpenAI-Beta": "assistants=v2",
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ name }),
+          }
+        );
+
+        if (!createResponse.ok) {
+          const error = await createResponse.json();
+          throw new Error(
+            `OpenAI API error: ${createResponse.status} - ${
+              error.error?.message || "Unknown error"
+            }`
+          );
+        }
+
+        const data = await createResponse.json();
+        console.log(`[DEBUG] Vector store created: ${data.id}`);
+
+        return new Response(JSON.stringify(data), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      } catch (createError) {
+        console.error("[ERROR] Error creating vector store:", createError);
+        throw createError;
+      }
+    }
+
+    if (action === "createAgentVectorStore") {
+      const { agentId, organizationId } = body;
+
+      if (!agentId || !organizationId) {
+        return new Response(
+          JSON.stringify({
+            error: "Agent ID and Organization ID are required",
+          }),
+          {
+            status: 400,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          }
+        );
+      }
+
+      const vectorStoreName = `agent-files-${agentId}`;
+
+      // Try to get existing vector store first
+      try {
+        const listResponse = await fetch(
+          "https://api.openai.com/v1/vector_stores",
+          {
+            method: "GET",
+            headers: {
+              Authorization: `Bearer ${openAIApiKey}`,
+              "OpenAI-Beta": "assistants=v2",
+              "Content-Type": "application/json",
+            },
+          }
+        );
+
+        if (listResponse.ok) {
+          const vectorStores = await listResponse.json();
+          const existingStore = vectorStores.data?.find(
+            (store: any) => store.name === vectorStoreName
+          );
+
+          if (existingStore) {
+            console.log(
+              `[DEBUG] Found existing agent vector store: ${existingStore.id}`
+            );
+            return new Response(JSON.stringify(existingStore), {
+              headers: { ...corsHeaders, "Content-Type": "application/json" },
+            });
+          }
+        }
+      } catch (fetchError) {
+        console.error("[ERROR] Error fetching vector stores:", fetchError);
+      }
+
+      // Create new agent vector store
+      try {
+        console.log(
+          `[DEBUG] Creating new agent vector store: ${vectorStoreName}`
+        );
+        const createResponse = await fetch(
+          "https://api.openai.com/v1/vector_stores",
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${openAIApiKey}`,
+              "OpenAI-Beta": "assistants=v2",
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ name: vectorStoreName }),
+          }
+        );
+
+        if (!createResponse.ok) {
+          const error = await createResponse.json();
+          throw new Error(
+            `OpenAI API error: ${createResponse.status} - ${
+              error.error?.message || "Unknown error"
+            }`
+          );
+        }
+
+        const data = await createResponse.json();
+        console.log(`[DEBUG] Agent vector store created: ${data.id}`);
+
+        return new Response(JSON.stringify(data), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      } catch (createError) {
+        console.error(
+          "[ERROR] Error creating agent vector store:",
+          createError
+        );
+        throw createError;
+      }
+    }
+
+    if (action === "attachFile") {
+      const { vectorStoreId, fileId } = body;
+
+      if (!vectorStoreId || !fileId) {
+        return new Response(
+          JSON.stringify({ error: "Vector store ID and file ID are required" }),
+          {
+            status: 400,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          }
+        );
+      }
+
+      try {
+        console.log(
+          `[DEBUG] Attaching file ${fileId} to vector store ${vectorStoreId}`
+        );
+
+        const attachResponse = await fetch(
+          `https://api.openai.com/v1/vector_stores/${vectorStoreId}/files`,
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${openAIApiKey}`,
+              "OpenAI-Beta": "assistants=v2",
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ file_id: fileId }),
+          }
+        );
+
+        if (!attachResponse.ok) {
+          const error = await attachResponse.json();
+          throw new Error(
+            `OpenAI API error: ${attachResponse.status} - ${
+              error.error?.message || "Unknown error"
+            }`
+          );
+        }
+
+        const data = await attachResponse.json();
+        console.log(`[DEBUG] File attached successfully: ${fileId}`);
+
+        return new Response(JSON.stringify(data), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      } catch (attachError) {
+        console.error(
+          "[ERROR] Error attaching file to vector store:",
+          attachError
+        );
+        throw attachError;
+      }
+    }
+
+    if (action === "uploadTextAsFile") {
+      const { content, filename, agent_id, organization_id } = body;
+
+      if (!content || !filename) {
+        return new Response(
+          JSON.stringify({ error: "Content and filename are required" }),
+          {
+            status: 400,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          }
+        );
+      }
+
+      // Convert text to a file
+      const textBlob = new Blob([content], { type: "text/plain" });
+      const formData = new FormData();
+      formData.append(
+        "file",
+        new File([textBlob], filename, { type: "text/plain" })
+      );
+      formData.append("purpose", "assistants");
+
+      // Upload to OpenAI
+      const uploadResponse = await fetch("https://api.openai.com/v1/files", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${openAIApiKey}`,
+        },
+        body: formData,
+      });
+
+      if (!uploadResponse.ok) {
+        const error = await uploadResponse.json();
+        throw new Error(
+          `OpenAI API error: ${uploadResponse.status} - ${
+            error.error?.message || "Unknown error"
+          }`
+        );
+      }
+
+      const data = await uploadResponse.json();
+
+      // If agent_id and organization_id are provided, try to attach to agent vector store
+      if (agent_id && organization_id) {
+        try {
+          const vectorStoreName = `agent-files-${agent_id}`;
+
+          // Try to get or create the vector store (simplified version)
+          let vectorStoreId = null;
+
+          const listResponse = await fetch(
+            "https://api.openai.com/v1/vector_stores",
+            {
+              method: "GET",
+              headers: {
+                Authorization: `Bearer ${openAIApiKey}`,
+                "OpenAI-Beta": "assistants=v2",
+                "Content-Type": "application/json",
+              },
+            }
+          );
+
+          if (listResponse.ok) {
+            const vectorStores = await listResponse.json();
+            const existingStore = vectorStores.data?.find(
+              (store: any) => store.name === vectorStoreName
+            );
+
+            if (existingStore) {
+              vectorStoreId = existingStore.id;
+            } else {
+              // Create new vector store
+              const createResponse = await fetch(
+                "https://api.openai.com/v1/vector_stores",
+                {
+                  method: "POST",
+                  headers: {
+                    Authorization: `Bearer ${openAIApiKey}`,
+                    "OpenAI-Beta": "assistants=v2",
+                    "Content-Type": "application/json",
+                  },
+                  body: JSON.stringify({ name: vectorStoreName }),
+                }
+              );
+
+              if (createResponse.ok) {
+                const newStore = await createResponse.json();
+                vectorStoreId = newStore.id;
+              }
+            }
+          }
+
+          // Attach file to vector store if we have one
+          if (vectorStoreId) {
+            await fetch(
+              `https://api.openai.com/v1/vector_stores/${vectorStoreId}/files`,
+              {
+                method: "POST",
+                headers: {
+                  Authorization: `Bearer ${openAIApiKey}`,
+                  "OpenAI-Beta": "assistants=v2",
+                  "Content-Type": "application/json",
+                },
+                body: JSON.stringify({ file_id: data.id }),
+              }
+            );
+          }
+        } catch (vectorError) {
+          console.log(
+            `[DEBUG] Vector store processing failed for text file: ${vectorError.message}`
+          );
+        }
+      }
+
+      return new Response(JSON.stringify(data), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "deleteFile") {
+      const { fileId } = body;
+
+      if (!fileId) {
+        return new Response(JSON.stringify({ error: "File ID is required" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      try {
+        const deleteResponse = await fetch(
+          `https://api.openai.com/v1/files/${fileId}`,
+          {
+            method: "DELETE",
+            headers: {
+              Authorization: `Bearer ${openAIApiKey}`,
+              "Content-Type": "application/json",
+            },
+          }
+        );
+
+        if (!deleteResponse.ok) {
+          // Handle 404 Not Found gracefully
+          if (deleteResponse.status === 404) {
+            return new Response(
+              JSON.stringify({
+                deleted: true,
+                id: fileId,
+                message: "File not found. It may have been already deleted.",
+              }),
+              {
+                headers: { ...corsHeaders, "Content-Type": "application/json" },
+              }
+            );
+          }
+
+          const error = await deleteResponse.json();
+          throw new Error(
+            `OpenAI API error: ${deleteResponse.status} - ${
+              error.error?.message || "Unknown error"
+            }`
+          );
+        }
+
+        const data = await deleteResponse.json();
+        return new Response(JSON.stringify(data), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      } catch (error) {
+        console.error("[ERROR] Error deleting file:", error);
+        throw error;
+      }
+    }
+
+    if (action === "listFiles") {
+      const { purpose } = body;
+
+      let url = "https://api.openai.com/v1/files";
+      if (purpose) {
+        url += `?purpose=${purpose}`;
+      }
+
+      const listResponse = await fetch(url, {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${openAIApiKey}`,
+          "Content-Type": "application/json",
+        },
+      });
+
+      if (!listResponse.ok) {
+        const error = await listResponse.json();
+        throw new Error(
+          `OpenAI API error: ${listResponse.status} - ${
+            error.error?.message || "Unknown error"
+          }`
+        );
+      }
+
+      const data = await listResponse.json();
+      return new Response(JSON.stringify(data), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "listFilesInVectorStore") {
+      const { vectorStoreId } = body;
+
+      if (!vectorStoreId) {
+        return new Response(
+          JSON.stringify({ error: "Vector store ID is required" }),
+          {
+            status: 400,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          }
+        );
+      }
+
+      try {
+        const listResponse = await fetch(
+          `https://api.openai.com/v1/vector_stores/${vectorStoreId}/files`,
+          {
+            method: "GET",
+            headers: {
+              Authorization: `Bearer ${openAIApiKey}`,
+              "OpenAI-Beta": "assistants=v2",
+              "Content-Type": "application/json",
+            },
+          }
+        );
+
+        if (!listResponse.ok) {
+          // Handle 403 errors gracefully for file listing
+          if (listResponse.status === 403) {
+            console.log(
+              `[DEBUG] File listing not permitted for vector store ${vectorStoreId}`
+            );
+            return new Response(
+              JSON.stringify({
+                object: "list",
+                data: [],
+                has_more: false,
+                message: "File listing not permitted",
+              }),
+              {
+                headers: { ...corsHeaders, "Content-Type": "application/json" },
+              }
+            );
+          }
+
+          const error = await listResponse.json();
+          throw new Error(
+            `OpenAI API error: ${listResponse.status} - ${
+              error.error?.message || "Unknown error"
+            }`
+          );
+        }
+
+        const data = await listResponse.json();
+        return new Response(JSON.stringify(data), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      } catch (error) {
+        console.error("[ERROR] Error listing files in vector store:", error);
+
+        // Return empty list on error to prevent breaking the UI
+        return new Response(
+          JSON.stringify({
+            object: "list",
+            data: [],
+            has_more: false,
+            error: error.message,
+          }),
+          {
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          }
+        );
+      }
+    }
+
+    if (action === "listAgentFiles") {
+      const { agent_id, organization_id } = body;
+
+      if (!agent_id || !organization_id) {
+        return new Response(
+          JSON.stringify({
+            error: "Agent ID and Organization ID are required",
+          }),
+          {
+            status: 400,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          }
+        );
+      }
+
+      try {
+        const vectorStoreName = `agent-files-${agent_id}`;
+        let vectorStoreId = null;
+
+        // Try to find the agent's vector store
+        const listResponse = await fetch(
+          "https://api.openai.com/v1/vector_stores",
+          {
+            method: "GET",
+            headers: {
+              Authorization: `Bearer ${openAIApiKey}`,
+              "OpenAI-Beta": "assistants=v2",
+              "Content-Type": "application/json",
+            },
+          }
+        );
+
+        if (listResponse.ok) {
+          const vectorStores = await listResponse.json();
+          const existingStore = vectorStores.data?.find(
+            (store: any) => store.name === vectorStoreName
+          );
+
+          if (existingStore) {
+            vectorStoreId = existingStore.id;
+          }
+        }
+
+        if (vectorStoreId) {
+          // List files in the agent's vector store
+          const filesResponse = await fetch(
+            `https://api.openai.com/v1/vector_stores/${vectorStoreId}/files`,
+            {
+              method: "GET",
+              headers: {
+                Authorization: `Bearer ${openAIApiKey}`,
+                "OpenAI-Beta": "assistants=v2",
+                "Content-Type": "application/json",
+              },
+            }
+          );
+
+          if (filesResponse.ok) {
+            const filesData = await filesResponse.json();
+            return new Response(
+              JSON.stringify({
+                agent_id,
+                organization_id,
+                vector_store_id: vectorStoreId,
+                files: filesData.data,
+              }),
+              {
+                headers: { ...corsHeaders, "Content-Type": "application/json" },
+              }
+            );
+          }
+        }
+
+        // Fallback: return empty list
+        return new Response(
+          JSON.stringify({
+            agent_id,
+            organization_id,
+            files: [],
+            message: "No agent vector store found or files could not be listed",
+          }),
+          {
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          }
+        );
+      } catch (error) {
+        console.error("[ERROR] Error listing agent files:", error);
+        return new Response(
+          JSON.stringify({
+            agent_id,
+            organization_id,
+            files: [],
+            error: error.message,
+          }),
+          {
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          }
+        );
+      }
+    }
+
+    if (action === "transferFile") {
+      const { file_id, target_agent_id, source_agent_id, organization_id } =
+        body;
+
+      if (!file_id || !target_agent_id || !organization_id) {
+        return new Response(
+          JSON.stringify({
+            error: "File ID, Target Agent ID, and Organization ID are required",
+          }),
+          {
+            status: 400,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          }
+        );
+      }
+
+      // This is a placeholder - in a real implementation, this would handle
+      // moving files between vector stores
+      return new Response(
+        JSON.stringify({
+          success: true,
+          file_id,
+          target_agent_id,
+          source_agent_id,
+          organization_id,
+          message: "File transfer functionality not yet implemented",
+        }),
+        {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    return new Response(JSON.stringify({ error: "Invalid action" }), {
+      status: 400,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
   } catch (error) {
-    logger.error("Error transferring file:", "FILE", error);
-    return createErrorResponse(error);
+    console.error("[ERROR] Error in file-service:", error);
+
+    const errorResponse = {
+      error: error instanceof Error ? error.message : "Unknown error",
+      timestamp: new Date().toISOString(),
+    };
+
+    return new Response(JSON.stringify(errorResponse), {
+      status: 500,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
   }
-}
+});

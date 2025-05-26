@@ -1,6 +1,7 @@
 /**
  * Vector Store Service
  * Handles operations related to vector stores in OpenAI
+ * Following the official OpenAI File-Based Vector Store workflow
  */
 
 import * as logger from "./logger.ts";
@@ -18,6 +19,15 @@ interface VectorStore {
   name: string;
   object: string;
   created_at: number;
+  status: string;
+  usage_bytes: number;
+  file_counts: {
+    in_progress: number;
+    completed: number;
+    failed: number;
+    cancelled: number;
+    total: number;
+  };
 }
 
 interface VectorStoreListResponse {
@@ -32,6 +42,21 @@ interface VectorStoreFileListResponse {
   has_more: boolean;
 }
 
+interface FileBatchResponse {
+  id: string;
+  object: string;
+  vector_store_id: string;
+  created_at: number;
+  status: string;
+  file_counts: {
+    in_progress: number;
+    completed: number;
+    failed: number;
+    cancelled: number;
+    total: number;
+  };
+}
+
 /**
  * Get or create a vector store
  * @param name The name of the vector store
@@ -44,46 +69,11 @@ export async function getOrCreateVectorStore(
 ): Promise<VectorStoreResponse> {
   const operationStartTime = Date.now();
 
-  // First, try to get existing vector store
+  // Skip listing existing vector stores due to API limitations/permissions
+  // Instead, try to create and handle duplicate name errors gracefully
+  logger.info(`🆕 Creating vector store: ${name}`, "VECTOR");
+
   try {
-    logger.info(`🔍 Checking for existing vector store: ${name}`, "VECTOR");
-    const listStartTime = Date.now();
-
-    const vectorStores = (await callOpenAIVectorStoreAPI(
-      "",
-      "GET",
-      apiKey
-    )) as VectorStoreListResponse;
-
-    logger.logTiming("Vector store list operation", listStartTime);
-
-    const existingStore = vectorStores.data?.find(
-      (store: VectorStore) => store.name === name
-    );
-
-    if (existingStore) {
-      logger.logTiming("Get existing vector store", operationStartTime);
-      logger.success(
-        `Found existing vector store: ${existingStore.id}`,
-        "VECTOR",
-        {
-          vectorStoreId: existingStore.id,
-          name: existingStore.name,
-          created_at: new Date(existingStore.created_at * 1000).toISOString(),
-        }
-      );
-      return existingStore;
-    }
-
-    logger.info(`No existing vector store found with name: ${name}`, "VECTOR");
-  } catch (fetchError) {
-    logger.error("Error fetching vector stores:", "VECTOR", fetchError);
-    // Continue to create a new store even if listing fails
-  }
-
-  // Create new vector store
-  try {
-    logger.info(`🆕 Creating new vector store: ${name}`, "VECTOR");
     const createStartTime = Date.now();
 
     const newStore = await callOpenAIVectorStoreAPI("", "POST", apiKey, {
@@ -91,12 +81,9 @@ export async function getOrCreateVectorStore(
     });
 
     logger.logTiming("Vector store creation", createStartTime);
-    logger.logTiming(
-      "Complete get/create vector store operation",
-      operationStartTime
-    );
+    logger.logTiming("Complete vector store operation", operationStartTime);
 
-    logger.success(`Created new vector store successfully`, "VECTOR", {
+    logger.success(`Vector store created successfully`, "VECTOR", {
       vectorStoreId: newStore.id,
       name: newStore.name,
       status: newStore.status,
@@ -106,12 +93,227 @@ export async function getOrCreateVectorStore(
     return newStore;
   } catch (createError) {
     logger.error("Error creating vector store:", "VECTOR", createError);
+
+    // If the error is about duplicate name, we could try with a unique suffix
+    // For now, just re-throw the error
     throw createError;
   }
 }
 
 /**
- * Attach a file to a vector store
+ * Create vector store with files in one shot (Step 4 from guide)
+ * @param name The name of the vector store
+ * @param fileIds Array of file IDs to include
+ * @param apiKey OpenAI API key
+ * @returns Vector store object
+ */
+export async function createVectorStoreWithFiles(
+  name: string,
+  fileIds: string[],
+  apiKey: string
+): Promise<VectorStoreResponse> {
+  const operationStartTime = Date.now();
+
+  logger.info(`🆕 Creating vector store with files: ${name}`, "VECTOR", {
+    fileCount: fileIds.length,
+    fileIds,
+  });
+
+  try {
+    const newStore = await callOpenAIVectorStoreAPI("", "POST", apiKey, {
+      body: {
+        name,
+        file_ids: fileIds,
+      },
+    });
+
+    logger.logTiming("Vector store creation with files", operationStartTime);
+
+    logger.success(`Created vector store with files successfully`, "VECTOR", {
+      vectorStoreId: newStore.id,
+      name: newStore.name,
+      status: newStore.status,
+      file_counts: newStore.file_counts,
+    });
+
+    return newStore;
+  } catch (createError) {
+    logger.error(
+      "Error creating vector store with files:",
+      "VECTOR",
+      createError
+    );
+    throw createError;
+  }
+}
+
+/**
+ * Attach files to vector store using file_batches (Step 3 from guide)
+ * @param vectorStoreId The ID of the vector store
+ * @param fileIds Array of file IDs to attach
+ * @param apiKey OpenAI API key
+ * @returns Result of the batch attachment operation
+ */
+export async function attachFilesToVectorStore(
+  vectorStoreId: string,
+  fileIds: string[],
+  apiKey: string
+): Promise<FileBatchResponse> {
+  const attachStartTime = Date.now();
+
+  logger.info(`🔗 Attaching files to vector store via batch`, "VECTOR", {
+    vectorStoreId,
+    fileCount: fileIds.length,
+    fileIds,
+    operation: "attach_file_batch",
+  });
+
+  try {
+    const response = await callOpenAIVectorStoreAPI(
+      `/${vectorStoreId}/file_batches`,
+      "POST",
+      apiKey,
+      {
+        body: { file_ids: fileIds },
+      }
+    );
+
+    logger.logTiming("File batch attachment to vector store", attachStartTime);
+    logger.success(
+      `File batch attached to vector store successfully`,
+      "VECTOR",
+      {
+        vectorStoreId,
+        batchId: response.id,
+        status: response.status,
+        file_counts: response.file_counts,
+        created_at: new Date(response.created_at * 1000).toISOString(),
+      }
+    );
+
+    return response;
+  } catch (attachError) {
+    logger.logTiming("Failed file batch attachment", attachStartTime);
+    logger.error("❌ Error attaching file batch to vector store:", "VECTOR", {
+      vectorStoreId,
+      fileIds,
+      error: attachError,
+    });
+    throw attachError;
+  }
+}
+
+/**
+ * Poll file batch status until completion (Step 3 polling from guide)
+ * @param vectorStoreId The ID of the vector store
+ * @param batchId The ID of the file batch
+ * @param apiKey OpenAI API key
+ * @param maxAttempts Maximum number of polling attempts
+ * @param delayMs Delay between polling attempts in milliseconds
+ * @returns Final batch status
+ */
+export async function pollFileBatchStatus(
+  vectorStoreId: string,
+  batchId: string,
+  apiKey: string,
+  maxAttempts: number = 30,
+  delayMs: number = 2000
+): Promise<FileBatchResponse> {
+  const pollStartTime = Date.now();
+  let attempts = 0;
+
+  logger.info(`⏳ Polling file batch status`, "VECTOR", {
+    vectorStoreId,
+    batchId,
+    maxAttempts,
+    delayMs,
+  });
+
+  while (attempts < maxAttempts) {
+    attempts++;
+
+    try {
+      const response = await callOpenAIVectorStoreAPI(
+        `/${vectorStoreId}/file_batches/${batchId}`,
+        "GET",
+        apiKey
+      );
+
+      logger.info(
+        `📊 Batch status check ${attempts}/${maxAttempts}`,
+        "VECTOR",
+        {
+          batchId,
+          status: response.status,
+          file_counts: response.file_counts,
+        }
+      );
+
+      // Check if processing is complete
+      if (response.status === "completed") {
+        logger.logTiming("File batch processing completed", pollStartTime);
+        logger.success(
+          `File batch processing completed successfully`,
+          "VECTOR",
+          {
+            batchId,
+            attempts,
+            totalTime: Date.now() - pollStartTime,
+            file_counts: response.file_counts,
+          }
+        );
+        return response;
+      }
+
+      // Check for failure states
+      if (response.status === "failed" || response.status === "cancelled") {
+        logger.error(`File batch processing failed`, "VECTOR", {
+          batchId,
+          status: response.status,
+          attempts,
+          file_counts: response.file_counts,
+        });
+        throw new Error(`File batch processing ${response.status}`);
+      }
+
+      // Still in progress, wait before next poll
+      if (attempts < maxAttempts) {
+        logger.info(
+          `⏳ Batch still processing, waiting ${delayMs}ms...`,
+          "VECTOR"
+        );
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+      }
+    } catch (pollError) {
+      logger.error(
+        `Error polling batch status (attempt ${attempts})`,
+        "VECTOR",
+        pollError
+      );
+
+      // If this is the last attempt, throw the error
+      if (attempts >= maxAttempts) {
+        throw pollError;
+      }
+
+      // Otherwise, wait and try again
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+
+  // If we get here, we've exceeded max attempts
+  logger.error(`File batch polling timeout`, "VECTOR", {
+    batchId,
+    maxAttempts,
+    totalTime: Date.now() - pollStartTime,
+  });
+  throw new Error(
+    `File batch processing timeout after ${maxAttempts} attempts`
+  );
+}
+
+/**
+ * Attach a single file to a vector store (legacy method, prefer batch method)
  * @param vectorStoreId The ID of the vector store
  * @param fileId The ID of the file to attach
  * @param apiKey OpenAI API key
@@ -122,44 +324,41 @@ export async function attachFileToVectorStore(
   fileId: string,
   apiKey: string
 ): Promise<VectorStoreFileAttachmentResponse> {
-  const attachStartTime = Date.now();
-
-  logger.info(`🔗 Attaching file to vector store`, "VECTOR", {
+  logger.info(`⚠️ Using legacy single file attachment method`, "VECTOR", {
     vectorStoreId,
     fileId,
-    operation: "attach_file",
+    recommendation:
+      "Consider using attachFilesToVectorStore for better performance",
   });
 
-  try {
-    const response = await callOpenAIVectorStoreFileAPI(
-      vectorStoreId,
-      "",
-      "POST",
-      apiKey,
-      {
-        body: { file_id: fileId },
-      }
-    );
+  // Use the batch method with a single file for consistency
+  const batchResponse = await attachFilesToVectorStore(
+    vectorStoreId,
+    [fileId],
+    apiKey
+  );
 
-    logger.logTiming("File attachment to vector store", attachStartTime);
-    logger.success(`File attached to vector store successfully`, "VECTOR", {
-      vectorStoreId,
-      fileId,
-      attachmentId: response.id,
-      object: response.object,
-      created_at: new Date(response.created_at * 1000).toISOString(),
-    });
+  // Poll until completion
+  const finalBatch = await pollFileBatchStatus(
+    vectorStoreId,
+    batchResponse.id,
+    apiKey
+  );
 
-    return response;
-  } catch (attachError) {
-    logger.logTiming("Failed file attachment", attachStartTime);
-    logger.error("❌ Error attaching file to vector store:", "VECTOR", {
-      vectorStoreId,
-      fileId,
-      error: attachError,
-    });
-    throw attachError;
-  }
+  // Return a compatible response format
+  return {
+    id: finalBatch.id,
+    object: "vector_store.file",
+    vector_store_id: vectorStoreId,
+    file_id: fileId,
+    created_at: finalBatch.created_at,
+    status: finalBatch.status === "completed" ? "completed" : "failed",
+    usage_bytes: 0, // Not available in batch response
+    last_error:
+      finalBatch.status === "failed"
+        ? { message: "Batch processing failed" }
+        : null,
+  };
 }
 
 /**

@@ -18,6 +18,7 @@ import { X, MessageCircle, Info } from "lucide-react";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import AgentSkillsTab from "@/components/agent/tabs/AgentSkillsTab";
 import AgentRulesTab from "@/components/agent/tabs/rules/AgentRulesTab";
+import AgentKnowledgeTab from "@/components/agent/tabs/AgentKnowledgeTab";
 
 /* ------------------------------------------------------------------ */
 /* --------------------------- helper UI ---------------------------- */
@@ -270,6 +271,11 @@ const AgentDetail = () => {
               {/* SKILLS --------------------------------------------------- */}
               <TabsContent value="skills" className="h-full w-full mt-0">
                 <AgentSkillsTab agent={agent} updateAgent={updateAgent} />
+              </TabsContent>
+
+              {/* KNOWLEDGE ------------------------------------------------- */}
+              <TabsContent value="knowledge" className="h-full w-full mt-0">
+                <AgentKnowledgeTab agentId={agent.id} />
               </TabsContent>
 
               {/* RULES ---------------------------------------------------- */}

@@ -59,71 +59,93 @@ export async function callOpenAIFileAPI(
 
   logger.logOpenAIRequest(method, url, headers, bodySize);
 
-  const response = await fetch(url, {
-    method,
-    headers,
-    body: options.body,
-  });
+  // Create abort controller for timeout
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
 
-  const endTime = Date.now();
-  const duration = endTime - startTime;
+  try {
+    const response = await fetch(url, {
+      method,
+      headers,
+      body: options.body,
+      signal: controller.signal,
+    });
 
-  if (!response.ok) {
-    let errorData: any;
-    try {
-      errorData = await response.json();
-      logger.logOpenAIResponse(
-        response.status,
-        response.statusText,
-        errorData,
-        duration
-      );
-      logger.error(
-        `OpenAI Files API error: ${response.status}`,
-        "OPENAI",
-        errorData
-      );
-    } catch (err) {
-      // Don't try to read response.text() after response.json() failed - body is already consumed
-      logger.logOpenAIResponse(
-        response.status,
-        response.statusText,
-        null,
-        duration
-      );
-      logger.error(`Failed to parse error response as JSON`, "OPENAI");
+    clearTimeout(timeoutId);
+
+    const endTime = Date.now();
+    const duration = endTime - startTime;
+
+    if (!response.ok) {
+      let errorData: any;
+      try {
+        errorData = await response.json();
+        logger.logOpenAIResponse(
+          response.status,
+          response.statusText,
+          errorData,
+          duration
+        );
+        logger.error(
+          `OpenAI Files API error: ${response.status}`,
+          "OPENAI",
+          errorData
+        );
+      } catch (err) {
+        // Don't try to read response.text() after response.json() failed - body is already consumed
+        logger.logOpenAIResponse(
+          response.status,
+          response.statusText,
+          null,
+          duration
+        );
+        logger.error(`Failed to parse error response as JSON`, "OPENAI");
+        throw new Error(
+          `OpenAI API error: ${response.status} - Response parse failed`
+        );
+      }
+
       throw new Error(
-        `OpenAI API error: ${response.status} - Response parse failed`
+        `OpenAI API error: ${response.status} - ${
+          errorData.error?.message || "Unknown error"
+        }`
       );
     }
 
-    throw new Error(
-      `OpenAI API error: ${response.status} - ${
-        errorData.error?.message || "Unknown error"
-      }`
+    const data = await response.json();
+    logger.logOpenAIResponse(
+      response.status,
+      response.statusText,
+      data,
+      duration
     );
+
+    // Log successful file operation details
+    if (data.id && data.filename) {
+      logger.success(`File operation completed: ${data.filename}`, "OPENAI", {
+        fileId: data.id,
+        filename: data.filename,
+        bytes: data.bytes,
+        purpose: data.purpose,
+        status: data.status,
+      });
+    }
+
+    return data;
+  } catch (err) {
+    clearTimeout(timeoutId);
+
+    // Handle specific error types
+    if (err.name === "AbortError") {
+      logger.error(`OpenAI API request timeout after 30 seconds`, "OPENAI");
+      throw new Error(
+        `OpenAI API timeout: Request took longer than 30 seconds`
+      );
+    }
+
+    logger.error(`OpenAI API network error:`, "OPENAI", err);
+    throw new Error(`OpenAI API network error: ${err.message}`);
   }
-
-  const data = await response.json();
-  logger.logOpenAIResponse(
-    response.status,
-    response.statusText,
-    data,
-    duration
-  );
-
-  // Log successful file operation details
-  if (data.id && data.filename) {
-    logger.success(`File operation completed: ${data.filename}`, "OPENAI", {
-      fileId: data.id,
-      filename: data.filename,
-      bytes: data.bytes,
-      purpose: data.purpose,
-      status: data.status,
-    });
-  }
-
-  return data;
 }
 
 /**
@@ -168,71 +190,93 @@ export async function callOpenAIVectorStoreAPI(
   const bodySize = body ? body.length : 0;
   logger.logOpenAIRequest(method, url, headers, bodySize);
 
-  const response = await fetch(url, {
-    method,
-    headers,
-    body,
-  });
+  // Create abort controller for timeout
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
 
-  const endTime = Date.now();
-  const duration = endTime - startTime;
+  try {
+    const response = await fetch(url, {
+      method,
+      headers,
+      body,
+      signal: controller.signal,
+    });
 
-  if (!response.ok) {
-    let errorData: any;
-    try {
-      errorData = await response.json();
-      logger.logOpenAIResponse(
-        response.status,
-        response.statusText,
-        errorData,
-        duration
-      );
-      logger.error(
-        `OpenAI Vector Store API error: ${response.status}`,
-        "OPENAI",
-        errorData
-      );
-    } catch (err) {
-      // Don't try to read response.text() after response.json() failed - body is already consumed
-      logger.logOpenAIResponse(
-        response.status,
-        response.statusText,
-        null,
-        duration
-      );
-      logger.error(`Failed to parse error response as JSON`, "OPENAI");
+    clearTimeout(timeoutId);
+
+    const endTime = Date.now();
+    const duration = endTime - startTime;
+
+    if (!response.ok) {
+      let errorData: any;
+      try {
+        errorData = await response.json();
+        logger.logOpenAIResponse(
+          response.status,
+          response.statusText,
+          errorData,
+          duration
+        );
+        logger.error(
+          `OpenAI Vector Store API error: ${response.status}`,
+          "OPENAI",
+          errorData
+        );
+      } catch (err) {
+        // Don't try to read response.text() after response.json() failed - body is already consumed
+        logger.logOpenAIResponse(
+          response.status,
+          response.statusText,
+          null,
+          duration
+        );
+        logger.error(`Failed to parse error response as JSON`, "OPENAI");
+        throw new Error(
+          `OpenAI API error: ${response.status} - Response parse failed`
+        );
+      }
+
       throw new Error(
-        `OpenAI API error: ${response.status} - Response parse failed`
+        `OpenAI API error: ${response.status} - ${
+          errorData.error?.message || "Unknown error"
+        }`
       );
     }
 
-    throw new Error(
-      `OpenAI API error: ${response.status} - ${
-        errorData.error?.message || "Unknown error"
-      }`
+    const data = await response.json();
+    logger.logOpenAIResponse(
+      response.status,
+      response.statusText,
+      data,
+      duration
     );
+
+    // Log successful vector store operation details
+    if (data.id) {
+      logger.success(`Vector store operation completed`, "OPENAI", {
+        vectorStoreId: data.id,
+        name: data.name,
+        status: data.status,
+        file_counts: data.file_counts,
+        usage_bytes: data.usage_bytes,
+      });
+    }
+
+    return data;
+  } catch (err) {
+    clearTimeout(timeoutId);
+
+    // Handle specific error types
+    if (err.name === "AbortError") {
+      logger.error(`OpenAI API request timeout after 30 seconds`, "OPENAI");
+      throw new Error(
+        `OpenAI API timeout: Request took longer than 30 seconds`
+      );
+    }
+
+    logger.error(`OpenAI API network error:`, "OPENAI", err);
+    throw new Error(`OpenAI API network error: ${err.message}`);
   }
-
-  const data = await response.json();
-  logger.logOpenAIResponse(
-    response.status,
-    response.statusText,
-    data,
-    duration
-  );
-
-  // Log successful vector store operation details
-  if (data.id) {
-    logger.success(`Vector store operation completed`, "OPENAI", {
-      vectorStoreId: data.id,
-      name: data.name,
-      status: data.status,
-      file_counts: data.file_counts,
-      usage_bytes: data.usage_bytes,
-    });
-  }
-
-  return data;
 }
 
 /**
@@ -283,79 +327,101 @@ export async function callOpenAIVectorStoreFileAPI(
   const bodySize = body ? body.length : 0;
   logger.logOpenAIRequest(method, url, headers, bodySize);
 
-  const response = await fetch(url, {
-    method,
-    headers,
-    body,
-  });
+  // Create abort controller for timeout
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
 
-  const endTime = Date.now();
-  const duration = endTime - startTime;
+  try {
+    const response = await fetch(url, {
+      method,
+      headers,
+      body,
+      signal: controller.signal,
+    });
 
-  if (!response.ok) {
-    let errorData: any;
-    try {
-      errorData = await response.json();
-      logger.logOpenAIResponse(
-        response.status,
-        response.statusText,
-        errorData,
-        duration
-      );
-      logger.error(
-        `OpenAI Vector Store Files API error: ${response.status}`,
-        "OPENAI",
-        errorData
-      );
-    } catch (err) {
-      // Don't try to read response.text() after response.json() failed - body is already consumed
-      logger.logOpenAIResponse(
-        response.status,
-        response.statusText,
-        null,
-        duration
-      );
-      logger.error(`Failed to parse error response as JSON`, "OPENAI");
+    clearTimeout(timeoutId);
+
+    const endTime = Date.now();
+    const duration = endTime - startTime;
+
+    if (!response.ok) {
+      let errorData: any;
+      try {
+        errorData = await response.json();
+        logger.logOpenAIResponse(
+          response.status,
+          response.statusText,
+          errorData,
+          duration
+        );
+        logger.error(
+          `OpenAI Vector Store Files API error: ${response.status}`,
+          "OPENAI",
+          errorData
+        );
+      } catch (err) {
+        // Don't try to read response.text() after response.json() failed - body is already consumed
+        logger.logOpenAIResponse(
+          response.status,
+          response.statusText,
+          null,
+          duration
+        );
+        logger.error(`Failed to parse error response as JSON`, "OPENAI");
+        throw new Error(
+          `OpenAI API error: ${response.status} - Response parse failed`
+        );
+      }
+
       throw new Error(
-        `OpenAI API error: ${response.status} - Response parse failed`
+        `OpenAI API error: ${response.status} - ${
+          errorData.error?.message || "Unknown error"
+        }`
       );
     }
 
-    throw new Error(
-      `OpenAI API error: ${response.status} - ${
-        errorData.error?.message || "Unknown error"
-      }`
+    const data = await response.json();
+    logger.logOpenAIResponse(
+      response.status,
+      response.statusText,
+      data,
+      duration
     );
-  }
 
-  const data = await response.json();
-  logger.logOpenAIResponse(
-    response.status,
-    response.statusText,
-    data,
-    duration
-  );
-
-  // Log successful vector store file operation details
-  if (data.id || data.data) {
-    const isListOperation = Array.isArray(data.data);
-    if (isListOperation) {
-      logger.success(`Vector store files listed`, "OPENAI", {
-        vectorStoreId,
-        fileCount: data.data.length,
-        hasMore: data.has_more,
-        firstId: data.first_id,
-        lastId: data.last_id,
-      });
-    } else {
-      logger.success(`Vector store file operation completed`, "OPENAI", {
-        vectorStoreId,
-        fileId: data.id,
-        status: data.status,
-        usage_bytes: data.usage_bytes,
-      });
+    // Log successful vector store file operation details
+    if (data.id || data.data) {
+      const isListOperation = Array.isArray(data.data);
+      if (isListOperation) {
+        logger.success(`Vector store files listed`, "OPENAI", {
+          vectorStoreId,
+          fileCount: data.data.length,
+          hasMore: data.has_more,
+          firstId: data.first_id,
+          lastId: data.last_id,
+        });
+      } else {
+        logger.success(`Vector store file operation completed`, "OPENAI", {
+          vectorStoreId,
+          fileId: data.id,
+          status: data.status,
+          usage_bytes: data.usage_bytes,
+        });
+      }
     }
-  }
 
-  return data;
+    return data;
+  } catch (err) {
+    clearTimeout(timeoutId);
+
+    // Handle specific error types
+    if (err.name === "AbortError") {
+      logger.error(`OpenAI API request timeout after 30 seconds`, "OPENAI");
+      throw new Error(
+        `OpenAI API timeout: Request took longer than 30 seconds`
+      );
+    }
+
+    logger.error(`OpenAI API network error:`, "OPENAI", err);
+    throw new Error(`OpenAI API network error: ${err.message}`);
+  }
 }
