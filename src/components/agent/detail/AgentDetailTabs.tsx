@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Settings, Eye, FormInput, Share, MessageSquare, Zap, Book } from "lucide-react";
+import { Settings, Eye, FormInput, Share, MessageSquare, Zap, Book, Files } from "lucide-react";
 import { useAgentConversations } from "@/hooks/chat/useAgentConversations";
 
 type AgentDetailTabsProps = {
@@ -9,14 +9,14 @@ type AgentDetailTabsProps = {
   showPreviewTab?: boolean;
 };
 
-const AgentDetailTabs = ({ 
-  activeTab, 
-  onTabChange, 
+const AgentDetailTabs = ({
+  activeTab,
+  onTabChange,
   agentId,
   showPreviewTab = true
 }: AgentDetailTabsProps) => {
   const { count, isLoading } = useAgentConversations(agentId);
-  
+
   // Define an array of all field-related tab keys
   const fieldTabKeys = ["fields-pre-chat", "fields-in-chat", "fields-post-chat"];
   const isFieldTab = fieldTabKeys.includes(activeTab);
@@ -68,6 +68,16 @@ const AgentDetailTabs = ({
         <span className="flex items-center">
           <Zap className="w-4 h-4 mr-1.5" />
           Skills
+        </span>
+      </div>
+
+      <div
+        className={`app-header-tab ${activeTab === "knowledge" ? "active" : ""}`}
+        onClick={() => handleTabClick("knowledge")}
+      >
+        <span className="flex items-center">
+          <Files className="w-4 h-4 mr-1.5" />
+          Knowledge
         </span>
       </div>
 
