@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import Stripe from "stripe";
+import MainLayout from "@/components/layout/MainLayout";
 
 // AccountSettingsPage: User account and subscription management
 function AccountSettingsPage() {
@@ -82,49 +83,50 @@ function AccountSettingsPage() {
   }
 
   return (
-    // Main settings layout with page title
-    <SettingsLayout title="Account Settings">
-      <div className="max-w-2xl mx-auto space-y-8">
-        {/* Account Information Card */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Account Information</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-2">
-              <div>
-                <span className="font-medium">Email:</span> {user?.email}
+    <MainLayout>
+      <SettingsLayout title="Account Settings">
+        <div className="max-w-2xl mx-auto space-y-8">
+          {/* Account Information Card */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Account Information</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                <div>
+                  <span className="font-medium">Email:</span> {user?.email}
+                </div>
+                {/* Add more user info here as needed (e.g., name, profile fields) */}
               </div>
-              {/* Add more user info here as needed (e.g., name, profile fields) */}
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
 
-        {/* Subscription Management Card */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Subscription</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="font-medium">Current Plan:</div>
-                <div>{planName}</div>
+          {/* Subscription Management Card */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Subscription</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="font-medium">Current Plan:</div>
+                  <div>{planName}</div>
+                </div>
+                {/* Button to manage subscription in Stripe customer portal */}
+                <Button
+                  variant="outline"
+                  onClick={handleManageSubscription}
+                  disabled={redirecting}
+                >
+                  {redirecting ? "Redirecting..." : "Manage Subscription"}
+                </Button>
               </div>
-              {/* Button to manage subscription in Stripe customer portal */}
-              <Button
-                variant="outline"
-                onClick={handleManageSubscription}
-                disabled={redirecting}
-              >
-                {redirecting ? "Redirecting..." : "Manage Subscription"}
-              </Button>
-            </div>
-            {/* TODO: Implement subscription management logic */}
-          </CardContent>
-        </Card>
-      </div>
-    </SettingsLayout>
+              {/* TODO: Implement subscription management logic */}
+            </CardContent>
+          </Card>
+        </div>
+      </SettingsLayout>
+    </MainLayout>
   );
 }
 
