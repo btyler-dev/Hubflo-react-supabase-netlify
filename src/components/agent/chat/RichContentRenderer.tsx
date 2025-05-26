@@ -5,6 +5,7 @@ import { SchedulingWidget } from './content/SchedulingWidget';
 import { IframeContent } from './content/IframeContent';
 import { LinkPreview } from './content/LinkPreview';
 import { InlineLink } from './content/InlineLink';
+import { useChatContext } from '@/hooks/useChatContext';
 
 interface RichContentRendererProps {
   content: ExtractedContent;
@@ -20,6 +21,8 @@ export const RichContentRenderer: React.FC<RichContentRendererProps> = ({
   onButtonClick,
   brandColor = "#060520"
 }) => {
+  const chatContext = useChatContext();
+
   // Switch based on content type
   switch (content.type) {
     case 'BUTTON':
@@ -40,7 +43,7 @@ export const RichContentRenderer: React.FC<RichContentRendererProps> = ({
           </Button>
         );
       }
-      
+
       // Regular button
       return (
         <Button
@@ -59,12 +62,32 @@ export const RichContentRenderer: React.FC<RichContentRendererProps> = ({
 
     case 'SCHEDULING':
       console.log('Rendering scheduling widget with content:', content.content);
-      return (
-        <SchedulingWidget 
-          buttonText={content.content}
-          provider="calendly"
-        />
-      );
+
+      // Check if agent has scheduling enabled before rendering the widget
+      if (!chatContext?.agent?.skills_scheduling?.enabled) {
+        console.warn('Attempted to render scheduling widget for agent without scheduling enabled');
+        return (
+          <div className="w-full p-3 bg-yellow-50 text-yellow-700 border border-yellow-200 rounded-md my-2 text-sm">
+            Scheduling is not available for this agent. The administrator needs to enable this feature.
+          </div>
+        );
+      }
+
+      try {
+        return (
+          <SchedulingWidget
+            buttonText={content.content}
+            provider="calendly"
+          />
+        );
+      } catch (error) {
+        console.error('Error rendering scheduling widget:', error);
+        return (
+          <div className="w-full p-3 bg-red-50 text-red-600 border border-red-200 rounded-md my-2 text-sm">
+            Unable to display scheduling widget. Please try again later.
+          </div>
+        );
+      }
 
     case 'IFRAME':
       return (

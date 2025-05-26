@@ -17,7 +17,7 @@ import * as logger from "@/logger.ts";
 import { formatUserInformation } from "@/user-formatter.ts";
 import { buildOpenAIInput } from "@/message-builder.ts";
 import { fetchFormFields } from "@/form-service.ts";
-import { fetchVectorStoreId } from "@/vector-service.ts";
+import { getAvailableVectorStores } from "@/vector-service.ts";
 import {
   buildTools,
   callOpenAI,
@@ -28,6 +28,7 @@ import {
   extractFunctionCalls,
   processFunctionCalls,
   processWebSearch,
+  detectSchedulingRequest,
 } from "@/tool-handler.ts";
 
 serve(async (req) => {
@@ -80,16 +81,27 @@ serve(async (req) => {
       throw new Error("No user message found in the conversation");
     }
 
+    // Check if user is attempting to schedule when it's not available
+    detectSchedulingRequest(lastUserMessage, agent);
+
     // Fetch form fields if Supabase credentials are available
     const formFields = await fetchFormFields(agent.id);
 
-    // Fetch vector store ID if organization ID is provided
-    const vectorStoreId = agent.organization_id
-      ? await fetchVectorStoreId(agent.organization_id)
-      : null;
+    // Get available vector stores for this agent (both agent-specific and organization-level)
+    let vectorStoreIds: string[] = [];
+    if (agent.organization_id) {
+      vectorStoreIds = await getAvailableVectorStores(
+        agent.id,
+        agent.organization_id
+      );
+    }
+
+    // Use the first available vector store for backward compatibility
+    const primaryVectorStoreId =
+      vectorStoreIds.length > 0 ? vectorStoreIds[0] : null;
 
     // Build tools for OpenAI
-    const tools = buildTools(agent, vectorStoreId);
+    const tools = buildTools(agent, primaryVectorStoreId);
 
     // Build OpenAI input array with all context and messages
     const input = buildOpenAIInput(
@@ -114,7 +126,7 @@ serve(async (req) => {
     );
 
     // Extract and process text content from response
-    let finalResponseContent = extractTextContent(data);
+    let finalResponseContent = extractTextContent(data, agent);
 
     // Check if response contains Calendly links in text
     checkForCalendlyLinks(finalResponseContent);
@@ -125,7 +137,8 @@ serve(async (req) => {
 
     const { additionalContent, calendlyInfo } = processFunctionCalls(
       allFunctionCalls,
-      responseId
+      responseId,
+      agent
     );
 
     // Add any additional content from function processing

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { AuthError } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import analytics from "@/hooks/useAnalytics";
 
 export function useAuthMethods(setIsLoading: (value: boolean) => void) {
   const { toast } = useToast();
@@ -27,6 +28,14 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
       if (!rememberMe) {
         // For Supabase, we handle this client-side since the API doesn't have a direct param
         sessionStorage.setItem("auth-temp-session", "true");
+      }
+
+      // Track sign in event in Segment
+      if (data.user) {
+        analytics.trackSignIn(data.user.id, {
+          email: data.user.email,
+          auth_provider: "email",
+        });
       }
 
       toast({
@@ -74,6 +83,15 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
         return { error };
       }
 
+      // Track sign up event in Segment
+      if (data.user) {
+        analytics.trackSignUp(data.user.id, {
+          email: data.user.email,
+          organization_name: organizationName,
+          auth_provider: "email",
+        });
+      }
+
       toast({
         variant: "success",
         title: "Account created",
@@ -96,6 +114,10 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
   const signOut = async () => {
     try {
       setIsLoading(true);
+
+      // Reset analytics before signing out
+      analytics.reset();
+
       await supabase.auth.signOut();
       // Clear any temporary session storage
       sessionStorage.removeItem("auth-temp-session");

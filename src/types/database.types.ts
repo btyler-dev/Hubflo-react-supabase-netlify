@@ -139,6 +139,7 @@ export type Database = {
         Row: {
           agent_name: string | null
           ai_creation_prompt: string | null
+          allow_file_search: Json | null
           allow_web_search: Json | null
           avatar_url: string | null
           banner: string | null
@@ -150,7 +151,9 @@ export type Database = {
           description: string | null
           fts: unknown | null
           goal: string | null
+          hidden_template_instructions: string | null
           id: string
+          industry_id: string | null
           instructions: string | null
           is_active: boolean | null
           is_public: boolean | null
@@ -165,6 +168,7 @@ export type Database = {
           splash_page_subtitle: string | null
           splash_page_title: string | null
           start_button_text: string | null
+          template_source_id: string | null
           thank_you_message: string | null
           title: string
           updated_at: string
@@ -173,6 +177,7 @@ export type Database = {
         Insert: {
           agent_name?: string | null
           ai_creation_prompt?: string | null
+          allow_file_search?: Json | null
           allow_web_search?: Json | null
           avatar_url?: string | null
           banner?: string | null
@@ -184,7 +189,9 @@ export type Database = {
           description?: string | null
           fts?: unknown | null
           goal?: string | null
+          hidden_template_instructions?: string | null
           id?: string
+          industry_id?: string | null
           instructions?: string | null
           is_active?: boolean | null
           is_public?: boolean | null
@@ -199,6 +206,7 @@ export type Database = {
           splash_page_subtitle?: string | null
           splash_page_title?: string | null
           start_button_text?: string | null
+          template_source_id?: string | null
           thank_you_message?: string | null
           title: string
           updated_at?: string
@@ -207,6 +215,7 @@ export type Database = {
         Update: {
           agent_name?: string | null
           ai_creation_prompt?: string | null
+          allow_file_search?: Json | null
           allow_web_search?: Json | null
           avatar_url?: string | null
           banner?: string | null
@@ -218,7 +227,9 @@ export type Database = {
           description?: string | null
           fts?: unknown | null
           goal?: string | null
+          hidden_template_instructions?: string | null
           id?: string
+          industry_id?: string | null
           instructions?: string | null
           is_active?: boolean | null
           is_public?: boolean | null
@@ -233,6 +244,7 @@ export type Database = {
           splash_page_subtitle?: string | null
           splash_page_title?: string | null
           start_button_text?: string | null
+          template_source_id?: string | null
           thank_you_message?: string | null
           title?: string
           updated_at?: string
@@ -240,10 +252,24 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "agents_industry_id_fkey"
+            columns: ["industry_id"]
+            isOneToOne: false
+            referencedRelation: "industries"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "agents_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agents_template_source_id_fkey"
+            columns: ["template_source_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
             referencedColumns: ["id"]
           },
           {
@@ -457,8 +483,36 @@ export type Database = {
           },
         ]
       }
+      industries: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          emoji: string | null
+          id: string
+          name: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          emoji?: string | null
+          id?: string
+          name: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          emoji?: string | null
+          id?: string
+          name?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       knowledge_items: {
         Row: {
+          agent_id: string | null
           ai_file_id: string | null
           ai_processed: boolean | null
           content: string | null
@@ -478,6 +532,7 @@ export type Database = {
           url: string | null
         }
         Insert: {
+          agent_id?: string | null
           ai_file_id?: string | null
           ai_processed?: boolean | null
           content?: string | null
@@ -497,6 +552,7 @@ export type Database = {
           url?: string | null
         }
         Update: {
+          agent_id?: string | null
           ai_file_id?: string | null
           ai_processed?: boolean | null
           content?: string | null
@@ -516,6 +572,13 @@ export type Database = {
           url?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "knowledge_items_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "knowledge_items_organization_id_fkey"
             columns: ["organization_id"]
@@ -577,6 +640,7 @@ export type Database = {
           brand_color: string | null
           business_overview: string | null
           chat_background: string | null
+          company_size: string | null
           contact_info: Json | null
           conversations_reset_date: string | null
           conversations_this_month: number | null
@@ -587,12 +651,16 @@ export type Database = {
           general_instructions: string | null
           general_restrictions: string | null
           id: string
+          industry_id: string | null
           is_super_admin: boolean | null
           knowledge_items_count: number | null
           legal_disclaimer: string | null
           logo_url: string | null
           name: string
+          onboarding_meta: Json | null
+          onboarding_profile: Json | null
           plan_id: string | null
+          referral_source: string | null
           response_length: string | null
           response_length_description: string | null
           services_overview: string | null
@@ -612,6 +680,7 @@ export type Database = {
           brand_color?: string | null
           business_overview?: string | null
           chat_background?: string | null
+          company_size?: string | null
           contact_info?: Json | null
           conversations_reset_date?: string | null
           conversations_this_month?: number | null
@@ -622,12 +691,16 @@ export type Database = {
           general_instructions?: string | null
           general_restrictions?: string | null
           id?: string
+          industry_id?: string | null
           is_super_admin?: boolean | null
           knowledge_items_count?: number | null
           legal_disclaimer?: string | null
           logo_url?: string | null
           name: string
+          onboarding_meta?: Json | null
+          onboarding_profile?: Json | null
           plan_id?: string | null
+          referral_source?: string | null
           response_length?: string | null
           response_length_description?: string | null
           services_overview?: string | null
@@ -647,6 +720,7 @@ export type Database = {
           brand_color?: string | null
           business_overview?: string | null
           chat_background?: string | null
+          company_size?: string | null
           contact_info?: Json | null
           conversations_reset_date?: string | null
           conversations_this_month?: number | null
@@ -657,12 +731,16 @@ export type Database = {
           general_instructions?: string | null
           general_restrictions?: string | null
           id?: string
+          industry_id?: string | null
           is_super_admin?: boolean | null
           knowledge_items_count?: number | null
           legal_disclaimer?: string | null
           logo_url?: string | null
           name?: string
+          onboarding_meta?: Json | null
+          onboarding_profile?: Json | null
           plan_id?: string | null
+          referral_source?: string | null
           response_length?: string | null
           response_length_description?: string | null
           services_overview?: string | null
@@ -677,6 +755,13 @@ export type Database = {
           website_content?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "organizations_industry_id_fkey"
+            columns: ["industry_id"]
+            isOneToOne: false
+            referencedRelation: "industries"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "organizations_plan_id_fkey"
             columns: ["plan_id"]
@@ -880,6 +965,7 @@ export type Database = {
       }
       rules: {
         Row: {
+          agent_id: string
           created_at: string | null
           id: string
           organization_id: string
@@ -888,6 +974,7 @@ export type Database = {
           when_condition: string
         }
         Insert: {
+          agent_id: string
           created_at?: string | null
           id?: string
           organization_id: string
@@ -896,6 +983,7 @@ export type Database = {
           when_condition: string
         }
         Update: {
+          agent_id?: string
           created_at?: string | null
           id?: string
           organization_id?: string
@@ -904,6 +992,13 @@ export type Database = {
           when_condition?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "rules_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "rules_organization_id_fkey"
             columns: ["organization_id"]
@@ -943,32 +1038,9 @@ export type Database = {
         }
         Relationships: []
       }
-      template_categories: {
-        Row: {
-          created_at: string | null
-          description: string | null
-          id: string
-          name: string
-          updated_at: string | null
-        }
-        Insert: {
-          created_at?: string | null
-          description?: string | null
-          id?: string
-          name: string
-          updated_at?: string | null
-        }
-        Update: {
-          created_at?: string | null
-          description?: string | null
-          id?: string
-          name?: string
-          updated_at?: string | null
-        }
-        Relationships: []
-      }
       vector_store_mappings: {
         Row: {
+          agent_id: string | null
           created_at: string | null
           id: string
           organization_id: string
@@ -976,6 +1048,7 @@ export type Database = {
           vector_store_id: string
         }
         Insert: {
+          agent_id?: string | null
           created_at?: string | null
           id?: string
           organization_id: string
@@ -983,6 +1056,7 @@ export type Database = {
           vector_store_id: string
         }
         Update: {
+          agent_id?: string | null
           created_at?: string | null
           id?: string
           organization_id?: string
@@ -990,6 +1064,13 @@ export type Database = {
           vector_store_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "vector_store_mappings_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "vector_store_mappings_organization_id_fkey"
             columns: ["organization_id"]
@@ -1176,6 +1257,7 @@ export type Database = {
           brand_color: string | null
           business_overview: string | null
           chat_background: string | null
+          company_size: string | null
           contact_info: Json | null
           conversations_reset_date: string | null
           conversations_this_month: number | null
@@ -1186,12 +1268,16 @@ export type Database = {
           general_instructions: string | null
           general_restrictions: string | null
           id: string
+          industry_id: string | null
           is_super_admin: boolean | null
           knowledge_items_count: number | null
           legal_disclaimer: string | null
           logo_url: string | null
           name: string
+          onboarding_meta: Json | null
+          onboarding_profile: Json | null
           plan_id: string | null
+          referral_source: string | null
           response_length: string | null
           response_length_description: string | null
           services_overview: string | null
@@ -1209,6 +1295,7 @@ export type Database = {
       get_public_knowledge: {
         Args: { org_id: string }
         Returns: {
+          agent_id: string | null
           ai_file_id: string | null
           ai_processed: boolean | null
           content: string | null
@@ -1231,6 +1318,7 @@ export type Database = {
       get_public_rules: {
         Args: { org_id: string }
         Returns: {
+          agent_id: string
           created_at: string | null
           id: string
           organization_id: string

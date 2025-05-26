@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Settings, Eye, FormInput, Share, MessageSquare, Zap } from "lucide-react";
+import { Settings, Eye, FormInput, Share, MessageSquare, Zap, Book } from "lucide-react";
 import { useAgentConversations } from "@/hooks/chat/useAgentConversations";
 
 type AgentDetailTabsProps = {
@@ -16,6 +16,10 @@ const AgentDetailTabs = ({
   showPreviewTab = true
 }: AgentDetailTabsProps) => {
   const { count, isLoading } = useAgentConversations(agentId);
+  
+  // Define an array of all field-related tab keys
+  const fieldTabKeys = ["fields-pre-chat", "fields-in-chat", "fields-post-chat"];
+  const isFieldTab = fieldTabKeys.includes(activeTab);
 
   const handleTabClick = (tab: string) => {
     if (onTabChange) {
@@ -48,12 +52,12 @@ const AgentDetailTabs = ({
       )}
 
       <div
-        className={`app-header-tab ${activeTab === "form" ? "active" : ""}`}
-        onClick={() => handleTabClick("form")}
+        className={`app-header-tab ${isFieldTab ? "active" : ""}`}
+        onClick={() => handleTabClick("fields-pre-chat")}
       >
         <span className="flex items-center">
           <FormInput className="w-4 h-4 mr-1.5" />
-          Questions
+          Fields
         </span>
       </div>
 
@@ -64,6 +68,16 @@ const AgentDetailTabs = ({
         <span className="flex items-center">
           <Zap className="w-4 h-4 mr-1.5" />
           Skills
+        </span>
+      </div>
+
+      <div
+        className={`app-header-tab ${activeTab === "rules" ? "active" : ""}`}
+        onClick={() => handleTabClick("rules")}
+      >
+        <span className="flex items-center">
+          <Book className="w-4 h-4 mr-1.5" />
+          Rules
         </span>
       </div>
 

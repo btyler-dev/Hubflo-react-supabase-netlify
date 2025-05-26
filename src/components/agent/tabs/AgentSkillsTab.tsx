@@ -52,8 +52,17 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
   // Web search skill state
   const webSearchSettings = typeof agent.allow_web_search === 'string'
     ? convertLegacyWebSearchSetting(agent.allow_web_search)
-    : agent.allow_web_search || { google_search: false, company_website: false, selected_links: [] };
+    : agent.allow_web_search || { google_search: false, company_website: false, links: [] };
     
+  // Ensure links is always an array if webSearchSettings is defined
+  if (webSearchSettings && !webSearchSettings.links) {
+    webSearchSettings.links = [];
+  }
+  // For backward compatibility during transition, also ensure selected_links exists for the toggle logic, but prioritize links.
+  if (webSearchSettings && !webSearchSettings.selected_links) {
+    webSearchSettings.selected_links = [];
+  }
+
   const isWebSearchActive = isWebSearchEnabled(webSearchSettings);
   
   // Scheduling skill state
@@ -71,6 +80,7 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
         const newSettings: WebSearchSettings = {
           google_search: false,
           company_website: false,
+          links: [],
           selected_links: []
         };
         
@@ -204,8 +214,8 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
       sections.push("Company Website");
     }
     
-    if (webSearchSettings.selected_links.length > 0) {
-      sections.push(`${webSearchSettings.selected_links.length} external links`);
+    if (webSearchSettings.links && webSearchSettings.links.length > 0) {
+      sections.push(`${webSearchSettings.links.length} external links`);
     }
     
     return (

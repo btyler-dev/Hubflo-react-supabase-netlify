@@ -3,6 +3,7 @@ import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { createAgentFromTemplate } from "@/services/templateService";
 import { useToast } from "@/hooks/use-toast";
+import analytics from "@/hooks/useAnalytics";
 
 const AgentCreate = () => {
   const location = useLocation();
@@ -45,6 +46,17 @@ const AgentCreate = () => {
         console.log("Agent creation successful:", result.data);
         console.log("New agent public_id:", result.data.public_id);
         setStatus("Success! Redirecting...");
+
+        // Track agent creation in Segment
+        analytics.trackAgentCreated({
+          agentId: result.data.id,
+          agentName: result.data.title,
+          publicId: result.data.public_id,
+          templateId: templateData.id,
+          templateName: templateData.title,
+          category: result.data.category || 'unknown',
+          organizationId: organization.id
+        });
 
         // Navigate to the new agent
         toast({

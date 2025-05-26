@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
-import { Upload, Building, Image, Settings, Brain, Info, Phone, Link as LinkIcon, Palette } from "lucide-react";
+import { Upload, Building, Image, Settings, Brain, Info, Phone, Link as LinkIcon, Palette, Wand2, Globe } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
 import MainLayout from "@/components/layout/MainLayout";
@@ -23,9 +23,11 @@ import { useAutoSave } from "@/hooks/useAutoSave";
 import { ChevronDown, ChevronUp, Sparkles } from "lucide-react";
 import { FirecrawlService } from "@/utils/FirecrawlService";
 import { Switch } from "@/components/ui/switch";
+import { industryService } from "@/services/industryService";
 
 const generalSetupSchema = z.object({
   name: z.string().min(2, { message: "Organization name must be at least 2 characters" }),
+  industry_id: z.string().optional(),
   // hubflo_api_key: z.string().optional(),
   brand_color: z.string().regex(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/, {
     message: "Please enter a valid hex color code (e.g., #3B82F6)",
@@ -66,6 +68,8 @@ const GeneralSetupPage = () => {
   const [bannerFile, setBannerFile] = useState<File | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [industries, setIndustries] = useState<any[]>([]);
+  const [isLoadingIndustries, setIsLoadingIndustries] = useState(true);
   const { organization, refreshProfile } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -79,6 +83,7 @@ const GeneralSetupPage = () => {
     resolver: zodResolver(generalSetupSchema),
     defaultValues: {
       name: "",
+      industry_id: "",
       // hubflo_api_key: "",
       brand_color: "#3B82F6",
       business_overview: "",
@@ -126,6 +131,7 @@ const GeneralSetupPage = () => {
     return () => subscription.unsubscribe();
   }, [form, setDirty, initialFormValues]);
 
+  // Load form data when organization changes
   useEffect(() => {
     if (organization) {
       const contactInfo = organization.contact_info as { email?: string; phone?: string; website?: string } | null;
@@ -133,6 +139,7 @@ const GeneralSetupPage = () => {
       
       const formValues = {
         name: organization.name || "",
+        industry_id: organization.industry_id || "",
         // hubflo_api_key: hubfloApiKey,
         brand_color: organization.brand_color || "#3B82F6",
         business_overview: organization.business_overview || "",
@@ -158,6 +165,27 @@ const GeneralSetupPage = () => {
       console.log("Waiting for organization data...");
     }
   }, [organization, form]);
+
+  // Load industries on component mount
+  useEffect(() => {
+    const loadIndustries = async () => {
+      setIsLoadingIndustries(true);
+      const { data, error } = await industryService.getAllIndustries();
+      if (error) {
+        console.error("Failed to load industries:", error);
+        toast({
+          variant: "destructive",
+          title: "Failed to load industries",
+          description: error.message,
+        });
+      } else {
+        setIndustries(data || []);
+      }
+      setIsLoadingIndustries(false);
+    };
+
+    loadIndustries();
+  }, []);
 
   const onSubmit = async (data: FormValues) => {
     if (!organization?.id) {
@@ -209,6 +237,7 @@ const GeneralSetupPage = () => {
 
       const updatePayload: any = {
         name: data.name,
+        industry_id: data.industry_id || null,
         // hubflo_api_key: data.hubflo_api_key || null,
         brand_color: data.brand_color || null,
         logo_url: logoUrl,
@@ -482,6 +511,37 @@ const GeneralSetupPage = () => {
                           disabled={isGenerating || isSubmitting || isSaving}
                         />
                       </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="industry_id"
+                  render={({ field }) => (
+                    <FormItem className="mt-6">
+                      <FormLabel className="text-base font-medium">
+                        Industry
+                      </FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value}
+                        disabled={isGenerating || isSubmitting || isSaving || isLoadingIndustries}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder={isLoadingIndustries ? "Loading industries..." : "Select your industry"} />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {industries.map((industry) => (
+                            <SelectItem key={industry.id} value={industry.id}>
+                              {industryService.getDisplayName(industry)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                       <FormMessage />
                     </FormItem>
                   )}

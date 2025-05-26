@@ -10,6 +10,7 @@ import { useState, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { useAuth } from "@/contexts/AuthContext";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import AnalyticsPageTracker from "@/components/AnalyticsPageTracker";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 import ForgotPassword from "@/pages/ForgotPassword";
@@ -74,6 +75,7 @@ export default function App() {
 
   return (
     <>
+      <AnalyticsPageTracker />
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
@@ -97,11 +99,12 @@ export default function App() {
             </ProtectedRoute>
           }
         >
-          <Route index element={<Navigate to="/home" replace />} />
-          <Route path="/onboarding" element={<Navigate to="/home" replace />} />
+          <Route index element={<Home />} />
+          <Route path="/onboarding" element={<Navigate to="/" replace />} />
           <Route path="/organization-setup" element={<OrganizationSetup />} />
           <Route path="/home" element={<Home />} />
           <Route path="/pricing" element={<PricingPage />} />
+          <Route path="/organization-setup" element={<OrganizationSetup />} />
 
           <Route path="/settings/general" element={<GeneralSetupPage />} />
           <Route
@@ -165,8 +168,6 @@ export default function App() {
           <Route path="/inbox-new" element={<Navigate to="/inbox" replace />} />
 
           <Route path="/knowledge" element={<KnowledgeBase />} />
-
-          <Route path="/rules" element={<RulesList />} />
 
           <Route path="/debug/edge-functions" element={<EdgeFunctionDebug />} />
           <Route

@@ -13,20 +13,20 @@ import { useToast } from "@/hooks/use-toast";
 import PageHeader from "@/components/layout/PageHeader";
 
 const KnowledgeBase = () => {
-  const [activeTab, setActiveTab] = useState<"snippets" | "links" | "files">("snippets");
+  const [activeTab, setActiveTab] = useState<"snippets" | "files">("snippets");
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const { organization } = useAuth();
   const { toast } = useToast();
 
   const handleTabChange = (value: string) => {
-    setActiveTab(value as "snippets" | "links" | "files");
+    setActiveTab(value as "snippets" | "files");
   };
 
   const handleAddSuccess = () => {
     setIsAddDialogOpen(false);
     toast({
       title: "Item added",
-      description: `Your knowledge ${activeTab === "snippets" ? "snippet" : activeTab === "links" ? "link" : "file"
+      description: `Your knowledge ${activeTab === "snippets" ? "snippet" : "file"
         } has been added successfully`,
     });
   };
@@ -55,10 +55,6 @@ const KnowledgeBase = () => {
                 <FileText className="mr-2 h-4 w-4 text-[#3a3e5d]" />
                 Snippets
               </TabsTrigger>
-              <TabsTrigger value="links">
-                <Link className="mr-2 h-4 w-4" />
-                Links
-              </TabsTrigger>
               <TabsTrigger value="files">
                 <File className="mr-2 h-4 w-4" />
                 Files
@@ -67,16 +63,12 @@ const KnowledgeBase = () => {
 
             <Button onClick={() => setIsAddDialogOpen(true)} size="sm">
               <Plus className="mr-2 h-4 w-4" />
-              Add {activeTab === "snippets" ? "Snippet" : activeTab === "links" ? "Link" : "File"}
+              Add {activeTab === "snippets" ? "Snippet" : "File"}
             </Button>
           </div>
 
           <TabsContent value="snippets" className="overflow-hidden w-full">
             <KnowledgeSnippetsTab />
-          </TabsContent>
-
-          <TabsContent value="links" className="overflow-hidden w-full">
-            <KnowledgeLinksTab />
           </TabsContent>
 
           <TabsContent value="files" className="overflow-hidden w-full">

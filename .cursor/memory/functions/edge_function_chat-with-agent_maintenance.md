@@ -1,144 +1,203 @@
-# Chat-with-agent Edge Function Refactoring
+# Edge Function: chat-with-agent Maintenance
 
-**Created:** 2023-06-12
-**Last Updated:** 2023-06-12
+**Created:** 2024-12-19
+**Last Updated:** 2024-12-19
 
 ## Overview
 
-The `chat-with-agent` Edge Function serves as a middleware between the front-end chat interface and OpenAI's API, providing context augmentation, form field collection, scheduling tools integration, vector search (RAG), and web search capabilities.
+Updated the chat-with-agent Edge Function to support agent-specific file search capabilities. This allows agents to access both their own dedicated file collections and organization-level files for RAG (Retrieval Augmented Generation) functionality.
 
-## Problem
+## Recent Changes (2024-12-19)
 
-The original implementation consisted of a monolithic 1195-line file that mixed multiple concerns:
+### 1. Vector Store Service Updates
 
-- HTTP request/response handling
-- User information formatting
-- System messages construction
-- Form fields processing
-- OpenAI API integration
-- Tool handling (calendly, web search, vector search)
-- Error handling
+**File:** `supabase/functions/chat-with-agent/lib/vector-service.ts`
 
-This approach made the code difficult to maintain, test, and extend. It also had no consistent logging pattern and lacked proper separation of concerns.
+- **Added Functions:**
 
-## Solution
+  - `fetchOrganizationVectorStore()` - Gets organization-level vector store
+  - `fetchAgentVectorStore()` - Gets agent-specific vector store
+  - `getAvailableVectorStores()` - Gets all available vector stores for an agent
 
-We refactored the function following the Supabase Edge Functions Maintenance guidelines, specifically applying the optimization and refactor guidelines to:
+- **Updated Logic:**
+  - `fetchVectorStoreId()` now acts as legacy wrapper for backward compatibility
+  - Vector store queries now filter by `agent_id` field in `vector_store_mappings` table
+  - Organization stores have `agent_id = null`, agent stores have specific `agent_id`
 
-1. Create a `lib/` directory with modular components
-2. Separate concerns into logical modules
-3. Reduce the main file size to ≤150 LOC
-4. Implement proper logging
+### 2. OpenAI Service Updates
 
-The new structure:
+**File:** `supabase/functions/chat-with-agent/lib/openai-service.ts`
 
-```
-chat-with-agent/
-├── index.ts                  # Main entry point (~100 lines)
-├── config.toml               # Configuration file
-├── deno.json                 # Module aliases configuration
-└── lib/
-    ├── types.ts              # Type definitions
-    ├── logger.ts             # Centralized logging
-    ├── user-formatter.ts     # User info formatting logic
-    ├── message-builder.ts    # System message construction
-    ├── form-service.ts       # Form fields fetching and processing
-    ├── tool-handler.ts       # Function call processing
-    ├── openai-service.ts     # OpenAI API communication
-    ├── vector-service.ts     # Vector search integration
-    └── utils.ts              # Shared utilities
-```
+- **Updated `buildTools()` Function:**
+  - Added check for `agent.allow_file_search` settings
+  - Supports both legacy vector store ID and new agent-specific file search
+  - Only adds `file_search` tool when explicitly enabled or legacy vector store exists
+  - Enhanced logging to show which vector stores are being used
 
-Each module has a specific responsibility with clear interfaces, making the code more maintainable and testable.
+### 3. Main Function Updates
 
-## Key Decision Points
+**File:** `supabase/functions/chat-with-agent/index.ts`
 
-- **Modular Architecture**: Split the code into logical modules based on functionality to improve maintainability, testability, and readability.
+- **Vector Store Resolution:**
+  - Replaced `fetchVectorStoreId()` with `getAvailableVectorStores()`
+  - Now gets both agent-specific and organization-level vector stores
+  - Uses first available vector store for backward compatibility
+  - Maintains existing API contract while adding new functionality
 
-- **Centralized Logging**: Created a unified logging system with:
+## File Search Skill Integration
 
-  - Consistent prefixes (`[FN:chat-with-agent][TAG]`)
-  - Different log levels (info, error, debug)
-  - Category tags (USER, RAG, FORM, API, etc.)
-  - Toggle for verbose logging through environment variables
-
-- **Type Safety**: Added comprehensive TypeScript interfaces for all data structures to ensure type safety across the codebase.
-
-- **Module Aliases**: Used Deno's import map feature to create clean import paths using the `@/` prefix.
-
-- **Error Handling Pattern**: Implemented consistent error handling with proper logging and response formatting.
-
-## Code Patterns
-
-Request flow pattern:
+### Agent Settings Structure
 
 ```typescript
-// Main request flow pattern
-serve(async (req) => {
-  // Parse request
-  const { agent, messages, ... } = await req.json();
-
-  // Fetch additional data
-  const formFields = await fetchFormFields(agent.id);
-  const vectorStoreId = await fetchVectorStoreId(agent.organization_id);
-
-  // Build inputs
-  const tools = buildTools(agent, vectorStoreId);
-  const input = buildOpenAIInput(...);
-
-  // Call OpenAI
-  const data = await callOpenAI(...);
-
-  // Process response
-  const text = extractTextContent(data);
-  const functionResults = processFunctionCalls(...);
-
-  // Return formatted response
-  return new Response(JSON.stringify({
-    response: text + functionResults.additionalContent,
-    // ...other fields
-  }), { headers });
-});
-```
-
-Error handling pattern:
-
-```typescript
-try {
-  // Core logic
-} catch (error) {
-  logger.error("Error description", "CATEGORY", error);
-  return createErrorResponse(error);
+// Agent.allow_file_search expected structure
+{
+  "enabled": boolean,
+  "file_count"?: number,
+  "total_size"?: number,
+  "last_updated"?: string
 }
 ```
 
-## Considerations for Future Development
+### Vector Store Priority
 
-- **Performance Monitoring**:
+1. **Agent-Specific Vector Store** (if exists): `agent-files-{agentId}`
+2. **Organization Vector Store** (fallback): `org-files-{organizationId}`
 
-  - Add timing metrics to track component runtimes
-  - Monitor cold start times and optimize accordingly
+### Database Schema Requirements
 
-- **Testing**:
+- `vector_store_mappings` table must have `agent_id` column
+- Organization mappings: `agent_id = null`
+- Agent mappings: `agent_id = specific agent UUID`
 
-  - Create unit tests for key modules
-  - Add integration tests for the complete flow
+## Function Dependencies
 
-- **Feature Extensions**:
+### Internal Dependencies
 
-  - Support for other LLM providers beyond OpenAI
-  - Enhanced RAG capabilities with metadata filtering
-  - More tool integrations beyond Calendly
+- `lib/vector-service.ts` - Vector store management
+- `lib/openai-service.ts` - OpenAI API integration
+- `lib/logger.ts` - Logging utilities
+- `lib/utils.ts` - Common utilities
+- `lib/types.ts` - Type definitions
 
-- **Environment Variables**:
+### External Dependencies
 
-  - `OPENAI_API_KEY`: Required for API access
-  - `SUPABASE_URL`: Required for database access
-  - `SUPABASE_SERVICE_ROLE_KEY`: Required for database access
-  - `DEBUG`: Optional toggle for verbose logging
+- OpenAI API (file_search tool)
+- Supabase database (`vector_store_mappings` table)
+- Environment variables: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `OPENAI_API_KEY`
 
-- **Known Constraints**:
-  - Bundle size: ~1.8MB (approaching 2MB limit)
-  - Cold start time: 300-500ms
-  - Memory usage: ~80MB (within 128MB limit)
-  - Large payloads may impact performance
+## Environment Variables
+
+```bash
+OPENAI_API_KEY=sk-...           # OpenAI API key for file search
+SUPABASE_URL=https://...        # Supabase project URL
+SUPABASE_SERVICE_ROLE_KEY=...   # Service role key for database access
+```
+
+## Error Handling
+
+### Vector Store Errors
+
+- Graceful fallback when agent vector store not found
+- Continues with organization vector store if available
+- Logs appropriate warnings for debugging
+
+### File Search Errors
+
+- Function continues without file search if vector stores unavailable
+- Maintains chat functionality even when RAG fails
+- Comprehensive error logging for troubleshooting
+
+## Performance Considerations
+
+### Vector Store Queries
+
+- Single query per agent to get available vector stores
+- Caches vector store IDs within request scope
+- Minimal database overhead
+
+### OpenAI Integration
+
+- Only adds file_search tool when explicitly needed
+- Reduces token usage when file search not enabled
+- Maintains existing response time characteristics
+
+## Testing Scenarios
+
+### 1. Agent with File Search Enabled
+
+- Agent has `allow_file_search.enabled = true`
+- Agent has dedicated vector store
+- Should include file_search tool in OpenAI request
+
+### 2. Agent without File Search
+
+- Agent has `allow_file_search.enabled = false` or undefined
+- Should not include file_search tool
+- Should maintain normal chat functionality
+
+### 3. Legacy Organization Files
+
+- Agent without dedicated vector store
+- Organization has vector store
+- Should fall back to organization vector store
+
+### 4. No Vector Stores Available
+
+- Neither agent nor organization has vector stores
+- Should continue without file_search tool
+- Should not cause function failure
+
+## Monitoring and Debugging
+
+### Key Log Messages
+
+- `Found agent vector store ID: {id} for agent {agentId}` - Agent store found
+- `Found organization vector store ID: {id}` - Org store found
+- `Found {count} vector stores for agent {agentId}` - Summary of available stores
+- `Added file_search capability for agent {agentId}` - Tool successfully added
+
+### Common Issues
+
+1. **Missing vector_store_mappings**: Check database schema
+2. **Incorrect agent_id filtering**: Verify query parameters
+3. **OpenAI API errors**: Check API key and vector store IDs
+4. **File search not working**: Verify agent settings and vector store content
+
+## Future Enhancements
+
+### 1. Multiple Vector Store Support
+
+- Currently uses first available vector store
+- Could be enhanced to use multiple vector stores simultaneously
+- OpenAI supports multiple vector_store_ids in file_search tool
+
+### 2. Dynamic Vector Store Selection
+
+- Could implement logic to choose best vector store based on query
+- Agent-specific for personal queries, organization for general queries
+
+### 3. File Search Analytics
+
+- Track usage of agent vs organization vector stores
+- Monitor file search effectiveness per agent
+- Optimize vector store content based on usage patterns
+
+## Related Components
+
+### Frontend Components
+
+- `src/components/agent/tabs/AgentSkillsTab.tsx` - File search skill toggle
+- `src/components/knowledge/KnowledgeFilesTab.tsx` - File management UI
+
+### Backend Services
+
+- `supabase/functions/file-service/` - File upload and management
+- `src/services/fileService.ts` - Client-side file operations
+
+### Database Tables
+
+- `vector_store_mappings` - Vector store to agent/org mapping
+- `knowledge_items` - File metadata with agent_id
+- `agents` - Agent settings including allow_file_search
+
+This implementation provides a solid foundation for agent-specific file search while maintaining backward compatibility with existing organization-level file functionality.
