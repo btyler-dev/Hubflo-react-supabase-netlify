@@ -135,13 +135,21 @@ const AgentAdminTab: React.FC<AgentAdminTabProps> = ({ agent, updateAgent }) => 
                     title: "Success",
                     description: "Admin settings updated successfully",
                 });
+            } else {
+                // Handle the case where updateAgent returns false (silent failure)
+                console.error("updateAgent returned false - update failed silently");
+                toast({
+                    variant: "destructive",
+                    title: "Update Failed",
+                    description: "Failed to update admin settings. Please check your permissions and try again.",
+                });
             }
         } catch (error) {
             console.error("Error updating admin settings:", error);
             toast({
                 variant: "destructive",
                 title: "Error",
-                description: "Failed to update admin settings",
+                description: error instanceof Error ? error.message : "Failed to update admin settings",
             });
         } finally {
             setIsSaving(false);
