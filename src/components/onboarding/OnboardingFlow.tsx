@@ -8,7 +8,7 @@ import { OnboardingData } from '@/types/onboarding.types';
 import { useToast } from '@/hooks/use-toast';
 
 export function OnboardingFlow() {
-  const { data, currentStep, totalSteps, isLoading, updateData, nextStep, previousStep, completeOnboarding } = useOnboarding();
+  const { data, currentStep, totalSteps, isLoading, isNavigating, updateData, nextStep, previousStep, completeOnboarding } = useOnboarding();
   const { toast } = useToast();
   const [isProcessing, setIsProcessing] = useState(false);
   const navigate = useNavigate();
@@ -51,11 +51,14 @@ export function OnboardingFlow() {
   };
 
   const renderCurrentStep = () => {
+    // Use combined loading state for better UX
+    const combinedLoading = isLoading || isProcessing || isNavigating;
+    
     const stepProps = {
       data,
       onNext: handleStepNext,
       onPrevious: previousStep,
-      isLoading: isLoading || isProcessing,
+      isLoading: combinedLoading,
       showPrevious: currentStep > 1,
     };
 

@@ -11,6 +11,7 @@ interface OnboardingContextType {
   currentStep: number;
   totalSteps: number;
   isLoading: boolean;
+  isNavigating: boolean;
   updateData: (stepData: Partial<OnboardingData>, advanceStep?: boolean) => Promise<void>;
   nextStep: () => Promise<void>;
   previousStep: () => Promise<void>;
@@ -62,6 +63,7 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
     }
   });
   const [isLoading, setIsLoading] = useState(false);
+  const [isNavigating, setIsNavigating] = useState(false);
 
   // Derive currentStep from data instead of separate state
   const currentStep = data.onboarding_meta?.current_step || 1;
@@ -98,6 +100,13 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
     }
   }, [transformedOrgData]);
 
+  // Memoize expensive operations
+  const shouldRefreshProfile = useCallback((stepData: Partial<OnboardingData>) => {
+    return stepData.company_size !== undefined || 
+           stepData.referral_source !== undefined || 
+           stepData.onboarding_profile !== undefined;
+  }, []);
+
   const updateData = useCallback(async (stepData: Partial<OnboardingData>, advanceStep: boolean = false) => {
     if (!organization?.id) return;
     
@@ -124,9 +133,7 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
       }));
 
       // Only refresh profile if we're saving actual data changes, not just navigation
-      if (stepData.company_size !== undefined || 
-          stepData.referral_source !== undefined || 
-          stepData.onboarding_profile !== undefined) {
+      if (shouldRefreshProfile(stepData)) {
         await refreshProfile();
       }
       
@@ -142,11 +149,12 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
     } finally {
       setIsLoading(false);
     }
-  }, [organization?.id, currentStep, totalSteps, refreshProfile, toast]);
+  }, [organization?.id, currentStep, totalSteps, refreshProfile, toast, shouldRefreshProfile]);
 
   const nextStep = useCallback(async () => {
     if (currentStep >= totalSteps || !organization?.id) return;
     
+    setIsNavigating(true);
     const newStep = currentStep + 1;
     const newCompletedSteps = Array.from(new Set([
       ...(data.onboarding_meta?.completed_steps || []),
@@ -189,12 +197,15 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
         title: 'Navigation Error',
         description: error instanceof Error ? error.message : 'Failed to navigate to next step.'
       });
+    } finally {
+      setIsNavigating(false);
     }
   }, [currentStep, totalSteps, organization?.id, data.onboarding_meta?.completed_steps, toast]);
 
   const previousStep = useCallback(async () => {
     if (currentStep <= 1 || !organization?.id) return;
     
+    setIsNavigating(true);
     const newStep = currentStep - 1;
     const completedSteps = data.onboarding_meta?.completed_steps || [];
 
@@ -234,6 +245,8 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
         title: 'Navigation Error',
         description: error instanceof Error ? error.message : 'Failed to navigate to previous step.'
       });
+    } finally {
+      setIsNavigating(false);
     }
   }, [currentStep, organization?.id, data.onboarding_meta?.completed_steps, toast]);
 
@@ -310,16 +323,18 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
     }
   }, [currentStep, totalSteps, toast, resetOnboarding]);
 
+  // Memoize context value to prevent unnecessary re-renders
   const value: OnboardingContextType = useMemo(() => ({
     data,
     currentStep,
     totalSteps,
     isLoading,
+    isNavigating,
     updateData,
     nextStep,
     previousStep,
     completeOnboarding
-  }), [data, currentStep, totalSteps, isLoading, updateData, nextStep, previousStep, completeOnboarding]);
+  }), [data, currentStep, totalSteps, isLoading, isNavigating, updateData, nextStep, previousStep, completeOnboarding]);
 
   return (
     <OnboardingContext.Provider value={value}>

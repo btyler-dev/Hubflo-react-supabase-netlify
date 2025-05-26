@@ -32,13 +32,13 @@ export function BusinessProfileStep({ data, onNext, onPrevious, isLoading, showP
     if (!companySize || !userRole) return;
 
     try {
-      await onNext({
-        company_size: companySize,
-        onboarding_profile: {
-          ...data.onboarding_profile,
-          user_role: userRole,
-        },
-      });
+    await onNext({
+      company_size: companySize,
+      onboarding_profile: {
+        ...data.onboarding_profile,
+        user_role: userRole,
+      },
+    });
     } catch (error) {
       console.error('Error saving business profile:', error);
       toast({

@@ -28,7 +28,9 @@ export function MainGoalStep({ data, onNext, onPrevious, isLoading, showPrevious
   const [selectedObjectives, setSelectedObjectives] = useState<MainObjective[]>(
     data.onboarding_profile?.main_objectives || []
   );
-  const [referralSource, setReferralSource] = useState<ReferralSource | undefined>(data.referral_source);
+  const [referralSource, setReferralSource] = useState<ReferralSource | ''>(
+    data.referral_source || ''
+  );
 
   const handleObjectiveToggle = (objective: MainObjective) => {
     setSelectedObjectives(prev => 
@@ -42,13 +44,13 @@ export function MainGoalStep({ data, onNext, onPrevious, isLoading, showPrevious
     if (selectedObjectives.length === 0 || !referralSource) return;
 
     try {
-      await onNext({
-        referral_source: referralSource,
-        onboarding_profile: {
-          ...data.onboarding_profile,
-          main_objectives: selectedObjectives,
-        },
-      });
+    await onNext({
+        referral_source: referralSource as ReferralSource,
+      onboarding_profile: {
+        ...data.onboarding_profile,
+        main_objectives: selectedObjectives,
+      },
+    });
     } catch (error) {
       console.error('Error saving main goals:', error);
       toast({
@@ -131,14 +133,14 @@ export function MainGoalStep({ data, onNext, onPrevious, isLoading, showPrevious
           {/* Navigation */}
           <div className={`flex pt-6 ${showPrevious ? 'justify-between' : 'justify-end'}`}>
             {showPrevious && (
-              <Button
-                variant="outline"
-                onClick={onPrevious}
-                disabled={isLoading}
-                className="px-8"
-              >
-                Previous
-              </Button>
+            <Button
+              variant="outline"
+              onClick={onPrevious}
+              disabled={isLoading}
+              className="px-8"
+            >
+              Previous
+            </Button>
             )}
             <Button
               onClick={handleNext}
