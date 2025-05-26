@@ -83,24 +83,16 @@ serve(async (req) => {
           const newAmount =
             (subscription?.item as any)?.data?.[0]?.price?.unit_amount || 0;
           if (newAmount < oldAmount) {
-            const customer = await stripe.customers.retrieve(
-              subscription.customer
-            );
             // make a refund to the customer if the price has decreased
-            const paymentIntent = await stripe.paymentIntents.create({
-              amount: oldAmount - newAmount,
-              currency: "usd",
-              customer: customer.id,
-              receipt_email: customer.email,
+            const latestInvoice = await stripe.invoices.retrieve(
+              subscription.latest_invoice as string
+            );
+            await stripe.refunds.create({
+              charge: latestInvoice.charge as string,
             });
-            const { refund, error: refundError } = await stripe.refunds.create({
-              payment_intent: paymentIntent.id,
-            });
-            if (refundError) {
-              console.error("Error creating refund:", refundError);
-              throw refundError;
-            }
-            console.log("Refund created:", refund);
+            console.log(
+              `Refund created for org ${organizationId}, amount ${oldAmount - newAmount}`
+            );
           }
           const { data: plan, error: planError } = await supabaseClient
             .from("plans")
