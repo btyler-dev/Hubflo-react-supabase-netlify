@@ -42,7 +42,7 @@ export const PublicAgentNavBar: React.FC<PublicAgentNavBarProps> = ({
     >
       {/* Organization Logo and Name */}
       <div className="flex items-center">
-        <Avatar className="h-15 w-15 mr-3 bg-white/20">
+        <Avatar className="h-10 w-10 mr-3 bg-white/20">
           {avatarUrl ? (
             <AvatarImage src={avatarUrl} alt={displayName} className="p-0.5 bg-white" />
           ) : (

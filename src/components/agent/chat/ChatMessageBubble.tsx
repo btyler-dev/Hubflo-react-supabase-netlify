@@ -86,7 +86,7 @@ const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
     <div className="mb-6">
       {/* Message bubble with avatar */}
       <div className="flex items-start gap-2">
-        <Avatar className="h-8 w-8">
+        <Avatar className="h-15 w-15">
           {avatarUrl ? (
             <AvatarImage src={avatarUrl} alt={agent?.agent_name || agent?.title || 'AI'} />
           ) : (

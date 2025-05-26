@@ -102,15 +102,15 @@ export const ChatHeader = ({
           {avatarUrl ? (
             typeof avatarUrl === 'string' && IconMap[avatarUrl] ? (
               // If avatar_url is a Lucide icon name
-              <div className="h-15 w-15 rounded-full bg-white p-1 flex items-center justify-center">
-                <LucideIconByName name={avatarUrl} size={30} className="text-gray-700" />
+              <div className="h-10 w-10 rounded-full bg-white p-1 flex items-center justify-center">
+                <LucideIconByName name={avatarUrl} size={20} className="text-gray-700" />
               </div>
             ) : (
               // If avatar_url is an image URL
               <img
                 src={avatarUrl}
                 alt={displayName}
-                className="h-15 w-15 object-contain rounded-full bg-white p-1"
+                className="h-10 w-10 object-contain rounded-full bg-white p-1"
               />
             )
           ) : null}

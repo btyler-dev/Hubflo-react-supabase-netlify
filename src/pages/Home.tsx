@@ -273,7 +273,7 @@ const Home = () => {
       
       {/* Full width banner without any margins - moved outside container */}
       <div className="w-full">
-        <div className="bg-gradient-to-t from-amber-100 via-amber-50 to-white p-6 pb-8 flex flex-col justify-center items-center overflow-hidden relative">
+        <div className="bg-gradient-to-t from-amber-100 via-amber-50 to-white p-12 flex flex-col justify-center items-center overflow-hidden relative">
           <div className="absolute -left-16 -top-16 w-32 h-32 bg-gradient-to-t from-yellow-400 to-amber-300 rounded-full opacity-20 blur-2xl"></div>
           <div className="absolute -right-16 -bottom-16 w-32 h-32 bg-gradient-to-t from-amber-400 to-yellow-300 rounded-full opacity-20 blur-2xl"></div>
           
