@@ -638,19 +638,64 @@ const AgentCreationWizard = ({ onClose }: { onClose: () => void }) => {
   // Render the success screen
   if (isSuccess) {
     return (
-      <div className="px-4 py-8 flex flex-col items-center justify-center">
-        <div className="w-48 h-48 mb-6">
-          {/* Simple success animation */}
-          <div className="animate-pulse bg-[#ecb22d] rounded-full w-24 h-24 mx-auto flex items-center justify-center text-white">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12" viewBox="0 0 20 20" fill="currentColor">
-              <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-            </svg>
+      <div className="min-h-[60vh] flex flex-col items-center justify-center px-4 py-8">
+        {/* Futuristic "Aha Moment" Animation */}
+        <div className="relative mb-8">
+          {/* Expanding energy rings */}
+          <div className="relative w-32 h-32 flex items-center justify-center">
+            {/* Outer ring */}
+            <div className="absolute inset-0 rounded-full border-4 border-[#ecb22d] opacity-20 animate-ping"></div>
+            {/* Middle ring */}
+            <div className="absolute inset-2 rounded-full border-3 border-[#ecb22d] opacity-40 animate-ping" style={{ animationDelay: '0.2s' }}></div>
+            {/* Inner ring */}
+            <div className="absolute inset-4 rounded-full border-2 border-[#ecb22d] opacity-60 animate-ping" style={{ animationDelay: '0.4s' }}></div>
+            
+            {/* Central spark/star */}
+            <div className="relative w-16 h-16 bg-gradient-to-r from-[#ecb22d] to-yellow-400 rounded-full flex items-center justify-center shadow-lg animate-pulse">
+              {/* Spark rays */}
+              <div className="absolute inset-0">
+                <div className="absolute top-0 left-1/2 w-1 h-6 bg-gradient-to-t from-[#ecb22d] to-transparent transform -translate-x-1/2 -translate-y-6 animate-pulse"></div>
+                <div className="absolute bottom-0 left-1/2 w-1 h-6 bg-gradient-to-b from-[#ecb22d] to-transparent transform -translate-x-1/2 translate-y-6 animate-pulse"></div>
+                <div className="absolute left-0 top-1/2 h-1 w-6 bg-gradient-to-l from-[#ecb22d] to-transparent transform -translate-y-1/2 -translate-x-6 animate-pulse"></div>
+                <div className="absolute right-0 top-1/2 h-1 w-6 bg-gradient-to-r from-[#ecb22d] to-transparent transform -translate-y-1/2 translate-x-6 animate-pulse"></div>
+                
+                {/* Diagonal rays */}
+                <div className="absolute top-2 left-2 w-1 h-4 bg-gradient-to-tr from-[#ecb22d] to-transparent transform rotate-45 -translate-x-3 -translate-y-3 animate-pulse" style={{ animationDelay: '0.1s' }}></div>
+                <div className="absolute top-2 right-2 w-1 h-4 bg-gradient-to-tl from-[#ecb22d] to-transparent transform -rotate-45 translate-x-3 -translate-y-3 animate-pulse" style={{ animationDelay: '0.1s' }}></div>
+                <div className="absolute bottom-2 left-2 w-1 h-4 bg-gradient-to-br from-[#ecb22d] to-transparent transform -rotate-45 -translate-x-3 translate-y-3 animate-pulse" style={{ animationDelay: '0.1s' }}></div>
+                <div className="absolute bottom-2 right-2 w-1 h-4 bg-gradient-to-bl from-[#ecb22d] to-transparent transform rotate-45 translate-x-3 translate-y-3 animate-pulse" style={{ animationDelay: '0.1s' }}></div>
+              </div>
+              
+              {/* Central icon - AI/Brain symbol */}
+              <div className="relative z-10 text-white text-2xl font-bold">
+                🧠
+              </div>
+            </div>
+            
+            {/* Floating particles */}
+            <div className="absolute inset-0 pointer-events-none">
+              <div className="absolute top-4 left-8 w-2 h-2 bg-[#ecb22d] rounded-full animate-bounce opacity-60" style={{ animationDelay: '0.3s' }}></div>
+              <div className="absolute top-12 right-6 w-1 h-1 bg-yellow-400 rounded-full animate-bounce opacity-80" style={{ animationDelay: '0.6s' }}></div>
+              <div className="absolute bottom-8 left-12 w-1.5 h-1.5 bg-[#ecb22d] rounded-full animate-bounce opacity-70" style={{ animationDelay: '0.9s' }}></div>
+              <div className="absolute bottom-4 right-10 w-1 h-1 bg-yellow-300 rounded-full animate-bounce opacity-60" style={{ animationDelay: '1.2s' }}></div>
+            </div>
           </div>
         </div>
-        <h2 className="text-2xl font-bold text-center mb-4">Creating Your Agent</h2>
-        <p className="text-gray-600 text-center">
-          Your agent is being created. You'll be redirected to the agent details page in a moment.
-        </p>
+        
+        {/* Success message */}
+        <div className="text-center max-w-md">
+          <h2 className="text-3xl font-bold text-gray-800 mb-4 animate-fade-in">
+            ✨ Agent Created!
+          </h2>
+          <p className="text-gray-600 text-lg animate-fade-in" style={{ animationDelay: '0.3s' }}>
+            Your AI agent is ready and will be available in just a moment...
+          </p>
+        </div>
+        
+        {/* Progress indicator */}
+        <div className="mt-8 w-64 bg-gray-200 rounded-full h-2 animate-fade-in" style={{ animationDelay: '0.6s' }}>
+          <div className="bg-gradient-to-r from-[#ecb22d] to-yellow-400 h-2 rounded-full animate-pulse" style={{ width: '100%' }}></div>
+        </div>
       </div>
     );
   }
