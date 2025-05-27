@@ -13,27 +13,30 @@ export function ChatBubble({ message, isTyping = false, onTypingComplete, showAv
   return (
     <div className="flex items-start gap-3 mb-6">
       {showAvatar && (
-        <Avatar className="h-20 w-20 flex-shrink-0">
+        <Avatar className="flex-shrink-0" style={{ width: '100px', height: '100px' }}>
           <AvatarImage 
             src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/avatars/Lexi%20micro%20gif.gif" 
             alt="Lexi AI" 
             className="object-cover"
           />
-          <AvatarFallback className="bg-blue-500 text-white text-lg font-medium">
+          <AvatarFallback className="bg-blue-500 text-white text-xl font-medium">
             L
           </AvatarFallback>
         </Avatar>
       )}
-      <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 max-w-md">
+      <div 
+        className="bg-white p-4 rounded-2xl border border-gray-100 max-w-md"
+        style={{ boxShadow: "1px 1px 3px rgba(0, 0, 0, 0.08)" }}
+      >
         {isTyping ? (
           <TypingAnimation 
             text={message} 
             speed={30}
             onComplete={onTypingComplete}
-            className="text-gray-800"
+            className="text-gray-800 text-lg whitespace-pre-wrap"
           />
         ) : (
-          <span className="text-gray-800">{message}</span>
+          <span className="text-gray-800 text-lg whitespace-pre-wrap">{message}</span>
         )}
       </div>
     </div>

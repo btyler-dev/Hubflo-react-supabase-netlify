@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 
 interface TypingAnimationProps {
   text: string;
@@ -11,6 +11,14 @@ export function TypingAnimation({ text, speed = 50, onComplete, className = "" }
   const [displayedText, setDisplayedText] = useState('');
   const [currentIndex, setCurrentIndex] = useState(0);
   const [showCursor, setShowCursor] = useState(true);
+  const hasCalledRef = useRef(false);
+
+  // Reset animation when text prop changes
+  useEffect(() => {
+    setDisplayedText('');
+    setCurrentIndex(0);
+    hasCalledRef.current = false; // Reset onComplete flag for new text
+  }, [text]);
 
   useEffect(() => {
     if (currentIndex < text.length) {
@@ -20,8 +28,9 @@ export function TypingAnimation({ text, speed = 50, onComplete, className = "" }
       }, speed);
 
       return () => clearTimeout(timer);
-    } else if (currentIndex === text.length && onComplete) {
+    } else if (currentIndex === text.length && onComplete && !hasCalledRef.current) {
       // Small delay before calling onComplete to let the user read
+      hasCalledRef.current = true; // Mark as called to prevent multiple calls
       const timer = setTimeout(() => {
         onComplete();
       }, 800);

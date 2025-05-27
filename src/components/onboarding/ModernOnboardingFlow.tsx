@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useOnboarding } from '@/contexts/OnboardingContext';
 import { ChatBubble } from './ChatBubble';
 import { UserResponseBubble } from './UserResponseBubble';
@@ -78,21 +78,47 @@ export function ModernOnboardingFlow() {
   const [responses, setResponses] = useState<Record<string, any>>({});
   const [userResponses, setUserResponses] = useState<Array<{ step: string; message: string }>>([]);
   const [isProcessing, setIsProcessing] = useState(false);
+  
+  // Store timeout IDs for cleanup
+  const timeoutIds = useRef<NodeJS.Timeout[]>([]);
 
   const currentStep = CONVERSATION_STEPS[currentStepIndex];
   const isLastStep = currentStepIndex === CONVERSATION_STEPS.length - 1;
   const isFirstStep = currentStepIndex === 0;
 
+  // Cleanup function to clear all timeouts
+  const clearAllTimeouts = () => {
+    timeoutIds.current.forEach(id => clearTimeout(id));
+    timeoutIds.current = [];
+  };
+
+  // Cleanup timeouts on unmount
+  useEffect(() => {
+    return () => {
+      clearAllTimeouts();
+    };
+  }, []);
+
+  // Helper function to add timeout with cleanup tracking
+  const addTimeout = (callback: () => void, delay: number) => {
+    const id = setTimeout(() => {
+      // Remove this timeout from tracking array
+      timeoutIds.current = timeoutIds.current.filter(timeoutId => timeoutId !== id);
+      callback();
+    }, delay);
+    timeoutIds.current.push(id);
+    return id;
+  };
+
   // Start the conversation
   useEffect(() => {
-    const timer = setTimeout(() => {
+    addTimeout(() => {
       setShowMessage(true);
     }, 500);
-    return () => clearTimeout(timer);
   }, []);
 
   const handleTypingComplete = () => {
-    setTimeout(() => {
+    addTimeout(() => {
       setShowOptions(true);
     }, 300);
   };
@@ -104,7 +130,7 @@ export function ModernOnboardingFlow() {
       setShowOptions(false);
       
       // Show previous message after a brief delay
-      setTimeout(() => {
+      addTimeout(() => {
         setShowMessage(true);
       }, 300);
     }
@@ -138,7 +164,7 @@ export function ModernOnboardingFlow() {
       setIsProcessing(true);
       
       // Show completion message
-      setTimeout(async () => {
+      addTimeout(async () => {
         try {
           // Prepare data for submission
           const onboardingData = {
@@ -161,13 +187,13 @@ export function ModernOnboardingFlow() {
       }, 1000);
     } else {
       // Move to next step
-      setTimeout(() => {
+      addTimeout(() => {
         setCurrentStepIndex(prev => prev + 1);
         setShowMessage(false);
         setShowOptions(false);
         
         // Show next message after a brief delay
-        setTimeout(() => {
+        addTimeout(() => {
           setShowMessage(true);
         }, 500);
       }, 800);
