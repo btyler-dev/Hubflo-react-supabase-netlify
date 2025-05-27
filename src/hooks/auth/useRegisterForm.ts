@@ -173,7 +173,7 @@ export function useRegisterForm() {
       navigate("/user-onboarding", {
         state: {
           message:
-            "Account created successfully! Please check your email to verify your account.",
+            "Account created successfully! Please check your email to verify your account and select a plan to get started.",
         },
         replace: true,
       });

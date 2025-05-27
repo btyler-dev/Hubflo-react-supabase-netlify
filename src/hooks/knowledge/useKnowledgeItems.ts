@@ -3,6 +3,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import fileService from "@/services/fileService";
+import { checkPlanLimits, PlanLimitError } from "@/lib/planLimits";
 
 export type KnowledgeItemType = "snippet" | "file" | "link";
 
@@ -108,6 +109,20 @@ export const useCreateKnowledgeItem = () => {
       return null;
     }
 
+    // Restrict by plan: check knowledge items limit
+    let limitError: PlanLimitError | null = null;
+    try {
+      limitError = await checkPlanLimits(organization.id, 'knowledge_items');
+    } catch (err) {
+      setError(limitError.message);
+      toast({
+        variant: "destructive",
+        title: "Plan Limit Reached",
+        description: limitError.message,
+      });
+      return null;
+    }
+
     // Ensure required fields are present
     if (!item.title) {
       setError("Title is required");
@@ -163,6 +178,27 @@ export const useCreateKnowledgeItem = () => {
         title: "Knowledge item created",
         description: "Your knowledge item has been created successfully",
       });
+
+      // Increment knowledge_items_count for the organization
+      if (organization?.id) {
+        try {
+          const { data: orgData, error: orgError } = await supabase
+            .from('organizations')
+            .select('knowledge_items_count')
+            .eq('id', organization.id)
+            .single();
+          if (!orgError && orgData) {
+            const currentCount = orgData.knowledge_items_count || 0;
+            await supabase
+              .from('organizations')
+              .update({ knowledge_items_count: currentCount + 1 })
+              .eq('id', organization.id);
+            console.log('[KNOWLEDGE] Incremented knowledge_items_count for organization:', organization.id);
+          }
+        } catch (err) {
+          console.error('Failed to increment knowledge_items_count:', err);
+        }
+      }
 
       return data;
     } catch (err: any) {
