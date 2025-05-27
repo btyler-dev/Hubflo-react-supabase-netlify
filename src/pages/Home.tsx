@@ -2,30 +2,19 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import MainLayout from "@/components/layout/MainLayout";
+import PageHeader from "@/components/layout/PageHeader";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Plus, Clock, MessageSquare, Users, PieChart, ArrowUpRight, TrendingUp, CheckCircle, User } from "lucide-react";
-import { Line } from "react-chartjs-2";
-import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend } from 'chart.js';
+import { Plus, Clock, MessageSquare, Users, Copy, ExternalLink, User } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Tables } from "@/types/database.types";
 import AgentCreationModal from "@/components/agent/AgentCreationModal";
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import { fetchAgents } from "@/services/templateService";
-
-// Register ChartJS components
-ChartJS.register(
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  Title,
-  Tooltip,
-  Legend
-);
+import { getConsistentColor } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
 
 // Types for our analytics and agents
 interface Agent {
@@ -38,39 +27,9 @@ interface Agent {
 
 interface AnalyticsData {
   leadsCollected: number;
-  resolvedConversations: number;
+  assistedCustomers: number;
   timeSaved: number;
-  messagesVolume: number;
-  dailyLeads: number[];
-  dailyResolved: number[];
-  dailyMessages: number[];
-  dailyTimeSaved: number[];
-}
-
-interface ConversationChartData {
-  labels: string[];
-  datasets: Array<{
-    label: string;
-    data: number[];
-    borderColor: string;
-    backgroundColor: string;
-    tension: number;
-  }>;
-}
-
-// Define a persona type to match the supabase table
-interface Persona {
-  id: string;
-  avatar_image_url: string | null;
-  avatar_name: string | null;
-  internal_description: string | null;
-  type: string | null; 
-  catch_phrase: string | null;
-  client_facing_description: string | null;
-  organization_id: string | null;
-  created_by: string | null;
-  created_at: string;
-  updated_at: string;
+  messages: number;
 }
 
 // Define a more general conversation type to match what Supabase returns
@@ -84,37 +43,94 @@ interface Conversation {
 const Home = () => {
   const { user, userProfile, organization } = useAuth();
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [agents, setAgents] = useState<Agent[]>([]);
   const [activeAgents, setActiveAgents] = useState<Agent[]>([]);
-  const [personas, setPersonas] = useState<Persona[]>([]);
   const [isLoadingAgents, setIsLoadingAgents] = useState(true);
-  const [isLoadingPersonas, setIsLoadingPersonas] = useState(true);
   const [isAgentCreationModalOpen, setIsAgentCreationModalOpen] = useState(false);
   const [conversationCounts, setConversationCounts] = useState<Record<string, number>>({});
   const [analytics, setAnalytics] = useState<AnalyticsData>({
     leadsCollected: 0,
-    resolvedConversations: 0,
+    assistedCustomers: 0,
     timeSaved: 0,
-    messagesVolume: 0,
-    dailyLeads: [],
-    dailyResolved: [],
-    dailyMessages: [],
-    dailyTimeSaved: []
+    messages: 0
   });
   const [timeFrame, setTimeFrame] = useState("30d");
-  const [conversationData, setConversationData] = useState<ConversationChartData>({
-    labels: [],
-    datasets: []
-  });
+  const [agentStats, setAgentStats] = useState<Record<string, {
+    total: number;
+    last30Days: number;
+    last24Hours: number;
+  }>>({});
 
   // Get first name from userProfile
   const firstName = userProfile?.full_name?.split(' ')[0] || 'there';
 
+  // Function to get gradient color based on agent ID
+  const getAgentGradient = (id: string): string => {
+    const colors = [
+      "from-blue-100 to-blue-300", 
+      "from-purple-100 to-purple-300", 
+      "from-pink-100 to-pink-300", 
+      "from-green-100 to-green-300", 
+      "from-amber-100 to-amber-300", 
+      "from-cyan-100 to-cyan-300", 
+      "from-indigo-100 to-indigo-300", 
+      "from-rose-100 to-rose-300",
+      "from-emerald-100 to-emerald-300",
+      "from-orange-100 to-orange-300"
+    ];
+    
+    const index = id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0) % colors.length;
+    return `bg-gradient-to-br ${colors[index]}`;
+  };
+
+  // Function to fetch agent statistics
+  const fetchAgentStats = async (agentId: string) => {
+    try {
+      const now = new Date();
+      const last24Hours = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+      const last30Days = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+
+      // Fetch total conversations
+      const { count: totalCount } = await supabase
+        .from("conversations")
+        .select("*", { count: 'exact', head: true })
+        .eq("agent_id", agentId);
+
+      // Fetch last 30 days conversations
+      const { count: last30DaysCount } = await supabase
+        .from("conversations")
+        .select("*", { count: 'exact', head: true })
+        .eq("agent_id", agentId)
+        .gte("created_at", last30Days.toISOString());
+
+      // Fetch last 24 hours conversations
+      const { count: last24HoursCount } = await supabase
+        .from("conversations")
+        .select("*", { count: 'exact', head: true })
+        .eq("agent_id", agentId)
+        .gte("created_at", last24Hours.toISOString());
+
+      return {
+        total: totalCount || 0,
+        last30Days: last30DaysCount || 0,
+        last24Hours: last24HoursCount || 0
+      };
+    } catch (error) {
+      console.error("Error fetching agent stats:", error);
+      return { total: 0, last30Days: 0, last24Hours: 0 };
+    }
+  };
+
   // Fetch agents with conversation counts
   useEffect(() => {
     const fetchAgentData = async () => {
-      setIsLoadingAgents(true);
       if (!user || !organization) return;
+      
+      // Only set loading if we don't already have agents data
+      if (agents.length === 0) {
+        setIsLoadingAgents(true);
+      }
 
       try {
         // Use fetchAgents from templateService to get agents with conversation counts
@@ -134,6 +150,22 @@ const Home = () => {
         
         // Set conversation counts
         setConversationCounts(conversationCounts || {});
+
+        // Fetch detailed stats for each active agent
+        if (active && active.length > 0) {
+          const statsPromises = active.map(async (agent: any) => {
+            const stats = await fetchAgentStats(agent.id);
+            return { agentId: agent.id, stats };
+          });
+
+          const statsResults = await Promise.all(statsPromises);
+          const statsMap = statsResults.reduce((acc, { agentId, stats }) => {
+            acc[agentId] = stats;
+            return acc;
+          }, {} as Record<string, any>);
+
+          setAgentStats(statsMap);
+        }
       } catch (error) {
         console.error("Error fetching agents:", error);
       } finally {
@@ -142,31 +174,7 @@ const Home = () => {
     };
 
     fetchAgentData();
-  }, [user, organization]);
-
-  // Fetch personas
-  useEffect(() => {
-    const fetchPersonas = async () => {
-      try {
-        setIsLoadingPersonas(true);
-        // Use direct any type casting to bypass type checking for the personas table
-        const result = await (supabase as any)
-          .from('personas')
-          .select('*');
-        const { data, error } = result;
-        
-        if (error) throw error;
-        // Cast the data to our Persona type
-        setPersonas(data || []);
-      } catch (error) {
-        console.error("Error fetching personas:", error);
-      } finally {
-        setIsLoadingPersonas(false);
-      }
-    };
-
-    fetchPersonas();
-  }, []);
+  }, [user?.id, organization?.id]); // Use specific IDs instead of full objects
 
   // Fetch analytics data
   useEffect(() => {
@@ -200,82 +208,22 @@ const Home = () => {
         const msgResult = await supabase
           .from("messages")
           .select("id", { count: "exact" })
-          .in("conversation_id", conversations.map(c => c.id))
           .gte("created_at", filterDate.toISOString());
-        
-        const messagesCount = msgResult.count || 0;
-        const msgError = msgResult.error;
 
-        if (msgError) throw msgError;
-
-        // Process conversation data for chart
-        // @ts-ignore - Avoiding deep type instantiation error
-        const conversationsByDate = conversations.reduce((acc, conv) => {
-          const date = new Date(conv.created_at).toLocaleDateString();
-          if (!acc[date]) {
-            acc[date] = { total: 0, resolved: 0, messages: 0 };
-          }
-          acc[date].total++;
-          // Check for completed conversations
-          if (conv.state === "completed") {
-            acc[date].resolved++;
-          }
-          return acc;
-        }, {} as Record<string, { total: number; resolved: number; messages: number }>);
-
-        // Convert to arrays for chart
-        const sortedDates = Object.keys(conversationsByDate).sort((a, b) => new Date(a).getTime() - new Date(b).getTime());
-        
-        // For small trend charts, we'll use the last 7 days
-        const last7Days = sortedDates.slice(-7);
-        const dailyLeads = last7Days.map(date => conversationsByDate[date].total);
-        const dailyResolved = last7Days.map(date => conversationsByDate[date].resolved);
-        
-        // Create dummy data for messages per day
-        const dailyMessages = last7Days.map(() => Math.floor(Math.random() * 20) + 5);
-        
-        // Calculate time saved daily (10 min per resolved conversation)
-        const dailyTimeSaved = dailyResolved.map(count => count * 10 / 60);
-        
-        const chartData = {
-          labels: sortedDates,
-          datasets: [
-            {
-              label: 'Total Conversations',
-              data: sortedDates.map(date => conversationsByDate[date].total),
-              borderColor: 'rgb(53, 162, 235)',
-              backgroundColor: 'rgba(53, 162, 235, 0.5)',
-              tension: 0.3
-            },
-            {
-              label: 'Resolved Conversations',
-              data: sortedDates.map(date => conversationsByDate[date].resolved),
-              borderColor: 'rgb(75, 192, 192)',
-              backgroundColor: 'rgba(75, 192, 192, 0.5)',
-              tension: 0.3
-            }
-          ]
-        };
-
-        setConversationData(chartData);
+        const messageCount = msgResult.count || 0;
 
         // Calculate analytics
-        const leadsCollected = conversations.length;
-        const resolvedConversations = conversations.filter(c => c.state === "completed").length;
+        const totalLeads = conversations.length;
+        const assistedCustomers = conversations.filter(c => c.state === "completed" || c.state === "resolved").length;
         
-        // Estimate time saved (assume each conversation saves 10 minutes)
-        const timeSavedMinutes = resolvedConversations * 10;
-        const timeSavedHours = Math.floor(timeSavedMinutes / 60);
-        
+        // Estimate time saved: assume each conversation saves 15 minutes on average
+        const timeSaved = Math.round((assistedCustomers * 15) / 60 * 10) / 10; // Convert to hours and round to 1 decimal
+
         setAnalytics({
-          leadsCollected,
-          resolvedConversations,
-          timeSaved: timeSavedHours,
-          messagesVolume: messagesCount || 0,
-          dailyLeads,
-          dailyResolved,
-          dailyMessages,
-          dailyTimeSaved
+          leadsCollected: totalLeads,
+          assistedCustomers: assistedCustomers,
+          timeSaved: timeSaved,
+          messages: messageCount
         });
 
       } catch (error) {
@@ -286,402 +234,205 @@ const Home = () => {
     fetchAnalytics();
   }, [user, timeFrame]);
 
-  // Function to get a random color for agent cards
-  const getRandomColor = (id: string): string => {
-    const colors = [
-      "from-blue-500 to-blue-700", 
-      "from-purple-500 to-purple-700", 
-      "from-pink-500 to-pink-700", 
-      "from-green-500 to-green-700", 
-      "from-amber-400 to-amber-600", 
-      "from-cyan-500 to-cyan-700", 
-      "from-indigo-500 to-indigo-700", 
-      "from-rose-500 to-rose-700"
-    ];
-    
-    // Generate a consistent index based on the id string
-    const index = id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0) % colors.length;
-    return `bg-gradient-to-t ${colors[index]}`;
-  };
-
-  // Function to get initials
-  const getInitials = (name: string): string => {
-    return name
-      .split(' ')
-      .map(part => part[0])
-      .join('')
-      .toUpperCase()
-      .substring(0, 2);
-  };
-
-  // Function to get background color based on persona type
-  const getPersonaColor = (persona: Persona) => {
-    const colors: Record<string, string> = {
-      'Lead Generator': 'from-amber-400 to-[#ecb22d]',
-      'Lead Qualifier': 'from-orange-400 to-orange-600',
-      'Workflow Manager': 'from-blue-500 to-blue-700',
-      'Customer Support': 'from-sky-400 to-sky-600',
-      'Intake Specialist': 'from-indigo-400 to-indigo-600',
-      'Offboarding Specialist': 'from-fuchsia-400 to-fuchsia-600',
-      'Copywriter': 'from-emerald-400 to-emerald-600',
-      'Business Development': 'from-cyan-400 to-cyan-600',
-      'Data Analyst': 'from-amber-400 to-amber-600',
-      'eCommerce': 'from-red-400 to-red-600',
-      'Sales Manager': 'from-purple-400 to-purple-600',
-    };
-    
-    const typeColor = persona.type && colors[persona.type] 
-      ? colors[persona.type] 
-      : 'from-blue-400 to-blue-600';
-      
-    return `bg-gradient-to-t ${typeColor}`;
-  };
-
   // Function to handle opening the agent creation modal
   const openAgentCreationModal = () => {
     setIsAgentCreationModalOpen(true);
   };
 
-  // Mini-chart options without axes or legends
-  const miniChartOptions = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: {
-        display: false,
-      },
-      tooltip: {
-        enabled: false,
-      },
-    },
-    scales: {
-      x: {
-        display: false,
-      },
-      y: {
-        display: false,
-      },
-    },
-    elements: {
-      point: {
-        radius: 0,
-      },
-      line: {
-        borderWidth: 2,
-      },
-    },
+  const getInitials = (name: string) => {
+    return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+  };
+
+  const handleViewConversations = (e: React.MouseEvent, agentId: string) => {
+    e.stopPropagation();
+    navigate(`/inbox?agent=${agentId}`);
+  };
+
+  const copyAgentLink = (e: React.MouseEvent, agentId: string) => {
+    e.stopPropagation();
+    const url = `${window.location.origin}/chat/${agentId}`;
+    navigator.clipboard.writeText(url);
+    toast({
+      title: "Link copied!",
+      description: "Agent link has been copied to clipboard."
+    });
+  };
+
+  const openAgentChat = (e: React.MouseEvent, agentId: string) => {
+    e.stopPropagation();
+    window.open(`/chat/${agentId}`, '_blank');
+  };
+
+  const handleNavigateToDetail = (id: string) => {
+    navigate(`/agents/${id}`);
   };
 
   return (
     <MainLayout>
-      <div className="container mx-auto py-4 sm:py-8 px-2 sm:px-4 w-full max-w-[56rem]">
-        {/* Welcome Header with Stats inside */}
-        <div className="mb-8 sm:mb-20 relative w-full">
-          <div className="bg-gradient-to-t from-amber-100 via-amber-50 to-white p-4 sm:p-8 md:p-12 pt-[3rem] sm:pt-[3rem] rounded-2xl relative overflow-hidden w-full">
-            <div className="absolute -left-16 -top-16 w-32 h-32 bg-gradient-to-t from-yellow-400 to-amber-300 rounded-full opacity-20 blur-2xl"></div>
-            <div className="absolute -right-16 -bottom-16 w-32 h-32 bg-gradient-to-t from-amber-400 to-yellow-300 rounded-full opacity-20 blur-2xl"></div>
+      <PageHeader title="Home" />
+      
+      {/* Full width banner without any margins - moved outside container */}
+      <div className="w-full">
+        <div className="bg-gradient-to-t from-amber-100 via-amber-50 to-white p-12 flex flex-col justify-center items-center overflow-hidden relative">
+          <div className="absolute -left-16 -top-16 w-32 h-32 bg-gradient-to-t from-yellow-400 to-amber-300 rounded-full opacity-20 blur-2xl"></div>
+          <div className="absolute -right-16 -bottom-16 w-32 h-32 bg-gradient-to-t from-amber-400 to-yellow-300 rounded-full opacity-20 blur-2xl"></div>
+          
+          {/* WhatsApp-style Background Pattern Overlay */}
+          <div
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              backgroundImage: `url(https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/chat_backgrounds/Whatsapp-Style-Background.svg)`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center center',
+              backgroundRepeat: 'no-repeat',
+              opacity: 0.06, // Much more subtle
+              zIndex: 1,
+              pointerEvents: 'none',
+              filter: 'sepia(0.3) saturate(0.8) hue-rotate(20deg)', // More subtle tinting
+            }}
+          />
+          
+          <div className="text-center relative z-10">
+            <h1 className="text-[32px] font-bold mb-4 sm:mb-8 tracking-tight">
+              Welcome to your{' '}
+              <span className="bg-clip-text text-transparent bg-gradient-to-r from-yellow-500 to-amber-500">
+                team's HQ
+              </span>
+            </h1>
             
-            <div className="relative z-10 flex flex-col items-center text-center pt-[3rem]">              
-              <h1 className="text-2xl sm:text-3xl md:text-5xl font-bold mb-4 sm:mb-8 tracking-tight">
-                Welcome to your{' '}
-                <span className="bg-clip-text text-transparent bg-gradient-to-r from-yellow-500 to-amber-500">
-                  team's HQ
-                </span>
-              </h1>
-              
-              <Button 
-                onClick={openAgentCreationModal}
-                size="lg" 
-                className="mb-6 sm:mb-12 bg-[rgb(6,5,32)] hover:bg-[rgb(6,5,32)]/90 text-white border-0"
-              >
-                <span className="text-base sm:text-lg">
-                  Hire a new AI employee
-                </span>
-              </Button>
-              
-              {/* Tabs and Tab Filters all in one Tabs component */}
-              <Tabs defaultValue="30d" onValueChange={setTimeFrame}>
-                <div className="mt-4 sm:mt-6 flex justify-start items-center mb-8 sm:mb-16">
-                  <TabsList className="bg-white bg-opacity-60 relative z-30">
-                    <TabsTrigger value="30d">Last 30D</TabsTrigger>
-                    <TabsTrigger value="all">All</TabsTrigger>
-                  </TabsList>
-                </div>
-              
-                {/* Stat Cards - positioned to overlap but not hide filters */}
-                <div className="relative -mt-[4%] z-20 w-full overflow-x-auto md:overflow-visible">
-                  <TabsContent value="30d" className="space-y-0 min-w-[600px] sm:min-w-0 px-2">
-                    <div className="grid grid-cols-1 xs:grid-cols-2 md:grid-cols-4 gap-2 sm:gap-4">
-                      {/* Leads collected */}
-                      <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
-                        <CardContent className="p-3 sm:p-4">
-                          <div className="flex items-center gap-2 mb-1">
-                            <Users className="h-4 w-4 text-blue-500" />
-                            <p className="text-xs sm:text-sm font-medium text-gray-600">Leads collected</p>
-                          </div>
-                          <div className="flex justify-between items-end">
-                            <p className="text-xl sm:text-2xl font-bold text-blue-500">{analytics.leadsCollected}</p>
-                            <div className="h-8 w-16 flex items-center">
-                              <Line
-                                data={{
-                                  labels: Array(analytics.dailyLeads.length).fill(''),
-                                  datasets: [
-                                    {
-                                      data: analytics.dailyLeads,
-                                      borderColor: 'rgb(59, 130, 246)',
-                                      backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                                      fill: true,
-                                      tension: 0.4,
-                                    },
-                                  ],
-                                }}
-                                options={miniChartOptions}
-                              />
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-
-                      {/* Resolved conversations */}
-                      <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
-                        <CardContent className="p-3 sm:p-4">
-                          <div className="flex items-center gap-2 mb-1">
-                            <CheckCircle className="h-4 w-4 text-green-500" />
-                            <p className="text-xs sm:text-sm font-medium text-gray-600">Resolved conversations</p>
-                          </div>
-                          <div className="flex justify-between items-end">
-                            <p className="text-xl sm:text-2xl font-bold text-green-500">{analytics.resolvedConversations}</p>
-                            <div className="h-8 w-16 flex items-center">
-                              <Line
-                                data={{
-                                  labels: Array(analytics.dailyResolved.length).fill(''),
-                                  datasets: [
-                                    {
-                                      data: analytics.dailyResolved,
-                                      borderColor: 'rgb(34, 197, 94)',
-                                      backgroundColor: 'rgba(34, 197, 94, 0.1)',
-                                      fill: true,
-                                      tension: 0.4,
-                                    },
-                                  ],
-                                }}
-                                options={miniChartOptions}
-                              />
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-
-                      {/* Time saved */}
-                      <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
-                        <CardContent className="p-3 sm:p-4">
-                          <div className="flex items-center gap-2 mb-1">
-                            <Clock className="h-4 w-4 text-amber-500" />
-                            <p className="text-xs sm:text-sm font-medium text-gray-600">Time saved</p>
-                          </div>
-                          <div className="flex justify-between items-end">
-                            <p className="text-xl sm:text-2xl font-bold text-amber-500">{analytics.timeSaved}h</p>
-                            <div className="h-8 w-16 flex items-center">
-                              <Line
-                                data={{
-                                  labels: Array(analytics.dailyTimeSaved.length).fill(''),
-                                  datasets: [
-                                    {
-                                      data: analytics.dailyTimeSaved,
-                                      borderColor: 'rgb(245, 158, 11)',
-                                      backgroundColor: 'rgba(245, 158, 11, 0.1)',
-                                      fill: true,
-                                      tension: 0.4,
-                                    },
-                                  ],
-                                }}
-                                options={miniChartOptions}
-                              />
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-
-                      {/* Messages volume */}
-                      <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
-                        <CardContent className="p-3 sm:p-4">
-                          <div className="flex items-center gap-2 mb-1">
-                            <MessageSquare className="h-4 w-4 text-purple-500" />
-                            <p className="text-xs sm:text-sm font-medium text-gray-600">Messages volume</p>
-                          </div>
-                          <div className="flex justify-between items-end">
-                            <p className="text-xl sm:text-2xl font-bold text-purple-500">{analytics.messagesVolume}</p>
-                            <div className="h-8 w-16 flex items-center">
-                              <Line
-                                data={{
-                                  labels: Array(analytics.dailyMessages.length).fill(''),
-                                  datasets: [
-                                    {
-                                      data: analytics.dailyMessages,
-                                      borderColor: 'rgb(168, 85, 247)',
-                                      backgroundColor: 'rgba(168, 85, 247, 0.1)',
-                                      fill: true,
-                                      tension: 0.4,
-                                    },
-                                  ],
-                                }}
-                                options={miniChartOptions}
-                              />
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    </div>
-                  </TabsContent>
-
-                  <TabsContent value="all" className="space-y-0 min-w-[600px] sm:min-w-0 px-2">
-                    <div className="grid grid-cols-1 xs:grid-cols-2 md:grid-cols-4 gap-2 sm:gap-4">
-                      {/* Leads collected */}
-                      <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
-                        <CardContent className="p-3 sm:p-4">
-                          <div className="flex items-center gap-2 mb-1">
-                            <Users className="h-4 w-4 text-blue-500" />
-                            <p className="text-xs sm:text-sm font-medium text-gray-600">Leads collected</p>
-                          </div>
-                          <div className="flex justify-between items-end">
-                            <p className="text-xl sm:text-2xl font-bold text-blue-500">{analytics.leadsCollected}</p>
-                            <div className="h-8 w-16 flex items-center">
-                              <Line
-                                data={{
-                                  labels: Array(analytics.dailyLeads.length).fill(''),
-                                  datasets: [
-                                    {
-                                      data: analytics.dailyLeads,
-                                      borderColor: 'rgb(59, 130, 246)',
-                                      backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                                      fill: true,
-                                      tension: 0.4,
-                                    },
-                                  ],
-                                }}
-                                options={miniChartOptions}
-                              />
-                            </div>
-                          </div>
-                          <div className="mt-1 text-xs flex items-center text-blue-500">
-                            <TrendingUp className="h-3 w-3 mr-1" />
-                            <span>Total collected</span>
-                          </div>
-                        </CardContent>
-                      </Card>
-
-                      {/* Resolved conversations */}
-                      <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
-                        <CardContent className="p-3 sm:p-4">
-                          <div className="flex items-center gap-2 mb-1">
-                            <CheckCircle className="h-4 w-4 text-green-500" />
-                            <p className="text-xs sm:text-sm font-medium text-gray-600">Resolved conversations</p>
-                          </div>
-                          <div className="flex justify-between items-end">
-                            <p className="text-xl sm:text-2xl font-bold text-green-500">{analytics.resolvedConversations}</p>
-                            <div className="h-8 w-16 flex items-center">
-                              <Line
-                                data={{
-                                  labels: Array(analytics.dailyResolved.length).fill(''),
-                                  datasets: [
-                                    {
-                                      data: analytics.dailyResolved,
-                                      borderColor: 'rgb(34, 197, 94)',
-                                      backgroundColor: 'rgba(34, 197, 94, 0.1)',
-                                      fill: true,
-                                      tension: 0.4,
-                                    },
-                                  ],
-                                }}
-                                options={miniChartOptions}
-                              />
-                            </div>
-                          </div>
-                          <div className="mt-1 text-xs flex items-center text-green-500">
-                            <TrendingUp className="h-3 w-3 mr-1" />
-                            <span>Success rate: {Math.floor((analytics.resolvedConversations / analytics.leadsCollected) * 100) || 0}%</span>
-                          </div>
-                        </CardContent>
-                      </Card>
-
-                      {/* Time saved */}
-                      <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
-                        <CardContent className="p-3 sm:p-4">
-                          <div className="flex items-center gap-2 mb-1">
-                            <Clock className="h-4 w-4 text-amber-500" />
-                            <p className="text-xs sm:text-sm font-medium text-gray-600">Time saved</p>
-                          </div>
-                          <div className="flex justify-between items-end">
-                            <p className="text-xl sm:text-2xl font-bold text-amber-500">{analytics.timeSaved}h</p>
-                            <div className="h-8 w-16 flex items-center">
-                              <Line
-                                data={{
-                                  labels: Array(analytics.dailyTimeSaved.length).fill(''),
-                                  datasets: [
-                                    {
-                                      data: analytics.dailyTimeSaved,
-                                      borderColor: 'rgb(245, 158, 11)',
-                                      backgroundColor: 'rgba(245, 158, 11, 0.1)',
-                                      fill: true,
-                                      tension: 0.4,
-                                    },
-                                  ],
-                                }}
-                                options={miniChartOptions}
-                              />
-                            </div>
-                          </div>
-                          <div className="mt-1 text-xs flex items-center text-amber-500">
-                            <TrendingUp className="h-3 w-3 mr-1" />
-                            <span>≈ {Math.floor(analytics.timeSaved / 8)} work days</span>
-                          </div>
-                        </CardContent>
-                      </Card>
-
-                      {/* Messages volume */}
-                      <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
-                        <CardContent className="p-3 sm:p-4">
-                          <div className="flex items-center gap-2 mb-1">
-                            <MessageSquare className="h-4 w-4 text-purple-500" />
-                            <p className="text-xs sm:text-sm font-medium text-gray-600">Messages volume</p>
-                          </div>
-                          <div className="flex justify-between items-end">
-                            <p className="text-xl sm:text-2xl font-bold text-purple-500">{analytics.messagesVolume}</p>
-                            <div className="h-8 w-16 flex items-center">
-                              <Line
-                                data={{
-                                  labels: Array(analytics.dailyMessages.length).fill(''),
-                                  datasets: [
-                                    {
-                                      data: analytics.dailyMessages,
-                                      borderColor: 'rgb(168, 85, 247)',
-                                      backgroundColor: 'rgba(168, 85, 247, 0.1)',
-                                      fill: true,
-                                      tension: 0.4,
-                                    },
-                                  ],
-                                }}
-                                options={miniChartOptions}
-                              />
-                            </div>
-                          </div>
-                          <div className="mt-1 text-xs flex items-center text-purple-500">
-                            <TrendingUp className="h-3 w-3 mr-1" />
-                            <span>Avg: {Math.round(analytics.messagesVolume / (analytics.leadsCollected || 1))} per lead</span>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    </div>
-                  </TabsContent>
-                </div>
-              </Tabs>
-            </div>
+            <Button 
+              onClick={openAgentCreationModal}
+              size="lg" 
+              className="bg-[rgb(6,5,32)] hover:bg-[rgb(6,5,32)]/90 text-white border-0"
+            >
+              <span className="text-base">
+                Hire a new AI employee
+              </span>
+            </Button>
           </div>
         </div>
+      </div>
 
-        {/* My Agents Section - Only show active agents with carousel */}
+      {/* Content container for the rest of the page */}
+      <div className="container mx-auto py-4 sm:py-8 px-2 sm:px-4 w-full max-w-[56rem]">
+        {/* Stat Cards - Outside of welcome box */}
         <div className="mb-8 sm:mb-16">
-          <div className="flex justify-between items-center mb-4 sm:mb-6 px-2">
+          <Tabs defaultValue="30d" onValueChange={setTimeFrame}>
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-xl font-bold">Performance</h2>
+              <TabsList className="bg-white bg-opacity-60">
+                <TabsTrigger value="30d">Last 30D</TabsTrigger>
+                <TabsTrigger value="all">All</TabsTrigger>
+              </TabsList>
+            </div>
+          
+            <div className="w-full">
+              <TabsContent value="30d" className="space-y-0">
+                <div className="grid grid-cols-1 xs:grid-cols-2 md:grid-cols-4 gap-4">
+                  {/* Leads collected */}
+                  <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
+                    <CardContent className="p-4">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Users className="h-4 w-4 text-blue-500" />
+                        <p className="text-sm font-medium text-gray-600">Leads collected</p>
+                      </div>
+                      <p className="text-2xl font-bold text-blue-500">{analytics.leadsCollected}</p>
+                    </CardContent>
+                  </Card>
+
+                  {/* Assisted Customers */}
+                  <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
+                    <CardContent className="p-4">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Users className="h-4 w-4 text-green-500" />
+                        <p className="text-sm font-medium text-gray-600">Assisted Customers</p>
+                      </div>
+                      <p className="text-2xl font-bold text-green-500">{analytics.assistedCustomers}</p>
+                    </CardContent>
+                  </Card>
+
+                  {/* Time Saved */}
+                  <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
+                    <CardContent className="p-4">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Clock className="h-4 w-4 text-amber-500" />
+                        <p className="text-sm font-medium text-gray-600">Time Saved</p>
+                      </div>
+                      <p className="text-2xl font-bold text-amber-500">{analytics.timeSaved}h</p>
+                    </CardContent>
+                  </Card>
+
+                  {/* Messages */}
+                  <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
+                    <CardContent className="p-4">
+                      <div className="flex items-center gap-2 mb-2">
+                        <MessageSquare className="h-4 w-4 text-purple-500" />
+                        <p className="text-sm font-medium text-gray-600">Messages</p>
+                      </div>
+                      <p className="text-2xl font-bold text-purple-500">{analytics.messages}</p>
+                    </CardContent>
+                  </Card>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="all" className="space-y-0">
+                <div className="grid grid-cols-1 xs:grid-cols-2 md:grid-cols-4 gap-4">
+                  {/* Leads collected */}
+                  <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
+                    <CardContent className="p-4">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Users className="h-4 w-4 text-blue-500" />
+                        <p className="text-sm font-medium text-gray-600">Leads collected</p>
+                      </div>
+                      <p className="text-2xl font-bold text-blue-500">{analytics.leadsCollected}</p>
+                    </CardContent>
+                  </Card>
+
+                  {/* Assisted Customers */}
+                  <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
+                    <CardContent className="p-4">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Users className="h-4 w-4 text-green-500" />
+                        <p className="text-sm font-medium text-gray-600">Assisted Customers</p>
+                      </div>
+                      <p className="text-2xl font-bold text-green-500">{analytics.assistedCustomers}</p>
+                    </CardContent>
+                  </Card>
+
+                  {/* Time Saved */}
+                  <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
+                    <CardContent className="p-4">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Clock className="h-4 w-4 text-amber-500" />
+                        <p className="text-sm font-medium text-gray-600">Time Saved</p>
+                      </div>
+                      <p className="text-2xl font-bold text-amber-500">{analytics.timeSaved}h</p>
+                    </CardContent>
+                  </Card>
+
+                  {/* Messages */}
+                  <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
+                    <CardContent className="p-4">
+                      <div className="flex items-center gap-2 mb-2">
+                        <MessageSquare className="h-4 w-4 text-purple-500" />
+                        <p className="text-sm font-medium text-gray-600">Messages</p>
+                      </div>
+                      <p className="text-2xl font-bold text-purple-500">{analytics.messages}</p>
+                    </CardContent>
+                  </Card>
+                </div>
+              </TabsContent>
+            </div>
+          </Tabs>
+        </div>
+
+        {/* My Agents Section - Using new LinkedIn-style layout */}
+        <div className="mb-8 sm:mb-16">
+          <div className="flex justify-between items-center mb-4">
             <h2 className="text-lg sm:text-xl font-bold">My active agents</h2>
             {activeAgents.length > 0 && (
               <Button 
@@ -695,9 +446,25 @@ const Home = () => {
           </div>
           
           {isLoadingAgents ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-              {[1, 2, 3, 4, 5].map((i) => (
-                <Card key={i} className="animate-pulse h-64 bg-muted"></Card>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {[1, 2, 3, 4].map((i) => (
+                <Card key={i} className="h-64 border border-gray-200">
+                  <div className="h-20 w-full bg-gray-100"></div>
+                  <CardContent className="p-5">
+                    <div className="flex items-center gap-6">
+                      <div className="h-20 w-20 bg-gray-100 rounded-full"></div>
+                      <div className="flex-1 space-y-3">
+                        <div className="h-6 bg-gray-100 rounded w-48"></div>
+                        <div className="h-4 bg-gray-100 rounded w-32"></div>
+                        <div className="flex gap-4">
+                          <div className="h-4 bg-gray-100 rounded w-20"></div>
+                          <div className="h-4 bg-gray-100 rounded w-20"></div>
+                          <div className="h-4 bg-gray-100 rounded w-20"></div>
+                        </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
               ))}
             </div>
           ) : activeAgents.length === 0 ? (
@@ -717,167 +484,110 @@ const Home = () => {
               </CardContent>
             </Card>
           ) : (
-            <div className="relative mx-0 sm:mx-4 overflow-visible">
-              <Carousel
-                opts={{
-                  align: "start",
-                  loop: false,
-                }}
-                className="w-full overflow-hidden"
-              >
-                <CarouselContent className="ml-0 sm:ml-2">
-                  {activeAgents.map((agent) => (
-                    <CarouselItem key={agent.id} className="basis-full xs:basis-4/5 sm:basis-1/2 md:basis-1/3 lg:basis-1/4 xl:basis-1/5 pl-2 sm:pl-4">
-                      <Card 
-                        className={`h-[250px] sm:h-[280px] overflow-hidden border-0 shadow-md hover:shadow-xl hover:scale-105 hover:brightness-105 transition-all duration-300 ${getRandomColor(agent.id)} cursor-pointer`}
-                        onClick={() => navigate(`/agents/${agent.id}`)}
-                      >
-                        <CardContent className="p-4 sm:p-6 flex flex-col h-full relative">
-                          {/* Subtle gradient overlay */}
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-70 z-0"></div>
-                          
-                          <div className="flex flex-col items-center text-center mb-4 relative z-10">
-                            <div className="w-24 h-24 rounded-full border-4 border-white/90 shadow-lg overflow-hidden bg-white/10 mb-3">
-                              {agent.avatar_url ? (
-                                <img 
-                                  src={agent.avatar_url} 
-                                  alt={agent.title} 
-                                  className="w-full h-full object-cover"
-                                />
-                              ) : (
-                                <div className="w-full h-full flex items-center justify-center bg-slate-400/40">
-                                  <User className="h-12 w-12 text-white" />
-                                </div>
-                              )}
-                            </div>
-                            
-                            <CardTitle className="text-xl mb-1 line-clamp-1 text-white">{agent.title}</CardTitle>
-                            <CardDescription className="text-sm line-clamp-1 text-white/80">{agent.agent_name || "Assistant"}</CardDescription>
-                            
-                            <div className="mt-2 text-sm px-3 py-1 rounded-full bg-white/90 text-gray-800 flex items-center gap-1">
-                              <MessageSquare className="h-3.5 w-3.5" />
-                              <span>{conversationCounts[agent.id] || 0}</span>
-                            </div>
-                          </div>
-                          
-                          {/* Removed Manage button */}
-                        </CardContent>
-                      </Card>
-                    </CarouselItem>
-                  ))}
-                </CarouselContent>
-                {activeAgents.length > 5 && (
-                  <>
-                    <CarouselPrevious className="absolute left-0 top-1/2 bg-white hover:bg-white/90" />
-                    <CarouselNext className="absolute right-0 top-1/2 bg-white hover:bg-white/90" />
-                  </>
-                )}
-              </Carousel>
-            </div>
-          )}
-        </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {activeAgents.map((agent) => {
+                const stats = agentStats[agent.id] || { total: 0, last30Days: 0, last24Hours: 0 };
+                const gradientClass = getAgentGradient(agent.id);
 
-        {/* Your next hire section - with carousel */}
-        <div className="mb-8">
-          <div className="flex justify-between items-center mb-4 sm:mb-6 px-2">
-            <h2 className="text-lg sm:text-xl font-bold">Your next hire</h2>
-            <Button 
-              variant="outline" 
-              onClick={openAgentCreationModal}
-              className="text-xs sm:text-sm"
-            >
-              View all personas
-            </Button>
-          </div>
-          
-          {isLoadingPersonas ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-              {[1, 2, 3, 4, 5].map((i) => (
-                <Card key={i} className="animate-pulse h-64 bg-muted"></Card>
-              ))}
-            </div>
-          ) : personas.length === 0 ? (
-            <Card>
-              <CardContent className="py-8 sm:py-12">
-                <EmptyState
-                  icon={Users}
-                  title="No personas available"
-                  description="We couldn't find any personas to display."
-                  action={
-                    <Button onClick={openAgentCreationModal}>
-                      <Plus className="mr-2 h-4 w-4" />
-                      Create Custom Agent
-                    </Button>
-                  }
-                />
-              </CardContent>
-            </Card>
-          ) : (
-            <div className="relative mx-0 sm:mx-4 overflow-visible">
-              <Carousel
-                opts={{
-                  align: "start",
-                  loop: false,
-                }}
-                className="w-full overflow-hidden"
-              >
-                <CarouselContent className="ml-0 sm:ml-2">
-                  {personas.map((persona) => (
-                    <CarouselItem key={persona.id} className="basis-full xs:basis-4/5 sm:basis-1/2 md:basis-1/3 lg:basis-1/4 xl:basis-1/5 pl-2 sm:pl-4">
-                      <div 
-                        className={`flex-shrink-0 h-[250px] sm:h-[280px] rounded-xl shadow-md transition-all duration-300 cursor-pointer focus:outline-none hover:shadow-xl hover:scale-105 hover:brightness-105 hover:rotate-1 ${getPersonaColor(persona)}`}
-                        onClick={openAgentCreationModal}
-                        tabIndex={0}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            openAgentCreationModal();
-                            e.preventDefault();
-                          }
-                        }}
-                      >
-                        <div className="flex flex-col h-full relative overflow-hidden">
-                          {/* Subtle gradient overlay */}
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-70 z-0"></div>
-                          
-                          {/* Avatar image at the top */}
-                          <div className="flex justify-center items-center pt-6 pb-3 relative z-10">
-                            {persona.avatar_image_url ? (
-                              <div className="w-24 h-24 rounded-full border-4 border-white/90 shadow-lg overflow-hidden bg-white/10">
-                                <img 
-                                  src={persona.avatar_image_url} 
-                                  alt={persona.avatar_name || "Persona"} 
-                                  className="w-full h-full object-cover"
-                                />
-                              </div>
-                            ) : (
-                              <div className="w-24 h-24 rounded-full bg-white/20 flex items-center justify-center text-white text-3xl font-bold border-4 border-white/90 shadow-lg">
-                                {persona.avatar_name?.substring(0, 2).toUpperCase() || "P"}
-                              </div>
-                            )}
-                          </div>
-                          
-                          {/* Card content below the avatar */}
-                          <div className="px-5 text-white z-10 text-center mt-2">
-                            <h3 className="text-xl font-bold drop-shadow-sm mb-1">{persona.avatar_name}</h3>
-                            {persona.type && (
-                              <p className="text-white/90 drop-shadow-sm text-sm mb-2 truncate">{persona.type}</p>
-                            )}
-                            <p className="text-white/80 text-xs italic line-clamp-2 sm:line-clamp-3">"{persona.catch_phrase}"</p>
-                          </div>
-
-                          {/* Removed Hire Now button */}
+                return (
+                  <Card 
+                    key={agent.id} 
+                    className="group hover:shadow-md transition-all duration-300 cursor-pointer border border-gray-200 hover:border-gray-300 overflow-hidden"
+                    onClick={() => handleNavigateToDetail(agent.id)}
+                  >
+                    {/* Colored banner */}
+                    <div className={`h-20 w-full ${gradientClass.replace('bg-gradient-to-br', 'bg-gradient-to-r')}`}></div>
+                    
+                    <CardContent className="p-5 relative">
+                      {/* Avatar overlapping banner */}
+                      <div className="absolute -top-12 left-5">
+                        <div className={`relative p-0.5 rounded-full ${gradientClass}`}>
+                          <Avatar className="h-32 w-32 border-2 border-white">
+                            <AvatarImage src={agent.avatar_url || ""} />
+                            <AvatarFallback 
+                              className="text-xl font-bold text-white"
+                              style={{ backgroundColor: `${getConsistentColor(agent.id)}80` }}
+                            >
+                              {getInitials(agent.agent_name || agent.title)}
+                            </AvatarFallback>
+                          </Avatar>
                         </div>
                       </div>
-                    </CarouselItem>
-                  ))}
-                </CarouselContent>
-                {personas.length > 5 && (
-                  <>
-                    <CarouselPrevious className="absolute left-0 top-1/2 bg-white hover:bg-white/90" />
-                    <CarouselNext className="absolute right-0 top-1/2 bg-white hover:bg-white/90" />
-                  </>
-                )}
-              </Carousel>
+
+                      {/* Content - left aligned */}
+                      <div className="text-left">
+                        {/* Avatar and Agent Info Row */}
+                        <div className="flex items-center gap-6 mb-8">
+                          {/* Space for avatar (since it's positioned absolute) */}
+                          <div className="w-32 flex-shrink-0"></div>
+                          
+                          {/* Agent Info Column */}
+                          <div className="flex-1 min-w-0">
+                            {/* Main Title (Agent Name) */}
+                            <h3 className="text-2xl font-bold text-gray-900 truncate">
+                              {agent.agent_name || "Set a name"}
+                            </h3>
+                            
+                            {/* Subtitle (Title/Description) */}
+                            <p className="text-base text-gray-600 truncate">
+                              {agent.title || "Set a title"}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Stats without header */}
+                        <div className="mb-8">
+                          <div className="grid grid-cols-3 gap-3">
+                            <div>
+                              <div className="text-sm text-gray-500 mb-1">Total conv.</div>
+                              <div className="text-base font-medium text-gray-900">{stats.total}</div>
+                            </div>
+                            <div>
+                              <div className="text-sm text-gray-500 mb-1">Last 30 days</div>
+                              <div className="text-base font-medium text-gray-900">{stats.last30Days}</div>
+                            </div>
+                            <div>
+                              <div className="text-sm text-gray-500 mb-1">Last 24h</div>
+                              <div className="text-base font-medium text-gray-900">{stats.last24Hours}</div>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Action Buttons */}
+                        <div className="flex gap-2">
+                          <Button
+                            onClick={(e) => handleViewConversations(e, agent.id)}
+                            variant="outline"
+                            size="sm"
+                          >
+                            View Conversations
+                          </Button>
+                          
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={(e) => copyAgentLink(e, agent.id)}
+                            className="text-gray-600 hover:text-gray-800"
+                            title="Copy agent link"
+                          >
+                            <Copy className="h-4 w-4" />
+                          </Button>
+
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={(e) => openAgentChat(e, agent.id)}
+                            className="text-gray-600 hover:text-gray-800"
+                            title="Preview agent"
+                          >
+                            <ExternalLink className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
             </div>
           )}
         </div>

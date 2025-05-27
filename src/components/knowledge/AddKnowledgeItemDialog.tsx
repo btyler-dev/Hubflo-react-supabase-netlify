@@ -19,7 +19,7 @@ const AddKnowledgeItemDialog = ({ open, onOpenChange, itemType, onSuccess, agent
   const [activeTab, setActiveTab] = useState(
     itemType === "snippets"
       ? "snippets"
-      : itemType === "links"
+      : itemType === "links" && !agentId
         ? "links"
         : "files"
   );
@@ -48,15 +48,17 @@ const AddKnowledgeItemDialog = ({ open, onOpenChange, itemType, onSuccess, agent
         </DialogHeader>
 
         <Tabs defaultValue={activeTab} onValueChange={handleTabChange}>
-          <TabsList className="grid grid-cols-3 mb-6">
+          <TabsList className={`grid w-full ${agentId ? 'grid-cols-2' : 'grid-cols-3'} mb-6`}>
             <TabsTrigger value="snippets">
               <FileText className="mr-2 h-4 w-4" />
               Snippet
             </TabsTrigger>
-            <TabsTrigger value="links">
-              <LinkIcon className="mr-2 h-4 w-4" />
-              Link
-            </TabsTrigger>
+            {!agentId && (
+              <TabsTrigger value="links">
+                <LinkIcon className="mr-2 h-4 w-4" />
+                Link
+              </TabsTrigger>
+            )}
             <TabsTrigger value="files">
               <File className="mr-2 h-4 w-4" />
               File
@@ -67,9 +69,11 @@ const AddKnowledgeItemDialog = ({ open, onOpenChange, itemType, onSuccess, agent
             <AddSnippetForm onSuccess={handleSuccess} />
           </TabsContent>
 
-          <TabsContent value="links">
-            <AddLinkForm onSuccess={handleSuccess} />
-          </TabsContent>
+          {!agentId && (
+            <TabsContent value="links">
+              <AddLinkForm onSuccess={handleSuccess} />
+            </TabsContent>
+          )}
 
           <TabsContent value="files">
             <AddFileForm onSuccess={handleSuccess} agentId={agentId} />

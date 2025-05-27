@@ -10,6 +10,7 @@ import AgentSettingsTab from "@/components/agent/tabs/AgentSettingsTab";
 import AgentPreviewTab from "@/components/agent/tabs/AgentPreviewTab";
 import AgentFormFieldsTab from "@/components/agent/tabs/AgentFormFieldsTab";
 import AgentPublishTab from "@/components/agent/tabs/AgentPublishTab";
+import AgentAdminTab from "@/components/agent/tabs/AgentAdminTab";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import AgentDetailTabs from "@/components/agent/detail/AgentDetailTabs";
 import AgentStats from "@/components/agent/detail/AgentStats";
@@ -69,7 +70,7 @@ const AgentDetail = () => {
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<string>("settings");
   const [activeFieldTab, setActiveFieldTab] = useState<string>("fields-pre-chat");
-  const { organization } = useAuth();
+  const { organization, isAdmin } = useAuth();
   const { toast } = useToast();
   const [previewExpanded, setPreviewExpanded] = useState(false);
 
@@ -287,6 +288,13 @@ const AgentDetail = () => {
               <TabsContent value="publish" className="h-full w-full mt-0">
                 <AgentPublishTab agent={agent} updateAgent={updateAgent} />
               </TabsContent>
+
+              {/* ADMIN TAB - Only show for super admins ------------------ */}
+              {isAdmin && (
+                <TabsContent value="admin" className="h-full w-full mt-0">
+                  <AgentAdminTab agent={agent} updateAgent={updateAgent} />
+                </TabsContent>
+              )}
             </Tabs>
           </div>
         </div>

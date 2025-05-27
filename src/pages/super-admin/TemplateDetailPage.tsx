@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, Save, Trash2, Check, X } from "lucide-react";
 import MainLayout from "@/components/layout/MainLayout";
@@ -41,7 +41,6 @@ type TemplateAgent = Tables<"agents">;
 // Form validation schema
 const templateFormSchema = z.object({
     title: z.string().min(1, "Title is required"),
-    description: z.string().optional(),
     industry_id: z.string().optional(),
     persona_id: z.string().optional(),
     instructions: z.string().optional(),
@@ -50,9 +49,7 @@ const templateFormSchema = z.object({
     is_active: z.boolean().default(true),
     welcome_message: z.string().optional(),
     thank_you_message: z.string().optional(),
-    goal: z.string().optional(),
     agent_name: z.string().optional(),
-    allow_web_search: z.string().default("true"),
 });
 
 const TemplateDetailPage = () => {
@@ -64,13 +61,13 @@ const TemplateDetailPage = () => {
     const [industries, setIndustries] = useState<Tables<"industries">[]>([]);
     const [personas, setPersonas] = useState<Tables<"personas">[]>([]);
     const [isEditing, setIsEditing] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
 
     // Set up form with default values
     const form = useForm<z.infer<typeof templateFormSchema>>({
         resolver: zodResolver(templateFormSchema),
         defaultValues: {
             title: "",
-            description: "",
             industry_id: "",
             persona_id: "",
             instructions: "",
@@ -79,125 +76,77 @@ const TemplateDetailPage = () => {
             is_active: true,
             welcome_message: "",
             thank_you_message: "",
-            goal: "",
             agent_name: "",
-            allow_web_search: "true",
         }
     });
 
-    useEffect(() => {
-        if (id) {
-            fetchTemplate(id);
-        }
-    }, [id]);
+    const fetchTemplate = useCallback(async () => {
+        if (!id) return;
 
-    const fetchTemplate = async (templateId: string) => {
+        setIsLoading(true);
         try {
-            setIsLoading(true);
-            console.log(`Fetching template with ID: ${templateId}`);
-
-            // Fetch industries and personas with type assertions
-            const [industriesResponse, personasResponse] = await Promise.all([
-                (supabase as any).from("industries").select("*").order("name"),
-                (supabase as any).from("personas").select("*").order("avatar_name")
-            ]);
-
-            if (industriesResponse.error) throw industriesResponse.error;
-            if (personasResponse.error) throw personasResponse.error;
-
-            setIndustries(industriesResponse.data || [] as Tables<"industries">[]);
-            setPersonas(personasResponse.data || [] as Tables<"personas">[]);
-
-            // Fetch specific template
-            const { data, error } = await getTemplateById(templateId);
+            const { data, error } = await supabase
+                .from("agents")
+                .select(`
+                    *,
+                    organization:organizations(name),
+                    industry:industries(name, emoji),
+                    persona:personas(avatar_name, type)
+                `)
+                .eq("id", id)
+                .single();
 
             if (error) throw error;
 
-            if (!data) {
-                toast({
-                    variant: "destructive",
-                    title: "Template not found",
-                    description: "Could not find the requested template"
-                });
-                navigate("/super-admin/templates");
-                return;
-            }
-
-            // Set the template data and form values
-            setTemplate(data as TemplateAgent);
-
-            // Reset form with template values
-            form.reset({
-                title: data.title || "",
-                description: data.description || "",
-                industry_id: (data as any).industry_id || "",
-                persona_id: (data as any).persona_id || "",
-                instructions: data.instructions || "",
-                hidden_template_instructions: (data as any).hidden_template_instructions || "",
-                avatar_url: data.avatar_url || "",
-                is_active: data.is_active || false,
-                welcome_message: data.welcome_message || "",
-                thank_you_message: data.thank_you_message || "",
-                goal: (data as TemplateAgent).goal || "",
-                agent_name: data.agent_name || "",
-                allow_web_search: String((data as TemplateAgent).allow_web_search || "true"),
-            });
-
-            console.log("Template loaded successfully");
+            setTemplate(data);
         } catch (error) {
             console.error("Error fetching template:", error);
             toast({
                 variant: "destructive",
-                title: "Failed to load template",
-                description: error instanceof Error ? error.message : "An unknown error occurred"
+                title: "Error",
+                description: "Failed to load template",
             });
         } finally {
             setIsLoading(false);
         }
-    };
+    }, [id, toast]);
+
+    useEffect(() => {
+        fetchTemplate();
+    }, [fetchTemplate]);
 
     const onSubmit = async (values: z.infer<typeof templateFormSchema>) => {
         if (!template) return;
 
+        setIsSaving(true);
         try {
-            console.log("Saving template with values:", values);
-
-            const { data, error } = await updateTemplate(template.id, {
-                title: values.title,
-                description: values.description,
-                instructions: values.instructions,
-                avatar_url: values.avatar_url,
-                is_active: values.is_active,
-                welcome_message: values.welcome_message,
-                thank_you_message: values.thank_you_message,
-                goal: values.goal,
-                agent_name: values.agent_name,
-                allow_web_search: values.allow_web_search === "true" ? 
-                  { google_search: true, company_website: false, links: [] } :
-                  { google_search: false, company_website: false, links: [] },
-                hidden_template_instructions: values.hidden_template_instructions,
-                industry_id: values.industry_id || null,
-                persona_id: values.persona_id || null,
-                updated_at: new Date().toISOString(),
-            } as any);
+            const { data, error } = await supabase
+                .from("agents")
+                .update({
+                    title: values.title,
+                    instructions: values.instructions,
+                    updated_at: new Date().toISOString(),
+                })
+                .eq("id", template.id)
+                .select()
+                .single();
 
             if (error) throw error;
 
-            // Update template state
-            setTemplate(data as TemplateAgent);
-            setIsEditing(false);
-
+            setTemplate(data);
             toast({
-                title: "Template updated",
-                description: "Template has been saved successfully"
+                title: "Success",
+                description: "Template updated successfully",
             });
         } catch (error) {
             console.error("Error updating template:", error);
             toast({
                 variant: "destructive",
-                title: "Failed to save template",
-                description: error instanceof Error ? error.message : "An unknown error occurred"
+                title: "Error",
+                description: "Failed to update template",
             });
+        } finally {
+            setIsSaving(false);
         }
     };
 
@@ -345,26 +294,6 @@ const TemplateDetailPage = () => {
 
                                             <FormField
                                                 control={form.control}
-                                                name="description"
-                                                render={({ field }) => (
-                                                    <FormItem>
-                                                        <FormLabel>Description</FormLabel>
-                                                        <FormControl>
-                                                            <Textarea
-                                                                placeholder="Describe what this template does"
-                                                                className="resize-none"
-                                                                rows={3}
-                                                                {...field}
-                                                                value={field.value || ""}
-                                                            />
-                                                        </FormControl>
-                                                        <FormMessage />
-                                                    </FormItem>
-                                                )}
-                                            />
-
-                                            <FormField
-                                                control={form.control}
                                                 name="industry_id"
                                                 render={({ field }) => (
                                                     <FormItem>
@@ -478,11 +407,6 @@ const TemplateDetailPage = () => {
                                     </div>
 
                                     <div>
-                                        <h3 className="text-sm font-medium text-gray-500">Description</h3>
-                                        <p className="mt-1 text-sm">{template.description || "No description"}</p>
-                                    </div>
-
-                                    <div>
                                         <h3 className="text-sm font-medium text-gray-500">Created</h3>
                                         <p className="mt-1 text-sm">{formatDate(template.created_at)}</p>
                                     </div>
@@ -549,26 +473,6 @@ const TemplateDetailPage = () => {
 
                                             <FormField
                                                 control={form.control}
-                                                name="goal"
-                                                render={({ field }) => (
-                                                    <FormItem>
-                                                        <FormLabel>Goal</FormLabel>
-                                                        <FormControl>
-                                                            <Textarea
-                                                                placeholder="The goal of this agent"
-                                                                className="resize-none"
-                                                                rows={3}
-                                                                {...field}
-                                                                value={field.value || ""}
-                                                            />
-                                                        </FormControl>
-                                                        <FormMessage />
-                                                    </FormItem>
-                                                )}
-                                            />
-
-                                            <FormField
-                                                control={form.control}
                                                 name="hidden_template_instructions"
                                                 render={({ field }) => (
                                                     <FormItem>
@@ -586,29 +490,6 @@ const TemplateDetailPage = () => {
                                                             These instructions are only visible to administrators and help with template management.
                                                         </FormDescription>
                                                         <FormMessage />
-                                                    </FormItem>
-                                                )}
-                                            />
-
-                                            <FormField
-                                                control={form.control}
-                                                name="allow_web_search"
-                                                render={({ field }) => (
-                                                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                                                        <div className="space-y-0.5">
-                                                            <FormLabel className="text-base">
-                                                                Allow Web Search
-                                                            </FormLabel>
-                                                            <FormDescription>
-                                                                Whether this agent can search the web for information
-                                                            </FormDescription>
-                                                        </div>
-                                                        <FormControl>
-                                                            <Switch
-                                                                checked={field.value === "true"}
-                                                                onCheckedChange={(checked) => field.onChange(checked ? "true" : "false")}
-                                                            />
-                                                        </FormControl>
                                                     </FormItem>
                                                 )}
                                             />
@@ -634,21 +515,9 @@ const TemplateDetailPage = () => {
                                     </div>
 
                                     <div>
-                                        <h3 className="text-sm font-medium text-gray-500">Goal</h3>
-                                        <p className="mt-1 text-sm">{template.goal || "No goal specified"}</p>
-                                    </div>
-
-                                    <div>
                                         <h3 className="text-sm font-medium text-gray-500">Hidden Template Instructions</h3>
                                         <p className="mt-1 text-sm">{(template as any).hidden_template_instructions || "No special instructions"}</p>
                                         <p className="mt-1 text-xs text-gray-400">Admin-only field for template management</p>
-                                    </div>
-
-                                    <div>
-                                        <h3 className="text-sm font-medium text-gray-500">Web Search</h3>
-                                        <p className="mt-1 text-sm">
-                                            {template.allow_web_search === "true" ? "Enabled" : "Disabled"}
-                                        </p>
                                     </div>
                                 </CardContent>
                             </Card>

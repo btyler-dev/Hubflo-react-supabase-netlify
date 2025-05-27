@@ -5,7 +5,6 @@ import {
     FileText,
     Plus,
     RefreshCw,
-    Link as LinkIcon,
     File,
     Download,
     Trash2,
@@ -56,14 +55,13 @@ const AgentKnowledgeTab = ({ agentId }: AgentKnowledgeTabProps) => {
     const { organization } = useAuth();
     const { toast } = useToast();
 
-    // Filter items by agent and type
+    // Filter items by agent and type (only files and snippets)
     const getItemsByType = (type: string) => {
         return items.filter(item => item.type === type && item.agent_id === agentId);
     };
 
     const files = getItemsByType("file");
     const snippets = getItemsByType("snippet");
-    const links = getItemsByType("link");
 
     const handleRefresh = async () => {
         setIsRefreshing(true);
@@ -198,12 +196,6 @@ const AgentKnowledgeTab = ({ agentId }: AgentKnowledgeTabProps) => {
                 title: "No snippets yet",
                 description: "Add text snippets to provide your agent with quick reference information.",
                 buttonText: "Add Snippet"
-            },
-            link: {
-                icon: LinkIcon,
-                title: "No links yet",
-                description: "Add web links to provide your agent with external resources.",
-                buttonText: "Add Link"
             }
         };
 
@@ -242,7 +234,6 @@ const AgentKnowledgeTab = ({ agentId }: AgentKnowledgeTabProps) => {
                         <div className="flex items-center gap-3 flex-1 min-w-0">
                             {type === "file" && <File className="h-5 w-5 text-blue-500 flex-shrink-0" />}
                             {type === "snippet" && <FileText className="h-5 w-5 text-green-500 flex-shrink-0" />}
-                            {type === "link" && <LinkIcon className="h-5 w-5 text-purple-500 flex-shrink-0" />}
 
                             <div className="flex-1 min-w-0">
                                 <h3 className="font-medium truncate">{item.title}</h3>
@@ -250,9 +241,6 @@ const AgentKnowledgeTab = ({ agentId }: AgentKnowledgeTabProps) => {
                                     <span>{formatDate(item.created_at)}</span>
                                     {type === "file" && item.file_size && (
                                         <span>{formatFileSize(item.file_size)}</span>
-                                    )}
-                                    {type === "link" && item.url && (
-                                        <span className="truncate max-w-xs">{item.url}</span>
                                     )}
                                 </div>
                             </div>
@@ -275,15 +263,6 @@ const AgentKnowledgeTab = ({ agentId }: AgentKnowledgeTabProps) => {
                                     >
                                         <Download className="mr-2 h-4 w-4" />
                                         Download
-                                    </DropdownMenuItem>
-                                )}
-
-                                {type === "link" && item.url && (
-                                    <DropdownMenuItem
-                                        onClick={() => window.open(item.url, '_blank')}
-                                    >
-                                        <LinkIcon className="mr-2 h-4 w-4" />
-                                        Open Link
                                     </DropdownMenuItem>
                                 )}
 
@@ -313,7 +292,7 @@ const AgentKnowledgeTab = ({ agentId }: AgentKnowledgeTabProps) => {
         );
     }
 
-    const totalItems = files.length + snippets.length + links.length;
+    const totalItems = files.length + snippets.length;
 
     if (totalItems === 0) {
         return (
@@ -321,7 +300,7 @@ const AgentKnowledgeTab = ({ agentId }: AgentKnowledgeTabProps) => {
                 <EmptyState
                     icon={FileText}
                     title="No knowledge items yet"
-                    description="Add files, snippets, or links to provide your agent with knowledge."
+                    description="Add files or snippets to provide your agent with knowledge."
                     action={
                         <Button onClick={() => setIsAddDialogOpen(true)}>
                             <Plus className="mr-2 h-4 w-4" />
@@ -373,7 +352,7 @@ const AgentKnowledgeTab = ({ agentId }: AgentKnowledgeTabProps) => {
 
                 {/* Tabs */}
                 <Tabs defaultValue="files" className="w-full">
-                    <TabsList className="grid w-full grid-cols-3">
+                    <TabsList className="grid w-full grid-cols-2">
                         <TabsTrigger value="files" className="flex items-center gap-2">
                             <File className="h-4 w-4" />
                             Files ({files.length})
@@ -381,10 +360,6 @@ const AgentKnowledgeTab = ({ agentId }: AgentKnowledgeTabProps) => {
                         <TabsTrigger value="snippets" className="flex items-center gap-2">
                             <FileText className="h-4 w-4" />
                             Snippets ({snippets.length})
-                        </TabsTrigger>
-                        <TabsTrigger value="links" className="flex items-center gap-2">
-                            <LinkIcon className="h-4 w-4" />
-                            Links ({links.length})
                         </TabsTrigger>
                     </TabsList>
 
@@ -394,10 +369,6 @@ const AgentKnowledgeTab = ({ agentId }: AgentKnowledgeTabProps) => {
 
                     <TabsContent value="snippets" className="mt-6">
                         {renderItemsList(snippets, "snippet")}
-                    </TabsContent>
-
-                    <TabsContent value="links" className="mt-6">
-                        {renderItemsList(links, "link")}
                     </TabsContent>
                 </Tabs>
             </div>

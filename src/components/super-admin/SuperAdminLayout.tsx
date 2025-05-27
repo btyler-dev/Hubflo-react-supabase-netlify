@@ -29,8 +29,35 @@ export const SuperAdminLayout: React.FC<SuperAdminLayoutProps> = ({
     activeTab,
     onTabChange
 }) => {
-    // For now, we'll skip the admin check as per the requirements
-    // In the future, we can implement proper authorization checks
+    const navigate = useNavigate();
+    const { toast } = useToast();
+    const { isAdmin, isAdminLoading } = useAuth();
+
+    React.useEffect(() => {
+        // If admin loading is complete and user is not admin, redirect
+        if (!isAdminLoading && !isAdmin) {
+            toast({
+                title: "Access denied",
+                description: "You don't have permission to access the Super Admin area",
+                variant: "destructive",
+            });
+            navigate("/");
+        }
+    }, [isAdmin, isAdminLoading, navigate, toast]);
+
+    // Show loading while checking admin status
+    if (isAdminLoading) {
+        return (
+            <div className="container mx-auto p-6 flex items-center justify-center h-screen">
+                <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full"></div>
+            </div>
+        );
+    }
+
+    // Don't render anything if not admin (will redirect from useEffect)
+    if (!isAdmin) {
+        return null;
+    }
 
     // Add the Shield icon to the title
     const headerTitle = (

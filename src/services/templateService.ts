@@ -556,14 +556,34 @@ export const updateTemplate = async (
 };
 
 /**
- * Duplicate a template to create a new agent
+ * Duplicate a template to create a new agent with all associated data
+ * This is the primary function for agent creation from templates
+ * Uses transaction-like behavior with rollback on failure
  */
 export const duplicateTemplateToAgent = async (
   templateId: string,
   userId: string,
   organizationId: string
 ): Promise<{ success: boolean; agentId?: string; error?: string }> => {
+  // Input validation
+  if (!templateId?.trim()) {
+    console.error("[duplicateTemplateToAgent] Template ID is required");
+    return { success: false, error: "Template ID is required" };
+  }
+  if (!userId?.trim()) {
+    console.error("[duplicateTemplateToAgent] User ID is required");
+    return { success: false, error: "User ID is required" };
+  }
+  if (!organizationId?.trim()) {
+    console.error("[duplicateTemplateToAgent] Organization ID is required");
+    return { success: false, error: "Organization ID is required" };
+  }
+
+  let createdAgentId: string | null = null;
+  
   try {
+    console.log(`[duplicateTemplateToAgent] Starting duplication of template ${templateId}`);
+
     // Get the template
     const { data: template, error: templateError } = await supabase
       .from("agents")
@@ -571,47 +591,84 @@ export const duplicateTemplateToAgent = async (
       .eq("id", templateId)
       .single();
 
-    if (templateError) throw templateError;
+    if (templateError) throw new Error(`Template fetch failed: ${templateError.message}`);
     if (!template) throw new Error("Template not found");
 
-    // Get form fields separately to avoid type issues with relations
-    const { data: formFields } = await supabase
-      .from("form_fields")
-      .select("*")
-      .eq("agent_id", templateId);
+    console.log(`[duplicateTemplateToAgent] Found template: ${template.title}`);
+
+    // Get associated data in parallel for better performance
+    const [formFieldsResult, rulesResult] = await Promise.all([
+      supabase
+        .from("form_fields")
+        .select("*")
+        .eq("agent_id", templateId),
+      supabase
+        .from("rules")
+        .select("*")
+        .eq("agent_id", templateId)
+    ]);
+
+    // Check for errors in parallel fetches
+    if (formFieldsResult.error) {
+      throw new Error(`Form fields fetch failed: ${formFieldsResult.error.message}`);
+    }
+    if (rulesResult.error) {
+      throw new Error(`Rules fetch failed: ${rulesResult.error.message}`);
+    }
+
+    const formFields = formFieldsResult.data || [];
+    const rules = rulesResult.data || [];
+
+    console.log(`[duplicateTemplateToAgent] Found ${formFields.length} form fields and ${rules.length} rules`);
 
     // Create new agent from template
     const { data: newAgent, error: agentError } = await supabase
       .from("agents")
       .insert({
+        // Basic info
         title: template.title,
         description: template.description,
+        agent_name: template.agent_name,
+        
+        // Organization and user info
         organization_id: organizationId,
         created_by: userId,
+        
+        // Template relationships
         persona_id: template.persona_id || null,
         industry_id: template.industry_id || null,
-        template_source_id: templateId, // Track the source template
+        template_source_id: templateId,
         
-        // Copy all template fields
+        // Content and behavior
         welcome_message: template.welcome_message,
         conversation_starters: template.conversation_starters,
         thank_you_message: template.thank_you_message,
         instructions: template.instructions,
         restrictions: template.restrictions,
-        avatar_url: template.avatar_url,
         
-        // Set as non-template
+        // Visual elements
+        avatar_url: template.avatar_url,
+        banner: template.banner,
+        
+        // Flags and settings
         is_template: false,
-        is_active: true
+        is_active: true,
+        is_public: template.is_public || false,
+        
+        // Generate new public_id
+        public_id: crypto.randomUUID(),
       })
       .select()
       .single();
 
-    if (agentError) throw agentError;
+    if (agentError) throw new Error(`Agent creation failed: ${agentError.message}`);
+    
+    createdAgentId = newAgent.id;
+    console.log(`[duplicateTemplateToAgent] Created new agent: ${newAgent.id}`);
 
     // Copy form fields if any exist
-    if (formFields && formFields.length > 0) {
-      console.log(`Copying ${formFields.length} form fields from template`);
+    if (formFields.length > 0) {
+      console.log(`[duplicateTemplateToAgent] Copying ${formFields.length} form fields`);
       
       const formFieldsToInsert = formFields.map((field) => ({
         title: field.title,
@@ -629,19 +686,76 @@ export const duplicateTemplateToAgent = async (
         .insert(formFieldsToInsert);
 
       if (formFieldsError) {
-        console.error("Error copying form fields:", formFieldsError);
-        // Continue anyway, as the agent was created successfully
-      } else {
-        console.log("Successfully copied form fields to new agent");
+        throw new Error(`Form fields creation failed: ${formFieldsError.message}`);
       }
+      
+      console.log(`[duplicateTemplateToAgent] Successfully copied ${formFields.length} form fields`);
     }
 
-    // Clear caches since we've created a new agent
-    clearAllCaches();
+    // Copy rules if any exist
+    if (rules.length > 0) {
+      console.log(`[duplicateTemplateToAgent] Copying ${rules.length} rules`);
+      
+      const rulesToInsert = rules.map((rule) => ({
+        when_condition: rule.when_condition,
+        then_action: rule.then_action,
+        agent_id: newAgent.id,           // Link to NEW agent
+        organization_id: organizationId, // Use target organization
+        // id, created_at, updated_at will be auto-generated
+      }));
 
+      const { error: rulesError } = await supabase
+        .from("rules")
+        .insert(rulesToInsert);
+
+      if (rulesError) {
+        throw new Error(`Rules creation failed: ${rulesError.message}`);
+      }
+      
+      console.log(`[duplicateTemplateToAgent] Successfully copied ${rules.length} rules`);
+    }
+
+    console.log(`[duplicateTemplateToAgent] Successfully completed duplication. New agent ID: ${newAgent.id}`);
     return { success: true, agentId: newAgent.id };
+
   } catch (error: any) {
-    console.error("Error duplicating template:", error);
-    return { success: false, error: error.message };
+    console.error("[duplicateTemplateToAgent] Error during duplication:", error);
+    
+    // Rollback: Delete the created agent if it exists
+    if (createdAgentId) {
+      console.log(`[duplicateTemplateToAgent] Rolling back - deleting agent ${createdAgentId}`);
+      try {
+        // Delete associated form fields first (foreign key constraint)
+        await supabase
+          .from("form_fields")
+          .delete()
+          .eq("agent_id", createdAgentId);
+          
+        // Delete associated rules (foreign key constraint)
+        await supabase
+          .from("rules")
+          .delete()
+          .eq("agent_id", createdAgentId);
+          
+        // Delete the agent
+        await supabase
+          .from("agents")
+          .delete()
+          .eq("id", createdAgentId);
+          
+        console.log(`[duplicateTemplateToAgent] Successfully rolled back agent ${createdAgentId}`);
+      } catch (rollbackError) {
+        console.error(`[duplicateTemplateToAgent] Rollback failed for agent ${createdAgentId}:`, rollbackError);
+        // Don't throw here - we want to return the original error
+      }
+    }
+    
+    return { 
+      success: false, 
+      error: error.message || "Failed to duplicate template" 
+    };
+  } finally {
+    // Clear caches in all cases to prevent stale data
+    clearAllCaches();
   }
 };

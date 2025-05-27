@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Mail, Loader2 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import HubfloBanner from "@/components/ui/HubfloBanner";
 
 const formSchema = z.object({
   email: z.string().email({ message: "Please enter a valid email address" }),
@@ -42,91 +43,78 @@ const ForgotPassword = () => {
   };
 
   return (
-    <div className="min-h-screen bg-white flex flex-col items-center justify-center p-4">
-      <div className="w-full mb-8">
-        <div className="rounded-lg bg-gradient-to-t from-amber-100 via-amber-50 to-white p-6 pb-0 flex flex-col justify-between max-h-[280px] overflow-hidden">
-          <div className="flex justify-center">
-            <img 
-              src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/hubflo%20agents%20horizontal%20dark.svg" 
-              alt="Hubflo Agents Logo" 
-              className="h-[50px] w-auto" 
-            />
-          </div>
-          <div className="flex justify-center mt-4">
-            <img 
-              src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/hubflo%20agents%20new.png" 
-              alt="Hubflo Agents" 
-              className="w-[95%] max-w-[320px] h-auto mt-4" 
-            />
-          </div>
-        </div>
-      </div>
+    <div className="min-h-screen bg-white flex flex-col">
+      {/* Reusable banner component */}
+      <HubfloBanner />
       
-      <div className="max-w-md w-full mx-auto">
-        <div className="text-center mb-8">
-          <h1 className="text-2xl font-bold">Reset Password</h1>
-          <p className="text-gray-600 mt-2 text-sm">
-            Enter your email to receive a password reset link
-          </p>
-        </div>
-        
-        {/* Success message */}
-        {isEmailSent && (
-          <Alert className="mb-6 bg-green-50 border-green-200 text-green-800">
-            <AlertDescription className="text-center">
-              If an account exists with this email, you will receive a password reset link shortly.
-            </AlertDescription>
-          </Alert>
-        )}
-        
-        {/* Form */}
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <FormField
-              control={form.control}
-              name="email"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-gray-700">Email</FormLabel>
-                  <FormControl>
-                    <Input 
-                      placeholder="you@example.com" 
-                      type="email"
-                      {...field} 
-                      disabled={isLoading}
-                      autoComplete="email" 
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <Button 
-              type="submit" 
-              className="w-full"
-              disabled={isLoading}
-            >
-              {isLoading ? (
-                <span className="flex items-center gap-1">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Sending...
-                </span>
-              ) : (
-                <span className="flex items-center gap-2">
-                  <Mail className="h-4 w-4" />
-                  Send Reset Link
-                </span>
-              )}
-            </Button>
-          </form>
-        </Form>
-        
-        <div className="mt-8 text-center">
-          <div className="text-sm text-gray-600">
-            Remember your password?{" "}
-            <Link to="/login" className="text-[#ecb22d] hover:text-[#d9a429] hover:underline font-medium">
-              Back to login
-            </Link>
+      {/* Content section with proper padding */}
+      <div className="flex-1 flex flex-col items-center p-4 pt-8">
+        <div className="max-w-md w-full mx-auto pb-8">
+          <div className="text-center mb-8">
+            <h1 className="text-2xl font-bold">Reset Password</h1>
+            <p className="text-gray-600 mt-2 text-sm">
+              Enter your email to receive a password reset link
+            </p>
+          </div>
+          
+          {/* Success message */}
+          {isEmailSent && (
+            <Alert className="mb-6 bg-green-50 border-green-200 text-green-800">
+              <AlertDescription className="text-center">
+                If an account exists with this email, you will receive a password reset link shortly.
+              </AlertDescription>
+            </Alert>
+          )}
+          
+          {/* Form */}
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-gray-700">Email</FormLabel>
+                    <FormControl>
+                      <Input 
+                        placeholder="you@example.com" 
+                        type="email"
+                        {...field} 
+                        disabled={isLoading}
+                        autoComplete="email" 
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <Button 
+                type="submit" 
+                className="w-full"
+                disabled={isLoading}
+              >
+                {isLoading ? (
+                  <span className="flex items-center gap-1">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Sending...
+                  </span>
+                ) : (
+                  <span className="flex items-center gap-2">
+                    <Mail className="h-4 w-4" />
+                    Send Reset Link
+                  </span>
+                )}
+              </Button>
+            </form>
+          </Form>
+          
+          <div className="mt-8 text-center">
+            <div className="text-sm text-gray-600">
+              Remember your password?{" "}
+              <Link to="/login" className="text-[#ecb22d] hover:text-[#d9a429] hover:underline font-medium">
+                Back to login
+              </Link>
+            </div>
           </div>
         </div>
       </div>
