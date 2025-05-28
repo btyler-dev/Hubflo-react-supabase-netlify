@@ -173,6 +173,14 @@ const TemplateDetailPage = () => {
                 .update({
                     title: values.title,
                     instructions: values.instructions,
+                    industry_id: values.industry_id,
+                    persona_id: values.persona_id,
+                    hidden_template_instructions: values.hidden_template_instructions,
+                    avatar_url: values.avatar_url,
+                    is_active: values.is_active,
+                    welcome_message: values.welcome_message,
+                    thank_you_message: values.thank_you_message,
+                    agent_name: values.agent_name,
                     updated_at: new Date().toISOString(),
                 })
                 .eq("id", template.id)

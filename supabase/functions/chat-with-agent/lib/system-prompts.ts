@@ -1,9 +1,15 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const supabaseUrl = Deno.env.get("SUPABASE_URL");
+const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
-const supabase = createClient(supabaseUrl, supabaseServiceKey);
+// Validate environment variables and create client only if they exist
+let supabase: any = null;
+if (supabaseUrl && supabaseServiceKey) {
+  supabase = createClient(supabaseUrl, supabaseServiceKey);
+} else {
+  console.warn("Missing Supabase credentials (SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY), system prompts will use fallback values");
+}
 
 export interface SystemPrompt {
   key: string;
@@ -17,6 +23,12 @@ export interface SystemPrompt {
  * Fetch all active system prompts from the database
  */
 export async function getSystemPrompts(): Promise<Record<string, string>> {
+  // If no Supabase client available, use fallback immediately
+  if (!supabase) {
+    console.warn("No Supabase client available, using fallback system prompts");
+    return getFallbackSystemPrompts();
+  }
+
   try {
     const { data, error } = await supabase
       .from("system_prompts")
