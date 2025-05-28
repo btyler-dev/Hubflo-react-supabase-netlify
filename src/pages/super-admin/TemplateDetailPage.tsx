@@ -111,9 +111,57 @@ const TemplateDetailPage = () => {
         }
     }, [id, toast]);
 
+    const fetchIndustries = useCallback(async () => {
+        try {
+            const { data, error } = await supabase
+                .from("industries")
+                .select("*")
+                .order("name");
+
+            if (error) throw error;
+            setIndustries(data || []);
+        } catch (error) {
+            console.error("Error fetching industries:", error);
+        }
+    }, []);
+
+    const fetchPersonas = useCallback(async () => {
+        try {
+            const { data, error } = await supabase
+                .from("personas")
+                .select("*")
+                .order("avatar_name");
+
+            if (error) throw error;
+            setPersonas(data || []);
+        } catch (error) {
+            console.error("Error fetching personas:", error);
+        }
+    }, []);
+
     useEffect(() => {
         fetchTemplate();
-    }, [fetchTemplate]);
+        fetchIndustries();
+        fetchPersonas();
+    }, [fetchTemplate, fetchIndustries, fetchPersonas]);
+
+    // Populate form with template data when template loads
+    useEffect(() => {
+        if (template) {
+            form.reset({
+                title: template.title || "",
+                industry_id: template.industry_id || "",
+                persona_id: template.persona_id || "",
+                instructions: template.instructions || "",
+                hidden_template_instructions: (template as any).hidden_template_instructions || "",
+                avatar_url: template.avatar_url || "",
+                is_active: template.is_active ?? true,
+                welcome_message: template.welcome_message || "",
+                thank_you_message: template.thank_you_message || "",
+                agent_name: template.agent_name || "",
+            });
+        }
+    }, [template, form]);
 
     const onSubmit = async (values: z.infer<typeof templateFormSchema>) => {
         if (!template) return;
