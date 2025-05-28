@@ -135,15 +135,24 @@ export async function callOpenAI(
   input: Array<Record<string, unknown>>,
   tools: any[],
   previousResponseId: string | null = null,
-  lastUserMessage: { content: string } | null = null
+  lastUserMessage: { content: string } | null = null,
+  agent?: Agent
 ): Promise<any> {
+  // Use agent's ai_temperature if available, otherwise default to 0.15
+  const temperature = agent?.ai_temperature ?? 0.15;
+  
+  logger.info(
+    `Using temperature: ${temperature}${agent?.ai_temperature ? ' (from agent settings)' : ' (default)'}`,
+    "API"
+  );
+  
   // Build request body for OpenAI Responses API
   const openAIRequestBody: Record<string, unknown> = {
     model,
     input,
     tools,
     tool_choice: "auto", // Let OpenAI decide when to use file search
-    temperature: 0.35,
+    temperature,
   };
 
   // Force file search for knowledge-heavy queries if file search is available

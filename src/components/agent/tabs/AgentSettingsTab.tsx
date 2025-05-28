@@ -6,11 +6,12 @@ import SplashPageCustomizationForm from "./settings/SplashPageCustomizationForm"
 import { Card, CardContent } from "@/components/ui/card";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import { Input } from "@/components/ui/input";
+import { Slider } from "@/components/ui/slider";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { LightbulbIcon, MessageSquareIcon, BellIcon, Target, Users, MessageCircle, Search, HelpCircle, UserIcon } from "lucide-react";
+import { LightbulbIcon, MessageSquareIcon, BellIcon, Target, Users, MessageCircle, Search, HelpCircle, UserIcon, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type AgentSettingsTabProps = {
@@ -23,7 +24,13 @@ const endChatSchema = z.object({
   thank_you_message: z.string().optional(),
 });
 
+// Create schema for creativity level
+const creativitySchema = z.object({
+  ai_temperature: z.number().min(0).max(2).default(0.15),
+});
+
 type EndChatFormValues = z.infer<typeof endChatSchema>;
+type CreativityFormValues = z.infer<typeof creativitySchema>;
 
 const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
   const endChatForm = useForm<EndChatFormValues>({
@@ -33,9 +40,18 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
     },
   });
 
+  const creativityForm = useForm<CreativityFormValues>({
+    resolver: zodResolver(creativitySchema),
+    defaultValues: {
+      ai_temperature: agent.ai_temperature ?? 0.15,
+    },
+  });
+
   const { isSaving, setDirty } = useAutoSave({
     onSave: async () => {
-      const data = endChatForm.getValues();
+      const endChatData = endChatForm.getValues();
+      const creativityData = creativityForm.getValues();
+      const data = { ...endChatData, ...creativityData };
       
       // Check if there are actual changes before updating
       const hasChanges = Object.entries(data).some(([key, value]) => 
@@ -48,18 +64,25 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
       
       return await updateAgent(data);
     },
-    successMessage: "End of chat settings saved automatically",
-    errorMessage: "Failed to auto-save end of chat settings",
+    successMessage: "Settings saved automatically",
+    errorMessage: "Failed to auto-save settings",
   });
 
   // Set up form change subscriptions for auto-save
   useEffect(() => {
-    const subscription = endChatForm.watch(() => {
+    const endChatSubscription = endChatForm.watch(() => {
       setDirty();
     });
     
-    return () => subscription.unsubscribe();
-  }, [endChatForm, setDirty]);
+    const creativitySubscription = creativityForm.watch(() => {
+      setDirty();
+    });
+    
+    return () => {
+      endChatSubscription.unsubscribe();
+      creativitySubscription.unsubscribe();
+    };
+  }, [endChatForm, creativityForm, setDirty]);
 
   const renderSectionHeading = (icon: React.ReactNode, title: string) => (
     <div className="flex items-center gap-2 mb-4">
@@ -90,6 +113,52 @@ const AgentSettingsTab = ({ agent, updateAgent }: AgentSettingsTabProps) => {
               enableAutoSave={true}
               showOnly={[]}
             />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Creativity Level Section */}
+      <Card className="border rounded-lg">
+        <CardContent className="p-6">
+          <div className="space-y-6">
+            {renderSectionHeading(<Zap className="h-5 w-5" />, "Creativity Level")}
+            
+            <Form {...creativityForm}>
+              <form className="space-y-4">
+                <FormField
+                  control={creativityForm.control}
+                  name="ai_temperature"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-sm font-medium text-gray-700">
+                        Response Creativity
+                      </FormLabel>
+                      <FormControl>
+                        <div className="space-y-4">
+                          <Slider
+                            min={0}
+                            max={2}
+                            step={0.05}
+                            value={[field.value]}
+                            onValueChange={(value) => field.onChange(value[0])}
+                            className="w-full"
+                          />
+                          <div className="flex justify-between text-xs text-gray-500">
+                            <span>Precise & Consistent</span>
+                            <span className="font-medium">{field.value.toFixed(2)}</span>
+                            <span>Creative & Spontaneous</span>
+                          </div>
+                        </div>
+                      </FormControl>
+                      <p className="text-xs text-gray-500 mt-2">
+                        Lower values make responses more predictable and focused. Higher values encourage more creative and varied responses.
+                      </p>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </form>
+            </Form>
           </div>
         </CardContent>
       </Card>

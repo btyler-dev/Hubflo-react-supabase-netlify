@@ -130,7 +130,8 @@ serve(async (req) => {
       input,
       tools,
       previousResponseId,
-      lastUserMessage
+      lastUserMessage,
+      agent
     );
 
     // Extract and process text content from response

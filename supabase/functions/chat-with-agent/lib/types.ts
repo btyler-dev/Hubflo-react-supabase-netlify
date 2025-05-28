@@ -57,6 +57,7 @@ export interface Agent {
   response_length?: string;
   response_length_description?: string;
   organization_id?: string;
+  ai_temperature?: number;
   allow_web_search?: WebSearchSettings | "enabled" | "disabled"; // Support both new and legacy formats
   allow_file_search?: FileSearchSettings; // New file search settings
   skills_scheduling?: {
