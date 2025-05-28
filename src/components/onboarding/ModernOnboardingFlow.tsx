@@ -1,9 +1,18 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useOnboarding } from '@/contexts/OnboardingContext';
 import { ChatBubble } from './ChatBubble';
-import { UserResponseBubble } from './UserResponseBubble';
 import { ResponseOptions } from './ResponseOptions';
-import { CompanySize, UserRole, MainObjective, ReferralSource } from '@/types/onboarding.types';
+import { 
+  CompanySize, 
+  UserRole, 
+  MainObjective, 
+  ReferralSource,
+  LeadVolume,
+  ContactMethod,
+  InstantAnswerAvailable,
+  CrmSystem,
+  DailyContactVolume
+} from '@/types/onboarding.types';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 
@@ -55,6 +64,62 @@ const CONVERSATION_STEPS: ConversationStep[] = [
     ]
   },
   {
+    id: 'lead_volume',
+    message: "How many leads do you get from your website each month?",
+    type: 'buttons',
+    options: [
+      { value: 'few', label: 'A few' },
+      { value: 'dozens', label: 'Dozens' },
+      { value: 'hundreds', label: 'Hundreds!' },
+    ]
+  },
+  {
+    id: 'contact_methods',
+    message: "How do leads usually contact you today? You can select multiple options.",
+    type: 'multi-select',
+    options: [
+      { value: 'contact_form', label: 'Contact form' },
+      { value: 'phone_calls', label: 'Phone calls' },
+      { value: 'emails', label: 'Emails' },
+      { value: 'live_chat', label: 'Live chat' },
+    ]
+  },
+  {
+    id: 'instant_answer_available',
+    message: "If a lead has a question, can they get an instant answer on your site?",
+    type: 'buttons',
+    options: [
+      { value: 'yes', label: 'Yes' },
+      { value: 'no', label: 'No, they have to call or email' },
+    ]
+  },
+  {
+    id: 'crm_systems',
+    message: "Are you using a CRM and/or ticketing system? You can select multiple options.",
+    type: 'multi-select',
+    options: [
+      { value: 'none', label: 'No' },
+      { value: 'hubspot', label: 'HubSpot' },
+      { value: 'pipedrive', label: 'Pipedrive' },
+      { value: 'zendesk', label: 'Zendesk' },
+      { value: 'salesforce', label: 'Salesforce' },
+      { value: 'zoho', label: 'Zoho' },
+      { value: 'gohighlevel', label: 'GoHighLevel' },
+      { value: 'google_sheets', label: 'Google Sheets / Airtable / Notion' },
+      { value: 'other', label: 'Other' },
+    ]
+  },
+  {
+    id: 'daily_contact_volume',
+    message: "How many emails, calls, or texts do you receive from clients per day?",
+    type: 'buttons',
+    options: [
+      { value: 'few', label: 'A few' },
+      { value: 'dozens', label: 'Dozens' },
+      { value: 'hundreds', label: 'Hundreds' },
+    ]
+  },
+  {
     id: 'referral_source',
     message: "Last question - how did you hear about Hubflo?",
     type: 'select',
@@ -76,8 +141,8 @@ export function ModernOnboardingFlow() {
   const [showMessage, setShowMessage] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
   const [responses, setResponses] = useState<Record<string, any>>({});
-  const [userResponses, setUserResponses] = useState<Array<{ step: string; message: string }>>([]);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [multiSelectValues, setMultiSelectValues] = useState<Record<string, string[]>>({});
   
   // Store timeout IDs for cleanup
   const timeoutIds = useRef<NodeJS.Timeout[]>([]);
@@ -125,6 +190,13 @@ export function ModernOnboardingFlow() {
 
   const handleBack = () => {
     if (currentStepIndex > 0) {
+      const currentStepId = CONVERSATION_STEPS[currentStepIndex].id;
+      
+      // Clear multi-select values for current step
+      const newMultiSelectValues = { ...multiSelectValues };
+      delete newMultiSelectValues[currentStepId];
+      setMultiSelectValues(newMultiSelectValues);
+      
       setCurrentStepIndex(prev => prev - 1);
       setShowMessage(false);
       setShowOptions(false);
@@ -136,25 +208,24 @@ export function ModernOnboardingFlow() {
     }
   };
 
-  const getResponseMessage = (stepId: string, value: string | string[]): string => {
-    if (Array.isArray(value)) {
-      const step = CONVERSATION_STEPS.find(s => s.id === stepId);
-      const labels = value.map(v => step?.options.find(opt => opt.value === v)?.label).filter(Boolean);
-      return labels.join(', ');
-    } else {
-      const step = CONVERSATION_STEPS.find(s => s.id === stepId);
-      return step?.options.find(opt => opt.value === value)?.label || value;
-    }
-  };
-
   const handleResponse = async (value: string | string[]) => {
     const stepId = currentStep.id;
+    
+    // For multi-select questions
+    if (currentStep.type === 'multi-select' && Array.isArray(value)) {
+      // Check if this is the same as what we already have (meaning it's the Continue button)
+      const currentValues = multiSelectValues[stepId] || [];
+      const isFromContinueButton = JSON.stringify(currentValues.sort()) === JSON.stringify(value.sort());
+      
+      if (!isFromContinueButton) {
+        // Just updating the selection, not advancing
+        setMultiSelectValues({ ...multiSelectValues, [stepId]: value });
+        return;
+      }
+    }
+    
     const newResponses = { ...responses, [stepId]: value };
     setResponses(newResponses);
-    
-    // Add user response to conversation
-    const responseMessage = getResponseMessage(stepId, value);
-    setUserResponses(prev => [...prev, { step: stepId, message: responseMessage }]);
     
     // Hide options for smooth transition
     setShowOptions(false);
@@ -166,7 +237,7 @@ export function ModernOnboardingFlow() {
       // Show completion message
       addTimeout(async () => {
         try {
-          // Prepare data for submission
+          // Prepare data for submission with all fields including new ones
           const onboardingData = {
             company_size: newResponses.company_size as CompanySize,
             referral_source: newResponses.referral_source as ReferralSource,
@@ -175,6 +246,16 @@ export function ModernOnboardingFlow() {
               main_objectives: Array.isArray(newResponses.main_objectives) 
                 ? newResponses.main_objectives as MainObjective[]
                 : [newResponses.main_objectives as MainObjective],
+              // New fields
+              lead_volume: newResponses.lead_volume as LeadVolume,
+              contact_methods: Array.isArray(newResponses.contact_methods)
+                ? newResponses.contact_methods as ContactMethod[]
+                : [newResponses.contact_methods as ContactMethod],
+              instant_answer_available: newResponses.instant_answer_available as InstantAnswerAvailable,
+              crm_systems: Array.isArray(newResponses.crm_systems)
+                ? newResponses.crm_systems as CrmSystem[]
+                : [newResponses.crm_systems as CrmSystem],
+              daily_contact_volume: newResponses.daily_contact_volume as DailyContactVolume,
             }
           };
 
@@ -314,7 +395,7 @@ export function ModernOnboardingFlow() {
       {/* Chat conversation */}
       <div className="flex-1 flex justify-center px-4 pb-8 relative z-10">
         <div className="max-w-2xl w-full">
-          {/* Current step */}
+          {/* Current step only - no conversation history */}
           {showMessage && (
             <ChatBubble 
               message={currentStep.message}
@@ -331,7 +412,7 @@ export function ModernOnboardingFlow() {
                 options={currentStep.options}
                 onSelect={handleResponse}
                 placeholder={currentStep.placeholder}
-                selectedValues={currentStep.type === 'multi-select' ? responses[currentStep.id] || [] : undefined}
+                selectedValues={currentStep.type === 'multi-select' ? (multiSelectValues[currentStep.id] || []) : undefined}
                 selectedValue={currentStep.type !== 'multi-select' ? responses[currentStep.id] : undefined}
               />
             </div>
