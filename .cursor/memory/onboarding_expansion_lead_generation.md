@@ -223,4 +223,54 @@ Modified the `handleResponse` function to:
 - Each step's data is persisted immediately, making the flow more resilient
 - The component works independently of OnboardingContext's step tracking
 
-This approach ensures that even if a user abandons the onboarding midway, their partial data is preserved. 
+This approach ensures that even if a user abandons the onboarding midway, their partial data is preserved.
+
+## Page Refresh & State Restoration Fix (2025-01-27)
+
+### Issue
+When users refreshed the page during onboarding:
+1. They were taken back to the first step instead of their current progress
+2. Their previous answers were not pre-selected in the form fields
+3. The component always started with empty state
+
+### Root Cause
+The ModernOnboardingFlow component was not loading existing onboarding data from the organization when it mounted. It always initialized with:
+- `currentStepIndex = 0`
+- `responses = {}`
+- `multiSelectValues = {}`
+
+### Solution
+Added comprehensive state restoration logic that:
+
+1. **Loads existing data on mount**: Reads all onboarding data from the organization object
+2. **Converts database format to UI format**: 
+   - Maps `industry_id` back to industry name for the dropdown
+   - Extracts profile data from the `onboarding_profile` JSONB field
+   - Populates both single-select and multi-select values
+3. **Calculates current step**: Determines which step the user should be on based on completed data
+4. **Shows loading state**: Displays a loading screen while determining the current state
+
+### Implementation Details
+
+**Data Loading**:
+- Company size, referral source loaded directly from organization fields
+- Industry ID converted back to industry name using industryService
+- Profile data extracted from onboarding_profile JSONB field
+- Multi-select values populated for questions like main_objectives, contact_methods, crm_systems
+
+**Step Calculation**:
+- Finds the furthest completed step
+- If not all steps are complete, positions user at the first incomplete step
+- Ensures user continues from where they left off
+
+**State Management**:
+- Added `isLoading` state to prevent premature rendering
+- Only starts the conversation animation after data is loaded
+- Preserves all existing responses and multi-select values
+
+**User Experience**:
+- Shows "Loading your onboarding progress..." message during initialization
+- Maintains the same visual design as other loading states
+- Seamlessly transitions to the correct step with pre-filled data
+
+This fix ensures that users can refresh the page at any point during onboarding and continue exactly where they left off with all their previous answers intact. 

@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { industryService } from '@/services/industryService';
+import { onboardingService } from '@/services/onboardingService';
 import { useAuth } from '@/contexts/AuthContext';
 
 interface ConversationStep {
@@ -159,7 +160,7 @@ const CONVERSATION_STEPS: ConversationStep[] = [
 ];
 
 export function ModernOnboardingFlow() {
-  const { data, updateData, completeOnboarding } = useOnboarding();
+  const { completeOnboarding } = useOnboarding();
   const { organization } = useAuth();
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [showMessage, setShowMessage] = useState(false);
@@ -167,6 +168,7 @@ export function ModernOnboardingFlow() {
   const [responses, setResponses] = useState<Record<string, any>>({});
   const [isProcessing, setIsProcessing] = useState(false);
   const [multiSelectValues, setMultiSelectValues] = useState<Record<string, string[]>>({});
+  const [isLoading, setIsLoading] = useState(true);
   
   // Store timeout IDs for cleanup
   const timeoutIds = useRef<NodeJS.Timeout[]>([]);
@@ -174,6 +176,105 @@ export function ModernOnboardingFlow() {
   const currentStep = CONVERSATION_STEPS[currentStepIndex];
   const isLastStep = currentStepIndex === CONVERSATION_STEPS.length - 1;
   const isFirstStep = currentStepIndex === 0;
+
+  // Load existing onboarding data when organization is available
+  useEffect(() => {
+    if (organization) {
+      console.log('Loading existing onboarding data:', organization);
+      
+      const existingResponses: Record<string, any> = {};
+      const existingMultiSelect: Record<string, string[]> = {};
+      
+      // Load company_size
+      if (organization.company_size) {
+        existingResponses.company_size = organization.company_size;
+      }
+      
+      // Load industry_id and convert to industry name
+      if (organization.industry_id) {
+        // We need to find the industry name from the ID
+        industryService.getAllIndustries().then(({ data: industries }) => {
+          if (industries) {
+            const industry = industries.find(ind => ind.id === organization.industry_id);
+            if (industry) {
+              existingResponses.industry = industry.name;
+              setResponses(prev => ({ ...prev, industry: industry.name }));
+            }
+          }
+        });
+      }
+      
+      // Load referral_source
+      if (organization.referral_source) {
+        existingResponses.referral_source = organization.referral_source;
+      }
+      
+      // Load onboarding_profile data
+      const profile = organization.onboarding_profile as any;
+      if (profile) {
+        if (profile.user_role) {
+          existingResponses.user_role = profile.user_role;
+        }
+        
+        if (profile.main_objectives) {
+          existingResponses.main_objectives = profile.main_objectives;
+          existingMultiSelect.main_objectives = profile.main_objectives;
+        }
+        
+        if (profile.lead_volume) {
+          existingResponses.lead_volume = profile.lead_volume;
+        }
+        
+        if (profile.contact_methods) {
+          existingResponses.contact_methods = profile.contact_methods;
+          existingMultiSelect.contact_methods = profile.contact_methods;
+        }
+        
+        if (profile.instant_answer_available) {
+          existingResponses.instant_answer_available = profile.instant_answer_available;
+        }
+        
+        if (profile.crm_systems) {
+          existingResponses.crm_systems = profile.crm_systems;
+          existingMultiSelect.crm_systems = profile.crm_systems;
+        }
+        
+        if (profile.daily_contact_volume) {
+          existingResponses.daily_contact_volume = profile.daily_contact_volume;
+        }
+      }
+      
+      // Determine current step based on completed data
+      let calculatedStep = 0;
+      
+      // Check each step to see if it's completed
+      CONVERSATION_STEPS.forEach((step, index) => {
+        if (existingResponses[step.id] !== undefined) {
+          calculatedStep = Math.max(calculatedStep, index + 1);
+        }
+      });
+      
+      // If we have some data but haven't completed all steps, stay on the next incomplete step
+      if (calculatedStep < CONVERSATION_STEPS.length) {
+        // Find the first incomplete step
+        for (let i = 0; i < CONVERSATION_STEPS.length; i++) {
+          if (existingResponses[CONVERSATION_STEPS[i].id] === undefined) {
+            calculatedStep = i;
+            break;
+          }
+        }
+      }
+      
+      console.log('Calculated step:', calculatedStep);
+      console.log('Existing responses:', existingResponses);
+      console.log('Existing multi-select:', existingMultiSelect);
+      
+      setResponses(existingResponses);
+      setMultiSelectValues(existingMultiSelect);
+      setCurrentStepIndex(calculatedStep);
+      setIsLoading(false);
+    }
+  }, [organization]);
 
   // Cleanup function to clear all timeouts
   const clearAllTimeouts = () => {
@@ -199,12 +300,14 @@ export function ModernOnboardingFlow() {
     return id;
   };
 
-  // Start the conversation
+  // Start the conversation (only after loading is complete)
   useEffect(() => {
-    addTimeout(() => {
-      setShowMessage(true);
-    }, 500);
-  }, []);
+    if (!isLoading) {
+      addTimeout(() => {
+        setShowMessage(true);
+      }, 500);
+    }
+  }, [isLoading]);
 
   const handleTypingComplete = () => {
     addTimeout(() => {
@@ -332,13 +435,32 @@ export function ModernOnboardingFlow() {
       
       // Only add onboarding_profile if we have profile data
       if (Object.keys(profileData).length > 0) {
-        partialData.onboarding_profile = profileData as OnboardingProfile;
+        // Get existing profile data from organization and merge with new data
+        const existingProfile = organization?.onboarding_profile as OnboardingProfile || {};
+        partialData.onboarding_profile = {
+          ...existingProfile,
+          ...profileData
+        } as OnboardingProfile;
+        console.log('Merged onboarding profile:', partialData.onboarding_profile);
       }
       
       // Save the data if we have any
       if (Object.keys(partialData).length > 0) {
         console.log('Saving partial onboarding data:', partialData);
-        await updateData(partialData, false);
+        // Call the service directly with proper step numbers for ModernOnboardingFlow
+        const result = await onboardingService.updateOnboardingData(
+          organization.id,
+          partialData,
+          currentStepIndex + 1, // Use the actual step index from ModernOnboardingFlow
+          CONVERSATION_STEPS.length, // Use the actual total steps from ModernOnboardingFlow
+          false
+        );
+        
+        if (result.error) {
+          console.error('Error saving onboarding data:', result.error);
+        } else {
+          console.log('Onboarding data saved successfully:', result.data);
+        }
       }
       
     } catch (error) {
@@ -409,6 +531,62 @@ export function ModernOnboardingFlow() {
           <div className="max-w-2xl w-full">
             <ChatBubble 
               message="Awesome! 🎉 Your AI agent is being set up based on your preferences. This will just take a moment..."
+              isTyping={true}
+              showAvatar={true}
+            />
+            
+            <div className="flex justify-center mt-8">
+              <div className="flex space-x-2">
+                <div className="w-2 h-2 bg-[#ecb22d] rounded-full animate-bounce"></div>
+                <div className="w-2 h-2 bg-[#ecb22d] rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
+                <div className="w-2 h-2 bg-[#ecb22d] rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Show loading state while we're determining the current step
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-t from-amber-100/30 via-amber-50/20 to-white relative overflow-hidden">
+        {/* Background elements */}
+        <div className="absolute -left-16 -top-16 w-32 h-32 bg-gradient-to-t from-yellow-400 to-amber-300 rounded-full opacity-10 blur-2xl"></div>
+        <div className="absolute -right-16 -bottom-16 w-32 h-32 bg-gradient-to-t from-amber-400 to-yellow-300 rounded-full opacity-10 blur-2xl"></div>
+        
+        {/* WhatsApp-style Background Pattern Overlay */}
+        <div
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundImage: `url(https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/chat_backgrounds/Whatsapp-Style-Background.svg)`,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center center',
+            backgroundRepeat: 'no-repeat',
+            opacity: 0.02,
+            zIndex: 1,
+            pointerEvents: 'none',
+            filter: 'sepia(0.3) saturate(0.8) hue-rotate(20deg)',
+          }}
+        />
+        
+        {/* Progress indicator */}
+        <div className="w-full h-1 bg-gray-100 relative z-10">
+          <div 
+            className="h-full bg-[#ecb22d] transition-all duration-500 ease-out"
+            style={{ width: `${((currentStepIndex + 1) / CONVERSATION_STEPS.length) * 100}%` }}
+          ></div>
+        </div>
+        
+        <div className="flex-1 flex flex-col justify-center items-center px-4 relative z-10">
+          <div className="max-w-2xl w-full">
+            <ChatBubble 
+              message="Loading your onboarding progress..."
               isTyping={true}
               showAvatar={true}
             />
