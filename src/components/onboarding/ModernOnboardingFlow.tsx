@@ -269,6 +269,17 @@ export function ModernOnboardingFlow() {
       console.log('Existing responses:', existingResponses);
       console.log('Existing multi-select:', existingMultiSelect);
       
+      // If user has completed all steps, redirect to completion
+      if (calculatedStep >= CONVERSATION_STEPS.length) {
+        console.log('User has completed all onboarding steps, completing onboarding...');
+        setIsProcessing(true);
+        completeOnboarding().catch(error => {
+          console.error('Error completing onboarding:', error);
+          setIsProcessing(false);
+        });
+        return;
+      }
+      
       setResponses(existingResponses);
       setMultiSelectValues(existingMultiSelect);
       setCurrentStepIndex(calculatedStep);
