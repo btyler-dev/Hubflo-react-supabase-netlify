@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useOnboarding } from '@/contexts/OnboardingContext';
 import { ChatBubble } from './ChatBubble';
 import { ResponseOptions } from './ResponseOptions';
@@ -59,8 +59,8 @@ export function ModernOnboardingFlow() {
     loadIndustries();
   }, []);
 
-  // Update CONVERSATION_STEPS to use dynamic industries
-  const CONVERSATION_STEPS: ConversationStep[] = [
+  // Memoize CONVERSATION_STEPS to prevent recreation on every render
+  const CONVERSATION_STEPS: ConversationStep[] = useMemo(() => [
     {
       id: 'company_size',
       message: "Hi there! 👋 I'm here to help you set up your AI agent. What's the size of your company?",
@@ -179,7 +179,7 @@ export function ModernOnboardingFlow() {
         { value: 'other', label: 'Other' },
       ]
     }
-  ];
+  ], [industries]);
 
   const currentStep = CONVERSATION_STEPS[currentStepIndex];
   const isLastStep = currentStepIndex === CONVERSATION_STEPS.length - 1;
@@ -296,7 +296,7 @@ export function ModernOnboardingFlow() {
       // Neither loaded yet
       console.log('Waiting for organization and industries...');
     }
-  }, [organization, industries, CONVERSATION_STEPS, completeOnboarding]);
+  }, [organization, industries]); // Removed CONVERSATION_STEPS and completeOnboarding from dependencies
 
   // Cleanup function to clear all timeouts
   const clearAllTimeouts = () => {

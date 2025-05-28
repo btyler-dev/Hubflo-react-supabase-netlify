@@ -25,8 +25,14 @@ const Register = () => {
   } = useRegisterForm();
 
   // If user is already logged in, redirect to home
+  useEffect(() => {
+    if (user) {
+      navigate("/", { replace: true });
+    }
+  }, [user, navigate]);
+
+  // Don't render the form if user is already logged in
   if (user) {
-    navigate("/", { replace: true });
     return null;
   }
 
