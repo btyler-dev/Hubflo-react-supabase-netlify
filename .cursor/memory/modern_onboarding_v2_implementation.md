@@ -61,11 +61,14 @@ Implemented a modern, chat-based onboarding experience that replaces the traditi
 ### Visual Design
 
 #### Background Styling
-```css
-background: gradient-to-t from-amber-100 via-amber-50 to-white
+
+The background uses a gradient with floating elements and pattern overlay:
 - Floating gradient orbs (yellow/amber)
-- WhatsApp-style background pattern overlay (6% opacity)
+- WhatsApp-style background pattern overlay (6% opacity)  
 - Subtle sepia/hue-rotate filter for brand consistency
+
+```css
+background: linear-gradient(to top, rgb(251 191 36 / 0.3), rgb(254 243 199 / 0.2), white);
 ```
 
 #### Brand Colors
