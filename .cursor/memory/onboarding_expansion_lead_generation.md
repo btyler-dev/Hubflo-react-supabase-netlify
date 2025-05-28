@@ -103,7 +103,6 @@ Updated the `handleResponse` function to include all new fields when preparing o
 ```typescript
 const onboardingData = {
   company_size: newResponses.company_size as CompanySize,
-  industry: newResponses.industry as string, // Industry name
   referral_source: newResponses.referral_source as ReferralSource,
   onboarding_profile: {
     user_role: newResponses.user_role as UserRole,
@@ -122,14 +121,24 @@ const onboardingData = {
     daily_contact_volume: newResponses.daily_contact_volume as DailyContactVolume,
   }
 };
+
+// Industry is handled separately
+if (newResponses.industry && organization?.id) {
+  // Convert industry name to ID and update directly
+}
 ```
 
 ### Industry Handling
 
-The onboarding service was updated to:
-1. Accept industry name from the onboarding flow
-2. Convert the industry name to industry_id using industryService
-3. Save the industry_id to the organizations table
+The industry selection is handled separately from other onboarding data because:
+1. Industry is a direct column on the organizations table (`industry_id`)
+2. It's not part of the `onboarding_profile` JSONB field
+3. The ModernOnboardingFlow component handles the industry update directly:
+   - Collects the industry name from user selection
+   - Converts the industry name to industry_id using industryService
+   - Updates the organization's industry_id directly via Supabase
+
+This approach keeps the OnboardingData type clean and focused only on fields that don't already exist as direct columns in the organizations table.
 
 ### UI/UX Considerations
 

@@ -15,6 +15,9 @@ import {
 } from '@/types/onboarding.types';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { industryService } from '@/services/industryService';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface ConversationStep {
   id: string;
@@ -155,6 +158,7 @@ const CONVERSATION_STEPS: ConversationStep[] = [
 
 export function ModernOnboardingFlow() {
   const { data, updateData, completeOnboarding } = useOnboarding();
+  const { organization } = useAuth();
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [showMessage, setShowMessage] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
@@ -258,7 +262,6 @@ export function ModernOnboardingFlow() {
           // Prepare data for submission with all fields including new ones
           const onboardingData = {
             company_size: newResponses.company_size as CompanySize,
-            industry: newResponses.industry as string,
             referral_source: newResponses.referral_source as ReferralSource,
             onboarding_profile: {
               user_role: newResponses.user_role as UserRole,
@@ -277,6 +280,20 @@ export function ModernOnboardingFlow() {
               daily_contact_volume: newResponses.daily_contact_volume as DailyContactVolume,
             }
           };
+
+          // Handle industry separately
+          if (newResponses.industry && organization?.id) {
+            const { data: industries } = await industryService.getAllIndustries();
+            if (industries) {
+              const industry = industries.find(ind => ind.name === newResponses.industry);
+              if (industry) {
+                await supabase
+                  .from('organizations')
+                  .update({ industry_id: industry.id })
+                  .eq('id', organization.id);
+              }
+            }
+          }
 
           await updateData(onboardingData, false);
           await completeOnboarding();
