@@ -6,7 +6,7 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[]
 
-export type Database = {
+export interface Database {
   public: {
     Tables: {
       agent_chat_history: {
@@ -468,6 +468,17 @@ export type Database = {
           updated_at: string | null
           website: string | null
           website_content: string | null
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          subscription_status: string | null
+          current_period_end: string | null
+          plan_id: string | null
+          active_agents_count: number
+          conversations_this_month: number
+          conversations_reset_date: string | null
+          knowledge_items_count: number
+          files_count: number
+          storage_usage_mb: number
         }
         Insert: {
           banner_url?: string | null
@@ -490,6 +501,17 @@ export type Database = {
           updated_at?: string | null
           website?: string | null
           website_content?: string | null
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          subscription_status?: string | null
+          current_period_end?: string | null
+          plan_id?: string | null
+          active_agents_count?: number
+          conversations_this_month?: number
+          conversations_reset_date?: string | null
+          knowledge_items_count?: number
+          files_count?: number
+          storage_usage_mb?: number
         }
         Update: {
           banner_url?: string | null
@@ -512,8 +534,26 @@ export type Database = {
           updated_at?: string | null
           website?: string | null
           website_content?: string | null
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          subscription_status?: string | null
+          current_period_end?: string | null
+          plan_id?: string | null
+          active_agents_count?: number
+          conversations_this_month?: number
+          conversations_reset_date?: string | null
+          knowledge_items_count?: number
+          files_count?: number
+          storage_usage_mb?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "organizations_plan_id_fkey"
+            columns: ["plan_id"]
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          }
+        ]
       }
       profiles: {
         Row: {
@@ -641,6 +681,109 @@ export type Database = {
           updated_at?: string | null
         }
         Relationships: []
+      }
+      plans: {
+        Row: {
+          id: string
+          name: string
+          is_active: boolean
+          stripe_price_id: string
+          stripe_product_id: string
+          monthly_price: number
+          description: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          name: string
+          is_active?: boolean
+          stripe_price_id: string
+          stripe_product_id: string
+          monthly_price: number
+          description?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          name?: string
+          is_active?: boolean
+          stripe_price_id?: string
+          stripe_product_id?: string
+          monthly_price?: number
+          description?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      plan_features: {
+        Row: {
+          id: string
+          plan_id: string
+          max_active_agents: number | null
+          max_conversations_per_month: number
+          max_knowledge_items: number | null
+          max_files: number | null
+          max_storage_mb: number
+          can_human_escalation: boolean
+          can_web_search: boolean
+          can_collect_files: boolean
+          can_collect_phone: boolean
+          can_multi_language: boolean
+          can_remove_powered_by: boolean
+          can_custom_domain: boolean
+          has_custom_onboarding: boolean
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          plan_id: string
+          max_active_agents?: number | null
+          max_conversations_per_month: number
+          max_knowledge_items?: number | null
+          max_files?: number | null
+          max_storage_mb: number
+          can_human_escalation?: boolean
+          can_web_search?: boolean
+          can_collect_files?: boolean
+          can_collect_phone?: boolean
+          can_multi_language?: boolean
+          can_remove_powered_by?: boolean
+          can_custom_domain?: boolean
+          has_custom_onboarding?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          plan_id?: string
+          max_active_agents?: number | null
+          max_conversations_per_month?: number
+          max_knowledge_items?: number | null
+          max_files?: number | null
+          max_storage_mb?: number
+          can_human_escalation?: boolean
+          can_web_search?: boolean
+          can_collect_files?: boolean
+          can_collect_phone?: boolean
+          can_multi_language?: boolean
+          can_remove_powered_by?: boolean
+          can_custom_domain?: boolean
+          has_custom_onboarding?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plan_features_plan_id_fkey"
+            columns: ["plan_id"]
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          }
+        ]
       }
     }
     Views: {

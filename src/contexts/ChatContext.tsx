@@ -15,6 +15,8 @@ import { useMessageSending } from "@/hooks/chat/useMessageSending";
 import { saveUserMessage, saveAssistantMessage, saveSystemMessage } from "@/services/messages";
 import { Tables } from "@/types/database.types";
 import { chatPersistenceService } from "@/services/chatPersistenceService";
+import { supabase } from "@/lib/supabase";
+import { checkPlanLimits } from "@/lib/planLimits";
 
 interface ChatProviderProps {
   agent: Tables<"agents">;
@@ -146,6 +148,19 @@ export const ChatProvider = ({
   const handleSendMessage = useCallback(async (messageText: string) => {
     if (!messageText.trim() || isSendLoading) return;
 
+    // Restrict by plan: check conversations limit
+    if (organization?.id) {
+      const limitError = await checkPlanLimits(organization.id, 'conversations');
+      if (limitError) {
+        toast({
+          variant: 'destructive',
+          title: 'Plan Limit Reached',
+          description: limitError.message,
+        });
+        return;
+      }
+    }
+
     // Prevent sending messages while Calendly booking is pending
     if (calendlyMeta) {
       console.warn('[CHAT] Cannot send message while Calendly booking is pending');
@@ -234,6 +249,30 @@ export const ChatProvider = ({
         } catch (saveErr) {
           console.error("Failed to save assistant message to database:", saveErr);
           // Continue with the conversation even if saving fails
+        }
+
+        // Increment conversations_this_month for the organization
+        if (organization?.id) {
+          try {
+            const { error: updateError } = await supabase.rpc(
+              "increment_organization_counter",
+              {
+                org_id: organization.id,
+                counter_name: "conversations_this_month",
+                increment_by: 1,
+              }
+            );
+            if (!updateError) {
+              console.log(
+                "[CHAT CONTEXT] Incremented conversations_this_month for organization:",
+                organization.id
+              );
+            } else {
+              throw updateError;
+            }
+          } catch (err) {
+            console.error('Failed to increment conversations_this_month:', err);
+          }
         }
 
         if (data.conversationState === 'completed') {

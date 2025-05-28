@@ -3,7 +3,14 @@ import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/AuthContext";
@@ -13,6 +20,7 @@ import { FileUp, AlertCircle, RefreshCw, Building, User } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import fileService, { KnowledgeItem } from "@/services/fileService";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { checkPlanLimits } from "@/lib/planLimits";
 import { useAgentList } from "@/hooks/agent/useAgentList";
 import {
   Select,
@@ -32,7 +40,10 @@ const fileSchema = z.object({
   file: z
     .any()
     .refine((file) => file instanceof File, "Please select a file")
-    .refine((file) => file.size <= MAX_FILE_SIZE, "File size must be less than 20MB")
+    .refine(
+      (file) => file.size <= MAX_FILE_SIZE,
+      "File size must be less than 20MB"
+    )
     .refine(
       (file) => file.type === "application/pdf",
       "Only PDF files are accepted"
@@ -44,7 +55,10 @@ interface AddFileFormProps {
   agentId?: string | null;
 }
 
-const AddFileForm = ({ onSuccess, agentId: initialAgentId }: AddFileFormProps) => {
+const AddFileForm = ({
+  onSuccess,
+  agentId: initialAgentId,
+}: AddFileFormProps) => {
   const { organization } = useAuth();
   const { createItem, isLoading: isCreatingItem } = useCreateKnowledgeItem();
   const { agents, isLoading: isAgentsLoading } = useAgentList();
@@ -63,7 +77,9 @@ const AddFileForm = ({ onSuccess, agentId: initialAgentId }: AddFileFormProps) =
 
   // Agent selection state
   const [isAgentSpecific, setIsAgentSpecific] = useState(!!initialAgentId);
-  const [selectedAgentId, setSelectedAgentId] = useState<string | null>(initialAgentId || null);
+  const [selectedAgentId, setSelectedAgentId] = useState<string | null>(
+    initialAgentId || null
+  );
 
   // Get the organization ID
   const orgId = organization?.id;
@@ -87,7 +103,7 @@ const AddFileForm = ({ onSuccess, agentId: initialAgentId }: AddFileFormProps) =
     if (file.type !== "application/pdf") {
       form.setError("file", {
         type: "validate",
-        message: "Only PDF files are accepted"
+        message: "Only PDF files are accepted",
       });
       e.target.value = "";
       return;
@@ -97,7 +113,7 @@ const AddFileForm = ({ onSuccess, agentId: initialAgentId }: AddFileFormProps) =
     if (file.size > MAX_FILE_SIZE) {
       form.setError("file", {
         type: "validate",
-        message: "File size must be less than 20MB"
+        message: "File size must be less than 20MB",
       });
       e.target.value = "";
       return;
@@ -124,7 +140,13 @@ const AddFileForm = ({ onSuccess, agentId: initialAgentId }: AddFileFormProps) =
     }
   };
 
-  const processFileForAI = async (file: File, itemId: string, filePath: string, title: string, description: string | null) => {
+  const processFileForAI = async (
+    file: File,
+    itemId: string,
+    filePath: string,
+    title: string,
+    description: string | null
+  ) => {
     if (!orgId) return { success: false };
 
     try {
@@ -135,7 +157,7 @@ const AddFileForm = ({ onSuccess, agentId: initialAgentId }: AddFileFormProps) =
       // 1. Prepare metadata (only used for client-side logging)
       const metadata = {
         title: title || file.name,
-        description: description || '',
+        description: description || "",
         organization_id: orgId,
         item_id: itemId,
         agent_id: finalAgentId || undefined,
@@ -144,7 +166,7 @@ const AddFileForm = ({ onSuccess, agentId: initialAgentId }: AddFileFormProps) =
       // 2. Upload file to OpenAI
       const uploadResult = await fileService.uploadFile(
         file,
-        'assistants',
+        "assistants",
         null,
         metadata,
         finalAgentId || undefined,
@@ -160,14 +182,23 @@ const AddFileForm = ({ onSuccess, agentId: initialAgentId }: AddFileFormProps) =
       let vectorStoreResult;
       if (finalAgentId) {
         // Get or create agent-specific vector store
-        vectorStoreResult = await fileService.getOrCreateAgentVectorStore(finalAgentId, orgId);
+        vectorStoreResult = await fileService.getOrCreateAgentVectorStore(
+          finalAgentId,
+          orgId
+        );
       } else {
         // Get or create organization-level vector store
-        vectorStoreResult = await fileService.getOrCreateVectorStore('knowledge', orgId);
+        vectorStoreResult = await fileService.getOrCreateVectorStore(
+          "knowledge",
+          orgId
+        );
       }
 
       if (!vectorStoreResult.success) {
-        console.error("Failed to get/create vector store:", vectorStoreResult.error);
+        console.error(
+          "Failed to get/create vector store:",
+          vectorStoreResult.error
+        );
         throw new Error(vectorStoreResult.error as string);
       }
 
@@ -178,7 +209,10 @@ const AddFileForm = ({ onSuccess, agentId: initialAgentId }: AddFileFormProps) =
       );
 
       if (!attachResult.success) {
-        console.error("Failed to attach file to vector store:", attachResult.error);
+        console.error(
+          "Failed to attach file to vector store:",
+          attachResult.error
+        );
         throw new Error(attachResult.error as string);
       }
 
@@ -200,7 +234,10 @@ const AddFileForm = ({ onSuccess, agentId: initialAgentId }: AddFileFormProps) =
       toast({
         variant: "destructive",
         title: "AI processing failed",
-        description: error instanceof Error ? error.message : "Failed to make file searchable by AI",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Failed to make file searchable by AI",
       });
       return { success: false };
     } finally {
@@ -225,7 +262,7 @@ const AddFileForm = ({ onSuccess, agentId: initialAgentId }: AddFileFormProps) =
         .from("knowledge_items")
         .update({
           ai_processed: true,
-          ai_file_id: aiResult.uploadResult.id
+          ai_file_id: aiResult.uploadResult.id,
         })
         .eq("id", savedItemData.id);
 
@@ -250,7 +287,8 @@ const AddFileForm = ({ onSuccess, agentId: initialAgentId }: AddFileFormProps) =
       toast({
         variant: "destructive",
         title: "Agent required",
-        description: "Please select an agent or switch to organization-level upload",
+        description:
+          "Please select an agent or switch to organization-level upload",
       });
       return;
     }
@@ -260,12 +298,38 @@ const AddFileForm = ({ onSuccess, agentId: initialAgentId }: AddFileFormProps) =
     setSavedItemData(null);
 
     try {
+      let limitError = await checkPlanLimits(orgId, "files");
+      if (limitError) {
+        toast({
+          variant: "destructive",
+          title: "Plan Limit Reached",
+          description: limitError.message,
+        });
+        setIsUploading(false);
+        return;
+      }
+
       const file = values.file as File;
       const fileExt = file.name.split(".").pop();
       const filePath = `${orgId}/${Date.now()}_${file.name}`;
 
-      // Upload file to storage
-      const { data: uploadData, error: uploadError } = await supabase.storage
+      // Calculate size once
+      const fileSizeMB = parseFloat((file.size / 1024 / 1024).toFixed(2));
+
+      // Check storage limits before uploading
+      limitError = await checkPlanLimits(orgId, "storage", fileSizeMB);
+      if (limitError) {
+        toast({
+          variant: "destructive",
+          title: "Plan Limit Reached",
+          description: limitError.message,
+        });
+        setIsUploading(false);
+        return;
+      }
+
+      // Proceed with the upload now that we know it fits the plan
+      const { error: uploadError } = await supabase.storage
         .from("knowledge_files")
         .upload(filePath, file);
 
@@ -273,6 +337,50 @@ const AddFileForm = ({ onSuccess, agentId: initialAgentId }: AddFileFormProps) =
         throw uploadError;
       }
 
+      // Increment files_count and storage_usage_mb for the organization
+      if (orgId) {
+        try {
+          const { data: orgData, error: orgError } = await supabase
+            .from("organizations")
+            .select("files_count, storage_usage_mb")
+            .eq("id", orgId)
+            .single();
+          if (!orgError && orgData) {
+            const currentFiles = orgData.files_count || 0;
+            const currentStorage = orgData.storage_usage_mb || 0;
+            // Increment storage_usage_mb by the actual file size in MB (fixed to 2 decimal places)
+            const fileSizeMB = parseFloat((file.size / 1024 / 1024).toFixed(2));
+            limitError = await checkPlanLimits(orgId, "storage", fileSizeMB);
+            if (limitError) {
+              toast({
+                variant: "destructive",
+                title: "Plan Limit Reached",
+                description: limitError.message,
+              });
+              setIsUploading(false);
+              return;
+            }
+            await supabase.rpc("increment_org_usage", {
+              org_id: orgId,
+              inc_files: 1,
+              inc_storage: fileSizeMB,
+            });
+            console.log(
+              "[KNOWLEDGE] Incremented files_count by 1 and storage_usage_mb by",
+              fileSizeMB,
+              "for organization:",
+              orgId
+            );
+          }
+        } catch (err) {
+          console.error(
+            "Failed to increment files_count or storage_usage_mb:",
+            err
+          );
+        }
+      }
+
+      // Create knowledge item record
       const finalAgentId = isAgentSpecific ? selectedAgentId : null;
 
       // Create knowledge item record with agent_id if specified
@@ -309,7 +417,7 @@ const AddFileForm = ({ onSuccess, agentId: initialAgentId }: AddFileFormProps) =
           filePath,
           file,
           title: values.title || file.name,
-          description: values.description || null
+          description: values.description || null,
         });
 
         // Try to add file to OpenAI vector store for AI search
@@ -328,12 +436,15 @@ const AddFileForm = ({ onSuccess, agentId: initialAgentId }: AddFileFormProps) =
             .from("knowledge_items")
             .update({
               ai_processed: true,
-              ai_file_id: aiResult.uploadResult.id
+              ai_file_id: aiResult.uploadResult.id,
             })
             .eq("id", result.id);
 
           if (updateError) {
-            console.error("Failed to update AI processing status:", updateError);
+            console.error(
+              "Failed to update AI processing status:",
+              updateError
+            );
           } else {
             item.ai_processed = true;
             item.ai_file_id = aiResult.uploadResult.id;
@@ -351,7 +462,8 @@ const AddFileForm = ({ onSuccess, agentId: initialAgentId }: AddFileFormProps) =
       toast({
         variant: "destructive",
         title: "Upload failed",
-        description: error instanceof Error ? error.message : "Failed to upload file",
+        description:
+          error instanceof Error ? error.message : "Failed to upload file",
       });
     } finally {
       setIsUploading(false);
@@ -360,7 +472,7 @@ const AddFileForm = ({ onSuccess, agentId: initialAgentId }: AddFileFormProps) =
 
   const getSelectedAgentName = () => {
     if (!selectedAgentId) return null;
-    const agent = agents.find(a => a.id === selectedAgentId);
+    const agent = agents.find((a) => a.id === selectedAgentId);
     return agent ? agent.title : "Unknown Agent";
   };
 
@@ -404,7 +516,8 @@ const AddFileForm = ({ onSuccess, agentId: initialAgentId }: AddFileFormProps) =
                 Upload for specific agent
               </Label>
               <p className="text-xs text-muted-foreground">
-                Choose whether this file should be available to all agents or just one specific agent
+                Choose whether this file should be available to all agents or
+                just one specific agent
               </p>
             </div>
             <Switch
@@ -442,7 +555,9 @@ const AddFileForm = ({ onSuccess, agentId: initialAgentId }: AddFileFormProps) =
                   <User className="h-4 w-4" />
                   <AlertTitle>Agent-Specific File</AlertTitle>
                   <AlertDescription>
-                    This file will be uploaded for <strong>{getSelectedAgentName()}</strong> and will only be accessible to that agent.
+                    This file will be uploaded for{" "}
+                    <strong>{getSelectedAgentName()}</strong> and will only be
+                    accessible to that agent.
                   </AlertDescription>
                 </Alert>
               )}
@@ -452,7 +567,8 @@ const AddFileForm = ({ onSuccess, agentId: initialAgentId }: AddFileFormProps) =
               <Building className="h-4 w-4" />
               <AlertTitle>Organization File</AlertTitle>
               <AlertDescription>
-                This file will be uploaded to the organization and will be accessible to all agents.
+                This file will be uploaded to the organization and will be
+                accessible to all agents.
               </AlertDescription>
             </Alert>
           )}
@@ -478,7 +594,9 @@ const AddFileForm = ({ onSuccess, agentId: initialAgentId }: AddFileFormProps) =
                     type="button"
                     variant="outline"
                     className="w-full"
-                    onClick={() => document.getElementById("knowledge-file-upload")?.click()}
+                    onClick={() =>
+                      document.getElementById("knowledge-file-upload")?.click()
+                    }
                   >
                     <FileUp className="mr-2 h-4 w-4" />
                     {fileName || "Select PDF File"}
@@ -528,7 +646,11 @@ const AddFileForm = ({ onSuccess, agentId: initialAgentId }: AddFileFormProps) =
 
         <Button
           type="submit"
-          disabled={isUploading || isCreatingItem || (isAgentSpecific && !selectedAgentId)}
+          disabled={
+            isUploading ||
+            isCreatingItem ||
+            (isAgentSpecific && !selectedAgentId)
+          }
           className="w-full"
         >
           {isUploading ? (
@@ -539,7 +661,10 @@ const AddFileForm = ({ onSuccess, agentId: initialAgentId }: AddFileFormProps) =
           ) : (
             <>
               <FileUp className="mr-2 h-4 w-4" />
-              Upload File {isAgentSpecific && selectedAgentId ? `to ${getSelectedAgentName()}` : 'to Organization'}
+              Upload File{" "}
+              {isAgentSpecific && selectedAgentId
+                ? `to ${getSelectedAgentName()}`
+                : "to Organization"}
             </>
           )}
         </Button>

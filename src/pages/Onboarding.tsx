@@ -4,7 +4,15 @@ import MainLayout from "@/components/layout/MainLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { ChevronDown, Rocket, Palette, Users, Link, BookOpen } from "lucide-react";
+import {
+  ChevronDown,
+  Rocket,
+  Palette,
+  Users,
+  Link,
+  BookOpen,
+  CreditCard,
+} from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { getConsistentColor } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
@@ -196,6 +204,28 @@ const Onboarding = () => {
           <div className="mt-6">
             <Button onClick={() => navigate("/settings/general")} size="lg" className="justify-start">
               <Rocket className="mr-2 h-4 w-4" /> Go to General Setup
+            </Button>
+          </div>
+        </OnboardingStep>
+
+        <OnboardingStep
+          title="Select Your Plan"
+          description="Choose the perfect plan for your business needs."
+          icon={<CreditCard className="h-6 w-6" />}
+          estimateMinutes={2}
+          defaultOpen={justRegistered}
+        >
+          <p className="text-muted-foreground">
+            Select a subscription plan that best fits your business requirements
+            and budget.
+          </p>
+          <div className="mt-6">
+            <Button
+              onClick={() => navigate("/pricing")}
+              size="lg"
+              className="justify-start"
+            >
+              <CreditCard className="mr-2 h-4 w-4" /> View Pricing Plans
             </Button>
           </div>
         </OnboardingStep>

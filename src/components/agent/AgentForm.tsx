@@ -9,6 +9,10 @@ import { Form } from "@/components/ui/form";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tables } from "@/types/database.types";
 import { clearAllCaches } from "@/services/templateService";
+import { checkPlanLimits } from "@/lib/planLimits";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { AlertCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 import FormHeader from "./form/FormHeader";
 import BasicInfoTab from "./form/BasicInfoTab";
@@ -25,6 +29,7 @@ type AgentFormProps = {
 
 const AgentForm = ({ agent, isEditMode = false, hideSubmitButton = false }: AgentFormProps) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [planLimitError, setPlanLimitError] = useState<string | null>(null);
   const { user, organization } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -76,8 +81,19 @@ const AgentForm = ({ agent, isEditMode = false, hideSubmitButton = false }: Agen
     }
 
     setIsSubmitting(true);
+    setPlanLimitError(null);
 
     try {
+      // Check plan limits before proceeding (only for new agents)
+      if (!isEditMode) {
+        const limitError = await checkPlanLimits(organization.id, "active_agents");
+        if (limitError) {
+          setPlanLimitError(limitError.message);
+          setIsSubmitting(false);
+          return;
+        }
+      }
+
       if (isEditMode && agent) {
         const { error } = await supabase
           .from("agents")
@@ -156,6 +172,21 @@ const AgentForm = ({ agent, isEditMode = false, hideSubmitButton = false }: Agen
   return (
     <div>
       <FormHeader title={isEditMode ? "Edit Agent" : "Create Agent"} />
+
+      {planLimitError && (
+        <Alert variant="destructive" className="mb-6">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Plan Limit Reached</AlertTitle>
+          <AlertDescription>
+            {planLimitError}
+            <div className="mt-4">
+              <Button onClick={() => navigate('/pricing')} variant="secondary">
+                Upgrade Plan
+              </Button>
+            </div>
+          </AlertDescription>
+        </Alert>
+      )}
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">

@@ -1,8 +1,24 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { BookOpen, Inbox, LucideHammer, LogOut, Users, Cog, Palette, Compass, Shield, LayoutDashboard, UserCog, Database, Server, Home, ChevronDown, ChevronRight } from "lucide-react";
+import {
+  BookOpen,
+  CreditCard,
+  Inbox,
+  LogOut,
+  Users,
+  Cog,
+  Palette,
+  Compass,
+  Shield,
+  LayoutDashboard,
+  UserCog,
+  Database,
+  Server,
+  Home,
+  ChevronDown,
+  ChevronRight,
+} from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Sidebar,
   SidebarContent,
@@ -13,7 +29,7 @@ import {
   SidebarMenuButton,
   SidebarMenuSub,
   SidebarMenuSubItem,
-  SidebarMenuSubButton
+  SidebarMenuSubButton,
 } from "@/components/ui/sidebar";
 import { useState } from "react";
 
@@ -30,6 +46,8 @@ const navItems = [
 const settingsItems = [
   { to: "/settings/general", label: "General", icon: Cog },
   { to: "/settings/appearance", label: "Appearance", icon: Palette },
+  { to: "/pricing", label: "Pricing & Plans", icon: CreditCard },
+  { to: "/settings/account", label: "Account Settings", icon: UserCog },
 ];
 
 // Super Admin navigation items
@@ -64,7 +82,10 @@ const AppSidebar = () => {
     }
 
     // For super-admin main page and nested pages
-    if (path === "/super-admin" && location.pathname.startsWith("/super-admin/")) {
+    if (
+      path === "/super-admin" &&
+      location.pathname.startsWith("/super-admin/")
+    ) {
       // Return true only for the exact path to avoid highlighting the main item when on a subpage
       return location.pathname === "/super-admin";
     }
@@ -78,9 +99,9 @@ const AppSidebar = () => {
   const getOrgInitials = (name: string) => {
     if (!name) return "FA";
     return name
-      .split(' ')
-      .map(word => word[0])
-      .join('')
+      .split(" ")
+      .map((word) => word[0])
+      .join("")
       .toUpperCase()
       .substring(0, 2);
   };
@@ -104,10 +125,10 @@ const AppSidebar = () => {
               </SidebarMenuButton>
             </SidebarMenuItem>
           ))}
-          
+
           {/* Settings as a collapsible item */}
           <SidebarMenuItem>
-            <SidebarMenuButton 
+            <SidebarMenuButton
               onClick={() => setSettingsOpen(!settingsOpen)}
               className="flex items-center justify-between w-full"
             >
@@ -122,16 +143,16 @@ const AppSidebar = () => {
               )}
             </SidebarMenuButton>
           </SidebarMenuItem>
-          
+
           {settingsOpen && (
             <SidebarMenuSub>
               {settingsItems.map((item) => (
                 <SidebarMenuSubItem key={item.to}>
-                  <SidebarMenuSubButton 
-                    asChild 
-                    isActive={isActive(item.to)}
-                  >
-                    <Link to={item.to} className="flex items-center gap-3 w-full">
+                  <SidebarMenuSubButton asChild isActive={isActive(item.to)}>
+                    <Link
+                      to={item.to}
+                      className="flex items-center gap-3 w-full"
+                    >
                       <item.icon className="h-4 w-4" />
                       <span>{item.label}</span>
                     </Link>
@@ -152,7 +173,10 @@ const AppSidebar = () => {
           <SidebarMenu>
             <SidebarMenuItem key="/super-admin">
               <SidebarMenuButton asChild isActive={false}>
-                <Link to="/super-admin" className="flex items-center gap-3 w-full">
+                <Link
+                  to="/super-admin"
+                  className="flex items-center gap-3 w-full"
+                >
                   <Shield className="h-5 w-5" />
                   <span>Access Super Admin</span>
                 </Link>
@@ -222,14 +246,16 @@ const AppSidebar = () => {
     <Sidebar>
       <SidebarContent>
         <div className="px-3 py-5 pb-2 md:py-7 md:pb-2 flex justify-center">
-          <img 
-            src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20horizontal%20white%20agents.svg" 
-            alt="FirmAgent Logo" 
-            className="h-[50px] w-auto pr-5" 
+          <img
+            src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20horizontal%20white%20agents.svg"
+            alt="FirmAgent Logo"
+            className="h-[50px] w-auto pr-5"
           />
         </div>
         <ScrollArea className="h-[calc(100vh-200px)]">
-          {isSuperAdminSection ? renderSuperAdminNavigation() : renderRegularNavigation()}
+          {isSuperAdminSection
+            ? renderSuperAdminNavigation()
+            : renderRegularNavigation()}
         </ScrollArea>
       </SidebarContent>
 
