@@ -5,35 +5,41 @@
 
 ## Overview
 
-Expanded the modern chat-based onboarding flow from 4 steps to 9 steps by adding 5 new questions focused on lead generation and business context. The expansion maintains the existing conversational interface with Lexi AI while gathering deeper insights about the user's business needs.
+Expanded the modern chat-based onboarding flow from 4 steps to 10 steps by adding industry selection and 5 new lead generation questions. The expansion maintains the existing conversational interface with Lexi AI while gathering deeper insights about the user's business needs.
 
 ## New Questions Added
 
-### 1. Lead Volume (Step 4)
+### 1. Industry Selection (Step 2)
+- **Question**: "What industry is your business in?"
+- **Type**: Select dropdown
+- **Options**: Real Estate, Coaching, Consulting, Software, Financial Services, Healthcare, Education, Legal, Hospitality, Other
+- **Field**: `industry` (stored as `industry_id` in organizations table)
+
+### 2. Lead Volume (Step 5)
 - **Question**: "How many leads do you get from your website each month?"
 - **Type**: Buttons (mono-select)
 - **Options**: A few / Dozens / Hundreds!
 - **Field**: `lead_volume` (type: `LeadVolume`)
 
-### 2. Contact Methods (Step 5)
+### 3. Contact Methods (Step 6)
 - **Question**: "How do leads usually contact you today? You can select multiple options."
 - **Type**: Multi-select
 - **Options**: Contact form / Phone calls / Emails / Live chat
 - **Field**: `contact_methods` (type: `ContactMethod[]`)
 
-### 3. Instant Answer Availability (Step 6)
+### 4. Instant Answer Availability (Step 7)
 - **Question**: "If a lead has a question, can they get an instant answer on your site?"
 - **Type**: Buttons (mono-select)
 - **Options**: Yes / No, they have to call or email
 - **Field**: `instant_answer_available` (type: `InstantAnswerAvailable`)
 
-### 4. CRM Systems (Step 7)
+### 5. CRM Systems (Step 8)
 - **Question**: "Are you using a CRM and/or ticketing system? You can select multiple options."
 - **Type**: Multi-select
 - **Options**: No / HubSpot / Pipedrive / Zendesk / Salesforce / Zoho / GoHighLevel / Google Sheets, Airtable, Notion / Other
 - **Field**: `crm_systems` (type: `CrmSystem[]`)
 
-### 5. Daily Contact Volume (Step 8)
+### 6. Daily Contact Volume (Step 9)
 - **Question**: "How many emails, calls, or texts do you receive from clients per day?"
 - **Type**: Buttons (mono-select)
 - **Options**: A few / Dozens / Hundreds
@@ -66,18 +72,30 @@ export interface OnboardingProfile {
 }
 ```
 
+Added industry to `OnboardingData`:
+```typescript
+export interface OnboardingData {
+  company_size?: CompanySize;
+  industry?: string; // Industry name from the industries table
+  referral_source?: ReferralSource;
+  onboarding_profile?: OnboardingProfile;
+  onboarding_meta?: OnboardingMeta;
+}
+```
+
 ### Conversation Flow Updates
 
-The `CONVERSATION_STEPS` array in `ModernOnboardingFlow.tsx` now contains 9 steps total:
+The `CONVERSATION_STEPS` array in `ModernOnboardingFlow.tsx` now contains 10 steps total:
 1. Company Size (existing)
-2. User Role (existing)
-3. Main Objectives (existing)
-4. Lead Volume (new)
-5. Contact Methods (new)
-6. Instant Answer Available (new)
-7. CRM Systems (new)
-8. Daily Contact Volume (new)
-9. Referral Source (moved to last)
+2. Industry (new)
+3. User Role (existing)
+4. Main Objectives (existing)
+5. Lead Volume (new)
+6. Contact Methods (new)
+7. Instant Answer Available (new)
+8. CRM Systems (new)
+9. Daily Contact Volume (new)
+10. Referral Source (moved to last)
 
 ### Data Submission
 
@@ -85,6 +103,7 @@ Updated the `handleResponse` function to include all new fields when preparing o
 ```typescript
 const onboardingData = {
   company_size: newResponses.company_size as CompanySize,
+  industry: newResponses.industry as string, // Industry name
   referral_source: newResponses.referral_source as ReferralSource,
   onboarding_profile: {
     user_role: newResponses.user_role as UserRole,
@@ -105,42 +124,54 @@ const onboardingData = {
 };
 ```
 
+### Industry Handling
+
+The onboarding service was updated to:
+1. Accept industry name from the onboarding flow
+2. Convert the industry name to industry_id using industryService
+3. Save the industry_id to the organizations table
+
 ### UI/UX Considerations
 
 1. **One Question at a Time**: Maintained the original clean interface showing only the current question
 2. **Auto-advance**: After each response, automatically advances to the next question
 3. **Back Navigation**: Allows going back to previous questions
-4. **Progress Bar**: Shows progress through all 9 steps at the top
+4. **Progress Bar**: Shows progress through all 10 steps at the top
 5. **Response Types**: Leveraged existing ResponseOptions component for all interaction types
 6. **Multi-select Continue**: For multi-select questions, user must click "Continue" after selections
 
 ## Database Compatibility
 
-All new fields are stored in the existing `onboarding_profile` JSONB column in the organizations table. No database migration was needed as the structure already supports flexible JSON data storage.
+- Industry is stored in the existing `industry_id` column in organizations table
+- All other new fields are stored in the existing `onboarding_profile` JSONB column
+- No database migration was needed as the structure already supports these fields
 
 ## Benefits
 
-1. **Richer User Context**: Gather comprehensive information about lead generation needs
-2. **Better AI Agent Configuration**: Use this data to customize AI agent behavior
-3. **CRM Integration Planning**: Understand existing tools for future integrations
-4. **Support Volume Understanding**: Gauge the scale of customer support needs
-5. **Lead Channel Insights**: Know where leads come from to optimize agent placement
+1. **Industry Context**: Helps tailor AI agent behavior based on industry
+2. **Richer User Context**: Gather comprehensive information about lead generation needs
+3. **Better AI Agent Configuration**: Use this data to customize AI agent behavior
+4. **CRM Integration Planning**: Understand existing tools for future integrations
+5. **Support Volume Understanding**: Gauge the scale of customer support needs
+6. **Lead Channel Insights**: Know where leads come from to optimize agent placement
 
 ## Future Enhancements
 
-1. **Dynamic Questions**: Could show different follow-up questions based on answers
-2. **CRM-Specific Configuration**: If user selects a specific CRM, could ask for integration details
-3. **Lead Quality Questions**: Could add questions about lead quality and conversion rates
-4. **Industry-Specific Questions**: Could tailor questions based on business type
-5. **Analytics Dashboard**: Use this data to show insights about similar businesses
+1. **Dynamic Questions**: Could show different follow-up questions based on industry
+2. **Industry-Specific Templates**: Could suggest agent templates based on selected industry
+3. **CRM-Specific Configuration**: If user selects a specific CRM, could ask for integration details
+4. **Lead Quality Questions**: Could add questions about lead quality and conversion rates
+5. **Industry-Specific Questions**: Could tailor questions based on selected industry
+6. **Analytics Dashboard**: Use this data to show insights about similar businesses
 
 ## Testing Considerations
 
-1. Test all possible paths through the 9-step flow
+1. Test all possible paths through the 10-step flow
 2. Verify multi-select combinations work correctly
 3. Ensure back navigation maintains proper state
 4. Test data persistence across page refreshes
 5. Verify all data is properly saved to the database
+6. Confirm industry name to ID conversion works correctly
 
 ## Multi-Select Fix (2025-01-27)
 

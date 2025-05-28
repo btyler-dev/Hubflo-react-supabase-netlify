@@ -39,6 +39,24 @@ const CONVERSATION_STEPS: ConversationStep[] = [
     ]
   },
   {
+    id: 'industry',
+    message: "What industry is your business in?",
+    type: 'select',
+    placeholder: "Select your industry",
+    options: [
+      { value: 'real_estate', label: '🏠 Real Estate' },
+      { value: 'coaching', label: '🎯 Coaching and Personal Development' },
+      { value: 'consulting', label: '💼 Business Consulting' },
+      { value: 'software', label: '💻 Software and Technology' },
+      { value: 'financial_services', label: '💰 Financial Services' },
+      { value: 'healthcare', label: '🩺 Healthcare and Medical' },
+      { value: 'education', label: '🎓 Education and Training' },
+      { value: 'legal', label: '⚖️ Legal Services' },
+      { value: 'hospitality', label: '🏨 Hospitality and Tourism' },
+      { value: 'other', label: '🔍 Other Industries' },
+    ]
+  },
+  {
     id: 'user_role',
     message: "Great! And what's your role in the business?",
     type: 'select',
@@ -240,6 +258,7 @@ export function ModernOnboardingFlow() {
           // Prepare data for submission with all fields including new ones
           const onboardingData = {
             company_size: newResponses.company_size as CompanySize,
+            industry: newResponses.industry as string,
             referral_source: newResponses.referral_source as ReferralSource,
             onboarding_profile: {
               user_role: newResponses.user_role as UserRole,

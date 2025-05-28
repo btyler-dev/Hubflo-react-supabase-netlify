@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { OnboardingData, OnboardingMeta, CompanySize, ReferralSource, OnboardingProfile } from '@/types/onboarding.types';
+import { industryService } from '@/services/industryService';
 
 export interface OnboardingServiceResponse<T = any> {
   data: T | null;
@@ -8,6 +9,7 @@ export interface OnboardingServiceResponse<T = any> {
 
 export interface UpdateOnboardingPayload {
   company_size?: CompanySize;
+  industry_id?: string | null;
   referral_source?: ReferralSource;
   onboarding_profile?: OnboardingProfile;
   onboarding_meta: OnboardingMeta;
@@ -161,6 +163,21 @@ export const onboardingService = {
         if (stepData.company_size !== undefined) {
           updatePayload.company_size = stepData.company_size;
         }
+        
+        // Handle industry - convert name to ID
+        if (stepData.industry !== undefined) {
+          // Get all industries to find the ID by name
+          const { data: industries, error: industriesError } = await industryService.getAllIndustries();
+          if (industriesError) {
+            console.error('Error fetching industries:', industriesError);
+          } else if (industries) {
+            const industry = industries.find(ind => ind.name === stepData.industry);
+            if (industry) {
+              updatePayload.industry_id = industry.id;
+            }
+          }
+        }
+        
         if (stepData.referral_source !== undefined) {
           updatePayload.referral_source = stepData.referral_source;
         }

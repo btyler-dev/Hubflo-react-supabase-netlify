@@ -42,6 +42,7 @@ export interface OnboardingMeta {
 
 export interface OnboardingData {
   company_size?: CompanySize;
+  industry?: string; // Industry ID from the industries table
   referral_source?: ReferralSource;
   onboarding_profile?: OnboardingProfile;
   onboarding_meta?: OnboardingMeta;
