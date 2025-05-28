@@ -273,6 +273,9 @@ export function ModernOnboardingFlow() {
       setMultiSelectValues(existingMultiSelect);
       setCurrentStepIndex(calculatedStep);
       setIsLoading(false);
+    } else {
+      // If no organization yet, just set loading to false to show first step
+      setIsLoading(false);
     }
   }, [organization]);
 
@@ -317,7 +320,14 @@ export function ModernOnboardingFlow() {
 
   const handleBack = () => {
     if (currentStepIndex > 0) {
-      const currentStepId = CONVERSATION_STEPS[currentStepIndex].id;
+      // Safety check - ensure the step exists
+      const stepAtIndex = CONVERSATION_STEPS[currentStepIndex];
+      if (!stepAtIndex) {
+        console.error('Step at index', currentStepIndex, 'is undefined');
+        return;
+      }
+      
+      const currentStepId = stepAtIndex.id;
       
       // Clear multi-select values for current step
       const newMultiSelectValues = { ...multiSelectValues };
@@ -336,6 +346,12 @@ export function ModernOnboardingFlow() {
   };
 
   const handleResponse = async (value: string | string[]) => {
+    // Safety check - ensure currentStep exists
+    if (!currentStep) {
+      console.error('Current step is undefined');
+      return;
+    }
+    
     const stepId = currentStep.id;
     
     // For multi-select questions
@@ -548,8 +564,8 @@ export function ModernOnboardingFlow() {
     );
   }
 
-  // Show loading state while we're determining the current step
-  if (isLoading) {
+  // Show loading state while we're determining the current step OR if currentStep is undefined
+  if (isLoading || !currentStep) {
     return (
       <div className="min-h-screen bg-gradient-to-t from-amber-100/30 via-amber-50/20 to-white relative overflow-hidden">
         {/* Background elements */}
@@ -667,7 +683,7 @@ export function ModernOnboardingFlow() {
       <div className="flex-1 flex justify-center px-4 pb-8 relative z-10">
         <div className="max-w-2xl w-full">
           {/* Current step only - no conversation history */}
-          {showMessage && (
+          {showMessage && currentStep && (
             <ChatBubble 
               message={currentStep.message}
               isTyping={true}
@@ -676,7 +692,7 @@ export function ModernOnboardingFlow() {
             />
           )}
           
-          {showOptions && (
+          {showOptions && currentStep && (
             <div className="mt-4">
               <ResponseOptions
                 type={currentStep.type}
