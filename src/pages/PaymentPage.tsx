@@ -1,7 +1,7 @@
 import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Check, CreditCard } from 'lucide-react';
+import { Check, CreditCard, ArrowLeft } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Navigate, useNavigate } from 'react-router-dom';
 
@@ -27,8 +27,26 @@ export default function PaymentPage() {
     navigate('/home');
   };
 
+  const handleBack = () => {
+    // Navigate back to onboarding
+    navigate('/onboarding');
+  };
+
   return (
-    <div className="min-h-screen bg-gray-50 py-8">
+    <div className="min-h-screen bg-gray-50 py-8 relative">
+      {/* Back button */}
+      <div className="absolute top-6 left-6 z-20">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleBack}
+          className="flex items-center gap-2 font-normal"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Back to Onboarding
+        </Button>
+      </div>
+
       <div className="container mx-auto px-4 max-w-4xl">
         <div className="text-center mb-8">
           <h1 className="text-3xl font-bold mb-2">🎉 Welcome to Hubflo!</h1>
