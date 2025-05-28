@@ -11,7 +11,9 @@ import {
   ContactMethod,
   InstantAnswerAvailable,
   CrmSystem,
-  DailyContactVolume
+  DailyContactVolume,
+  OnboardingData,
+  OnboardingProfile
 } from '@/types/onboarding.types';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
@@ -252,6 +254,98 @@ export function ModernOnboardingFlow() {
     // Hide options for smooth transition
     setShowOptions(false);
     
+    // Save data after each step
+    try {
+      // Handle industry separately
+      if (stepId === 'industry' && organization?.id) {
+        console.log('Saving industry:', value);
+        const { data: industries, error: industriesError } = await industryService.getAllIndustries();
+        
+        if (industriesError) {
+          console.error('Error fetching industries:', industriesError);
+        } else if (industries) {
+          const industry = industries.find(ind => ind.name === value);
+          console.log('Found industry:', industry);
+          
+          if (industry) {
+            const { error: updateError } = await supabase
+              .from('organizations')
+              .update({ industry_id: industry.id })
+              .eq('id', organization.id);
+              
+            if (updateError) {
+              console.error('Error updating industry:', updateError);
+            } else {
+              console.log('Industry updated successfully');
+            }
+          }
+        }
+      }
+      
+      // Build partial onboarding data based on what we have so far
+      const partialData: Partial<OnboardingData> = {};
+      
+      if (newResponses.company_size) {
+        partialData.company_size = newResponses.company_size as CompanySize;
+      }
+      
+      if (newResponses.referral_source) {
+        partialData.referral_source = newResponses.referral_source as ReferralSource;
+      }
+      
+      // Build onboarding profile from collected responses
+      const profileData: Partial<OnboardingProfile> = {};
+      
+      if (newResponses.user_role) {
+        profileData.user_role = newResponses.user_role as UserRole;
+      }
+      
+      if (newResponses.main_objectives) {
+        profileData.main_objectives = Array.isArray(newResponses.main_objectives) 
+          ? newResponses.main_objectives as MainObjective[]
+          : [newResponses.main_objectives as MainObjective];
+      }
+      
+      if (newResponses.lead_volume) {
+        profileData.lead_volume = newResponses.lead_volume as LeadVolume;
+      }
+      
+      if (newResponses.contact_methods) {
+        profileData.contact_methods = Array.isArray(newResponses.contact_methods)
+          ? newResponses.contact_methods as ContactMethod[]
+          : [newResponses.contact_methods as ContactMethod];
+      }
+      
+      if (newResponses.instant_answer_available) {
+        profileData.instant_answer_available = newResponses.instant_answer_available as InstantAnswerAvailable;
+      }
+      
+      if (newResponses.crm_systems) {
+        profileData.crm_systems = Array.isArray(newResponses.crm_systems)
+          ? newResponses.crm_systems as CrmSystem[]
+          : [newResponses.crm_systems as CrmSystem];
+      }
+      
+      if (newResponses.daily_contact_volume) {
+        profileData.daily_contact_volume = newResponses.daily_contact_volume as DailyContactVolume;
+      }
+      
+      // Only add onboarding_profile if we have profile data
+      if (Object.keys(profileData).length > 0) {
+        partialData.onboarding_profile = profileData as OnboardingProfile;
+      }
+      
+      // Save the data if we have any
+      if (Object.keys(partialData).length > 0) {
+        console.log('Saving partial onboarding data:', partialData);
+        await updateData(partialData, false);
+      }
+      
+    } catch (error) {
+      console.error('Error saving step data:', error);
+      // Continue anyway - we don't want to block the user
+    }
+    
     if (isLastStep) {
       // Process final submission
       setIsProcessing(true);
@@ -259,43 +353,6 @@ export function ModernOnboardingFlow() {
       // Show completion message
       addTimeout(async () => {
         try {
-          // Prepare data for submission with all fields including new ones
-          const onboardingData = {
-            company_size: newResponses.company_size as CompanySize,
-            referral_source: newResponses.referral_source as ReferralSource,
-            onboarding_profile: {
-              user_role: newResponses.user_role as UserRole,
-              main_objectives: Array.isArray(newResponses.main_objectives) 
-                ? newResponses.main_objectives as MainObjective[]
-                : [newResponses.main_objectives as MainObjective],
-              // New fields
-              lead_volume: newResponses.lead_volume as LeadVolume,
-              contact_methods: Array.isArray(newResponses.contact_methods)
-                ? newResponses.contact_methods as ContactMethod[]
-                : [newResponses.contact_methods as ContactMethod],
-              instant_answer_available: newResponses.instant_answer_available as InstantAnswerAvailable,
-              crm_systems: Array.isArray(newResponses.crm_systems)
-                ? newResponses.crm_systems as CrmSystem[]
-                : [newResponses.crm_systems as CrmSystem],
-              daily_contact_volume: newResponses.daily_contact_volume as DailyContactVolume,
-            }
-          };
-
-          // Handle industry separately
-          if (newResponses.industry && organization?.id) {
-            const { data: industries } = await industryService.getAllIndustries();
-            if (industries) {
-              const industry = industries.find(ind => ind.name === newResponses.industry);
-              if (industry) {
-                await supabase
-                  .from('organizations')
-                  .update({ industry_id: industry.id })
-                  .eq('id', organization.id);
-              }
-            }
-          }
-
-          await updateData(onboardingData, false);
           await completeOnboarding();
         } catch (error) {
           console.error('Error completing onboarding:', error);

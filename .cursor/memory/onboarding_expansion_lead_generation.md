@@ -198,4 +198,29 @@ The fix checks if the incoming value array matches the current selection to dete
 - Added `multiSelectValues` state to track selections separately
 - Modified `handleResponse` to check if it's a toggle or continue action
 - Updated `ResponseOptions` props to use `multiSelectValues` for multi-select questions
-- Enhanced `handleBack` to clear multi-select values when navigating back 
+- Enhanced `handleBack` to clear multi-select values when navigating back
+
+## Data Saving Fix (2025-01-27)
+
+### Issue
+Onboarding data was not being saved to the database. The data was only being collected and saved at the very end, which could result in data loss if the user didn't complete the flow.
+
+### Root Causes
+1. Data was only saved on the last step
+2. The OnboardingContext expected a different number of steps than ModernOnboardingFlow had
+3. Industry handling wasn't properly awaited
+
+### Solution
+Modified the `handleResponse` function to:
+1. Save data incrementally after each step
+2. Handle industry updates separately and immediately when that step is completed
+3. Build partial OnboardingData objects based on collected responses
+4. Save to database after each step to prevent data loss
+
+### Implementation Details
+- Industry is saved directly to `organizations.industry_id` when the industry step is completed
+- Other fields are accumulated and saved to the appropriate columns/JSONB fields
+- Each step's data is persisted immediately, making the flow more resilient
+- The component works independently of OnboardingContext's step tracking
+
+This approach ensures that even if a user abandons the onboarding midway, their partial data is preserved. 
