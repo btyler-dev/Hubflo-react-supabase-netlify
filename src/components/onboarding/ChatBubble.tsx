@@ -33,10 +33,10 @@ export function ChatBubble({ message, isTyping = false, onTypingComplete, showAv
             text={message} 
             speed={30}
             onComplete={onTypingComplete}
-            className="text-gray-800 text-lg whitespace-pre-wrap"
+            className="text-gray-800 text-base whitespace-pre-wrap"
           />
         ) : (
-          <span className="text-gray-800 text-lg whitespace-pre-wrap">{message}</span>
+          <span className="text-gray-800 text-base whitespace-pre-wrap">{message}</span>
         )}
       </div>
     </div>

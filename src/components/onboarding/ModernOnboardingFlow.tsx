@@ -25,14 +25,34 @@ import { useAuth } from '@/contexts/AuthContext';
 interface ConversationStep {
   id: string;
   message: string;
-  type: 'buttons' | 'select' | 'multi-select';
-  options: Array<{ value: string; label: string }>;
+  type: 'buttons' | 'select' | 'multi-select' | 'text' | 'branding';
+  options?: Array<{ value: string; label: string }>;
   placeholder?: string;
 }
 
+// Utility function to extract domain from email and prepopulate website
+const getDomainFromEmail = (email: string): string | null => {
+  try {
+    const emailParts = email.split('@');
+    if (emailParts.length !== 2) return null;
+    
+    const domain = emailParts[1].toLowerCase();
+    
+    // Skip common email providers
+    const commonProviders = ['gmail.com', 'yahoo.com', 'outlook.com', 'hotmail.com', 'icloud.com', 'aol.com'];
+    if (commonProviders.includes(domain)) {
+      return null;
+    }
+    
+    return `https://${domain}`;
+  } catch (error) {
+    return null;
+  }
+};
+
 export function ModernOnboardingFlow() {
   const { completeOnboarding } = useOnboarding();
-  const { organization } = useAuth();
+  const { organization, user } = useAuth();
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [showMessage, setShowMessage] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
@@ -41,6 +61,20 @@ export function ModernOnboardingFlow() {
   const [multiSelectValues, setMultiSelectValues] = useState<Record<string, string[]>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [industries, setIndustries] = useState<any[]>([]);
+  
+  // New state for website and branding
+  const [websiteText, setWebsiteText] = useState('');
+  const [brandingData, setBrandingData] = useState<{
+    brand_color?: string;
+    logo_file?: File | null;
+    logo_url?: string;
+    logo_preview_url?: string; // For immediate preview
+  }>({
+    brand_color: '#3b82f6',
+    logo_file: null,
+    logo_url: null,
+    logo_preview_url: null
+  });
   
   // Store timeout IDs for cleanup
   const timeoutIds = useRef<NodeJS.Timeout[]>([]);
@@ -166,19 +200,31 @@ export function ModernOnboardingFlow() {
       ]
     },
     {
-      id: 'referral_source',
-      message: "Last question - how did you hear about Hubflo?",
-      type: 'select',
-      placeholder: "Select how you found us",
-      options: [
-        { value: 'google', label: 'Google' },
-        { value: 'linkedin', label: 'LinkedIn' },
-        { value: 'instagram', label: 'Instagram' },
-        { value: 'facebook', label: 'Facebook' },
-        { value: 'referral', label: 'Referral' },
-        { value: 'other', label: 'Other' },
-      ]
-    }
+      id: 'website',
+      message: "What's your website URL? This helps us train your agent with your business information.",
+      type: 'text',
+      placeholder: "https://yourwebsite.com"
+    },
+    {
+      id: 'branding',
+      message: "Let's set up your brand! Choose a color and upload your logo.",
+      type: 'branding'
+    },
+    // Temporarily hidden - can be restored later
+    // {
+    //   id: 'referral_source',
+    //   message: "Last question - how did you hear about Hubflo?",
+    //   type: 'select',
+    //   placeholder: "Select how you found us",
+    //   options: [
+    //     { value: 'google', label: 'Google' },
+    //     { value: 'linkedin', label: 'LinkedIn' },
+    //     { value: 'instagram', label: 'Instagram' },
+    //     { value: 'facebook', label: 'Facebook' },
+    //     { value: 'referral', label: 'Referral' },
+    //     { value: 'other', label: 'Other' },
+    //   ]
+    // }
   ], [industries]);
 
   const currentStep = CONVERSATION_STEPS[currentStepIndex];
@@ -244,6 +290,41 @@ export function ModernOnboardingFlow() {
         if (profile.daily_contact_volume) {
           existingResponses.daily_contact_volume = profile.daily_contact_volume;
         }
+        
+        // Load website and branding data
+        if (profile.website) {
+          existingResponses.website = profile.website;
+          setWebsiteText(profile.website);
+        }
+        
+        if (profile.brand_color) {
+          existingResponses.branding = { brand_color: profile.brand_color };
+          setBrandingData(prev => ({ ...prev, brand_color: profile.brand_color }));
+        }
+      }
+      
+      // Load website from organization if not in profile
+      if (organization.website && !existingResponses.website) {
+        existingResponses.website = organization.website;
+        setWebsiteText(organization.website);
+      }
+      
+      // Load branding data from organization
+      if (organization.brand_color && !existingResponses.branding) {
+        existingResponses.branding = { brand_color: organization.brand_color };
+        setBrandingData(prev => ({ ...prev, brand_color: organization.brand_color }));
+      }
+      
+      if (organization.logo_url) {
+        setBrandingData(prev => ({ ...prev, logo_url: organization.logo_url }));
+      }
+      
+      // Prepopulate website from email domain if no website exists
+      if (!existingResponses.website && user?.email) {
+        const suggestedWebsite = getDomainFromEmail(user.email);
+        if (suggestedWebsite) {
+          setWebsiteText(suggestedWebsite);
+        }
       }
       
       // Determine current step based on completed data
@@ -308,6 +389,10 @@ export function ModernOnboardingFlow() {
   useEffect(() => {
     return () => {
       clearAllTimeouts();
+      // Cleanup preview URL to prevent memory leaks
+      if (brandingData.logo_preview_url) {
+        URL.revokeObjectURL(brandingData.logo_preview_url);
+      }
     };
   }, []);
 
@@ -364,7 +449,7 @@ export function ModernOnboardingFlow() {
     }
   };
 
-  const handleResponse = async (value: string | string[]) => {
+  const handleResponse = async (value: string | string[] | { website?: string; brand_color?: string; logo_file?: File | null; continue?: boolean; logo_preview_url?: string }) => {
     // Safety check - ensure currentStep exists
     if (!currentStep) {
       console.error('Current step is undefined');
@@ -372,6 +457,51 @@ export function ModernOnboardingFlow() {
     }
     
     const stepId = currentStep.id;
+    
+    // Handle text input (website)
+    if (currentStep.type === 'text' && typeof value === 'string') {
+      // User is typing in the input field
+      setWebsiteText(value);
+      return;
+    }
+    
+    // Handle text input continue button
+    if (currentStep.type === 'text' && typeof value === 'object' && !Array.isArray(value) && 'continue' in value) {
+      // User clicked Continue button, advance with current websiteText value
+      const valueToSave = websiteText;
+      const newResponses = { ...responses, [stepId]: valueToSave };
+      setResponses(newResponses);
+      
+      // Save website data and advance
+      await saveStepData(stepId, valueToSave, newResponses);
+      return;
+    }
+    
+    // Handle branding input
+    if (currentStep.type === 'branding' && typeof value === 'object' && !Array.isArray(value)) {
+      if ('continue' in value) {
+        // User clicked Continue button, advance with current brandingData
+        const valueToSave = brandingData;
+        const newResponses = { ...responses, [stepId]: valueToSave };
+        setResponses(newResponses);
+        
+        // Save branding data and advance
+        await saveStepData(stepId, valueToSave, newResponses);
+        return;
+      } else {
+        // User is updating branding data
+        const updatedBrandingData = { ...brandingData, ...value };
+        
+        // If a logo file was uploaded, create a preview URL
+        if ('logo_file' in value && value.logo_file && value.logo_file.size > 0) {
+          const previewUrl = URL.createObjectURL(value.logo_file);
+          updatedBrandingData.logo_preview_url = previewUrl;
+        }
+        
+        setBrandingData(updatedBrandingData);
+        return;
+      }
+    }
     
     // For multi-select questions
     if (currentStep.type === 'multi-select' && Array.isArray(value)) {
@@ -386,9 +516,16 @@ export function ModernOnboardingFlow() {
       }
     }
     
+    // For other types (buttons, select), proceed normally
     const newResponses = { ...responses, [stepId]: value };
     setResponses(newResponses);
     
+    // Save data and advance
+    await saveStepData(stepId, value, newResponses);
+  };
+
+  // Helper function to save step data and advance
+  const saveStepData = async (stepId: string, valueToSave: any, newResponses: Record<string, any>) => {
     // Hide options for smooth transition
     setShowOptions(false);
     
@@ -396,13 +533,13 @@ export function ModernOnboardingFlow() {
     try {
       // Handle industry separately
       if (stepId === 'industry' && organization?.id) {
-        console.log('Saving industry:', value);
+        console.log('Saving industry:', valueToSave);
         const { data: industries, error: industriesError } = await industryService.getAllIndustries();
         
         if (industriesError) {
           console.error('Error fetching industries:', industriesError);
         } else if (industries) {
-          const industry = industries.find(ind => ind.name === value);
+          const industry = industries.find(ind => ind.name === valueToSave);
           console.log('Found industry:', industry);
           
           if (industry) {
@@ -416,6 +553,74 @@ export function ModernOnboardingFlow() {
             } else {
               console.log('Industry updated successfully');
             }
+          }
+        }
+      }
+      
+      // Handle website separately - save to organization.website
+      if (stepId === 'website' && organization?.id && typeof valueToSave === 'string') {
+        console.log('Saving website:', valueToSave);
+        const { error: updateError } = await supabase
+          .from('organizations')
+          .update({ website: valueToSave })
+          .eq('id', organization.id);
+          
+        if (updateError) {
+          console.error('Error updating website:', updateError);
+        } else {
+          console.log('Website updated successfully');
+        }
+      }
+      
+      // Handle branding separately - save to organization
+      if (stepId === 'branding' && organization?.id && typeof valueToSave === 'object' && !Array.isArray(valueToSave) && valueToSave !== null) {
+        console.log('Saving branding:', valueToSave);
+        const brandingUpdate: any = {};
+        
+        if ('brand_color' in valueToSave && valueToSave.brand_color) {
+          brandingUpdate.brand_color = valueToSave.brand_color;
+        }
+        
+        // Handle logo upload if there's a file
+        if ('logo_file' in valueToSave && valueToSave.logo_file && valueToSave.logo_file.size > 0) {
+          try {
+            const fileExt = valueToSave.logo_file.name.split('.').pop();
+            const fileName = `${organization.id}_logo_${Math.random().toString(36).substring(2)}.${fileExt}`;
+            const filePath = `organizations/${organization.id}/${fileName}`;
+
+            // Upload file to Supabase Storage
+            const { data, error } = await supabase.storage
+              .from("image_library")
+              .upload(`organization_assets/${filePath}`, valueToSave.logo_file, {
+                cacheControl: "3600",
+                upsert: true,
+              });
+
+            if (error) {
+              throw error;
+            }
+
+            // Get public URL
+            const { data: urlData } = await supabase.storage
+              .from("image_library")
+              .getPublicUrl(`organization_assets/${filePath}`);
+
+            brandingUpdate.logo_url = urlData.publicUrl;
+          } catch (error) {
+            console.error('Error uploading logo:', error);
+          }
+        }
+        
+        if (Object.keys(brandingUpdate).length > 0) {
+          const { error: updateError } = await supabase
+            .from('organizations')
+            .update(brandingUpdate)
+            .eq('id', organization.id);
+            
+          if (updateError) {
+            console.error('Error updating branding:', updateError);
+          } else {
+            console.log('Branding updated successfully');
           }
         }
       }
@@ -720,6 +925,8 @@ export function ModernOnboardingFlow() {
                 placeholder={currentStep.placeholder}
                 selectedValues={currentStep.type === 'multi-select' ? (multiSelectValues[currentStep.id] || []) : undefined}
                 selectedValue={currentStep.type !== 'multi-select' ? responses[currentStep.id] : undefined}
+                textValue={currentStep.type === 'text' ? websiteText : undefined}
+                brandingData={currentStep.type === 'branding' ? brandingData : undefined}
               />
             </div>
           )}

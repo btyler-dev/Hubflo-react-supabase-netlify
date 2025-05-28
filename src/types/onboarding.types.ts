@@ -28,6 +28,10 @@ export interface OnboardingProfile {
   instant_answer_available?: InstantAnswerAvailable;
   crm_systems?: CrmSystem[];
   daily_contact_volume?: DailyContactVolume;
+  // Website and branding fields
+  website?: string;
+  brand_color?: string;
+  logo_file?: File | null;
   // Future fields will be added here as we expand the flow
 }
 

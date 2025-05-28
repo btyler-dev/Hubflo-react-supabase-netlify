@@ -1,6 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Check } from 'lucide-react';
+import { ColorPicker } from '@/components/settings/ColorPicker';
+import ImageUpload from '@/components/common/ImageUpload';
 
 interface Option {
   value: string;
@@ -8,13 +11,21 @@ interface Option {
 }
 
 interface ResponseOptionsProps {
-  type: 'buttons' | 'select' | 'multi-select';
-  options: Option[];
-  onSelect: (value: string | string[]) => void;
+  type: 'buttons' | 'select' | 'multi-select' | 'text' | 'branding';
+  options?: Option[];
+  onSelect: (value: string | string[] | { website?: string; brand_color?: string; logo_file?: File | null; continue?: boolean; logo_preview_url?: string }) => void;
   selectedValues?: string[];
   selectedValue?: string;
   placeholder?: string;
   className?: string;
+  // New props for text and branding types
+  textValue?: string;
+  brandingData?: {
+    brand_color?: string;
+    logo_file?: File | null;
+    logo_url?: string;
+    logo_preview_url?: string;
+  };
 }
 
 export function ResponseOptions({ 
@@ -24,7 +35,9 @@ export function ResponseOptions({
   selectedValues = [], 
   selectedValue,
   placeholder,
-  className = ""
+  className = "",
+  textValue,
+  brandingData
 }: ResponseOptionsProps) {
   const handleButtonSelect = (value: string) => {
     onSelect(value);
@@ -45,7 +58,7 @@ export function ResponseOptions({
     return (
       <div className={`flex justify-end animate-in slide-in-from-bottom-4 duration-500 ${className}`}>
         <div className="grid grid-cols-2 gap-3 max-w-md">
-          {options.map((option) => {
+          {options?.map((option) => {
             const isSelected = selectedValue === option.value;
             return (
               <button
@@ -70,7 +83,7 @@ export function ResponseOptions({
     return (
       <div className={`flex justify-end animate-in slide-in-from-bottom-4 duration-500 ${className}`}>
         <div className="space-y-3 max-w-md w-full">
-          {options.map((option) => {
+          {options?.map((option) => {
             const isSelected = selectedValue === option.value;
             return (
               <button
@@ -95,7 +108,7 @@ export function ResponseOptions({
     return (
       <div className={`flex justify-end animate-in slide-in-from-bottom-4 duration-500 ${className}`}>
         <div className="space-y-3 max-w-md w-full">
-          {options.map((option) => {
+          {options?.map((option) => {
             const isSelected = selectedValues.includes(option.value);
             return (
               <button
@@ -127,6 +140,59 @@ export function ResponseOptions({
               Continue
             </button>
           )}
+        </div>
+      </div>
+    );
+  }
+
+  if (type === 'text') {
+    return (
+      <div className={`flex justify-end animate-in slide-in-from-bottom-4 duration-500 ${className}`}>
+        <div className="space-y-3 max-w-md w-full">
+          <Input
+            type="text"
+            value={textValue || ''}
+            onChange={(e) => onSelect(e.target.value)}
+            placeholder={placeholder}
+            className="w-full p-4 rounded-lg border-2 text-left transition-all duration-200 font-normal"
+          />
+          <button 
+            className="w-full bg-[#ecb22d] hover:bg-[#d9a429] text-white font-normal p-3 rounded-lg transition-all duration-200"
+            onClick={() => onSelect({ continue: true })}
+          >
+            Continue
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (type === 'branding') {
+    return (
+      <div className={`flex justify-end animate-in slide-in-from-bottom-4 duration-500 ${className}`}>
+        <div className="space-y-6 max-w-md w-full">
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-gray-700">Brand Color</label>
+            <ColorPicker
+              color={brandingData?.brand_color || '#3b82f6'}
+              onChange={(color) => onSelect({ brand_color: color })}
+            />
+          </div>
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-gray-700">Logo</label>
+            <ImageUpload
+              onFileSelect={(file) => onSelect({ logo_file: file })}
+              previewUrl={brandingData?.logo_preview_url || brandingData?.logo_url || null}
+              maxSize={2}
+              className="h-40 w-40 rounded-full overflow-hidden"
+            />
+          </div>
+          <button 
+            className="w-full bg-[#ecb22d] hover:bg-[#d9a429] text-white font-normal p-3 rounded-lg transition-all duration-200"
+            onClick={() => onSelect({ continue: true })}
+          >
+            Continue
+          </button>
         </div>
       </div>
     );
