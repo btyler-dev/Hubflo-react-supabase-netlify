@@ -36,7 +36,19 @@ import * as z from "zod";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 
-type TemplateAgent = Tables<"agents">;
+type TemplateAgent = Tables<"agents"> & {
+    industry_id?: string | null;
+    persona_id?: string | null;
+    hidden_template_instructions?: string | null;
+    avatar_url?: string | null;
+    welcome_message?: string | null;
+    thank_you_message?: string | null;
+    agent_name?: string | null;
+    organization?: { name?: string };
+    industry?: { name?: string; emoji?: string };
+    persona?: { avatar_name?: string; type?: string };
+    organizations?: { name?: string };
+};
 
 // Form validation schema
 const templateFormSchema = z.object({
@@ -153,7 +165,7 @@ const TemplateDetailPage = () => {
                 industry_id: template.industry_id || "",
                 persona_id: template.persona_id || "",
                 instructions: template.instructions || "",
-                hidden_template_instructions: (template as any).hidden_template_instructions || "",
+                hidden_template_instructions: template.hidden_template_instructions || "",
                 avatar_url: template.avatar_url || "",
                 is_active: template.is_active ?? true,
                 welcome_message: template.welcome_message || "",
@@ -173,14 +185,14 @@ const TemplateDetailPage = () => {
                 .update({
                     title: values.title,
                     instructions: values.instructions,
-                    industry_id: values.industry_id,
-                    persona_id: values.persona_id,
-                    hidden_template_instructions: values.hidden_template_instructions,
-                    avatar_url: values.avatar_url,
+                    industry_id: values.industry_id || null,
+                    persona_id: values.persona_id || null,
+                    hidden_template_instructions: values.hidden_template_instructions || null,
+                    avatar_url: values.avatar_url || null,
                     is_active: values.is_active,
-                    welcome_message: values.welcome_message,
-                    thank_you_message: values.thank_you_message,
-                    agent_name: values.agent_name,
+                    welcome_message: values.welcome_message || null,
+                    thank_you_message: values.thank_you_message || null,
+                    agent_name: values.agent_name || null,
                     updated_at: new Date().toISOString(),
                 })
                 .eq("id", template.id)
@@ -454,12 +466,12 @@ const TemplateDetailPage = () => {
 
                                     <div>
                                         <h3 className="text-sm font-medium text-gray-500">Industry</h3>
-                                        <p className="mt-1 text-sm">{(template as any).industry_id ? industries.find(i => i.id === (template as any).industry_id)?.name : "No Industry"}</p>
+                                        <p className="mt-1 text-sm">{template.industry_id ? industries.find(i => i.id === template.industry_id)?.name : "No Industry"}</p>
                                     </div>
 
                                     <div>
                                         <h3 className="text-sm font-medium text-gray-500">Persona</h3>
-                                        <p className="mt-1 text-sm">{(template as any).persona_id ? personas.find(p => p.id === (template as any).persona_id)?.avatar_name : "No Persona"}</p>
+                                        <p className="mt-1 text-sm">{template.persona_id ? personas.find(p => p.id === template.persona_id)?.avatar_name : "No Persona"}</p>
                                     </div>
 
                                     <div>
@@ -572,7 +584,7 @@ const TemplateDetailPage = () => {
 
                                     <div>
                                         <h3 className="text-sm font-medium text-gray-500">Hidden Template Instructions</h3>
-                                        <p className="mt-1 text-sm">{(template as any).hidden_template_instructions || "No special instructions"}</p>
+                                        <p className="mt-1 text-sm">{template.hidden_template_instructions || "No special instructions"}</p>
                                         <p className="mt-1 text-xs text-gray-400">Admin-only field for template management</p>
                                     </div>
                                 </CardContent>

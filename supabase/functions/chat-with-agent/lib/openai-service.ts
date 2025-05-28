@@ -138,11 +138,24 @@ export async function callOpenAI(
   lastUserMessage: { content: string } | null = null,
   agent?: Agent
 ): Promise<any> {
-  // Use agent's ai_temperature if available, otherwise default to 0.15
-  const temperature = agent?.ai_temperature ?? 0.15;
+  // Validate and use agent's ai_temperature if available, otherwise default to 0.15
+  let temperature = 0.15; // Default fallback
+  let temperatureSource = "default";
+  
+  if (agent?.ai_temperature !== undefined && agent?.ai_temperature !== null) {
+    if (typeof agent.ai_temperature === "number" && agent.ai_temperature >= 0 && agent.ai_temperature <= 2) {
+      temperature = agent.ai_temperature;
+      temperatureSource = "agent settings";
+    } else {
+      logger.warn(
+        `Invalid ai_temperature value: ${agent.ai_temperature}. Must be between 0.0 and 2.0. Using default 0.15`,
+        "API"
+      );
+    }
+  }
   
   logger.info(
-    `Using temperature: ${temperature}${agent?.ai_temperature ? ' (from agent settings)' : ' (default)'}`,
+    `Using temperature: ${temperature} (from ${temperatureSource})`,
     "API"
   );
   
