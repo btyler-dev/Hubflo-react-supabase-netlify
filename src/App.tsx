@@ -69,7 +69,7 @@ export default function App() {
           <Route path="/auth/:publicId" element={<PublicAgentAuth />} />
           <Route path="/api/agents/:publicId/public" element={<PublicAgentAPI />} />
 
-          {/* New onboarding and payment routes */}
+          {/* Standalone onboarding and payment routes - outside nested structure */}
           <Route path="/user-onboarding" element={<ProtectedRoute><OnboardingPage /></ProtectedRoute>} />
           <Route path="/onboarding" element={<Navigate to="/user-onboarding" replace />} />
           <Route path="/payment" element={<ProtectedRoute><PaymentPage /></ProtectedRoute>} />

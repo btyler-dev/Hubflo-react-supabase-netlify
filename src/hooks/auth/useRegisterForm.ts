@@ -159,11 +159,46 @@ export function useRegisterForm() {
 
       console.log("Registration step: Organization created successfully");
 
-      // Step 4: Finalizing and verifying everything is set up correctly
+      // Step 4: Wait for organization to be accessible in the database
       setCurrentStep(RegistrationStep.FINALIZING);
 
+      // Wait for organization to be properly created and accessible
+      let orgRetries = 0;
+      const maxOrgRetries = 10;
+      const waitForOrganization = async (): Promise<boolean> => {
+        console.log(`[Registration] Checking organization accessibility, attempt ${orgRetries + 1}/${maxOrgRetries}`);
+        
+        const { data: profile, error } = await supabase
+          .from('profiles')
+          .select('*, organizations(*)')
+          .eq('id', session.session.user.id)
+          .single();
+
+        if (error) {
+          console.error('[Registration] Error checking profile:', error);
+        }
+
+        if (profile?.organizations) {
+          console.log('[Registration] Organization is accessible:', profile.organizations);
+          return true;
+        }
+
+        if (orgRetries >= maxOrgRetries) {
+          console.error('[Registration] Organization not accessible after maximum retries');
+          throw new Error("Organization not accessible after creation. Please try refreshing the page.");
+        }
+
+        orgRetries++;
+        await new Promise(resolve => setTimeout(resolve, 500));
+        return waitForOrganization();
+      };
+
+      console.log('[Registration] Waiting for organization to be accessible...');
+      await waitForOrganization();
+      console.log('[Registration] Organization is now accessible');
+
       // Wait a brief moment to ensure all operations complete and state is updated
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      await new Promise((resolve) => setTimeout(resolve, 500));
 
       // Registration successfully completed
       setCurrentStep(RegistrationStep.COMPLETE);
