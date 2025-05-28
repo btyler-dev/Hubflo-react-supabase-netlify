@@ -7,6 +7,41 @@
 
 Updated the chat-with-agent Edge Function to support agent-specific file search capabilities. This allows agents to access both their own dedicated file collections and organization-level files for RAG (Retrieval Augmented Generation) functionality.
 
+## Critical Fix (2024-12-19)
+
+### First User Message Not Included in OpenAI Request
+
+**Problem:** The first user message in a conversation was not being sent to OpenAI, causing the AI to respond based only on system context without seeing the user's actual input.
+
+**Root Cause:** In `lib/openai-service.ts`, the user message was only added to the OpenAI request when `previousResponseId` existed (subsequent messages), but not for the first message where `previousResponseId` is null.
+
+**Fix Applied:**
+- Modified the logic to always include the user message if it exists
+- Separated the handling of `previousResponseId` for conversation continuity
+- This ensures both first and subsequent messages include the user's actual input
+
+**Code Changes:**
+```typescript
+// Before (problematic):
+if (previousResponseId && previousResponseId.startsWith("resp_") && lastUserMessage) {
+  openAIRequestBody.previous_response_id = previousResponseId;
+  input.push({ type: "message", role: "user", content: lastUserMessage.content });
+}
+
+// After (fixed):
+// Always add the user message if it exists
+if (lastUserMessage) {
+  input.push({ type: "message", role: "user", content: lastUserMessage.content });
+}
+
+// Handle previous response ID separately for conversation continuity
+if (previousResponseId && previousResponseId.startsWith("resp_")) {
+  openAIRequestBody.previous_response_id = previousResponseId;
+}
+```
+
+**Impact:** This fix ensures that users' first messages are properly processed by the AI, eliminating the issue where the AI would respond generically without acknowledging the user's specific input.
+
 ## Recent Changes (2024-12-19)
 
 ### 1. Vector Store Service Updates

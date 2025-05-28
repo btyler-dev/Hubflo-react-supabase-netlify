@@ -176,19 +176,18 @@ export async function callOpenAI(
     }
   }
 
-  // If using previous response ID, add it and only send the latest user message
-  if (
-    previousResponseId &&
-    previousResponseId.startsWith("resp_") &&
-    lastUserMessage
-  ) {
-    openAIRequestBody.previous_response_id = previousResponseId;
-    // Just add the latest user message when using previous_response_id
+  // Always add the user message if it exists
+  if (lastUserMessage) {
     (openAIRequestBody.input as Array<Record<string, unknown>>).push({
       type: "message",
       role: "user",
       content: lastUserMessage.content,
     });
+  }
+
+  // Handle previous response ID separately for conversation continuity
+  if (previousResponseId && previousResponseId.startsWith("resp_")) {
+    openAIRequestBody.previous_response_id = previousResponseId;
   }
 
   logger.info(
