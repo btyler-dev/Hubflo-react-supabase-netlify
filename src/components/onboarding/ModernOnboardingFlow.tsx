@@ -78,6 +78,8 @@ export function ModernOnboardingFlow() {
   
   // Store timeout IDs for cleanup
   const timeoutIds = useRef<NodeJS.Timeout[]>([]);
+  // Store current preview URL for proper cleanup
+  const currentPreviewUrl = useRef<string | null>(null);
 
   // Load industries on component mount
   useEffect(() => {
@@ -390,8 +392,9 @@ export function ModernOnboardingFlow() {
     return () => {
       clearAllTimeouts();
       // Cleanup preview URL to prevent memory leaks
-      if (brandingData.logo_preview_url) {
-        URL.revokeObjectURL(brandingData.logo_preview_url);
+      if (currentPreviewUrl.current) {
+        URL.revokeObjectURL(currentPreviewUrl.current);
+        currentPreviewUrl.current = null;
       }
     };
   }, []);
@@ -449,7 +452,7 @@ export function ModernOnboardingFlow() {
     }
   };
 
-  const handleResponse = async (value: string | string[] | { website?: string; brand_color?: string; logo_file?: File | null; continue?: boolean; logo_preview_url?: string }) => {
+  const handleResponse = async (value: string | string[] | { website?: string; brand_color?: string; logo_file?: File | null; continue?: boolean; logo_preview_url?: string; textValue?: string }) => {
     // Safety check - ensure currentStep exists
     if (!currentStep) {
       console.error('Current step is undefined');
@@ -467,8 +470,8 @@ export function ModernOnboardingFlow() {
     
     // Handle text input continue button
     if (currentStep.type === 'text' && typeof value === 'object' && !Array.isArray(value) && 'continue' in value) {
-      // User clicked Continue button, advance with current websiteText value
-      const valueToSave = websiteText;
+      // User clicked Continue button, advance with the textValue from the button
+      const valueToSave = 'textValue' in value ? value.textValue : websiteText;
       const newResponses = { ...responses, [stepId]: valueToSave };
       setResponses(newResponses);
       
@@ -494,8 +497,14 @@ export function ModernOnboardingFlow() {
         
         // If a logo file was uploaded, create a preview URL
         if ('logo_file' in value && value.logo_file && value.logo_file.size > 0) {
+          // Clean up previous preview URL if it exists
+          if (currentPreviewUrl.current) {
+            URL.revokeObjectURL(currentPreviewUrl.current);
+          }
+          
           const previewUrl = URL.createObjectURL(value.logo_file);
           updatedBrandingData.logo_preview_url = previewUrl;
+          currentPreviewUrl.current = previewUrl;
         }
         
         setBrandingData(updatedBrandingData);

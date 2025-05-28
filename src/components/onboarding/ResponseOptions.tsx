@@ -13,7 +13,7 @@ interface Option {
 interface ResponseOptionsProps {
   type: 'buttons' | 'select' | 'multi-select' | 'text' | 'branding';
   options?: Option[];
-  onSelect: (value: string | string[] | { website?: string; brand_color?: string; logo_file?: File | null; continue?: boolean; logo_preview_url?: string }) => void;
+  onSelect: (value: string | string[] | { website?: string; brand_color?: string; logo_file?: File | null; continue?: boolean; logo_preview_url?: string; textValue?: string }) => void;
   selectedValues?: string[];
   selectedValue?: string;
   placeholder?: string;
@@ -39,6 +39,8 @@ export function ResponseOptions({
   textValue,
   brandingData
 }: ResponseOptionsProps) {
+  const [localTextValue, setLocalTextValue] = useState(textValue || '');
+
   const handleButtonSelect = (value: string) => {
     onSelect(value);
   };
@@ -151,14 +153,17 @@ export function ResponseOptions({
         <div className="space-y-3 max-w-md w-full">
           <Input
             type="text"
-            value={textValue || ''}
-            onChange={(e) => onSelect(e.target.value)}
+            value={localTextValue}
+            onChange={(e) => {
+              setLocalTextValue(e.target.value);
+              onSelect(e.target.value);
+            }}
             placeholder={placeholder}
             className="w-full p-4 rounded-lg border-2 text-left transition-all duration-200 font-normal"
           />
           <button 
             className="w-full bg-[#ecb22d] hover:bg-[#d9a429] text-white font-normal p-3 rounded-lg transition-all duration-200"
-            onClick={() => onSelect({ continue: true })}
+            onClick={() => onSelect({ continue: true, textValue: localTextValue })}
           >
             Continue
           </button>
