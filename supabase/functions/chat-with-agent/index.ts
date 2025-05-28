@@ -112,7 +112,7 @@ serve(async (req) => {
     const tools = buildTools(agent, vectorStoreIds);
 
     // Build OpenAI input array with all context and messages
-    const input = buildOpenAIInput(
+    const input = await buildOpenAIInput(
       agent,
       agentChatUser,
       formFields,

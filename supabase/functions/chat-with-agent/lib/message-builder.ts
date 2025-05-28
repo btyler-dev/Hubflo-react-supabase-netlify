@@ -13,11 +13,13 @@ import {
 import * as logger from "./logger.ts";
 import { formatUserInformation } from "./user-formatter.ts";
 import { isWebSearchEnabled } from "./openai-service.ts";
+import { getSystemPrompts } from "./system-prompts.ts";
 
 /**
- * Builds a structured OpenAI input array with proper context and instructions
+ * Build OpenAI input with structured messages
+ * This is the preferred approach for new implementations
  */
-export function buildOpenAIInput(
+export async function buildOpenAIInput(
   agent: Agent,
   agentChatUser: AgentChatUser | null,
   formFields: FormField[],
@@ -25,21 +27,35 @@ export function buildOpenAIInput(
   knowledgeItems: KnowledgeItem[],
   lastUserMessage: { content: string },
   messages: { type: string; content: string }[]
-): Array<Record<string, unknown>> {
+): Promise<Array<Record<string, unknown>>> {
   const input: Array<Record<string, unknown>> = [];
 
-  // 1. IDENTITY & USER CONTEXT (Developer)
+  // Fetch system prompts from database
+  const systemPrompts = await getSystemPrompts();
+
+  // 1. DEFAULT SYSTEM PROMPT (Developer) - Sandwich technique start
+  if (systemPrompts.default_system_prompt) {
+    input.push({
+      type: "message",
+      role: "developer",
+      content: systemPrompts.default_system_prompt,
+    });
+  }
+
+  // 2. AGENT INSTRUCTIONS (System)
+  if (agent.instructions) {
+    input.push({
+      type: "message",
+      role: "system",
+      content: agent.instructions,
+    });
+  }
+
+  // 2b. IDENTITY & USER CONTEXT (Developer)
   input.push({
     type: "message",
     role: "developer",
     content: `You're ${agent.name || "an AI assistant"}, you work for ${agent.organization?.name || agent.organizations?.name || "the organization"}.${agentChatUser ? `\n\n${formatUserInformation(agentChatUser)}` : ""}`,
-  });
-
-  // 2. AGENT INSTRUCTIONS (Developer)
-  input.push({
-    type: "message",
-    role: "developer",
-    content: agent.instructions || "You are a helpful assistant.",
   });
 
   // 3. FORM FIELDS (Developer) - Only if they exist
@@ -47,7 +63,7 @@ export function buildOpenAIInput(
     input.push({
       type: "message",
       role: "developer",
-      content:
+      content: systemPrompts.form_field_instructions || 
         "IMPORTANT INSTRUCTIONS FOR INFORMATION COLLECTION:\n\n1. Ask for ONE FIELD AT A TIME in a natural, conversational way\n2. Never ask multiple questions at once\n3. Wait for the user to respond to each question before asking the next one\n4. Double-check answers and ask follow-up questions if responses are vague\n5. Build on the user's previous answers to make the conversation feel natural\n6. Keep the tone friendly and avoid overwhelming the user\n7. Make sure to collect ALL REQUIRED form fields - do not end the conversation until all required fields have been collected\n8. Pay attention to any specific instructions within each field description that tell you when or if to ask certain questions\n9. If a field is marked as optional and the context suggests it isn't relevant, you may skip it",
     });
 
@@ -70,7 +86,8 @@ export function buildOpenAIInput(
   input.push({
     type: "message",
     role: "developer",
-    content: `FORMAT YOUR ANSWERS AS FOLLOWS
+    content: systemPrompts.formatting_instructions ||
+      `FORMAT YOUR ANSWERS AS FOLLOWS
 Text Structure:
 
 Keep paragraphs short (3-4 sentences max)
@@ -201,9 +218,18 @@ Apply these formatting naturally without explaining the formats.`,
   input.push({
     type: "message",
     role: "system",
-    content:
+    content: systemPrompts.conversation_closing_instructions ||
       "When the conversation has reached its natural conclusion, add the text '<b>Submit & Close</b>' at the end of your message. This will display a button for the user to close the conversation. Do not add follow-up suggestions in the same message where you include this closing button.",
   });
+
+  // 12. DEFAULT SYSTEM PROMPT (Developer) - Sandwich technique end
+  if (systemPrompts.default_system_prompt) {
+    input.push({
+      type: "message",
+      role: "developer",
+      content: systemPrompts.default_system_prompt,
+    });
+  }
 
   return input;
 }
