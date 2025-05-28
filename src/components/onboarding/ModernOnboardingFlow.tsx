@@ -30,135 +30,6 @@ interface ConversationStep {
   placeholder?: string;
 }
 
-const CONVERSATION_STEPS: ConversationStep[] = [
-  {
-    id: 'company_size',
-    message: "Hi there! 👋 I'm here to help you set up your AI agent. What's the size of your company?",
-    type: 'buttons',
-    options: [
-      { value: 'just_me', label: 'Just me' },
-      { value: '2_people', label: '2 people' },
-      { value: '3_5', label: '3–5' },
-      { value: '6_10', label: '6–10' },
-      { value: '10_plus', label: '10+' },
-      { value: '50_plus', label: '50+' },
-    ]
-  },
-  {
-    id: 'industry',
-    message: "What industry is your business in?",
-    type: 'select',
-    placeholder: "Select your industry",
-    options: [
-      { value: 'real_estate', label: '🏠 Real Estate' },
-      { value: 'coaching', label: '🎯 Coaching and Personal Development' },
-      { value: 'consulting', label: '💼 Business Consulting' },
-      { value: 'software', label: '💻 Software and Technology' },
-      { value: 'financial_services', label: '💰 Financial Services' },
-      { value: 'healthcare', label: '🩺 Healthcare and Medical' },
-      { value: 'education', label: '🎓 Education and Training' },
-      { value: 'legal', label: '⚖️ Legal Services' },
-      { value: 'hospitality', label: '🏨 Hospitality and Tourism' },
-      { value: 'other', label: '🔍 Other Industries' },
-    ]
-  },
-  {
-    id: 'user_role',
-    message: "Great! And what's your role in the business?",
-    type: 'select',
-    placeholder: "Select your role",
-    options: [
-      { value: 'founder_ceo', label: 'Founder/CEO' },
-      { value: 'ops_support', label: 'Ops/Support' },
-      { value: 'sales', label: 'Sales' },
-      { value: 'marketing', label: 'Marketing' },
-      { value: 'admin', label: 'Admin' },
-      { value: 'other', label: 'Other' },
-    ]
-  },
-  {
-    id: 'main_objectives',
-    message: "Perfect! What are you hoping to achieve? You can select multiple options.",
-    type: 'multi-select',
-    options: [
-      { value: 'generate_leads', label: 'Generate more leads' },
-      { value: 'close_deals', label: 'Close more deals' },
-      { value: 'streamline_communication', label: 'Streamline client communication' },
-      { value: 'better_support', label: 'Provide better support' },
-    ]
-  },
-  {
-    id: 'lead_volume',
-    message: "How many leads do you get from your website each month?",
-    type: 'buttons',
-    options: [
-      { value: 'few', label: 'A few' },
-      { value: 'dozens', label: 'Dozens' },
-      { value: 'hundreds', label: 'Hundreds!' },
-    ]
-  },
-  {
-    id: 'contact_methods',
-    message: "How do leads usually contact you today? You can select multiple options.",
-    type: 'multi-select',
-    options: [
-      { value: 'contact_form', label: 'Contact form' },
-      { value: 'phone_calls', label: 'Phone calls' },
-      { value: 'emails', label: 'Emails' },
-      { value: 'live_chat', label: 'Live chat' },
-    ]
-  },
-  {
-    id: 'instant_answer_available',
-    message: "If a lead has a question, can they get an instant answer on your site?",
-    type: 'buttons',
-    options: [
-      { value: 'yes', label: 'Yes' },
-      { value: 'no', label: 'No, they have to call or email' },
-    ]
-  },
-  {
-    id: 'crm_systems',
-    message: "Are you using a CRM and/or ticketing system? You can select multiple options.",
-    type: 'multi-select',
-    options: [
-      { value: 'none', label: 'No' },
-      { value: 'hubspot', label: 'HubSpot' },
-      { value: 'pipedrive', label: 'Pipedrive' },
-      { value: 'zendesk', label: 'Zendesk' },
-      { value: 'salesforce', label: 'Salesforce' },
-      { value: 'zoho', label: 'Zoho' },
-      { value: 'gohighlevel', label: 'GoHighLevel' },
-      { value: 'google_sheets', label: 'Google Sheets / Airtable / Notion' },
-      { value: 'other', label: 'Other' },
-    ]
-  },
-  {
-    id: 'daily_contact_volume',
-    message: "How many emails, calls, or texts do you receive from clients per day?",
-    type: 'buttons',
-    options: [
-      { value: 'few', label: 'A few' },
-      { value: 'dozens', label: 'Dozens' },
-      { value: 'hundreds', label: 'Hundreds' },
-    ]
-  },
-  {
-    id: 'referral_source',
-    message: "Last question - how did you hear about Hubflo?",
-    type: 'select',
-    placeholder: "Select how you found us",
-    options: [
-      { value: 'google', label: 'Google' },
-      { value: 'linkedin', label: 'LinkedIn' },
-      { value: 'instagram', label: 'Instagram' },
-      { value: 'facebook', label: 'Facebook' },
-      { value: 'referral', label: 'Referral' },
-      { value: 'other', label: 'Other' },
-    ]
-  }
-];
-
 export function ModernOnboardingFlow() {
   const { completeOnboarding } = useOnboarding();
   const { organization } = useAuth();
@@ -169,9 +40,146 @@ export function ModernOnboardingFlow() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [multiSelectValues, setMultiSelectValues] = useState<Record<string, string[]>>({});
   const [isLoading, setIsLoading] = useState(true);
+  const [industries, setIndustries] = useState<any[]>([]);
   
   // Store timeout IDs for cleanup
   const timeoutIds = useRef<NodeJS.Timeout[]>([]);
+
+  // Load industries on component mount
+  useEffect(() => {
+    const loadIndustries = async () => {
+      const { data, error } = await industryService.getAllIndustries();
+      if (error) {
+        console.error('Failed to load industries:', error);
+      } else {
+        setIndustries(data || []);
+      }
+    };
+    
+    loadIndustries();
+  }, []);
+
+  // Update CONVERSATION_STEPS to use dynamic industries
+  const CONVERSATION_STEPS: ConversationStep[] = [
+    {
+      id: 'company_size',
+      message: "Hi there! 👋 I'm here to help you set up your AI agent. What's the size of your company?",
+      type: 'buttons',
+      options: [
+        { value: 'just_me', label: 'Just me' },
+        { value: '2_people', label: '2 people' },
+        { value: '3_5', label: '3–5' },
+        { value: '6_10', label: '6–10' },
+        { value: '10_plus', label: '10+' },
+        { value: '50_plus', label: '50+' },
+      ]
+    },
+    {
+      id: 'industry',
+      message: "What industry is your business in?",
+      type: 'select',
+      placeholder: "Select your industry",
+      options: industries.map(industry => ({
+        value: industry.name,
+        label: industryService.getDisplayName(industry)
+      }))
+    },
+    {
+      id: 'user_role',
+      message: "Great! And what's your role in the business?",
+      type: 'select',
+      placeholder: "Select your role",
+      options: [
+        { value: 'founder_ceo', label: 'Founder/CEO' },
+        { value: 'ops_support', label: 'Ops/Support' },
+        { value: 'sales', label: 'Sales' },
+        { value: 'marketing', label: 'Marketing' },
+        { value: 'admin', label: 'Admin' },
+        { value: 'other', label: 'Other' },
+      ]
+    },
+    {
+      id: 'main_objectives',
+      message: "Perfect! What are you hoping to achieve? You can select multiple options.",
+      type: 'multi-select',
+      options: [
+        { value: 'generate_leads', label: 'Generate more leads' },
+        { value: 'close_deals', label: 'Close more deals' },
+        { value: 'streamline_communication', label: 'Streamline client communication' },
+        { value: 'better_support', label: 'Provide better support' },
+      ]
+    },
+    {
+      id: 'lead_volume',
+      message: "How many leads do you get from your website each month?",
+      type: 'buttons',
+      options: [
+        { value: 'few', label: 'A few' },
+        { value: 'dozens', label: 'Dozens' },
+        { value: 'hundreds', label: 'Hundreds!' },
+      ]
+    },
+    {
+      id: 'contact_methods',
+      message: "How do leads usually contact you today? You can select multiple options.",
+      type: 'multi-select',
+      options: [
+        { value: 'contact_form', label: 'Contact form' },
+        { value: 'phone_calls', label: 'Phone calls' },
+        { value: 'emails', label: 'Emails' },
+        { value: 'live_chat', label: 'Live chat' },
+      ]
+    },
+    {
+      id: 'instant_answer_available',
+      message: "If a lead has a question, can they get an instant answer on your site?",
+      type: 'buttons',
+      options: [
+        { value: 'yes', label: 'Yes' },
+        { value: 'no', label: 'No, they have to call or email' },
+      ]
+    },
+    {
+      id: 'crm_systems',
+      message: "Are you using a CRM and/or ticketing system? You can select multiple options.",
+      type: 'multi-select',
+      options: [
+        { value: 'none', label: 'No' },
+        { value: 'hubspot', label: 'HubSpot' },
+        { value: 'pipedrive', label: 'Pipedrive' },
+        { value: 'zendesk', label: 'Zendesk' },
+        { value: 'salesforce', label: 'Salesforce' },
+        { value: 'zoho', label: 'Zoho' },
+        { value: 'gohighlevel', label: 'GoHighLevel' },
+        { value: 'google_sheets', label: 'Google Sheets / Airtable / Notion' },
+        { value: 'other', label: 'Other' },
+      ]
+    },
+    {
+      id: 'daily_contact_volume',
+      message: "How many emails, calls, or texts do you receive from clients per day?",
+      type: 'buttons',
+      options: [
+        { value: 'few', label: 'A few' },
+        { value: 'dozens', label: 'Dozens' },
+        { value: 'hundreds', label: 'Hundreds' },
+      ]
+    },
+    {
+      id: 'referral_source',
+      message: "Last question - how did you hear about Hubflo?",
+      type: 'select',
+      placeholder: "Select how you found us",
+      options: [
+        { value: 'google', label: 'Google' },
+        { value: 'linkedin', label: 'LinkedIn' },
+        { value: 'instagram', label: 'Instagram' },
+        { value: 'facebook', label: 'Facebook' },
+        { value: 'referral', label: 'Referral' },
+        { value: 'other', label: 'Other' },
+      ]
+    }
+  ];
 
   const currentStep = CONVERSATION_STEPS[currentStepIndex];
   const isLastStep = currentStepIndex === CONVERSATION_STEPS.length - 1;
@@ -179,7 +187,7 @@ export function ModernOnboardingFlow() {
 
   // Load existing onboarding data when organization is available
   useEffect(() => {
-    if (organization) {
+    if (organization && industries.length > 0) {
       console.log('Loading existing onboarding data:', organization);
       
       const existingResponses: Record<string, any> = {};
@@ -192,16 +200,10 @@ export function ModernOnboardingFlow() {
       
       // Load industry_id and convert to industry name
       if (organization.industry_id) {
-        // We need to find the industry name from the ID
-        industryService.getAllIndustries().then(({ data: industries }) => {
-          if (industries) {
-            const industry = industries.find(ind => ind.id === organization.industry_id);
-            if (industry) {
-              existingResponses.industry = industry.name;
-              setResponses(prev => ({ ...prev, industry: industry.name }));
-            }
-          }
-        });
+        const industry = industries.find(ind => ind.id === organization.industry_id);
+        if (industry) {
+          existingResponses.industry = industry.name;
+        }
       }
       
       // Load referral_source
@@ -284,11 +286,17 @@ export function ModernOnboardingFlow() {
       setMultiSelectValues(existingMultiSelect);
       setCurrentStepIndex(calculatedStep);
       setIsLoading(false);
+    } else if (organization && industries.length === 0) {
+      // Organization loaded but industries still loading
+      console.log('Organization loaded, waiting for industries...');
+    } else if (!organization && industries.length > 0) {
+      // Industries loaded but organization still loading
+      console.log('Industries loaded, waiting for organization...');
     } else {
-      // If no organization yet, just set loading to false to show first step
-      setIsLoading(false);
+      // Neither loaded yet
+      console.log('Waiting for organization and industries...');
     }
-  }, [organization]);
+  }, [organization, industries, CONVERSATION_STEPS, completeOnboarding]);
 
   // Cleanup function to clear all timeouts
   const clearAllTimeouts = () => {
