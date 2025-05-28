@@ -123,7 +123,7 @@ serve(async (req) => {
     );
 
     // Call OpenAI API
-    const model = "gpt-4.1-mini-2025-04-14";
+    const model = "gpt-4.1";
     const data = await callOpenAI(
       openAIApiKey,
       model,
