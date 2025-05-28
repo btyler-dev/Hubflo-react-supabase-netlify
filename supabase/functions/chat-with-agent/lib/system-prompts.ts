@@ -41,9 +41,15 @@ export async function getSystemPrompts(): Promise<Record<string, string>> {
       return getFallbackSystemPrompts();
     }
 
+    // Check if the table is empty
+    if (!data || data.length === 0) {
+      console.warn("No active system prompts found – falling back to defaults");
+      return getFallbackSystemPrompts();
+    }
+
     // Convert array to key-value object
     const prompts: Record<string, string> = {};
-    data?.forEach((prompt) => {
+    data.forEach((prompt) => {
       prompts[prompt.key] = prompt.content;
     });
 
