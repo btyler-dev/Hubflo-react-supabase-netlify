@@ -25,20 +25,58 @@ Created a dedicated service that handles all redirect decisions based on busines
 ```typescript
 export const redirectService = {
   async getPostAuthRedirect(
-    user: Tables<"users"> | any,
+    user: User,
     organization: Tables<"organizations"> | null,
     isNewUser: boolean = false
   ): Promise<RedirectDecision> {
     // Business logic for redirects:
     // 1. New users → /user-onboarding
-    // 2. Active/trialing subscription → /
-    // 3. Inactive subscription → /pricing
-    // 4. No subscription + incomplete onboarding → /user-onboarding
-    // 5. No subscription + complete onboarding → /payment
+    if (isNewUser) {
+      return { path: "/user-onboarding", reason: "New user signup" };
+    }
+    
+    // 2. No organization → /user-onboarding  
+    if (!organization) {
+      return { path: "/user-onboarding", reason: "No organization found" };
+    }
+    
+    // 3. Active/trialing subscription → /
+    if (organization.subscription_status === "active" || 
+        organization.subscription_status === "trialing") {
+      return { path: "/", reason: "Active subscription" };
+    }
+    
+    // 4. Inactive subscription → /pricing
+    if (organization.subscription_status && 
+        !["active", "trialing"].includes(organization.subscription_status)) {
+      return { path: "/pricing", reason: "Inactive subscription" };
+    }
+    
+    // 5. No subscription + incomplete onboarding → /user-onboarding
+    const onboardingMeta = organization.onboarding_meta as { completed?: boolean } | null;
+    if (!onboardingMeta?.completed) {
+      return { path: "/user-onboarding", reason: "Incomplete onboarding" };
+    }
+    
+    // 6. No subscription + complete onboarding → /payment
+    return { path: "/payment", reason: "Onboarding complete, no subscription" };
   },
   
-  setIntendedDestination(path: string),
-  getAndClearIntendedDestination(): string | null
+  setIntendedDestination(path: string): void {
+    if (typeof window !== "undefined") {
+      sessionStorage.setItem("redirectAfterAuth", path);
+    }
+  },
+  
+  getAndClearIntendedDestination(): string | null {
+    if (typeof window === "undefined") return null;
+    
+    const path = sessionStorage.getItem("redirectAfterAuth");
+    if (path) {
+      sessionStorage.removeItem("redirectAfterAuth");
+    }
+    return path;
+  }
 }
 ```
 

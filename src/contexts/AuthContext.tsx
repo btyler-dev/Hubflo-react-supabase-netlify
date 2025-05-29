@@ -65,10 +65,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     try {
+      // Filter data to only include allowed fields (prevent security issues)
+      const allowedFields = [
+        'name', 'company_size', 'referral_source', 'onboarding_meta', 
+        'onboarding_profile', 'brand_color', 'logo_url', 'business_overview',
+        'services_overview', 'website', 'general_instructions', 'general_restrictions',
+        'chat_background', 'contact_info', 'legal_disclaimer', 'tone_of_voice',
+        'tone_of_voice_description', 'response_length', 'response_length_description',
+        'display_hubflo_branding', 'banner_url', 'website_content'
+      ];
+
+      const filteredData = Object.fromEntries(
+        Object.entries(data).filter(([key]) => allowedFields.includes(key))
+      );
+
+      // Ensure we have some data to update
+      if (Object.keys(filteredData).length === 0) {
+        throw new Error("No valid fields provided for update");
+      }
+
       const { error } = await supabase
         .from("organizations")
-        .update(data)
-        .eq("id", organization.id);
+        .update(filteredData)
+        .eq("id", organization.id!); // Non-null assertion after guard check
 
       if (error) {
         throw error;
@@ -90,7 +109,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
       throw error;
     }
-  }, [organization?.id, refreshProfile, toast]);
+  }, [organization, refreshProfile, toast]); // Include full organization object to prevent stale closures
 
   // Debounce redirect checks to prevent race conditions
   const redirectTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
