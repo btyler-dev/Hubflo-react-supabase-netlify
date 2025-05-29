@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import MainLayout from "@/components/layout/MainLayout";
 import PageHeader from "@/components/layout/PageHeader";
@@ -44,6 +44,7 @@ interface Conversation {
 const Home = () => {
   const { user, userProfile, organization, isLoading } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const { toast } = useToast();
   const [agents, setAgents] = useState<Agent[]>([]);
   const [activeAgents, setActiveAgents] = useState<Agent[]>([]);
@@ -281,7 +282,8 @@ const Home = () => {
         );
 
         // If redirect service says user should go somewhere else, redirect them
-        if (path !== "/") {
+        // Only navigate if we're not already on the target path
+        if (path !== "/" && location.pathname !== path) {
           console.log(`[Home] Redirecting user: ${reason}`);
           navigate(path, { replace: true });
         }
@@ -291,7 +293,7 @@ const Home = () => {
     };
 
     checkRedirect();
-  }, [user, userProfile, organization, isLoading, navigate]);
+  }, [user, userProfile, organization, isLoading, navigate, location.pathname]);
 
   // Show loading while checking
   if (isLoading) {

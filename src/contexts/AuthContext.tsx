@@ -55,7 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const isLoading = isAuthLoading;
 
   // Debounce redirect checks to prevent race conditions
-  const redirectTimeoutRef = useRef<NodeJS.Timeout>();
+  const redirectTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
   
   // Memoize path arrays to prevent recreation on every render
   const authenticatedPaths = useMemo(() => [

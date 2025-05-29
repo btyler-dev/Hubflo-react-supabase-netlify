@@ -1,6 +1,5 @@
 import { Tables } from "@/types/database.types";
 import { User } from "@supabase/supabase-js";
-import { supabase } from "@/integrations/supabase/client";
 
 /**
  * Represents the possible redirect paths in the application
