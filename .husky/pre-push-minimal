@@ -1,0 +1,20 @@
+#!/bin/sh
+
+echo "🚀 Running minimal pre-push checks..."
+
+# Just validate migration file structure, no execution or types
+echo "📋 Quick migration file validation..."
+npm run db:validate
+
+if [ $? -ne 0 ]; then
+  echo "⚠️  Migration file validation failed."
+  echo "💡 This checks file naming and basic structure only"
+  echo "🤔 Do you want to push anyway? [y/N]"
+  read -r response
+  if [[ ! "$response" =~ ^[Yy]$ ]]; then
+    echo "❌ Push cancelled."
+    exit 1
+  fi
+fi
+
+echo "✅ Minimal pre-push checks completed!" 

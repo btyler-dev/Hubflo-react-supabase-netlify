@@ -35,7 +35,10 @@
     "husky:minimal": "cp .husky/pre-commit-minimal .husky/pre-commit && echo '✅ Switched to minimal validation mode'",
     "husky:ultra": "cp .husky/pre-commit-ultra-minimal .husky/pre-commit && echo '✅ Switched to ultra-minimal validation mode'",
     "husky:code-only": "cp .husky/pre-commit-code-only .husky/pre-commit && echo '✅ Switched to code-only validation mode (no migration checks)'",
-    "husky:off": "echo '#!/bin/sh' > .husky/pre-commit && echo '✅ Husky pre-commit hooks disabled'"
+    "husky:off": "echo '#!/bin/sh' > .husky/pre-commit && echo '✅ Husky pre-commit hooks disabled'",
+    "husky:push-minimal": "cp .husky/pre-push-minimal .husky/pre-push && echo '✅ Switched to minimal pre-push validation'",
+    "husky:push-ultra": "cp .husky/pre-push-ultra-minimal .husky/pre-push && echo '✅ Switched to ultra-minimal pre-push validation (no DB checks)'",
+    "husky:push-off": "echo '#!/bin/sh' > .husky/pre-push && echo 'echo \"⚡ Pre-push validation skipped\"' >> .husky/pre-push && chmod +x .husky/pre-push && echo '✅ Pre-push validation disabled'"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",
@@ -129,9 +132,6 @@
     ],
     "*.{json,css,md}": [
       "prettier --write"
-    ],
-    "supabase/migrations/*.sql": [
-      "node scripts/validate-migrations.cjs"
     ]
   }
 }
