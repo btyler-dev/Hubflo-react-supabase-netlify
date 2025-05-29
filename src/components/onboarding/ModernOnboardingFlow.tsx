@@ -1,0 +1,946 @@
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { useOnboarding } from '@/contexts/OnboardingContext';
+import { ChatBubble } from './ChatBubble';
+import { ResponseOptions } from './ResponseOptions';
+import { 
+  CompanySize, 
+  UserRole, 
+  MainObjective, 
+  ReferralSource,
+  LeadVolume,
+  ContactMethod,
+  InstantAnswerAvailable,
+  CrmSystem,
+  DailyContactVolume,
+  OnboardingData,
+  OnboardingProfile
+} from '@/types/onboarding.types';
+import { Button } from '@/components/ui/button';
+import { ArrowLeft } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { industryService } from '@/services/industryService';
+import { onboardingService } from '@/services/onboardingService';
+import { useAuth } from '@/contexts/AuthContext';
+
+interface ConversationStep {
+  id: string;
+  message: string;
+  type: 'buttons' | 'select' | 'multi-select' | 'text' | 'branding';
+  options?: Array<{ value: string; label: string }>;
+  placeholder?: string;
+}
+
+// Utility function to extract domain from email and prepopulate website
+const getDomainFromEmail = (email: string): string | null => {
+  try {
+    const emailParts = email.split('@');
+    if (emailParts.length !== 2) return null;
+    
+    const domain = emailParts[1].toLowerCase();
+    
+    // Skip common email providers
+    const commonProviders = ['gmail.com', 'yahoo.com', 'outlook.com', 'hotmail.com', 'icloud.com', 'aol.com'];
+    if (commonProviders.includes(domain)) {
+      return null;
+    }
+    
+    return `https://${domain}`;
+  } catch (error) {
+    return null;
+  }
+};
+
+export function ModernOnboardingFlow() {
+  const { completeOnboarding } = useOnboarding();
+  const { organization, user } = useAuth();
+  const [currentStepIndex, setCurrentStepIndex] = useState(0);
+  const [showMessage, setShowMessage] = useState(false);
+  const [showOptions, setShowOptions] = useState(false);
+  const [responses, setResponses] = useState<Record<string, any>>({});
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [multiSelectValues, setMultiSelectValues] = useState<Record<string, string[]>>({});
+  const [isLoading, setIsLoading] = useState(true);
+  const [industries, setIndustries] = useState<any[]>([]);
+  
+  // New state for website and branding
+  const [websiteText, setWebsiteText] = useState('');
+  const [brandingData, setBrandingData] = useState<{
+    brand_color?: string;
+    logo_file?: File | null;
+    logo_url?: string;
+    logo_preview_url?: string; // For immediate preview
+  }>({
+    brand_color: '#3b82f6',
+    logo_file: null,
+    logo_url: null,
+    logo_preview_url: null
+  });
+  
+  // Store timeout IDs for cleanup
+  const timeoutIds = useRef<NodeJS.Timeout[]>([]);
+  // Store current preview URL for proper cleanup
+  const currentPreviewUrl = useRef<string | null>(null);
+
+  // Load industries on component mount
+  useEffect(() => {
+    const loadIndustries = async () => {
+      const { data, error } = await industryService.getAllIndustries();
+      if (error) {
+        console.error('Failed to load industries:', error);
+      } else {
+        setIndustries(data || []);
+      }
+    };
+    
+    loadIndustries();
+  }, []);
+
+  // Memoize CONVERSATION_STEPS to prevent recreation on every render
+  const CONVERSATION_STEPS: ConversationStep[] = useMemo(() => [
+    {
+      id: 'company_size',
+      message: "Hi there! 👋 I'm here to help you set up your AI agent. What's the size of your company?",
+      type: 'buttons',
+      options: [
+        { value: 'just_me', label: 'Just me' },
+        { value: '2_people', label: '2 people' },
+        { value: '3_5', label: '3–5' },
+        { value: '6_10', label: '6–10' },
+        { value: '10_plus', label: '10+' },
+        { value: '50_plus', label: '50+' },
+      ]
+    },
+    {
+      id: 'industry',
+      message: "What industry is your business in?",
+      type: 'select',
+      placeholder: "Select your industry",
+      options: industries.map(industry => ({
+        value: industry.name,
+        label: industryService.getDisplayName(industry)
+      }))
+    },
+    {
+      id: 'user_role',
+      message: "Great! And what's your role in the business?",
+      type: 'select',
+      placeholder: "Select your role",
+      options: [
+        { value: 'founder_ceo', label: 'Founder/CEO' },
+        { value: 'ops_support', label: 'Ops/Support' },
+        { value: 'sales', label: 'Sales' },
+        { value: 'marketing', label: 'Marketing' },
+        { value: 'admin', label: 'Admin' },
+        { value: 'other', label: 'Other' },
+      ]
+    },
+    {
+      id: 'main_objectives',
+      message: "Perfect! What are you hoping to achieve? You can select multiple options.",
+      type: 'multi-select',
+      options: [
+        { value: 'generate_leads', label: 'Generate more leads' },
+        { value: 'close_deals', label: 'Close more deals' },
+        { value: 'streamline_communication', label: 'Streamline client communication' },
+        { value: 'better_support', label: 'Provide better support' },
+      ]
+    },
+    {
+      id: 'lead_volume',
+      message: "How many leads do you get from your website each month?",
+      type: 'buttons',
+      options: [
+        { value: 'few', label: 'A few' },
+        { value: 'dozens', label: 'Dozens' },
+        { value: 'hundreds', label: 'Hundreds!' },
+      ]
+    },
+    {
+      id: 'contact_methods',
+      message: "How do leads usually contact you today? You can select multiple options.",
+      type: 'multi-select',
+      options: [
+        { value: 'contact_form', label: 'Contact form' },
+        { value: 'phone_calls', label: 'Phone calls' },
+        { value: 'emails', label: 'Emails' },
+        { value: 'live_chat', label: 'Live chat' },
+      ]
+    },
+    {
+      id: 'instant_answer_available',
+      message: "If a lead has a question, can they get an instant answer on your site?",
+      type: 'buttons',
+      options: [
+        { value: 'yes', label: 'Yes' },
+        { value: 'no', label: 'No, they have to call or email' },
+      ]
+    },
+    {
+      id: 'crm_systems',
+      message: "Are you using a CRM and/or ticketing system? You can select multiple options.",
+      type: 'multi-select',
+      options: [
+        { value: 'none', label: 'No' },
+        { value: 'hubspot', label: 'HubSpot' },
+        { value: 'pipedrive', label: 'Pipedrive' },
+        { value: 'zendesk', label: 'Zendesk' },
+        { value: 'salesforce', label: 'Salesforce' },
+        { value: 'zoho', label: 'Zoho' },
+        { value: 'gohighlevel', label: 'GoHighLevel' },
+        { value: 'google_sheets', label: 'Google Sheets / Airtable / Notion' },
+        { value: 'other', label: 'Other' },
+      ]
+    },
+    {
+      id: 'daily_contact_volume',
+      message: "How many emails, calls, or texts do you receive from clients per day?",
+      type: 'buttons',
+      options: [
+        { value: 'few', label: 'A few' },
+        { value: 'dozens', label: 'Dozens' },
+        { value: 'hundreds', label: 'Hundreds' },
+      ]
+    },
+    {
+      id: 'website',
+      message: "What's your website URL? This helps us train your agent with your business information.",
+      type: 'text',
+      placeholder: "https://yourwebsite.com"
+    },
+    {
+      id: 'branding',
+      message: "Let's set up your brand! Choose a color and upload your logo.",
+      type: 'branding'
+    },
+    // Temporarily hidden - can be restored later
+    // {
+    //   id: 'referral_source',
+    //   message: "Last question - how did you hear about Hubflo?",
+    //   type: 'select',
+    //   placeholder: "Select how you found us",
+    //   options: [
+    //     { value: 'google', label: 'Google' },
+    //     { value: 'linkedin', label: 'LinkedIn' },
+    //     { value: 'instagram', label: 'Instagram' },
+    //     { value: 'facebook', label: 'Facebook' },
+    //     { value: 'referral', label: 'Referral' },
+    //     { value: 'other', label: 'Other' },
+    //   ]
+    // }
+  ], [industries]);
+
+  const currentStep = CONVERSATION_STEPS[currentStepIndex];
+  const isLastStep = currentStepIndex === CONVERSATION_STEPS.length - 1;
+  const isFirstStep = currentStepIndex === 0;
+
+  // Load existing onboarding data when organization is available
+  useEffect(() => {
+    if (organization && industries.length > 0) {
+      console.log('Loading existing onboarding data:', organization);
+      
+      const existingResponses: Record<string, any> = {};
+      const existingMultiSelect: Record<string, string[]> = {};
+      
+      // Load company_size
+      if (organization.company_size) {
+        existingResponses.company_size = organization.company_size;
+      }
+      
+      // Load industry_id and convert to industry name
+      if (organization.industry_id) {
+        const industry = industries.find(ind => ind.id === organization.industry_id);
+        if (industry) {
+          existingResponses.industry = industry.name;
+        }
+      }
+      
+      // Load referral_source
+      if (organization.referral_source) {
+        existingResponses.referral_source = organization.referral_source;
+      }
+      
+      // Load onboarding_profile data
+      const profile = organization.onboarding_profile as any;
+      if (profile) {
+        if (profile.user_role) {
+          existingResponses.user_role = profile.user_role;
+        }
+        
+        if (profile.main_objectives) {
+          existingResponses.main_objectives = profile.main_objectives;
+          existingMultiSelect.main_objectives = profile.main_objectives;
+        }
+        
+        if (profile.lead_volume) {
+          existingResponses.lead_volume = profile.lead_volume;
+        }
+        
+        if (profile.contact_methods) {
+          existingResponses.contact_methods = profile.contact_methods;
+          existingMultiSelect.contact_methods = profile.contact_methods;
+        }
+        
+        if (profile.instant_answer_available) {
+          existingResponses.instant_answer_available = profile.instant_answer_available;
+        }
+        
+        if (profile.crm_systems) {
+          existingResponses.crm_systems = profile.crm_systems;
+          existingMultiSelect.crm_systems = profile.crm_systems;
+        }
+        
+        if (profile.daily_contact_volume) {
+          existingResponses.daily_contact_volume = profile.daily_contact_volume;
+        }
+        
+        // Load website and branding data
+        if (profile.website) {
+          existingResponses.website = profile.website;
+          setWebsiteText(profile.website);
+        }
+        
+        if (profile.brand_color) {
+          existingResponses.branding = { brand_color: profile.brand_color };
+          setBrandingData(prev => ({ ...prev, brand_color: profile.brand_color }));
+        }
+      }
+      
+      // Load website from organization if not in profile
+      if (organization.website && !existingResponses.website) {
+        existingResponses.website = organization.website;
+        setWebsiteText(organization.website);
+      }
+      
+      // Load branding data from organization
+      if (organization.brand_color && !existingResponses.branding) {
+        existingResponses.branding = { brand_color: organization.brand_color };
+        setBrandingData(prev => ({ ...prev, brand_color: organization.brand_color }));
+      }
+      
+      if (organization.logo_url) {
+        setBrandingData(prev => ({ ...prev, logo_url: organization.logo_url }));
+      }
+      
+      // Prepopulate website from email domain if no website exists
+      if (!existingResponses.website && user?.email) {
+        const suggestedWebsite = getDomainFromEmail(user.email);
+        if (suggestedWebsite) {
+          setWebsiteText(suggestedWebsite);
+        }
+      }
+      
+      // Determine current step based on completed data
+      let calculatedStep = 0;
+      
+      // Check each step to see if it's completed
+      CONVERSATION_STEPS.forEach((step, index) => {
+        if (existingResponses[step.id] !== undefined) {
+          calculatedStep = Math.max(calculatedStep, index + 1);
+        }
+      });
+      
+      // If we have some data but haven't completed all steps, stay on the next incomplete step
+      if (calculatedStep < CONVERSATION_STEPS.length) {
+        // Find the first incomplete step
+        for (let i = 0; i < CONVERSATION_STEPS.length; i++) {
+          if (existingResponses[CONVERSATION_STEPS[i].id] === undefined) {
+            calculatedStep = i;
+            break;
+          }
+        }
+      }
+      
+      console.log('Calculated step:', calculatedStep);
+      console.log('Existing responses:', existingResponses);
+      console.log('Existing multi-select:', existingMultiSelect);
+      
+      // If user has completed all steps, redirect to completion
+      if (calculatedStep >= CONVERSATION_STEPS.length) {
+        console.log('User has completed all onboarding steps, completing onboarding...');
+        setIsProcessing(true);
+        completeOnboarding().catch(error => {
+          console.error('Error completing onboarding:', error);
+          setIsProcessing(false);
+        });
+        return;
+      }
+      
+      setResponses(existingResponses);
+      setMultiSelectValues(existingMultiSelect);
+      setCurrentStepIndex(calculatedStep);
+      setIsLoading(false);
+    } else if (organization && industries.length === 0) {
+      // Organization loaded but industries still loading
+      console.log('Organization loaded, waiting for industries...');
+    } else if (!organization && industries.length > 0) {
+      // Industries loaded but organization still loading
+      console.log('Industries loaded, waiting for organization...');
+    } else {
+      // Neither loaded yet
+      console.log('Waiting for organization and industries...');
+    }
+  }, [organization, industries]); // Removed CONVERSATION_STEPS and completeOnboarding from dependencies
+
+  // Cleanup function to clear all timeouts
+  const clearAllTimeouts = () => {
+    timeoutIds.current.forEach(id => clearTimeout(id));
+    timeoutIds.current = [];
+  };
+
+  // Cleanup timeouts on unmount
+  useEffect(() => {
+    return () => {
+      clearAllTimeouts();
+      // Cleanup preview URL to prevent memory leaks
+      if (currentPreviewUrl.current) {
+        URL.revokeObjectURL(currentPreviewUrl.current);
+        currentPreviewUrl.current = null;
+      }
+    };
+  }, []);
+
+  // Helper function to add timeout with cleanup tracking
+  const addTimeout = (callback: () => void, delay: number) => {
+    const id = setTimeout(() => {
+      // Remove this timeout from tracking array
+      timeoutIds.current = timeoutIds.current.filter(timeoutId => timeoutId !== id);
+      callback();
+    }, delay);
+    timeoutIds.current.push(id);
+    return id;
+  };
+
+  // Start the conversation (only after loading is complete)
+  useEffect(() => {
+    if (!isLoading) {
+      addTimeout(() => {
+        setShowMessage(true);
+      }, 500);
+    }
+  }, [isLoading]);
+
+  const handleTypingComplete = () => {
+    addTimeout(() => {
+      setShowOptions(true);
+    }, 300);
+  };
+
+  const handleBack = () => {
+    if (currentStepIndex > 0) {
+      // Safety check - ensure the step exists
+      const stepAtIndex = CONVERSATION_STEPS[currentStepIndex];
+      if (!stepAtIndex) {
+        console.error('Step at index', currentStepIndex, 'is undefined');
+        return;
+      }
+      
+      const currentStepId = stepAtIndex.id;
+      
+      // Clear multi-select values for current step
+      const newMultiSelectValues = { ...multiSelectValues };
+      delete newMultiSelectValues[currentStepId];
+      setMultiSelectValues(newMultiSelectValues);
+      
+      setCurrentStepIndex(prev => prev - 1);
+      setShowMessage(false);
+      setShowOptions(false);
+      
+      // Show previous message after a brief delay
+      addTimeout(() => {
+        setShowMessage(true);
+      }, 300);
+    }
+  };
+
+  const handleResponse = async (value: string | string[] | { website?: string; brand_color?: string; logo_file?: File | null; continue?: boolean; logo_preview_url?: string; textValue?: string }) => {
+    // Safety check - ensure currentStep exists
+    if (!currentStep) {
+      console.error('Current step is undefined');
+      return;
+    }
+    
+    const stepId = currentStep.id;
+    
+    // Handle text input (website)
+    if (currentStep.type === 'text' && typeof value === 'string') {
+      // User is typing in the input field
+      setWebsiteText(value);
+      return;
+    }
+    
+    // Handle text input continue button
+    if (currentStep.type === 'text' && typeof value === 'object' && !Array.isArray(value) && 'continue' in value) {
+      // User clicked Continue button, advance with the textValue from the button
+      const valueToSave = 'textValue' in value ? value.textValue : websiteText;
+      const newResponses = { ...responses, [stepId]: valueToSave };
+      setResponses(newResponses);
+      
+      // Save website data and advance
+      await saveStepData(stepId, valueToSave, newResponses);
+      return;
+    }
+    
+    // Handle branding input
+    if (currentStep.type === 'branding' && typeof value === 'object' && !Array.isArray(value)) {
+      if ('continue' in value) {
+        // User clicked Continue button, advance with current brandingData
+        const valueToSave = brandingData;
+        const newResponses = { ...responses, [stepId]: valueToSave };
+        setResponses(newResponses);
+        
+        // Save branding data and advance
+        await saveStepData(stepId, valueToSave, newResponses);
+        return;
+      } else {
+        // User is updating branding data
+        const updatedBrandingData = { ...brandingData, ...value };
+        
+        // If a logo file was uploaded, create a preview URL
+        if ('logo_file' in value && value.logo_file && value.logo_file.size > 0) {
+          // Clean up previous preview URL if it exists
+          if (currentPreviewUrl.current) {
+            URL.revokeObjectURL(currentPreviewUrl.current);
+          }
+          
+          const previewUrl = URL.createObjectURL(value.logo_file);
+          updatedBrandingData.logo_preview_url = previewUrl;
+          currentPreviewUrl.current = previewUrl;
+        }
+        
+        setBrandingData(updatedBrandingData);
+        return;
+      }
+    }
+    
+    // For multi-select questions
+    if (currentStep.type === 'multi-select' && Array.isArray(value)) {
+      // Check if this is the same as what we already have (meaning it's the Continue button)
+      const currentValues = multiSelectValues[stepId] || [];
+      const isFromContinueButton = JSON.stringify(currentValues.sort()) === JSON.stringify(value.sort());
+      
+      if (!isFromContinueButton) {
+        // Just updating the selection, not advancing
+        setMultiSelectValues({ ...multiSelectValues, [stepId]: value });
+        return;
+      }
+    }
+    
+    // For other types (buttons, select), proceed normally
+    const newResponses = { ...responses, [stepId]: value };
+    setResponses(newResponses);
+    
+    // Save data and advance
+    await saveStepData(stepId, value, newResponses);
+  };
+
+  // Helper function to save step data and advance
+  const saveStepData = async (stepId: string, valueToSave: any, newResponses: Record<string, any>) => {
+    // Hide options for smooth transition
+    setShowOptions(false);
+    
+    // Save data after each step
+    try {
+      // Handle industry separately
+      if (stepId === 'industry' && organization?.id) {
+        console.log('Saving industry:', valueToSave);
+        const { data: industries, error: industriesError } = await industryService.getAllIndustries();
+        
+        if (industriesError) {
+          console.error('Error fetching industries:', industriesError);
+        } else if (industries) {
+          const industry = industries.find(ind => ind.name === valueToSave);
+          console.log('Found industry:', industry);
+          
+          if (industry) {
+            const { error: updateError } = await supabase
+              .from('organizations')
+              .update({ industry_id: industry.id })
+              .eq('id', organization.id);
+              
+            if (updateError) {
+              console.error('Error updating industry:', updateError);
+            } else {
+              console.log('Industry updated successfully');
+            }
+          }
+        }
+      }
+      
+      // Handle website separately - save to organization.website
+      if (stepId === 'website' && organization?.id && typeof valueToSave === 'string') {
+        console.log('Saving website:', valueToSave);
+        const { error: updateError } = await supabase
+          .from('organizations')
+          .update({ website: valueToSave })
+          .eq('id', organization.id);
+          
+        if (updateError) {
+          console.error('Error updating website:', updateError);
+        } else {
+          console.log('Website updated successfully');
+        }
+      }
+      
+      // Handle branding separately - save to organization
+      if (stepId === 'branding' && organization?.id && typeof valueToSave === 'object' && !Array.isArray(valueToSave) && valueToSave !== null) {
+        console.log('Saving branding:', valueToSave);
+        const brandingUpdate: any = {};
+        
+        if ('brand_color' in valueToSave && valueToSave.brand_color) {
+          brandingUpdate.brand_color = valueToSave.brand_color;
+        }
+        
+        // Handle logo upload if there's a file
+        if ('logo_file' in valueToSave && valueToSave.logo_file && valueToSave.logo_file.size > 0) {
+          try {
+            const fileExt = valueToSave.logo_file.name.split('.').pop();
+            const fileName = `${organization.id}_logo_${Math.random().toString(36).substring(2)}.${fileExt}`;
+            const filePath = `organizations/${organization.id}/${fileName}`;
+
+            // Upload file to Supabase Storage
+            const { data, error } = await supabase.storage
+              .from("image_library")
+              .upload(`organization_assets/${filePath}`, valueToSave.logo_file, {
+                cacheControl: "3600",
+                upsert: true,
+              });
+
+            if (error) {
+              throw error;
+            }
+
+            // Get public URL
+            const { data: urlData } = await supabase.storage
+              .from("image_library")
+              .getPublicUrl(`organization_assets/${filePath}`);
+
+            brandingUpdate.logo_url = urlData.publicUrl;
+          } catch (error) {
+            console.error('Error uploading logo:', error);
+          }
+        }
+        
+        if (Object.keys(brandingUpdate).length > 0) {
+          const { error: updateError } = await supabase
+            .from('organizations')
+            .update(brandingUpdate)
+            .eq('id', organization.id);
+            
+          if (updateError) {
+            console.error('Error updating branding:', updateError);
+          } else {
+            console.log('Branding updated successfully');
+          }
+        }
+      }
+      
+      // Build partial onboarding data based on what we have so far
+      const partialData: Partial<OnboardingData> = {};
+      
+      if (newResponses.company_size) {
+        partialData.company_size = newResponses.company_size as CompanySize;
+      }
+      
+      if (newResponses.referral_source) {
+        partialData.referral_source = newResponses.referral_source as ReferralSource;
+      }
+      
+      // Build onboarding profile from collected responses
+      const profileData: Partial<OnboardingProfile> = {};
+      
+      if (newResponses.user_role) {
+        profileData.user_role = newResponses.user_role as UserRole;
+      }
+      
+      if (newResponses.main_objectives) {
+        profileData.main_objectives = Array.isArray(newResponses.main_objectives) 
+          ? newResponses.main_objectives as MainObjective[]
+          : [newResponses.main_objectives as MainObjective];
+      }
+      
+      if (newResponses.lead_volume) {
+        profileData.lead_volume = newResponses.lead_volume as LeadVolume;
+      }
+      
+      if (newResponses.contact_methods) {
+        profileData.contact_methods = Array.isArray(newResponses.contact_methods)
+          ? newResponses.contact_methods as ContactMethod[]
+          : [newResponses.contact_methods as ContactMethod];
+      }
+      
+      if (newResponses.instant_answer_available) {
+        profileData.instant_answer_available = newResponses.instant_answer_available as InstantAnswerAvailable;
+      }
+      
+      if (newResponses.crm_systems) {
+        profileData.crm_systems = Array.isArray(newResponses.crm_systems)
+          ? newResponses.crm_systems as CrmSystem[]
+          : [newResponses.crm_systems as CrmSystem];
+      }
+      
+      if (newResponses.daily_contact_volume) {
+        profileData.daily_contact_volume = newResponses.daily_contact_volume as DailyContactVolume;
+      }
+      
+      // Only add onboarding_profile if we have profile data
+      if (Object.keys(profileData).length > 0) {
+        // Get existing profile data from organization and merge with new data
+        const existingProfile = organization?.onboarding_profile as OnboardingProfile || {};
+        partialData.onboarding_profile = {
+          ...existingProfile,
+          ...profileData
+        } as OnboardingProfile;
+        console.log('Merged onboarding profile:', partialData.onboarding_profile);
+      }
+      
+      // Save the data if we have any
+      if (Object.keys(partialData).length > 0) {
+        console.log('Saving partial onboarding data:', partialData);
+        // Call the service directly with proper step numbers for ModernOnboardingFlow
+        const result = await onboardingService.updateOnboardingData(
+          organization.id,
+          partialData,
+          currentStepIndex + 1, // Use the actual step index from ModernOnboardingFlow
+          CONVERSATION_STEPS.length, // Use the actual total steps from ModernOnboardingFlow
+          false
+        );
+        
+        if (result.error) {
+          console.error('Error saving onboarding data:', result.error);
+        } else {
+          console.log('Onboarding data saved successfully:', result.data);
+        }
+      }
+      
+    } catch (error) {
+      console.error('Error saving step data:', error);
+      // Continue anyway - we don't want to block the user
+    }
+    
+    if (isLastStep) {
+      // Process final submission
+      setIsProcessing(true);
+      
+      // Show completion message
+      addTimeout(async () => {
+        try {
+          await completeOnboarding();
+        } catch (error) {
+          console.error('Error completing onboarding:', error);
+          setIsProcessing(false);
+        }
+      }, 1000);
+    } else {
+      // Move to next step
+      addTimeout(() => {
+        setCurrentStepIndex(prev => prev + 1);
+        setShowMessage(false);
+        setShowOptions(false);
+        
+        // Show next message after a brief delay
+        addTimeout(() => {
+          setShowMessage(true);
+        }, 500);
+      }, 800);
+    }
+  };
+
+  if (isProcessing) {
+    return (
+      <div className="min-h-screen bg-gradient-to-t from-amber-100/30 via-amber-50/20 to-white relative overflow-hidden">
+        {/* Background elements */}
+        <div className="absolute -left-16 -top-16 w-32 h-32 bg-gradient-to-t from-yellow-400 to-amber-300 rounded-full opacity-10 blur-2xl"></div>
+        <div className="absolute -right-16 -bottom-16 w-32 h-32 bg-gradient-to-t from-amber-400 to-yellow-300 rounded-full opacity-10 blur-2xl"></div>
+        
+        {/* WhatsApp-style Background Pattern Overlay */}
+        <div
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundImage: `url(https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/chat_backgrounds/Whatsapp-Style-Background.svg)`,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center center',
+            backgroundRepeat: 'no-repeat',
+            opacity: 0.02,
+            zIndex: 1,
+            pointerEvents: 'none',
+            filter: 'sepia(0.3) saturate(0.8) hue-rotate(20deg)',
+          }}
+        />
+        
+        {/* Progress indicator */}
+        <div className="w-full h-1 bg-gray-100 relative z-10">
+          <div className="h-full bg-[#ecb22d] w-full transition-all duration-1000"></div>
+        </div>
+        
+        <div className="flex-1 flex flex-col justify-center items-center px-4 relative z-10">
+          <div className="max-w-2xl w-full">
+            <ChatBubble 
+              message="Awesome! 🎉 Your AI agent is being set up based on your preferences. This will just take a moment..."
+              isTyping={true}
+              showAvatar={true}
+            />
+            
+            <div className="flex justify-center mt-8">
+              <div className="flex space-x-2">
+                <div className="w-2 h-2 bg-[#ecb22d] rounded-full animate-bounce"></div>
+                <div className="w-2 h-2 bg-[#ecb22d] rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
+                <div className="w-2 h-2 bg-[#ecb22d] rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Show loading state while we're determining the current step OR if currentStep is undefined
+  if (isLoading || !currentStep) {
+    return (
+      <div className="min-h-screen bg-gradient-to-t from-amber-100/30 via-amber-50/20 to-white relative overflow-hidden">
+        {/* Background elements */}
+        <div className="absolute -left-16 -top-16 w-32 h-32 bg-gradient-to-t from-yellow-400 to-amber-300 rounded-full opacity-10 blur-2xl"></div>
+        <div className="absolute -right-16 -bottom-16 w-32 h-32 bg-gradient-to-t from-amber-400 to-yellow-300 rounded-full opacity-10 blur-2xl"></div>
+        
+        {/* WhatsApp-style Background Pattern Overlay */}
+        <div
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundImage: `url(https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/chat_backgrounds/Whatsapp-Style-Background.svg)`,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center center',
+            backgroundRepeat: 'no-repeat',
+            opacity: 0.02,
+            zIndex: 1,
+            pointerEvents: 'none',
+            filter: 'sepia(0.3) saturate(0.8) hue-rotate(20deg)',
+          }}
+        />
+        
+        {/* Progress indicator */}
+        <div className="w-full h-1 bg-gray-100 relative z-10">
+          <div 
+            className="h-full bg-[#ecb22d] transition-all duration-500 ease-out"
+            style={{ width: `${((currentStepIndex + 1) / CONVERSATION_STEPS.length) * 100}%` }}
+          ></div>
+        </div>
+        
+        <div className="flex-1 flex flex-col justify-center items-center px-4 relative z-10">
+          <div className="max-w-2xl w-full">
+            <ChatBubble 
+              message="Loading your onboarding progress..."
+              isTyping={true}
+              showAvatar={true}
+            />
+            
+            <div className="flex justify-center mt-8">
+              <div className="flex space-x-2">
+                <div className="w-2 h-2 bg-[#ecb22d] rounded-full animate-bounce"></div>
+                <div className="w-2 h-2 bg-[#ecb22d] rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
+                <div className="w-2 h-2 bg-[#ecb22d] rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-t from-amber-100/30 via-amber-50/20 to-white relative overflow-hidden">
+      {/* Background elements */}
+      <div className="absolute -left-16 -top-16 w-32 h-32 bg-gradient-to-t from-yellow-400 to-amber-300 rounded-full opacity-10 blur-2xl"></div>
+      <div className="absolute -right-16 -bottom-16 w-32 h-32 bg-gradient-to-t from-amber-400 to-yellow-300 rounded-full opacity-10 blur-2xl"></div>
+      
+      {/* WhatsApp-style Background Pattern Overlay */}
+      <div
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundImage: `url(https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/chat_backgrounds/Whatsapp-Style-Background.svg)`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center center',
+          backgroundRepeat: 'no-repeat',
+          opacity: 0.02,
+          zIndex: 1,
+          pointerEvents: 'none',
+          filter: 'sepia(0.3) saturate(0.8) hue-rotate(20deg)',
+        }}
+      />
+      
+      {/* Progress indicator */}
+      <div className="w-full h-1 bg-gray-100 relative z-10">
+        <div 
+          className="h-full bg-[#ecb22d] transition-all duration-500 ease-out"
+          style={{ width: `${((currentStepIndex + 1) / CONVERSATION_STEPS.length) * 100}%` }}
+        ></div>
+      </div>
+      
+      {/* Back button */}
+      {!isFirstStep && (
+        <div className="absolute top-6 left-6 z-20">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleBack}
+            className="flex items-center gap-2 font-normal"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back
+          </Button>
+        </div>
+      )}
+      
+      {/* Header with logo */}
+      <div className="text-center py-8 px-4 relative z-10">
+        <div className="flex justify-center">
+          <img 
+            src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/hubflo%20agents%20horizontal%20dark.svg" 
+            alt="Hubflo Agents Logo" 
+            className="h-[50px] w-auto" 
+          />
+        </div>
+      </div>
+      
+      {/* Chat conversation */}
+      <div className="flex-1 flex justify-center px-4 pb-8 relative z-10">
+        <div className="max-w-2xl w-full">
+          {/* Current step only - no conversation history */}
+          {showMessage && currentStep && (
+            <ChatBubble 
+              message={currentStep.message}
+              isTyping={true}
+              onTypingComplete={handleTypingComplete}
+              showAvatar={true}
+            />
+          )}
+          
+          {showOptions && currentStep && (
+            <div className="mt-4">
+              <ResponseOptions
+                type={currentStep.type}
+                options={currentStep.options}
+                onSelect={handleResponse}
+                placeholder={currentStep.placeholder}
+                selectedValues={currentStep.type === 'multi-select' ? (multiSelectValues[currentStep.id] || []) : undefined}
+                selectedValue={currentStep.type !== 'multi-select' ? responses[currentStep.id] : undefined}
+                textValue={currentStep.type === 'text' ? websiteText : undefined}
+                brandingData={currentStep.type === 'branding' ? brandingData : undefined}
+              />
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+} 

@@ -52,6 +52,14 @@ export function useRegisterForm() {
           "Creating your organization...",
           "Finalizing setup...",
         ];
+      case RegistrationStep.COMPLETE:
+        return [
+          "Creating your account...",
+          "Establishing your session...",
+          "Creating your organization...",
+          "Finalizing setup...",
+          "Preparing your onboarding experience...",
+        ];
       case RegistrationStep.ERROR:
         return ["Error encountered", error || "Something went wrong"];
       default:
@@ -151,11 +159,46 @@ export function useRegisterForm() {
 
       console.log("Registration step: Organization created successfully");
 
-      // Step 4: Finalizing and verifying everything is set up correctly
+      // Step 4: Wait for organization to be accessible in the database
       setCurrentStep(RegistrationStep.FINALIZING);
 
+      // Wait for organization to be properly created and accessible
+      let orgRetries = 0;
+      const maxOrgRetries = 10;
+      const waitForOrganization = async (): Promise<boolean> => {
+        console.log(`[Registration] Checking organization accessibility, attempt ${orgRetries + 1}/${maxOrgRetries}`);
+        
+        const { data: profile, error } = await supabase
+          .from('profiles')
+          .select('*, organizations(*)')
+          .eq('id', session.session.user.id)
+          .single();
+
+        if (error) {
+          console.error('[Registration] Error checking profile:', error);
+        }
+
+        if (profile?.organizations) {
+          console.log('[Registration] Organization is accessible:', profile.organizations);
+          return true;
+        }
+
+        if (orgRetries >= maxOrgRetries) {
+          console.error('[Registration] Organization not accessible after maximum retries');
+          throw new Error("Organization not accessible after creation. Please try refreshing the page.");
+        }
+
+        orgRetries++;
+        await new Promise(resolve => setTimeout(resolve, 500));
+        return waitForOrganization();
+      };
+
+      console.log('[Registration] Waiting for organization to be accessible...');
+      await waitForOrganization();
+      console.log('[Registration] Organization is now accessible');
+
       // Wait a brief moment to ensure all operations complete and state is updated
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      await new Promise((resolve) => setTimeout(resolve, 500));
 
       // Registration successfully completed
       setCurrentStep(RegistrationStep.COMPLETE);
@@ -168,12 +211,19 @@ export function useRegisterForm() {
           "Your account and organization have been created. Please check your email to verify your account.",
       });
 
+      // Keep the loading screen active for a smooth transition to onboarding
+      console.log("Registration complete. Preparing onboarding...");
+      
+      // Add a brief delay to ensure all auth state is properly updated
+      await new Promise((resolve) => setTimeout(resolve, 500));
+
       // Redirect to user onboarding for new users
-      console.log("Registration complete. Redirecting to user onboarding.");
+      console.log("Redirecting to user onboarding.");
       navigate("/user-onboarding", {
         state: {
           message:
             "Account created successfully! Please check your email to verify your account and select a plan to get started.",
+          fromRegistration: true, // Flag to indicate this is coming from registration
         },
         replace: true,
       });
@@ -191,6 +241,8 @@ export function useRegisterForm() {
           error.message || "An unexpected error occurred during registration.",
       });
     } finally {
+      // Only hide loading screen on error - for successful registration, 
+      // keep it active until navigation to onboarding is complete
       if (currentStep === RegistrationStep.ERROR) {
         setIsLoading(false);
         setShowLoadingScreen(false);

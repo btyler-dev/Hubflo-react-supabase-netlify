@@ -193,7 +193,7 @@ export default function AppearanceForm({
               onFileSelect={handleLogoUpload}
               previewUrl={formData.logo_url}
               maxSize={2}
-              className="h-36 w-36"
+              className="h-40 w-40 rounded-full overflow-hidden"
             />
             <p className="text-sm text-muted-foreground">
               Recommended size: 512x512px. Max file size: 2MB.

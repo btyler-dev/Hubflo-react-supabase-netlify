@@ -22,9 +22,32 @@ html,body,#root,#__next{
   }
 }
 
+@keyframes slide-in-from-bottom {
+  0% {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
 @layer utilities {
   .animate-pulse-out {
     animation: pulse-out 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+  
+  .animate-in {
+    animation-fill-mode: both;
+  }
+  
+  .slide-in-from-bottom-4 {
+    animation: slide-in-from-bottom 0.5s ease-out;
+  }
+  
+  .duration-500 {
+    animation-duration: 500ms;
   }
 }
 

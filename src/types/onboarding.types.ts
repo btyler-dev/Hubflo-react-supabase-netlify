@@ -8,9 +8,30 @@ export type ReferralSource = 'google' | 'linkedin' | 'instagram' | 'facebook' | 
 
 export type MainObjective = 'generate_leads' | 'close_deals' | 'streamline_communication' | 'better_support';
 
+// New types for expanded onboarding
+export type LeadVolume = 'few' | 'dozens' | 'hundreds';
+
+export type ContactMethod = 'contact_form' | 'phone_calls' | 'emails' | 'live_chat';
+
+export type InstantAnswerAvailable = 'yes' | 'no';
+
+export type CrmSystem = 'none' | 'hubspot' | 'pipedrive' | 'zendesk' | 'salesforce' | 'zoho' | 'gohighlevel' | 'google_sheets' | 'other';
+
+export type DailyContactVolume = 'few' | 'dozens' | 'hundreds';
+
 export interface OnboardingProfile {
   user_role?: UserRole;
   main_objectives?: MainObjective[];
+  // New lead generation and business context fields
+  lead_volume?: LeadVolume;
+  contact_methods?: ContactMethod[];
+  instant_answer_available?: InstantAnswerAvailable;
+  crm_systems?: CrmSystem[];
+  daily_contact_volume?: DailyContactVolume;
+  // Website and branding fields
+  website?: string;
+  brand_color?: string;
+  logo_file?: File | null;
   // Future fields will be added here as we expand the flow
 }
 
