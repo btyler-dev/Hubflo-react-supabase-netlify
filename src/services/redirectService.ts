@@ -1,23 +1,39 @@
 import { Tables } from "@/types/database.types";
+import { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 
+/**
+ * Represents the possible redirect paths in the application
+ */
 export type RedirectPath = 
   | "/"
   | "/pricing"
   | "/user-onboarding"
   | "/payment";
 
-interface RedirectDecision {
+/**
+ * Contains the redirect decision and reasoning for post-authentication flows
+ */
+export interface RedirectDecision {
   path: RedirectPath;
   reason: string;
 }
+
+/**
+ * Union type for different user object shapes that can be passed to redirect service
+ */
+export type AuthUser = Tables<"profiles"> | User | {
+  id: string;
+  email?: string;
+  user_metadata?: Record<string, any>;
+};
 
 export const redirectService = {
   /**
    * Determines where to redirect after authentication based on user state
    */
   async getPostAuthRedirect(
-    user: Tables<"users"> | any,
+    user: AuthUser,
     organization: Tables<"organizations"> | null,
     isNewUser: boolean = false
   ): Promise<RedirectDecision> {
