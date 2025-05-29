@@ -4,11 +4,29 @@ import { useAuthState } from "@/hooks/auth/useAuthState";
 import { useFetchUserProfile } from "@/hooks/auth/useFetchUserProfile";
 import { useAuthMethods } from "@/hooks/auth/useAuthMethods";
 import { useAdminStatus } from "@/hooks/auth/useAdminStatus";
-import { Tables } from "@/types/database.types";
+import { Tables, TablesUpdate } from "@/types/database.types";
 import { redirectService } from "@/services/redirectService";
 import { useNavigate, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+
+// Type-safe utility to get safe organization fields for updates
+type OrganizationUpdateFields = TablesUpdate<"organizations">;
+type SensitiveOrganizationFields = 
+  | 'stripe_customer_id' 
+  | 'stripe_subscription_id' 
+  | 'subscription_status'
+  | 'is_super_admin'
+  | 'current_period_end'
+  | 'active_agents_count'
+  | 'conversations_this_month'
+  | 'conversations_reset_date'
+  | 'files_count'
+  | 'knowledge_items_count'
+  | 'storage_usage_mb'
+  | 'plan_id';
+
+type SafeOrganizationUpdateFields = Omit<OrganizationUpdateFields, SensitiveOrganizationFields>;
 
 type AuthContextType = {
   user: User | null;
@@ -65,28 +83,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     try {
-      // Filter data to only include allowed fields (prevent security issues)
-      const allowedFields = [
-        'name', 'company_size', 'referral_source', 'onboarding_meta', 
-        'onboarding_profile', 'brand_color', 'logo_url', 'business_overview',
-        'services_overview', 'website', 'general_instructions', 'general_restrictions',
-        'chat_background', 'contact_info', 'legal_disclaimer', 'tone_of_voice',
-        'tone_of_voice_description', 'response_length', 'response_length_description',
-        'display_hubflo_branding', 'banner_url', 'website_content'
+      // Type-safe field filtering - only include fields that are safe to update
+      const safeData: Partial<SafeOrganizationUpdateFields> = {};
+      
+      // Define sensitive fields that should never be updated through this function
+      const sensitiveFields: Array<keyof Tables<"organizations">> = [
+        'stripe_customer_id', 'stripe_subscription_id', 'subscription_status',
+        'is_super_admin', 'current_period_end', 'active_agents_count', 
+        'conversations_this_month', 'conversations_reset_date', 'files_count',
+        'knowledge_items_count', 'storage_usage_mb', 'plan_id'
       ];
 
-      const filteredData = Object.fromEntries(
-        Object.entries(data).filter(([key]) => allowedFields.includes(key))
-      );
+      // Filter out sensitive fields and only include safe ones
+      Object.entries(data).forEach(([key, value]) => {
+        const fieldKey = key as keyof Tables<"organizations">;
+        if (!sensitiveFields.includes(fieldKey) && value !== undefined) {
+          (safeData as any)[fieldKey] = value;
+        }
+      });
 
       // Ensure we have some data to update
-      if (Object.keys(filteredData).length === 0) {
+      if (Object.keys(safeData).length === 0) {
         throw new Error("No valid fields provided for update");
       }
 
       const { error } = await supabase
         .from("organizations")
-        .update(filteredData)
+        .update(safeData)
         .eq("id", organization.id!); // Non-null assertion after guard check
 
       if (error) {

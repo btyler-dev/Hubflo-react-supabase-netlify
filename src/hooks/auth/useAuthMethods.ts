@@ -1,14 +1,23 @@
-import { useState } from "react";
+import { useState, useRef, useCallback } from "react";
 import { AuthError } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import analytics from "@/hooks/useAnalytics";
 
-// Module-level variable to track the visibility change handler
-let visibilityChangeHandler: (() => void) | null = null;
-
 export function useAuthMethods(setIsLoading: (value: boolean) => void) {
   const { toast } = useToast();
+  
+  // Use useRef to track the visibility change handler within hook scope
+  // This prevents HMR leakage that occurs with module-level variables
+  const visibilityChangeHandlerRef = useRef<(() => void) | null>(null);
+
+  // Cleanup function to remove existing handler
+  const cleanupVisibilityHandler = useCallback(() => {
+    if (visibilityChangeHandlerRef.current) {
+      document.removeEventListener("visibilitychange", visibilityChangeHandlerRef.current);
+      visibilityChangeHandlerRef.current = null;
+    }
+  }, []);
 
   const signIn = async (email: string, password: string, rememberMe = true) => {
     try {
@@ -34,13 +43,11 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
         sessionStorage.setItem("auth-temporary-session", "true");
         
         // Remove any existing visibility change handler first to prevent duplicates
-        if (visibilityChangeHandler) {
-          document.removeEventListener("visibilitychange", visibilityChangeHandler);
-        }
+        cleanupVisibilityHandler();
         
         // Create and store the new visibility change handler
         // This is more reliable than beforeunload for async operations
-        visibilityChangeHandler = () => {
+        visibilityChangeHandlerRef.current = () => {
           if (document.visibilityState === 'hidden' && 
               sessionStorage.getItem("auth-temporary-session")) {
             // Clean up immediately to prevent multiple calls
@@ -52,13 +59,10 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
             });
           }
         };
-        document.addEventListener("visibilitychange", visibilityChangeHandler);
+        document.addEventListener("visibilitychange", visibilityChangeHandlerRef.current);
       } else {
         // For persistent sessions, clean up any existing handler
-        if (visibilityChangeHandler) {
-          document.removeEventListener("visibilitychange", visibilityChangeHandler);
-          visibilityChangeHandler = null;
-        }
+        cleanupVisibilityHandler();
         sessionStorage.removeItem("auth-temporary-session");
       }
 
@@ -157,10 +161,7 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
       sessionStorage.removeItem("auth-temporary-session");
       
       // Remove visibility change event listener if it exists
-      if (visibilityChangeHandler) {
-        document.removeEventListener("visibilitychange", visibilityChangeHandler);
-        visibilityChangeHandler = null;
-      }
+      cleanupVisibilityHandler();
 
       toast({
         title: "Signed out",
