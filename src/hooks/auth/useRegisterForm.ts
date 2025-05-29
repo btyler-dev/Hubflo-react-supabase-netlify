@@ -211,8 +211,15 @@ export function useRegisterForm() {
           "Your account and organization have been created. Please check your email to verify your account.",
       });
 
-      // Do NOT redirect here - let AuthContext handle it based on user state
-      console.log("Registration completed successfully. AuthContext will handle redirect.");
+      // Navigate with isNewUser state so AuthContext can properly redirect to onboarding
+      console.log("Registration completed successfully. Navigating with isNewUser state for proper redirect.");
+      navigate('/', { 
+        state: { 
+          isNewUser: true,
+          fromAuth: true 
+        },
+        replace: true 
+      });
       
     } catch (error: any) {
       console.error("Registration error:", error);

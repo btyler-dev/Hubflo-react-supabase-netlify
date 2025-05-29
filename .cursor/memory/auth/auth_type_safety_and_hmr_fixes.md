@@ -4,7 +4,7 @@
 **Last Updated:** 2024-12-19
 
 ## Overview
-Critical fixes to resolve type safety issues and Hot Module Replacement (HMR) leakage in the authentication system.
+Critical fixes to resolve type safety issues and Hot Module Replacement (HMR) leakage in the authentication system, plus a critical signup redirect fix.
 
 ## Issues Fixed
 
@@ -37,6 +37,39 @@ Critical fixes to resolve type safety issues and Hot Module Replacement (HMR) le
 - Prevents duplicate event listeners
 - Proper cleanup on component unmount
 - HMR-safe implementation
+
+### 3. Missing isNewUser State in Email Signup ⚠️ CRITICAL
+**Problem:** The `useRegisterForm` hook wasn't setting `isNewUser` state after successful email signup, causing new users to not be redirected to onboarding. The AuthContext relies on `location.state?.isNewUser` to detect new users and redirect them appropriately.
+
+**Solution:** Modified the registration completion logic:
+- Added proper navigation with `isNewUser: true` and `fromAuth: true` state
+- Changed from relying on AuthContext auto-detection to explicit state setting
+- Ensures consistent behavior with OAuth flows
+
+**Before (Broken):**
+```typescript
+// Do NOT redirect here - let AuthContext handle it based on user state
+console.log("Registration completed successfully. AuthContext will handle redirect.");
+```
+
+**After (Fixed):**
+```typescript
+// Navigate with isNewUser state so AuthContext can properly redirect to onboarding
+console.log("Registration completed successfully. Navigating with isNewUser state for proper redirect.");
+navigate('/', { 
+  state: { 
+    isNewUser: true,
+    fromAuth: true 
+  },
+  replace: true 
+});
+```
+
+**Benefits:**
+- New email signups now properly redirect to `/user-onboarding`
+- Consistent with OAuth flow patterns
+- Explicit state management prevents edge cases
+- Maintains core business logic for user onboarding
 
 ## Code Changes
 
@@ -83,6 +116,18 @@ const cleanupVisibilityHandler = useCallback(() => {
 }, []);
 ```
 
+### useRegisterForm.ts
+```typescript
+// Fixed registration completion with proper state
+navigate('/', { 
+  state: { 
+    isNewUser: true,
+    fromAuth: true 
+  },
+  replace: true 
+});
+```
+
 ## Implementation Guidelines
 
 1. **Type-safe Field Filtering**
@@ -103,6 +148,12 @@ const cleanupVisibilityHandler = useCallback(() => {
    - Use runtime checks even with type safety
    - Log security-related filtering for monitoring
 
+4. **Authentication Redirect Patterns**
+   - Always set explicit state flags for new users (`isNewUser: true`)
+   - Use `fromAuth: true` to indicate auth-initiated navigation
+   - Navigate with `replace: true` to prevent back button issues
+   - Let AuthContext handle the actual redirect logic based on state
+
 ## Future Maintenance
 
 1. **Adding New Organization Fields**
@@ -115,7 +166,14 @@ const cleanupVisibilityHandler = useCallback(() => {
    - Use AbortController for more complex scenarios
    - Always test HMR behavior in development
 
+3. **Authentication Flows**
+   - Ensure all signup methods set `isNewUser` state
+   - Test both email and OAuth signup flows
+   - Verify redirect logic handles edge cases (missing org, etc.)
+
 ## Related Files
-- `src/contexts/AuthContext.tsx` - Type-safe organization updates
+- `src/contexts/AuthContext.tsx` - Type-safe organization updates & redirect logic
 - `src/hooks/auth/useAuthMethods.ts` - HMR-safe event handlers  
-- `src/types/database.types.ts` - Source of truth for types 
+- `src/hooks/auth/useRegisterForm.ts` - Email signup with proper state setting
+- `src/types/database.types.ts` - Source of truth for types
+- `src/services/redirectService.ts` - Centralized redirect decision logic
