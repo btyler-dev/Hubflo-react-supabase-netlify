@@ -2,6 +2,35 @@
 
 ## 🚀 Quick Start
 
+### **NEW: Smart Development Mode**
+
+```bash
+# This will automatically check and start the database if needed
+npm run dev
+```
+
+The `dev` script now:
+
+- ✅ **Automatically checks** if Supabase is running
+- 🚀 **Auto-starts** Supabase if it's not running
+- ⏳ **Waits** for all services to be healthy
+- 🎯 **Then starts** your Vite development server
+- 🛡️ **Handles cleanup** when you stop the server
+
+### Alternative Development Options
+
+```bash
+# Quick start without database checks (if you know DB is running)
+npm run dev:quick
+
+# Just the database operations
+npm run db:check    # Check and auto-start if needed
+npm run db:start    # Manual start
+npm run db:stop     # Stop database
+npm run db:restart  # Restart database
+npm run db:studio   # Open Supabase Studio
+```
+
 ### Database Operations
 
 ```bash
@@ -57,30 +86,120 @@ npm run husky:ultra
 npm run husky:code-only
 ```
 
+- 🎨 Only runs code formatting and linting
 - ❌ No migration validation at all
-- 🎨 Only code formatting and linting
-- 🧹 Pure code quality focus
+- ⚡ Fastest possible commits
 
-### 🚫 Validation Off (Emergency Mode)
+### 🚫 Disable All Hooks
 
 ```bash
 npm run husky:off
 ```
 
 - ❌ No validation whatsoever
-- 🚨 Emergency use only
-- ⚡ Instant commits
+- 🏃‍♂️💨 Instant commits
 
-### 🔴 Normal Mode (Balanced)
+### 🔄 Switch Back to Normal
 
 ```bash
 npm run husky:normal
 ```
 
-- ✅ Validates migrations with user prompts
-- 🧪 Tests migration execution (optional)
-- 🎨 Code formatting and linting
-- 💡 Developer-friendly warnings
+## 🔄 Typical Developer Workflow
+
+### **Starting Work:**
+
+```bash
+# Single command - handles everything!
+npm run dev
+```
+
+This automatically:
+
+1. Checks if database is running
+2. Starts Supabase if needed
+3. Waits for services to be ready
+4. Generates TypeScript types
+5. Starts your development server
+
+### **Creating Migrations:**
+
+```bash
+# Create new migration
+npm run db:new "add_user_preferences"
+
+# Edit the migration file (migrations are auto-validated on commit)
+# Test locally - your dev environment is already running!
+
+# Commit (Husky will validate migration format)
+git add . && git commit -m "migration: add user preferences"
+```
+
+### **If You Have Issues:**
+
+```bash
+# Database not starting?
+npm run db:restart
+
+# Migration validation failing?
+npm run db:validate
+
+# Want to start fresh?
+npm run db:stop
+npm run dev  # Will auto-start clean database
+```
+
+## 🎯 What This Solves
+
+### **Before:**
+
+```bash
+# Old painful workflow
+supabase start          # Wait... is it running?
+npm run db:types        # Generate types
+npm run dev             # Finally start coding
+# Database dies randomly, have to restart everything
+```
+
+### **Now:**
+
+```bash
+# New smooth workflow
+npm run dev             # Everything just works!
+```
+
+## 🚨 Troubleshooting
+
+### **"Database check failed"**
+
+- Check if Docker is running
+- Try: `npm run db:restart`
+- Check: `docker ps` to see running containers
+
+### **"Migration validation failed"**
+
+- Run: `npm run db:validate` to see specific issues
+- Check migration file naming: `YYYYMMDDHHMMSS_description.sql`
+- Ensure proper SQL syntax
+
+### **"Port already in use"**
+
+- Something else is using port 54321
+- Stop: `npm run db:stop`
+- Find process: `lsof -i :54321`
+- Kill process and restart
+
+## 🎉 Benefits
+
+1. **🚀 Zero-friction development** - One command to start everything
+2. **🛡️ Migration safety** - Validation before commits
+3. **📱 Always up-to-date types** - Auto-generated on database changes
+4. **🔄 Flexible validation** - Choose your preferred strictness level
+5. **👥 Team consistency** - Everyone uses the same workflow
+
+---
+
+_Happy coding! 🎨 Your database is now as easy to start as your frontend._
 
 ## 📝 Commit Messages
 
