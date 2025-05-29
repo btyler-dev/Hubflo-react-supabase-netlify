@@ -11,6 +11,7 @@ export default function ThankYouPage() {
   const navigate = useNavigate();
   const [showMessage, setShowMessage] = useState(false);
   const [showButton, setShowButton] = useState(false);
+  const [isTyping, setIsTyping] = useState(true);
 
   // Redirect to login if not authenticated
   if (!user) {
@@ -32,6 +33,9 @@ export default function ThankYouPage() {
   }, []);
 
   const handleTypingComplete = () => {
+    // Stop the typing animation
+    setIsTyping(false);
+    
     // Show button after typing completes
     setTimeout(() => {
       setShowButton(true);
@@ -77,7 +81,7 @@ Let's get started!`;
           {showMessage && (
             <ChatBubble
               message={thankYouMessage}
-              isTyping={true}
+              isTyping={isTyping}
               onTypingComplete={handleTypingComplete}
               showAvatar={true}
             />
