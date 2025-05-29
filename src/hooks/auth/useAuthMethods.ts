@@ -4,12 +4,16 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import analytics from "@/hooks/useAnalytics";
 
+// Module-level variable to track the beforeunload handler
+let beforeUnloadHandler: (() => void) | null = null;
+
 export function useAuthMethods(setIsLoading: (value: boolean) => void) {
   const { toast } = useToast();
 
   const signIn = async (email: string, password: string, rememberMe = true) => {
     try {
       setIsLoading(true);
+      
       const { data, error } = await supabase.auth.signInWithPassword({
         email,
         password,
@@ -24,10 +28,25 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
         return { error, redirectTo: null };
       }
 
-      // If "Remember me" is not checked, we'll set the session to expire after browser close
-      if (!rememberMe) {
-        // For Supabase, we handle this client-side since the API doesn't have a direct param
-        sessionStorage.setItem("auth-temp-session", "true");
+      // Handle remember me functionality after successful login
+      if (!rememberMe && data.session) {
+        // For non-persistent sessions, set an expiration marker
+        sessionStorage.setItem("auth-temporary-session", "true");
+        
+        // Create and store the beforeunload handler
+        beforeUnloadHandler = () => {
+          if (sessionStorage.getItem("auth-temporary-session")) {
+            supabase.auth.signOut();
+          }
+        };
+        window.addEventListener("beforeunload", beforeUnloadHandler);
+      } else {
+        // For persistent sessions, clean up any existing handler
+        if (beforeUnloadHandler) {
+          window.removeEventListener("beforeunload", beforeUnloadHandler);
+          beforeUnloadHandler = null;
+        }
+        sessionStorage.removeItem("auth-temporary-session");
       }
 
       // Track sign in event in Segment
@@ -120,8 +139,15 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
       analytics.reset();
 
       await supabase.auth.signOut();
-      // Clear any temporary session storage
-      sessionStorage.removeItem("auth-temp-session");
+      
+      // Clean up any temporary session storage and event listeners
+      sessionStorage.removeItem("auth-temporary-session");
+      
+      // Remove beforeunload event listener if it exists
+      if (beforeUnloadHandler) {
+        window.removeEventListener("beforeunload", beforeUnloadHandler);
+        beforeUnloadHandler = null;
+      }
 
       toast({
         title: "Signed out",

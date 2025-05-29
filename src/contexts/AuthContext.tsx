@@ -7,6 +7,8 @@ import { useAdminStatus } from "@/hooks/auth/useAdminStatus";
 import { Tables } from "@/types/database.types";
 import { redirectService } from "@/services/redirectService";
 import { useNavigate, useLocation } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 
 type AuthContextType = {
   user: User | null;
@@ -40,6 +42,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const location = useLocation();
+  const { toast } = useToast();
   
   const { user, session, isLoading: isAuthLoading, setIsLoading, lastAuthEvent } = useAuthState();
   const {
@@ -52,7 +55,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { signIn, signUp, signOut, resetPassword, updatePassword } = useAuthMethods(setIsLoading);
   const { isAdmin, isLoading: isAdminLoading } = useAdminStatus();
 
-  const isLoading = isAuthLoading;
+  // Include both auth and profile loading in the main loading state
+  const isLoading = isAuthLoading || isProfileLoading;
+
+  // Implement updateOrganization function
+  const updateOrganization = useCallback(async (data: Partial<Tables<"organizations">>) => {
+    if (!organization?.id) {
+      throw new Error("No organization found to update");
+    }
+
+    try {
+      const { error } = await supabase
+        .from("organizations")
+        .update(data)
+        .eq("id", organization.id);
+
+      if (error) {
+        throw error;
+      }
+
+      // Refresh the profile to get the updated organization data
+      await refreshProfile();
+      
+      toast({
+        title: "Organization updated",
+        description: "Your organization settings have been updated successfully.",
+      });
+    } catch (error) {
+      console.error("Error updating organization:", error);
+      toast({
+        variant: "destructive",
+        title: "Update failed",
+        description: error instanceof Error ? error.message : "Failed to update organization.",
+      });
+      throw error;
+    }
+  }, [organization?.id, refreshProfile, toast]);
 
   // Debounce redirect checks to prevent race conditions
   const redirectTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
@@ -82,10 +120,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return;
         }
         
-        // Only handle redirects for sign in events OR when user exists but no auth event (hard refresh)
-        if (lastAuthEvent !== 'SIGNED_IN' && lastAuthEvent !== 'USER_UPDATED' && 
-            !(lastAuthEvent === null && user)) {
-          console.log('[AuthContext] Skipping redirect - not a sign in event or hard refresh');
+        // Include INITIAL_SESSION in allowed auth events to fix refresh behavior
+        if (
+          !['SIGNED_IN', 'USER_UPDATED', 'INITIAL_SESSION'].includes(
+            lastAuthEvent ?? ''
+          ) &&
+          !(lastAuthEvent === null && user)
+        ) {
+          console.log('[AuthContext] Skipping redirect - not a relevant auth event');
           return;
         }
         
@@ -151,7 +193,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         console.error('[AuthContext] Error during redirect check:', error);
         // Don't redirect on error to prevent infinite loops
       }
-    }, 300); // 300ms debounce delay
+    }, 500); // Increased debounce delay to 500ms for slower connections
   }, [
     isAuthLoading,
     isProfileLoading,
@@ -193,6 +235,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         organization,
         isProfileLoading,
         refreshProfile,
+        updateOrganization,
         isAdmin,
         isAdminLoading,
       }}

@@ -67,7 +67,7 @@ const Inbox = () => {
 
       try {
         const { path, reason } = await redirectService.getPostAuthRedirect(
-          userProfile || user,
+          user,
           organization,
           false // not a new user
         );
@@ -84,7 +84,7 @@ const Inbox = () => {
     };
 
     checkRedirect();
-  }, [user, userProfile, organization, authLoading, navigate, location.pathname]);
+  }, [user, organization, authLoading, navigate, location.pathname]);
 
   useEffect(() => {
     const fetchConversations = async () => {
