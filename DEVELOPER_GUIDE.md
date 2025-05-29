@@ -51,7 +51,20 @@ npm run db:types
 
 Choose the validation level that works best for your workflow:
 
-### 🟢 Current Mode: Developer-Friendly (Default)
+### 🔴 Current Mode: Robust Migration Testing (DEFAULT)
+
+- ✅ **Tests migration execution** when migration files are changed
+- 🧪 **Resets and applies migrations** to verify they work
+- 📋 **Validates file naming and structure**
+- 🎨 **Auto-formats code**
+- 🛡️ **Prevents broken migrations from being committed**
+- ⚠️ **Requires database to be running for migration commits**
+
+### 🟢 Normal Mode: Developer-Friendly
+
+```bash
+npm run husky:normal
+```
 
 - ✅ Validates migration file naming and structure
 - ⚠️ Warns about potential issues but asks before blocking
@@ -133,6 +146,49 @@ npm run db:new "add_user_preferences"
 
 # Commit (Husky will validate migration format)
 git add . && git commit -m "migration: add user preferences"
+```
+
+### **🔬 Robust Migration Validation Process:**
+
+When you commit migration files, the system automatically:
+
+1. **📋 Validates File Structure** - Checks naming conventions and basic syntax
+2. **🔍 Checks Database Availability** - Ensures your local database is running
+3. **🧪 Tests Migration Execution** - Runs `db:reset` and `db:push` to verify migrations work
+4. **✅ Prevents Broken Commits** - Blocks the commit if migrations fail
+
+**What happens if database is not running:**
+
+```
+❌ Database not available for migration testing.
+💡 Please start your database: npm run db:start
+🤔 Do you want to commit without testing migrations? [y/N]
+```
+
+**What happens if migrations fail:**
+
+```
+❌ Migration execution test failed!
+💡 Your migrations have errors. Please fix them before committing.
+🔧 Try: npm run db:setup to debug
+```
+
+### **🚀 Quick Migration Workflow:**
+
+```bash
+# Start development (auto-starts database)
+npm run dev
+
+# Create migration
+npm run db:new "add_user_table"
+
+# Edit migration file with proper SQL
+# Test manually (optional)
+npm run db:setup
+
+# Commit (automatic validation)
+git add . && git commit -m "migration: add user table"
+# ✅ Migration automatically tested and validated!
 ```
 
 ### **If You Have Issues:**
