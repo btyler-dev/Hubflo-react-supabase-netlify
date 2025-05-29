@@ -93,7 +93,7 @@ AuthContext now orchestrates all post-auth redirects:
 - Waits for all data (user, organization, profile) to load
 - Checks for intended destinations (protected routes)
 - Applies business logic for redirect decisions
-- Only redirects when coming from auth pages or marked with `fromAuth` state
+- Only redirects when coming from auth pages or marked with `fromAuth` or `isNewUser` state
 
 ### 4. Cleaned Up Components
 

@@ -4,8 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import analytics from "@/hooks/useAnalytics";
 
-// Module-level variable to track the beforeunload handler
-let beforeUnloadHandler: (() => void) | null = null;
+// Module-level variable to track the visibility change handler
+let visibilityChangeHandler: (() => void) | null = null;
 
 export function useAuthMethods(setIsLoading: (value: boolean) => void) {
   const { toast } = useToast();
@@ -33,23 +33,31 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
         // For non-persistent sessions, set an expiration marker
         sessionStorage.setItem("auth-temporary-session", "true");
         
-        // Remove any existing beforeunload handler first to prevent duplicates
-        if (beforeUnloadHandler) {
-          window.removeEventListener("beforeunload", beforeUnloadHandler);
+        // Remove any existing visibility change handler first to prevent duplicates
+        if (visibilityChangeHandler) {
+          document.removeEventListener("visibilitychange", visibilityChangeHandler);
         }
         
-        // Create and store the new beforeunload handler
-        beforeUnloadHandler = () => {
-          if (sessionStorage.getItem("auth-temporary-session")) {
-            supabase.auth.signOut();
+        // Create and store the new visibility change handler
+        // This is more reliable than beforeunload for async operations
+        visibilityChangeHandler = () => {
+          if (document.visibilityState === 'hidden' && 
+              sessionStorage.getItem("auth-temporary-session")) {
+            // Clean up immediately to prevent multiple calls
+            sessionStorage.removeItem("auth-temporary-session");
+            
+            // Async signOut has more time to complete with visibilitychange
+            supabase.auth.signOut().catch(error => {
+              console.error('Error during automatic sign out:', error);
+            });
           }
         };
-        window.addEventListener("beforeunload", beforeUnloadHandler);
+        document.addEventListener("visibilitychange", visibilityChangeHandler);
       } else {
         // For persistent sessions, clean up any existing handler
-        if (beforeUnloadHandler) {
-          window.removeEventListener("beforeunload", beforeUnloadHandler);
-          beforeUnloadHandler = null;
+        if (visibilityChangeHandler) {
+          document.removeEventListener("visibilitychange", visibilityChangeHandler);
+          visibilityChangeHandler = null;
         }
         sessionStorage.removeItem("auth-temporary-session");
       }
@@ -148,10 +156,10 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
       // Clean up any temporary session storage and event listeners
       sessionStorage.removeItem("auth-temporary-session");
       
-      // Remove beforeunload event listener if it exists
-      if (beforeUnloadHandler) {
-        window.removeEventListener("beforeunload", beforeUnloadHandler);
-        beforeUnloadHandler = null;
+      // Remove visibility change event listener if it exists
+      if (visibilityChangeHandler) {
+        document.removeEventListener("visibilitychange", visibilityChangeHandler);
+        visibilityChangeHandler = null;
       }
 
       toast({
