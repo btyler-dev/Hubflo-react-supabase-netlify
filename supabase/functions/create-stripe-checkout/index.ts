@@ -12,6 +12,11 @@ const supabaseClient = createClient(
   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
 );
 
+// Secure domain configuration - prevents open redirect attacks
+// This fixes a security vulnerability where the origin header could be spoofed
+// to redirect users to malicious sites after payment
+const ALLOWED_REDIRECT_DOMAIN = Deno.env.get("ALLOWED_REDIRECT_DOMAIN") || "https://app.hubflo.com";
+
 serve(async (req) => {
   // Handle CORS preflight requests
   if (req.method === "OPTIONS") {
@@ -90,8 +95,8 @@ serve(async (req) => {
             quantity: 1,
           },
         ],
-        success_url: `${req.headers.get("origin") || "https://yourdomain.com"}/thank-you`,
-        cancel_url: `${req.headers.get("origin") || "https://yourdomain.com"}/payment`,
+        success_url: `${ALLOWED_REDIRECT_DOMAIN}/thank-you`,
+        cancel_url: `${ALLOWED_REDIRECT_DOMAIN}/payment`,
         mode: "subscription",
         allow_promotion_codes: true,
         subscription_data: {
@@ -148,7 +153,7 @@ serve(async (req) => {
           after_completion: {
             type: "redirect",
             redirect: {
-              return_url: `${req.headers.get("origin") || "https://yourdomain.com"}/thank-you`,
+              return_url: `${ALLOWED_REDIRECT_DOMAIN}/thank-you`,
             },
           },
         },
