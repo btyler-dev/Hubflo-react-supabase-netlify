@@ -96,21 +96,6 @@ Let's get started!`;
               </Button>
             </div>
           )}
-
-          {/* Help text */}
-          {showButton && (
-            <p className="text-center text-sm text-gray-500 mt-6 animate-fade-in">
-              Need help getting started? Check out our{' '}
-              <a href="/knowledge" className="text-[#ecb22d] hover:text-[#d9a429] underline">
-                documentation
-              </a>{' '}
-              or{' '}
-              <a href="mailto:support@hubflo.com" className="text-[#ecb22d] hover:text-[#d9a429] underline">
-                contact support
-              </a>
-              .
-            </p>
-          )}
         </div>
       </div>
     </div>
