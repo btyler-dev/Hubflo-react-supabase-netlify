@@ -32,6 +32,7 @@
     "format:check": "prettier --check \"src/**/*.{js,jsx,ts,tsx,json,css,md}\"",
     "husky:strict": "cp .husky/pre-commit-strict .husky/pre-commit 2>/dev/null || echo 'Strict mode not available'",
     "husky:normal": "cp .husky/pre-commit-normal .husky/pre-commit && echo '✅ Switched to normal validation mode'",
+    "husky:robust": "cp .husky/pre-commit-robust .husky/pre-commit && echo '✅ Switched to robust validation mode (tests migrations)'",
     "husky:minimal": "cp .husky/pre-commit-minimal .husky/pre-commit && echo '✅ Switched to minimal validation mode'",
     "husky:ultra": "cp .husky/pre-commit-ultra-minimal .husky/pre-commit && echo '✅ Switched to ultra-minimal validation mode'",
     "husky:code-only": "cp .husky/pre-commit-code-only .husky/pre-commit && echo '✅ Switched to code-only validation mode (no migration checks)'",

@@ -1,0 +1,59 @@
+#!/bin/sh
+
+echo "🔍 Running pre-commit checks..."
+
+# Check for migration file changes
+MIGRATION_CHANGES=$(git diff --cached --name-only | grep "supabase/migrations/" || true)
+
+if [ -n "$MIGRATION_CHANGES" ]; then
+  echo "🗃️ Migration files detected, running comprehensive validation..."
+  
+  # 1. Validate file naming and structure
+  echo "📋 Validating migration file structure..."
+  npm run db:validate
+  if [ $? -ne 0 ]; then
+    echo "❌ Migration file validation failed."
+    echo "💡 Run 'npm run db:fix' to fix naming and structure issues"
+    exit 1
+  fi
+  
+  # 2. Test migration execution
+  echo "🧪 Testing migration execution..."
+  
+  # Ensure database is running
+  echo "🔍 Checking if database is available..."
+  npm run db:check > /dev/null 2>&1
+  if [ $? -ne 0 ]; then
+    echo "❌ Database not available for migration testing."
+    echo "💡 Please start your database: npm run db:start"
+    echo "🤔 Do you want to commit without testing migrations? [y/N]"
+    read -r response
+    if [[ ! "$response" =~ ^[Yy]$ ]]; then
+      echo "❌ Commit cancelled. Please start database and try again."
+      exit 1
+    fi
+    echo "⚠️  Proceeding without migration testing..."
+  else
+    # Test migrations by resetting and applying
+    echo "🔄 Testing migration sequence..."
+    npm run db:reset > /dev/null 2>&1
+    npm run db:push > /dev/null 2>&1
+    
+    if [ $? -ne 0 ]; then
+      echo "❌ Migration execution test failed!"
+      echo "💡 Your migrations have errors. Please fix them before committing."
+      echo "🔧 Try: npm run db:setup to debug"
+      exit 1
+    fi
+    
+    echo "✅ Migration execution test passed!"
+  fi
+  
+  echo "✅ Migration validation completed!"
+fi
+
+# Format code
+echo "🎨 Auto-formatting code..."
+npx lint-staged --allow-empty
+
+echo "✅ Pre-commit checks completed!" 
