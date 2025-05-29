@@ -54,23 +54,10 @@ import "./App.css";
 
 export default function App() {
   const [isHydrated, setIsHydrated] = useState(false);
-  const { organization } = useAuth();
-  const location = useLocation();
-  const navigate = useNavigate();
 
   useEffect(() => {
     setIsHydrated(true);
   }, []);
-
-  useEffect(() => {
-    if (
-      organization &&
-      organization?.subscription_status !== "active" &&
-      location.pathname !== "/pricing"
-    ) {
-      navigate("/pricing", { replace: true });
-    }
-  }, [organization, location.pathname, navigate]);
 
   if (!isHydrated) {
     return null;

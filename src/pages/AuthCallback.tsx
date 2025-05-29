@@ -12,7 +12,7 @@ export default function AuthCallback() {
         console.error('Error during auth callback:', error);
         navigate('/login');
       } else {
-        navigate('/');
+        navigate('/', { state: { fromAuth: true } });
       }
     };
 

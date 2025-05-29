@@ -223,7 +223,7 @@ export function useRegisterForm() {
         state: {
           message:
             "Account created successfully! Please check your email to verify your account and select a plan to get started.",
-          fromRegistration: true, // Flag to indicate this is coming from registration
+          isNewUser: true, // Use isNewUser flag for consistency with redirect service
         },
         replace: true,
       });

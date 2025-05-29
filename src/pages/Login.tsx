@@ -57,14 +57,16 @@ const Login = () => {
     setIsLoading(true);
 
     try {
-      const { error, redirectTo } = await signIn(
+      const { error } = await signIn(
         values.email,
         values.password,
         values.rememberMe
       );
 
       if (!error) {
-        navigate(redirectTo || from, { replace: true });
+        // Mark that we're coming from auth for redirect handling
+        // The actual redirect will be handled by AuthContext based on user state
+        navigate(from, { replace: true, state: { fromAuth: true } });
       }
     } finally {
       setIsLoading(false);

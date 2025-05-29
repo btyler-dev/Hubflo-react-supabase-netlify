@@ -9,13 +9,13 @@ import { Button } from '@/components/ui/button';
 export default function OnboardingPage() {
   const { user, organization, isLoading, refreshProfile } = useAuth();
   const location = useLocation();
-  const fromRegistration = location.state?.fromRegistration;
+  const isNewUser = location.state?.isNewUser;
   const [retryCount, setRetryCount] = useState(0);
   const [showError, setShowError] = useState(false);
 
   // If coming from registration, show a seamless loading transition
   useEffect(() => {
-    if (fromRegistration && user && organization) {
+    if (isNewUser && user && organization) {
       // Small delay to ensure smooth transition from registration loading
       const timer = setTimeout(() => {
         // Clear the registration state to prevent issues on refresh
@@ -24,7 +24,7 @@ export default function OnboardingPage() {
       
       return () => clearTimeout(timer);
     }
-  }, [fromRegistration, user, organization]);
+  }, [isNewUser, user, organization]);
 
   // Retry logic for organization loading
   useEffect(() => {
@@ -66,7 +66,7 @@ export default function OnboardingPage() {
             
             <div className="bg-white p-6 rounded-2xl border border-gray-100 max-w-md mx-auto" style={{ boxShadow: "1px 1px 3px rgba(0, 0, 0, 0.08)" }}>
               <p className="text-gray-800 text-base mb-6">
-                {fromRegistration ? "Preparing your onboarding experience..." : "Loading..."}
+                {isNewUser ? "Preparing your onboarding experience..." : "Loading..."}
               </p>
               
               <div className="flex justify-center">

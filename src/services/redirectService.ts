@@ -1,0 +1,115 @@
+import { Tables } from "@/types/database.types";
+import { supabase } from "@/integrations/supabase/client";
+
+export type RedirectPath = 
+  | "/"
+  | "/pricing"
+  | "/user-onboarding"
+  | "/payment";
+
+interface RedirectDecision {
+  path: RedirectPath;
+  reason: string;
+}
+
+export const redirectService = {
+  /**
+   * Determines where to redirect after authentication based on user state
+   */
+  async getPostAuthRedirect(
+    user: Tables<"users"> | any,
+    organization: Tables<"organizations"> | null,
+    isNewUser: boolean = false
+  ): Promise<RedirectDecision> {
+    console.log('[RedirectService] Determining post-auth redirect:', {
+      userId: user?.id,
+      organizationId: organization?.id,
+      subscriptionStatus: organization?.subscription_status,
+      onboardingMeta: organization?.onboarding_meta,
+      isNewUser
+    });
+
+    // 1. New users always go to onboarding
+    if (isNewUser) {
+      console.log('[RedirectService] New user detected, redirecting to onboarding');
+      return {
+        path: "/user-onboarding",
+        reason: "New user signup"
+      };
+    }
+
+    // 2. No organization - shouldn't happen but handle it
+    if (!organization) {
+      console.log('[RedirectService] No organization found, redirecting to onboarding');
+      return {
+        path: "/user-onboarding",
+        reason: "No organization found"
+      };
+    }
+
+    // 3. Active or trialing subscription - go to home
+    if (organization.subscription_status === "active" || 
+        organization.subscription_status === "trialing") {
+      console.log('[RedirectService] Active/trialing subscription, redirecting to home');
+      return {
+        path: "/",
+        reason: "Active subscription"
+      };
+    }
+
+    // 4. Cancelled/inactive subscription - go to pricing
+    if (organization.subscription_status && 
+        !["active", "trialing"].includes(organization.subscription_status)) {
+      console.log('[RedirectService] Inactive subscription, redirecting to pricing');
+      return {
+        path: "/pricing",
+        reason: "Inactive subscription"
+      };
+    }
+
+    // 5. No subscription - check onboarding status
+    // First check the onboarding_meta JSON field
+    const onboardingMeta = organization.onboarding_meta as any;
+    const isOnboardingCompleted = onboardingMeta?.completed === true;
+
+    console.log('[RedirectService] Checking onboarding status:', {
+      onboardingMeta,
+      isCompleted: isOnboardingCompleted
+    });
+
+    if (!isOnboardingCompleted) {
+      console.log('[RedirectService] Incomplete onboarding, redirecting to onboarding');
+      return {
+        path: "/user-onboarding",
+        reason: "Incomplete onboarding"
+      };
+    }
+
+    // 6. Completed onboarding but no subscription - go to payment
+    console.log('[RedirectService] Onboarding complete but no subscription, redirecting to payment');
+    return {
+      path: "/payment",
+      reason: "Onboarding complete, no subscription"
+    };
+  },
+
+  /**
+   * Store intended destination before redirecting to auth
+   */
+  setIntendedDestination(path: string) {
+    console.log('[RedirectService] Storing intended destination:', path);
+    sessionStorage.setItem("redirectAfterAuth", path);
+  },
+
+  /**
+   * Get and clear intended destination
+   */
+  getAndClearIntendedDestination(): string | null {
+    const path = sessionStorage.getItem("redirectAfterAuth");
+    if (path) {
+      console.log('[RedirectService] Retrieved and clearing intended destination:', path);
+      sessionStorage.removeItem("redirectAfterAuth");
+    }
+    return path;
+  }
+}; 

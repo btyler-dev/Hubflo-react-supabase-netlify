@@ -44,7 +44,8 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
         description: "You have successfully signed in.",
       });
 
-      return { error: null, redirectTo: "/user-onboarding" };
+      // Don't return a hardcoded redirect - let the auth state change handler decide
+      return { error: null, redirectTo: null };
     } catch (error) {
       toast({
         variant: "destructive",
