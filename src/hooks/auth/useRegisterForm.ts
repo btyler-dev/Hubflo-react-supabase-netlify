@@ -228,12 +228,9 @@ export function useRegisterForm() {
           error.message || "An unexpected error occurred during registration.",
       });
     } finally {
-      // Only hide loading screen on error - for successful registration, 
-      // keep it active until navigation to onboarding is complete
-      if (currentStep === RegistrationStep.ERROR) {
-        setIsLoading(false);
-        setShowLoadingScreen(false);
-      }
+      // Always reset loading states regardless of success or error
+      setIsLoading(false);
+      setShowLoadingScreen(false);
     }
   };
 

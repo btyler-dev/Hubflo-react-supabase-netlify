@@ -102,15 +102,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           organization: organization?.id
         });
         
-        // Extract pathname without query strings for proper path matching
+        // Extract pathname without query strings for proper path matching  
+        // React Router's location.pathname already excludes query parameters
         const normalizedPathname = location.pathname;
         
-        const isOnAuthenticatedPath = authenticatedPaths.some(path => 
-          normalizedPathname === path || normalizedPathname.startsWith(path + '/')
-        );
-        const isOnPublicPath = publicPaths.some(path => 
-          normalizedPathname === path || normalizedPathname.startsWith(path)
-        );
+        // Helper function to normalize paths for comparison (handle trailing slashes)
+        const normalizePathForComparison = (path: string) => path.replace(/\/+$/, '') || '/';
+        const currentPathNormalized = normalizePathForComparison(normalizedPathname);
+        
+        const isOnAuthenticatedPath = authenticatedPaths.some(path => {
+          const pathNormalized = normalizePathForComparison(path);
+          return currentPathNormalized === pathNormalized || 
+                 currentPathNormalized.startsWith(pathNormalized + '/');
+        });
+        const isOnPublicPath = publicPaths.some(path => {
+          const pathNormalized = normalizePathForComparison(path);
+          return currentPathNormalized === pathNormalized || 
+                 currentPathNormalized.startsWith(pathNormalized);
+        });
         
         // Check for intended destination first (for protected routes)
         const intendedPath = redirectService.getAndClearIntendedDestination();
@@ -132,8 +141,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           
           console.log('[AuthContext] Redirect decision:', decision);
           
-          // Only redirect if we're not already on the target path
-          if (normalizedPathname !== decision.path) {
+          // Only redirect if we're not already on the target path (using normalized comparison)
+          const targetPathNormalized = normalizePathForComparison(decision.path);
+          if (currentPathNormalized !== targetPathNormalized) {
             navigate(decision.path, { replace: true });
           }
         }

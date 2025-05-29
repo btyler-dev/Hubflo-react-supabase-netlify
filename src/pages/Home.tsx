@@ -15,7 +15,6 @@ import AgentCreationModal from "@/components/agent/AgentCreationModal";
 import { fetchAgents } from "@/services/templateService";
 import { getConsistentColor } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
-import { redirectService } from "@/services/redirectService";
 
 // Types for our analytics and agents
 interface Agent {
@@ -268,32 +267,6 @@ const Home = () => {
   const handleNavigateToDetail = (id: string) => {
     navigate(`/agents/${id}`);
   };
-
-  // Check if user should be redirected based on their state
-  useEffect(() => {
-    const checkRedirect = async () => {
-      if (isLoading || !user) return;
-
-      try {
-        const { path, reason } = await redirectService.getPostAuthRedirect(
-          userProfile || user,
-          organization,
-          false // not a new user
-        );
-
-        // If redirect service says user should go somewhere else, redirect them
-        // Only navigate if we're not already on the target path
-        if (path !== "/" && location.pathname !== path) {
-          console.log(`[Home] Redirecting user: ${reason}`);
-          navigate(path, { replace: true });
-        }
-      } catch (error) {
-        console.error("[Home] Error checking redirect:", error);
-      }
-    };
-
-    checkRedirect();
-  }, [user, userProfile, organization, isLoading, navigate, location.pathname]);
 
   // Show loading while checking
   if (isLoading) {
