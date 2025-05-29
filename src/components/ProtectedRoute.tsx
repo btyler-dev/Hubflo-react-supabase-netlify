@@ -1,6 +1,7 @@
 import { ReactNode, useState, useEffect } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { redirectService } from "@/services/redirectService";
 
 type ProtectedRouteProps = {
   children: ReactNode;
@@ -39,8 +40,11 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
 
   // Only redirect after the small buffer time has passed
   if (!user && shouldRedirect) {
-    // Save the current location they were trying to go to when redirected
-    return <Navigate to="/login" state={{ from: location }} replace />;
+    // Store the current location they were trying to go to
+    redirectService.setIntendedDestination(location.pathname);
+    
+    // Redirect to login
+    return <Navigate to="/login" replace />;
   }
 
   // If we have no user but haven't triggered redirect yet, show loading

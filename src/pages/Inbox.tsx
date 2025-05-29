@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import MainLayout from "@/components/layout/MainLayout";
 import ConversationList from "@/components/inbox/ConversationList";
 import ConversationDetails from "@/components/inbox/ConversationDetails";
@@ -9,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Tables } from "@/types/database.types";
 import { inboxService } from "@/services/inboxService";
+import { redirectService } from "@/services/redirectService";
 import PageHeader from "@/components/layout/PageHeader";
 import { cn } from "@/lib/utils";
 
@@ -54,7 +56,49 @@ const Inbox = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [loadingProgress, setLoadingProgress] = useState<string | null>(null);
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user, userProfile, organization, isLoading: authLoading } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  // Check if user should be redirected based on their state
+  useEffect(() => {
+    let isCancelled = false;
+    
+    const checkRedirect = async () => {
+      if (authLoading || !user || isCancelled) return;
+
+      try {
+        const { path, reason } = await redirectService.getPostAuthRedirect(
+          user,
+          organization,
+          false // not a new user
+        );
+
+        // Prevent navigation if component was unmounted during async operation
+        if (isCancelled) return;
+
+        // If redirect service says user should go somewhere else, redirect them
+        // Only navigate if we're not already on the target path
+        if (path !== "/" && location.pathname !== path) {
+          console.log(`[Inbox] Redirecting user: ${reason}`);
+          navigate(path, { replace: true });
+        }
+      } catch (error) {
+        console.error("[Inbox] Error checking redirect:", error);
+        // Don't show error toast for cancelled operations
+        if (!isCancelled) {
+          console.warn("[Inbox] Redirect check failed, user will remain on current page");
+        }
+      }
+    };
+
+    checkRedirect();
+    
+    // Cleanup function to prevent state updates after unmount
+    return () => {
+      isCancelled = true;
+    };
+  }, [user, organization, authLoading, navigate, location.pathname]);
 
   useEffect(() => {
     const fetchConversations = async () => {
@@ -99,11 +143,6 @@ const Inbox = () => {
     }
   }, [user, toast]);
 
-  // Filter conversations based on search term
-  const filteredConversations = inboxService.filterConversations(conversations, searchTerm);
-
-  console.log("Number of conversations after filtering:", filteredConversations.length);
-
   useEffect(() => {
     const channel = supabase
       .channel('public:conversations')
@@ -143,6 +182,25 @@ const Inbox = () => {
       supabase.removeChannel(channel);
     };
   }, [conversations.length, selectedConversation?.id]);
+
+  // Filter conversations based on search term
+  const filteredConversations = inboxService.filterConversations(conversations, searchTerm);
+
+  console.log("Number of conversations after filtering:", filteredConversations.length);
+
+  // Show loading while checking auth state
+  if (authLoading) {
+    return (
+      <MainLayout>
+        <div className="flex items-center justify-center min-h-screen">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
+            <p className="text-gray-600">Loading...</p>
+          </div>
+        </div>
+      </MainLayout>
+    );
+  }
 
   return (
     <MainLayout>

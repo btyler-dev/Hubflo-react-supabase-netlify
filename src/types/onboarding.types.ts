@@ -41,7 +41,7 @@ export interface OnboardingMeta {
   completed_steps: number[];
   started_at?: string;
   completed_at?: string;
-  temp_data?: Record<string, any>;
+  temp_data?: Record<string, unknown>;
 }
 
 export interface OnboardingData {

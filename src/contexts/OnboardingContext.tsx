@@ -74,12 +74,14 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
     
     // Type-safe access to organization properties with proper typing
     // Handle the fact that organization comes from the database with Json types
-    const orgData = organization as unknown as {
+    interface OrganizationWithOnboarding {
       company_size?: string;
       referral_source?: string;
-      onboarding_profile?: any; // Json type from database
-      onboarding_meta?: any; // Json type from database
-    };
+      onboarding_profile?: unknown; // Json type from database
+      onboarding_meta?: unknown; // Json type from database
+    }
+    
+    const orgData = organization as unknown as OrganizationWithOnboarding;
     
     return {
       company_size: orgData.company_size as CompanySize | undefined,

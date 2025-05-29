@@ -211,22 +211,16 @@ export function useRegisterForm() {
           "Your account and organization have been created. Please check your email to verify your account.",
       });
 
-      // Keep the loading screen active for a smooth transition to onboarding
-      console.log("Registration complete. Preparing onboarding...");
-      
-      // Add a brief delay to ensure all auth state is properly updated
-      await new Promise((resolve) => setTimeout(resolve, 500));
-
-      // Redirect to user onboarding for new users
-      console.log("Redirecting to user onboarding.");
-      navigate("/user-onboarding", {
-        state: {
-          message:
-            "Account created successfully! Please check your email to verify your account and select a plan to get started.",
-          fromRegistration: true, // Flag to indicate this is coming from registration
+      // Navigate with isNewUser state so AuthContext can properly redirect to onboarding
+      console.log("Registration completed successfully. Navigating with isNewUser state for proper redirect.");
+      navigate('/', { 
+        state: { 
+          isNewUser: true,
+          fromAuth: true 
         },
-        replace: true,
+        replace: true 
       });
+      
     } catch (error: any) {
       console.error("Registration error:", error);
       setCurrentStep(RegistrationStep.ERROR);
@@ -241,12 +235,9 @@ export function useRegisterForm() {
           error.message || "An unexpected error occurred during registration.",
       });
     } finally {
-      // Only hide loading screen on error - for successful registration, 
-      // keep it active until navigation to onboarding is complete
-      if (currentStep === RegistrationStep.ERROR) {
-        setIsLoading(false);
-        setShowLoadingScreen(false);
-      }
+      // Always reset loading states regardless of success or error
+      setIsLoading(false);
+      setShowLoadingScreen(false);
     }
   };
 

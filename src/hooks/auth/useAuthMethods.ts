@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useCallback } from "react";
 import { AuthError } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -6,10 +6,23 @@ import analytics from "@/hooks/useAnalytics";
 
 export function useAuthMethods(setIsLoading: (value: boolean) => void) {
   const { toast } = useToast();
+  
+  // Use useRef to track the visibility change handler within hook scope
+  // This prevents HMR leakage that occurs with module-level variables
+  const visibilityChangeHandlerRef = useRef<(() => void) | null>(null);
+
+  // Cleanup function to remove existing handler
+  const cleanupVisibilityHandler = useCallback(() => {
+    if (visibilityChangeHandlerRef.current) {
+      document.removeEventListener("visibilitychange", visibilityChangeHandlerRef.current);
+      visibilityChangeHandlerRef.current = null;
+    }
+  }, []);
 
   const signIn = async (email: string, password: string, rememberMe = true) => {
     try {
       setIsLoading(true);
+      
       const { data, error } = await supabase.auth.signInWithPassword({
         email,
         password,
@@ -24,10 +37,33 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
         return { error, redirectTo: null };
       }
 
-      // If "Remember me" is not checked, we'll set the session to expire after browser close
-      if (!rememberMe) {
-        // For Supabase, we handle this client-side since the API doesn't have a direct param
-        sessionStorage.setItem("auth-temp-session", "true");
+      // Handle remember me functionality after successful login
+      if (!rememberMe && data.session) {
+        // For non-persistent sessions, set an expiration marker
+        sessionStorage.setItem("auth-temporary-session", "true");
+        
+        // Remove any existing visibility change handler first to prevent duplicates
+        cleanupVisibilityHandler();
+        
+        // Create and store the new visibility change handler
+        // This is more reliable than beforeunload for async operations
+        visibilityChangeHandlerRef.current = () => {
+          if (document.visibilityState === 'hidden' && 
+              sessionStorage.getItem("auth-temporary-session")) {
+            // Clean up immediately to prevent multiple calls
+            sessionStorage.removeItem("auth-temporary-session");
+            
+            // Async signOut has more time to complete with visibilitychange
+            supabase.auth.signOut().catch(error => {
+              console.error('Error during automatic sign out:', error);
+            });
+          }
+        };
+        document.addEventListener("visibilitychange", visibilityChangeHandlerRef.current);
+      } else {
+        // For persistent sessions, clean up any existing handler
+        cleanupVisibilityHandler();
+        sessionStorage.removeItem("auth-temporary-session");
       }
 
       // Track sign in event in Segment
@@ -44,7 +80,8 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
         description: "You have successfully signed in.",
       });
 
-      return { error: null, redirectTo: "/user-onboarding" };
+      // Don't return a hardcoded redirect - let the auth state change handler decide
+      return { error: null, redirectTo: null };
     } catch (error) {
       toast({
         variant: "destructive",
@@ -119,8 +156,12 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
       analytics.reset();
 
       await supabase.auth.signOut();
-      // Clear any temporary session storage
-      sessionStorage.removeItem("auth-temp-session");
+      
+      // Clean up any temporary session storage and event listeners
+      sessionStorage.removeItem("auth-temporary-session");
+      
+      // Remove visibility change event listener if it exists
+      cleanupVisibilityHandler();
 
       toast({
         title: "Signed out",
