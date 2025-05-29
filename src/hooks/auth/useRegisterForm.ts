@@ -212,21 +212,22 @@ export function useRegisterForm() {
       });
 
       // Keep the loading screen active for a smooth transition to onboarding
-      console.log("Registration complete. Preparing onboarding...");
+      console.log("Registration complete. Letting AuthContext handle redirect.");
       
-      // Add a brief delay to ensure all auth state is properly updated
-      await new Promise((resolve) => setTimeout(resolve, 500));
-
-      // Redirect to user onboarding for new users
-      console.log("Redirecting to user onboarding.");
-      navigate("/user-onboarding", {
-        state: {
-          message:
-            "Account created successfully! Please check your email to verify your account and select a plan to get started.",
-          isNewUser: true, // Use isNewUser flag for consistency with redirect service
-        },
-        replace: true,
-      });
+      // Signal to AuthContext that this is a new user without redirecting
+      // Use replaceState to set the isNewUser flag for AuthContext to detect
+      window.history.replaceState(
+        { 
+          isNewUser: true,
+          message: "Account created successfully! Please check your email to verify your account and select a plan to get started."
+        }, 
+        '', 
+        window.location.pathname
+      );
+      
+      // Don't redirect here - let AuthContext handle the redirect based on user state
+      // The AuthContext will detect the SIGNED_IN event and isNewUser state from location
+      // The loading screen will remain active until AuthContext redirects appropriately
     } catch (error: any) {
       console.error("Registration error:", error);
       setCurrentStep(RegistrationStep.ERROR);

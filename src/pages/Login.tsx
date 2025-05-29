@@ -64,9 +64,9 @@ const Login = () => {
       );
 
       if (!error) {
-        // Mark that we're coming from auth for redirect handling
-        // The actual redirect will be handled by AuthContext based on user state
-        navigate(from, { replace: true, state: { fromAuth: true } });
+        // Don't redirect here - let AuthContext handle the redirect based on user state
+        // The AuthContext will detect the SIGNED_IN event and redirect appropriately
+        console.log('[Login] Sign in successful, letting AuthContext handle redirect');
       }
     } finally {
       setIsLoading(false);
