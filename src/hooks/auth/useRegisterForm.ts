@@ -211,23 +211,9 @@ export function useRegisterForm() {
           "Your account and organization have been created. Please check your email to verify your account.",
       });
 
-      // Keep the loading screen active for a smooth transition to onboarding
-      console.log("Registration complete. Letting AuthContext handle redirect.");
+      // Do NOT redirect here - let AuthContext handle it based on user state
+      console.log("Registration completed successfully. AuthContext will handle redirect.");
       
-      // Signal to AuthContext that this is a new user without redirecting
-      // Use replaceState to set the isNewUser flag for AuthContext to detect
-      window.history.replaceState(
-        { 
-          isNewUser: true,
-          message: "Account created successfully! Please check your email to verify your account and select a plan to get started."
-        }, 
-        '', 
-        window.location.pathname
-      );
-      
-      // Don't redirect here - let AuthContext handle the redirect based on user state
-      // The AuthContext will detect the SIGNED_IN event and isNewUser state from location
-      // The loading screen will remain active until AuthContext redirects appropriately
     } catch (error: any) {
       console.error("Registration error:", error);
       setCurrentStep(RegistrationStep.ERROR);

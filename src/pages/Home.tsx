@@ -15,6 +15,7 @@ import AgentCreationModal from "@/components/agent/AgentCreationModal";
 import { fetchAgents } from "@/services/templateService";
 import { getConsistentColor } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import { redirectService } from "@/services/redirectService";
 
 // Types for our analytics and agents
 interface Agent {
@@ -41,7 +42,7 @@ interface Conversation {
 }
 
 const Home = () => {
-  const { user, userProfile, organization } = useAuth();
+  const { user, userProfile, organization, isLoading } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
   const [agents, setAgents] = useState<Agent[]>([]);
@@ -266,6 +267,43 @@ const Home = () => {
   const handleNavigateToDetail = (id: string) => {
     navigate(`/agents/${id}`);
   };
+
+  // Check if user should be redirected based on their state
+  useEffect(() => {
+    const checkRedirect = async () => {
+      if (isLoading || !user) return;
+
+      try {
+        const { path, reason } = await redirectService.getPostAuthRedirect(
+          userProfile || user,
+          organization,
+          false // not a new user
+        );
+
+        // If redirect service says user should go somewhere else, redirect them
+        if (path !== "/") {
+          console.log(`[Home] Redirecting user: ${reason}`);
+          navigate(path, { replace: true });
+        }
+      } catch (error) {
+        console.error("[Home] Error checking redirect:", error);
+      }
+    };
+
+    checkRedirect();
+  }, [user, userProfile, organization, isLoading, navigate]);
+
+  // Show loading while checking
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <MainLayout>

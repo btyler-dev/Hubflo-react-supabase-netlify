@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import MainLayout from "@/components/layout/MainLayout";
 import ConversationList from "@/components/inbox/ConversationList";
 import ConversationDetails from "@/components/inbox/ConversationDetails";
@@ -9,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Tables } from "@/types/database.types";
 import { inboxService } from "@/services/inboxService";
+import { redirectService } from "@/services/redirectService";
 import PageHeader from "@/components/layout/PageHeader";
 import { cn } from "@/lib/utils";
 
@@ -54,7 +56,47 @@ const Inbox = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [loadingProgress, setLoadingProgress] = useState<string | null>(null);
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user, userProfile, organization, isLoading: authLoading } = useAuth();
+  const navigate = useNavigate();
+
+  // Check if user should be redirected based on their state
+  useEffect(() => {
+    const checkRedirect = async () => {
+      if (authLoading || !user) return;
+
+      try {
+        const { path, reason } = await redirectService.getPostAuthRedirect(
+          userProfile || user,
+          organization,
+          false // not a new user
+        );
+
+        // If redirect service says user should go somewhere else, redirect them
+        if (path !== "/") {
+          console.log(`[Inbox] Redirecting user: ${reason}`);
+          navigate(path, { replace: true });
+        }
+      } catch (error) {
+        console.error("[Inbox] Error checking redirect:", error);
+      }
+    };
+
+    checkRedirect();
+  }, [user, userProfile, organization, authLoading, navigate]);
+
+  // Show loading while checking auth state
+  if (authLoading) {
+    return (
+      <MainLayout>
+        <div className="flex items-center justify-center min-h-screen">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
+            <p className="text-gray-600">Loading...</p>
+          </div>
+        </div>
+      </MainLayout>
+    );
+  }
 
   useEffect(() => {
     const fetchConversations = async () => {
