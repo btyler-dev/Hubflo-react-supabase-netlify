@@ -62,8 +62,10 @@ const Inbox = () => {
 
   // Check if user should be redirected based on their state
   useEffect(() => {
+    let isCancelled = false;
+    
     const checkRedirect = async () => {
-      if (authLoading || !user) return;
+      if (authLoading || !user || isCancelled) return;
 
       try {
         const { path, reason } = await redirectService.getPostAuthRedirect(
@@ -71,6 +73,9 @@ const Inbox = () => {
           organization,
           false // not a new user
         );
+
+        // Prevent navigation if component was unmounted during async operation
+        if (isCancelled) return;
 
         // If redirect service says user should go somewhere else, redirect them
         // Only navigate if we're not already on the target path
@@ -80,10 +85,19 @@ const Inbox = () => {
         }
       } catch (error) {
         console.error("[Inbox] Error checking redirect:", error);
+        // Don't show error toast for cancelled operations
+        if (!isCancelled) {
+          console.warn("[Inbox] Redirect check failed, user will remain on current page");
+        }
       }
     };
 
     checkRedirect();
+    
+    // Cleanup function to prevent state updates after unmount
+    return () => {
+      isCancelled = true;
+    };
   }, [user, organization, authLoading, navigate, location.pathname]);
 
   useEffect(() => {

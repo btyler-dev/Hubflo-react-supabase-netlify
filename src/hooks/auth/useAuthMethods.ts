@@ -33,7 +33,12 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
         // For non-persistent sessions, set an expiration marker
         sessionStorage.setItem("auth-temporary-session", "true");
         
-        // Create and store the beforeunload handler
+        // Remove any existing beforeunload handler first to prevent duplicates
+        if (beforeUnloadHandler) {
+          window.removeEventListener("beforeunload", beforeUnloadHandler);
+        }
+        
+        // Create and store the new beforeunload handler
         beforeUnloadHandler = () => {
           if (sessionStorage.getItem("auth-temporary-session")) {
             supabase.auth.signOut();

@@ -159,8 +159,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
         const isOnPublicPath = publicPaths.some(path => {
           const pathNormalized = normalizePathForComparison(path);
+          // Handle paths that already end with '/' (like '/chat/', '/auth/')
+          const pathWithSlash = pathNormalized.endsWith('/') ? pathNormalized : pathNormalized + '/';
           return currentPathNormalized === pathNormalized || 
-                 currentPathNormalized.startsWith(pathNormalized);
+                 currentPathNormalized.startsWith(pathWithSlash);
         });
         
         // Check for intended destination first (for protected routes)
