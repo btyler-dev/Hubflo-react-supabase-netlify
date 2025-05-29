@@ -1,0 +1,29 @@
+#!/bin/sh
+
+# Check if this is a migration-related commit
+MIGRATION_FILES=$(git diff --cached --name-only | grep "supabase/migrations/" || true)
+
+if [ -n "$MIGRATION_FILES" ]; then
+  echo "🗃️ Migration files detected in commit..."
+  
+  # Just provide helpful suggestions for migration commits
+  if ! grep -qi "migration\|migrate\|schema\|database\|db\|table\|column\|index\|constraint" "$1"; then
+    echo ""
+    echo "💡 Helpful tip: Consider mentioning migration-related keywords for better tracking:"
+    echo "   Examples: migration, schema, database, table, column, etc."
+    echo "   This helps teammates understand database changes at a glance."
+    echo ""
+  fi
+  
+  echo "✅ Migration commit detected and processed!"
+fi
+
+# Basic sanity check - only block extremely long commit messages
+VERY_LONG_REGEX='^.{1,200}$'
+if ! grep -qE "$VERY_LONG_REGEX" "$1"; then
+  echo "⚠️  Commit message is very long (200+ characters)."
+  echo "💡 Consider keeping it concise for better readability."
+  echo "✅ Proceeding anyway..."
+fi
+
+echo "✅ Commit message validation completed!"

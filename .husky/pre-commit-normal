@@ -1,0 +1,63 @@
+#!/bin/sh
+
+echo "🔍 Running pre-commit checks..."
+
+# 1. Validate migrations first
+echo "📋 Validating migration files..."
+npm run db:validate
+if [ $? -ne 0 ]; then
+  echo "❌ Migration validation failed. Please fix migration issues before committing."
+  echo "💡 Run 'npm run db:fix' to automatically fix common issues"
+  exit 1
+fi
+
+# 2. Check if any migration files changed
+MIGRATION_CHANGES=$(git diff --cached --name-only | grep "supabase/migrations/" || true)
+
+if [ -n "$MIGRATION_CHANGES" ]; then
+  echo "🗃️ Migration files changed, running additional checks..."
+  
+  # Test that migrations can run (optional - warn but don't block)
+  echo "🧪 Testing migration execution..."
+  npm run db:reset > /dev/null 2>&1
+  npm run db:push > /dev/null 2>&1
+  
+  if [ $? -ne 0 ]; then
+    echo "⚠️  Migration execution test failed."
+    echo "💡 This might be due to local setup issues. Consider running:"
+    echo "   npm run db:setup"
+    echo ""
+    echo "🤔 Do you want to proceed anyway? [y/N]"
+    read -r response
+    if [[ ! "$response" =~ ^[Yy]$ ]]; then
+      echo "❌ Commit cancelled. Please fix migration issues first."
+      exit 1
+    fi
+    echo "✅ Proceeding as requested..."
+  else
+    # Generate fresh types only if migration test passed
+    echo "🔄 Generating TypeScript types..."
+    npm run db:types
+    
+    # Add generated types to commit if they changed
+    git add src/types/database.types.ts 2>/dev/null || true
+    
+    echo "✅ Migration checks passed!"
+  fi
+fi
+
+# 3. Run lint-staged for other files (make this optional too)
+echo "🎨 Running code formatting and linting..."
+npx lint-staged
+if [ $? -ne 0 ]; then
+  echo "⚠️  Code formatting or linting issues found."
+  echo "💡 Most issues have been auto-fixed. Please review and re-commit."
+  echo "🤔 Do you want to proceed anyway? [y/N]"
+  read -r response
+  if [[ ! "$response" =~ ^[Yy]$ ]]; then
+    echo "❌ Commit cancelled. Please review the changes."
+    exit 1
+  fi
+fi
+
+echo "✅ Pre-commit checks completed!"

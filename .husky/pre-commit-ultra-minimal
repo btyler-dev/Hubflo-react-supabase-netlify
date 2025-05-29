@@ -1,0 +1,32 @@
+#!/bin/sh
+
+echo "🔍 Ultra-minimal pre-commit checks..."
+
+# Only check for obviously bad migration file names
+MIGRATION_CHANGES=$(git diff --cached --name-only | grep "supabase/migrations/" || true)
+
+if [ -n "$MIGRATION_CHANGES" ]; then
+  echo "🗃️ Migration files detected..."
+  
+  # Only check for basic naming issues (no full validation)
+  for file in $MIGRATION_CHANGES; do
+    filename=$(basename "$file")
+    if [[ ! "$filename" =~ ^[0-9]{14}_.*\.sql$ ]]; then
+      echo "⚠️  Migration file doesn't follow naming convention: $filename"
+      echo "💡 Expected format: YYYYMMDDHHMMSS_description.sql"
+      echo "🤔 Do you want to proceed anyway? [y/N]"
+      read -r response
+      if [[ ! "$response" =~ ^[Yy]$ ]]; then
+        echo "❌ Commit cancelled."
+        exit 1
+      fi
+    fi
+  done
+  
+  echo "✅ Migration files look OK!"
+fi
+
+# Just format code quietly
+npx lint-staged --quiet 2>/dev/null || true
+
+echo "✅ Ultra-minimal checks completed!" 

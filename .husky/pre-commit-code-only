@@ -1,0 +1,8 @@
+#!/bin/sh
+
+echo "🎨 Code-only pre-commit checks..."
+
+# Just format and lint code, no migration validation
+npx lint-staged
+
+echo "✅ Code formatting completed!" 

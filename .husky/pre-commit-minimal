@@ -1,0 +1,23 @@
+#!/bin/sh
+
+echo "🔍 Running minimal pre-commit checks..."
+
+# Only validate migration file names and basic structure
+MIGRATION_CHANGES=$(git diff --cached --name-only | grep "supabase/migrations/" || true)
+
+if [ -n "$MIGRATION_CHANGES" ]; then
+  echo "🗃️ Migration files detected, running basic validation..."
+  npm run db:validate
+  if [ $? -ne 0 ]; then
+    echo "❌ Migration file validation failed."
+    echo "💡 Run 'npm run db:fix' to fix naming and structure issues"
+    exit 1
+  fi
+  echo "✅ Migration files look good!"
+fi
+
+# Just format code, don't enforce strict linting
+echo "🎨 Auto-formatting code..."
+npx lint-staged --allow-empty
+
+echo "✅ Minimal checks completed!" 

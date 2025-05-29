@@ -1,0 +1,71 @@
+#!/bin/sh
+
+echo "🚀 Running pre-push checks..."
+
+# 1. Validate that local migrations are in sync
+echo "🔄 Checking migration state..."
+npm run db:validate
+
+if [ $? -ne 0 ]; then
+  echo "❌ Migration validation failed."
+  echo "💡 Run: npm run db:fix to automatically fix migration issues"
+  echo "🤔 Do you want to push anyway? [y/N]"
+  read -r response
+  if [[ ! "$response" =~ ^[Yy]$ ]]; then
+    echo "❌ Push cancelled."
+    exit 1
+  fi
+  echo "✅ Proceeding as requested..."
+fi
+
+# 2. Test complete migration sequence (make this optional)
+echo "🧪 Testing complete migration sequence..."
+npm run db:reset > /dev/null 2>&1
+npm run db:push > /dev/null 2>&1
+
+if [ $? -ne 0 ]; then
+  echo "⚠️  Migration sequence test failed."
+  echo "💡 This might be due to local setup. Consider running: npm run db:setup"
+  echo "🤔 Do you want to continue pushing? [y/N]"
+  read -r response
+  if [[ ! "$response" =~ ^[Yy]$ ]]; then
+    echo "❌ Push cancelled."
+    exit 1
+  fi
+  echo "✅ Proceeding as requested..."
+fi
+
+# 3. Check TypeScript types (warn but don't block)
+echo "📝 Checking TypeScript types..."
+npm run db:types
+TYPES_CHANGED=$(git diff --name-only src/types/database.types.ts)
+
+if [ -n "$TYPES_CHANGED" ]; then
+  echo "⚠️  Database types appear to be out of sync."
+  echo "💡 Consider running: npm run db:types && git add src/types/database.types.ts"
+  echo "🤔 Do you want to push anyway? [y/N]"
+  read -r response
+  if [[ ! "$response" =~ ^[Yy]$ ]]; then
+    echo "❌ Push cancelled. Please update types first."
+    exit 1
+  fi
+  echo "✅ Proceeding as requested..."
+fi
+
+# 4. Quick build check (optional)
+echo "🔍 Running quick build check..."
+npm run build > /dev/null 2>&1
+if [ $? -ne 0 ]; then
+  echo "⚠️  Build failed."
+  echo "💡 You might want to fix build errors before pushing to avoid CI failures."
+  echo "🤔 Do you want to push anyway? [y/N]"
+  read -r response
+  if [[ ! "$response" =~ ^[Yy]$ ]]; then
+    echo "❌ Push cancelled. Please fix build errors."
+    exit 1
+  fi
+  echo "✅ Proceeding as requested..."
+fi
+
+echo "✅ Pre-push checks completed!"
+echo "🎉 Pushing to remote repository..."

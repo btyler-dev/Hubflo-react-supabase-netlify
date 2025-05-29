@@ -11,7 +11,24 @@
     "preview": "vite preview",
     "update:types": "npx supabase gen types typescript --project-id \"gvaimfxjrywshlnkxrbi\" --schema public > src/types/database.types.ts",
     "email:build": "email build --dir supabase/functions/emails",
-    "email:dev": "email dev --dir supabase/functions/emails"
+    "email:dev": "email dev --dir supabase/functions/emails",
+    "prepare": "husky",
+    "db:validate": "node scripts/validate-migrations.cjs",
+    "db:reset": "supabase db reset --local",
+    "db:push": "supabase db push --local",
+    "db:types": "supabase gen types typescript --local > src/types/database.types.ts",
+    "db:new": "supabase migration new",
+    "db:status": "supabase migration list",
+    "db:setup": "npm run db:reset && npm run db:push && npm run db:types",
+    "db:fix": "chmod +x scripts/fix-migrations.sh && ./scripts/fix-migrations.sh",
+    "format": "prettier --write \"src/**/*.{js,jsx,ts,tsx,json,css,md}\"",
+    "format:check": "prettier --check \"src/**/*.{js,jsx,ts,tsx,json,css,md}\"",
+    "husky:strict": "cp .husky/pre-commit-strict .husky/pre-commit 2>/dev/null || echo 'Strict mode not available'",
+    "husky:normal": "cp .husky/pre-commit-normal .husky/pre-commit && echo '✅ Switched to normal validation mode'",
+    "husky:minimal": "cp .husky/pre-commit-minimal .husky/pre-commit && echo '✅ Switched to minimal validation mode'",
+    "husky:ultra": "cp .husky/pre-commit-ultra-minimal .husky/pre-commit && echo '✅ Switched to ultra-minimal validation mode'",
+    "husky:code-only": "cp .husky/pre-commit-code-only .husky/pre-commit && echo '✅ Switched to code-only validation mode (no migration checks)'",
+    "husky:off": "echo '#!/bin/sh' > .husky/pre-commit && echo 'echo \"⚠️ All validation disabled!\"' >> .husky/pre-commit && chmod +x .husky/pre-commit && echo '🚫 All validation disabled'"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",
@@ -82,16 +99,32 @@
     "@vitejs/plugin-react-swc": "^3.5.0",
     "autoprefixer": "^10.4.20",
     "eslint": "^9.9.0",
+    "eslint-config-prettier": "^10.1.5",
     "eslint-plugin-react-hooks": "^5.1.0-rc.0",
     "eslint-plugin-react-refresh": "^0.4.9",
     "globals": "^15.9.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.1.0",
     "lovable-tagger": "^1.1.7",
     "postcss": "^8.4.47",
+    "prettier": "^3.5.3",
     "react-email": "4.0.11",
     "supabase": "^2.20.12",
     "tailwindcss": "^3.4.11",
     "typescript": "^5.5.3",
     "typescript-eslint": "^8.0.1",
     "vite": "^5.4.1"
+  },
+  "lint-staged": {
+    "*.{js,jsx,ts,tsx}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,css,md}": [
+      "prettier --write"
+    ],
+    "supabase/migrations/*.sql": [
+      "node scripts/validate-migrations.cjs"
+    ]
   }
 }
