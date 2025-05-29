@@ -24,7 +24,7 @@ export interface RedirectDecision {
 export type AuthUser = Tables<"profiles"> | User | {
   id: string;
   email?: string;
-  user_metadata?: Record<string, any>;
+  user_metadata?: Record<string, unknown>;
 };
 
 export const redirectService = {
@@ -84,7 +84,13 @@ export const redirectService = {
 
     // 5. No subscription - check onboarding status
     // First check the onboarding_meta JSON field
-    const onboardingMeta = organization.onboarding_meta as any;
+    interface OnboardingMeta {
+      completed?: boolean;
+      current_step?: number;
+      completed_steps?: number[];
+    }
+    
+    const onboardingMeta = organization.onboarding_meta as OnboardingMeta | null;
     const isOnboardingCompleted = onboardingMeta?.completed === true;
 
     console.log('[RedirectService] Checking onboarding status:', {

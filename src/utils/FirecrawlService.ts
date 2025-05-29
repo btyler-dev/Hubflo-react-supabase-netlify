@@ -5,13 +5,13 @@ interface CrawlResponse {
   total?: number;
   creditsUsed?: number;
   expiresAt?: string;
-  data?: any[];
+  data?: unknown[];
   error?: string;
   details?: string;
 }
 
 export class FirecrawlService {
-  static async crawlWebsite(url: string): Promise<{ success: boolean; error?: string; data?: any }> {
+  static async crawlWebsite(url: string): Promise<{ success: boolean; error?: string; data?: unknown }> {
     try {
       console.log('Starting crawl for URL:', url);
       
@@ -81,7 +81,7 @@ export class FirecrawlService {
     }
   }
 
-  private static async pollCrawlStatus(id: string): Promise<{ success: boolean; error?: string; data?: any }> {
+  private static async pollCrawlStatus(id: string): Promise<{ success: boolean; error?: string; data?: unknown }> {
     console.log('Polling crawl status for ID:', id);
     
     let isCompleted = false;
@@ -136,11 +136,13 @@ export class FirecrawlService {
         
         if (result.status === 'completed') {
           console.log('Crawl completed successfully');
+          isCompleted = true;
           return { success: true, data: result };
         }
         
         if (result.status === 'failed') {
           console.error('Crawl failed:', result);
+          isCompleted = true;
           return { success: false, error: 'Crawl failed' };
         }
         

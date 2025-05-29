@@ -86,20 +86,6 @@ const Inbox = () => {
     checkRedirect();
   }, [user, userProfile, organization, authLoading, navigate, location.pathname]);
 
-  // Show loading while checking auth state
-  if (authLoading) {
-    return (
-      <MainLayout>
-        <div className="flex items-center justify-center min-h-screen">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-            <p className="text-gray-600">Loading...</p>
-          </div>
-        </div>
-      </MainLayout>
-    );
-  }
-
   useEffect(() => {
     const fetchConversations = async () => {
       try {
@@ -143,11 +129,6 @@ const Inbox = () => {
     }
   }, [user, toast]);
 
-  // Filter conversations based on search term
-  const filteredConversations = inboxService.filterConversations(conversations, searchTerm);
-
-  console.log("Number of conversations after filtering:", filteredConversations.length);
-
   useEffect(() => {
     const channel = supabase
       .channel('public:conversations')
@@ -187,6 +168,25 @@ const Inbox = () => {
       supabase.removeChannel(channel);
     };
   }, [conversations.length, selectedConversation?.id]);
+
+  // Filter conversations based on search term
+  const filteredConversations = inboxService.filterConversations(conversations, searchTerm);
+
+  console.log("Number of conversations after filtering:", filteredConversations.length);
+
+  // Show loading while checking auth state
+  if (authLoading) {
+    return (
+      <MainLayout>
+        <div className="flex items-center justify-center min-h-screen">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
+            <p className="text-gray-600">Loading...</p>
+          </div>
+        </div>
+      </MainLayout>
+    );
+  }
 
   return (
     <MainLayout>

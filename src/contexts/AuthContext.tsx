@@ -160,8 +160,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     organization,
     lastAuthEvent,
     location.pathname,
-    location.state?.fromAuth,
-    location.state?.isNewUser,
+    location.state,
     navigate,
     authenticatedPaths,
     publicPaths
