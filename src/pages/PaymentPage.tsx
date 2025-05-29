@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -15,6 +15,7 @@ export default function PaymentPage() {
   const { user, organization } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const isMountedRef = useRef(true);
 
   // Redirect to login if not authenticated
   if (!user) {
@@ -22,7 +23,15 @@ export default function PaymentPage() {
   }
 
   useEffect(() => {
+    // Set mounted flag
+    isMountedRef.current = true;
+    
     fetchPlans();
+    
+    // Cleanup function
+    return () => {
+      isMountedRef.current = false;
+    };
   }, []);
 
   const fetchPlans = async () => {
@@ -41,15 +50,23 @@ export default function PaymentPage() {
         features: plan.plan_features[0], // Since we use inner join, we know there's exactly one feature set per plan
       }));
 
-      setPlans(plansWithFeatures);
+      // Only update state if component is still mounted
+      if (isMountedRef.current) {
+        setPlans(plansWithFeatures);
+      }
     } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Error loading plans",
-        description: error.message,
-      });
+      if (isMountedRef.current) {
+        toast({
+          variant: "destructive",
+          title: "Error loading plans",
+          description: error.message,
+        });
+      }
     } finally {
-      setLoading(false);
+      // Only update state if component is still mounted
+      if (isMountedRef.current) {
+        setLoading(false);
+      }
     }
   };
 
@@ -75,9 +92,21 @@ export default function PaymentPage() {
           },
         }
       );
-      if (error || !data?.url) {
-        throw error || new Error("No session URL returned");
+      
+      // Check for both types of errors
+      if (error) {
+        throw error;
       }
+      
+      // Check for errors in the response data
+      if (data?.error) {
+        throw new Error(data.error);
+      }
+      
+      if (!data?.url) {
+        throw new Error("No session URL returned");
+      }
+      
       // Redirect to Stripe session URL
       window.location.href = data.url;
     } catch (error: any) {

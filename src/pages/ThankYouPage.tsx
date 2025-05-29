@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Home } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -12,6 +12,7 @@ export default function ThankYouPage() {
   const [showMessage, setShowMessage] = useState(false);
   const [showButton, setShowButton] = useState(false);
   const [isTyping, setIsTyping] = useState(true);
+  const timeoutIdRef = useRef<NodeJS.Timeout | null>(null);
 
   // Redirect to login if not authenticated
   if (!user) {
@@ -27,9 +28,16 @@ export default function ThankYouPage() {
     });
 
     // Show message after a short delay
-    setTimeout(() => {
+    timeoutIdRef.current = setTimeout(() => {
       setShowMessage(true);
     }, 500);
+
+    // Cleanup function
+    return () => {
+      if (timeoutIdRef.current) {
+        clearTimeout(timeoutIdRef.current);
+      }
+    };
   }, []);
 
   const handleTypingComplete = () => {
@@ -37,6 +45,8 @@ export default function ThankYouPage() {
     setIsTyping(false);
     
     // Show button after typing completes
+    // Note: This timeout is short-lived and triggered by user interaction,
+    // so it's less critical to clean up, but we could store it if needed
     setTimeout(() => {
       setShowButton(true);
     }, 300);

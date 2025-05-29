@@ -15,7 +15,20 @@ const supabaseClient = createClient(
 // Secure domain configuration - prevents open redirect attacks
 // This fixes a security vulnerability where the origin header could be spoofed
 // to redirect users to malicious sites after payment
-const ALLOWED_REDIRECT_DOMAIN = Deno.env.get("ALLOWED_REDIRECT_DOMAIN") || "https://app.hubflo.com";
+const ALLOWED_REDIRECT_DOMAIN = Deno.env.get("ALLOWED_REDIRECT_DOMAIN");
+
+// Validate redirect domain configuration
+if (!ALLOWED_REDIRECT_DOMAIN) {
+  console.warn(
+    "⚠️  WARNING: ALLOWED_REDIRECT_DOMAIN environment variable is not set. " +
+    "Using default production domain 'https://app.hubflo.com'. " +
+    "This may cause redirect issues in development/staging environments. " +
+    "Please set ALLOWED_REDIRECT_DOMAIN to your environment's domain."
+  );
+}
+
+// Use the environment variable or fall back to production domain
+const redirectDomain = ALLOWED_REDIRECT_DOMAIN || "https://app.hubflo.com";
 
 serve(async (req) => {
   // Handle CORS preflight requests
@@ -95,8 +108,8 @@ serve(async (req) => {
             quantity: 1,
           },
         ],
-        success_url: `${ALLOWED_REDIRECT_DOMAIN}/thank-you`,
-        cancel_url: `${ALLOWED_REDIRECT_DOMAIN}/payment`,
+        success_url: `${redirectDomain}/thank-you`,
+        cancel_url: `${redirectDomain}/payment`,
         mode: "subscription",
         allow_promotion_codes: true,
         subscription_data: {
@@ -153,7 +166,7 @@ serve(async (req) => {
           after_completion: {
             type: "redirect",
             redirect: {
-              return_url: `${ALLOWED_REDIRECT_DOMAIN}/thank-you`,
+              return_url: `${redirectDomain}/thank-you`,
             },
           },
         },
