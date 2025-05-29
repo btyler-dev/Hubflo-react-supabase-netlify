@@ -1,36 +1,108 @@
-import React from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Check, CreditCard, ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Loader2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Navigate, useNavigate } from 'react-router-dom';
+import { Plan } from '@/types/supabase';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+import AvailablePlansTab from '@/components/pricing/AvailablePlansTab';
 
 export default function PaymentPage() {
+  const [plans, setPlans] = useState<Plan[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [processing, setProcessing] = useState(false);
   const { user, organization } = useAuth();
   const navigate = useNavigate();
+  const { toast } = useToast();
 
   // Redirect to login if not authenticated
   if (!user) {
     return <Navigate to="/login" replace />;
   }
 
-  // No onboarding checks - anyone can access payment page
+  useEffect(() => {
+    fetchPlans();
+  }, []);
 
-  const handleSubscribe = () => {
-    // TODO: Implement actual payment processing
-    console.log('Redirecting to payment processor...');
-    alert('Payment processing would be implemented here');
+  const fetchPlans = async () => {
+    try {
+      const { data: plansData, error: plansError } = await supabase
+        .from("plans")
+        .select("*, plan_features!inner(*)")
+        .eq("is_active", true)
+        .order("monthly_price");
+
+      if (plansError) throw plansError;
+
+      // Transform the data to match our Plan type
+      const plansWithFeatures = plansData.map((plan) => ({
+        ...plan,
+        features: plan.plan_features[0], // Since we use inner join, we know there's exactly one feature set per plan
+      }));
+
+      setPlans(plansWithFeatures);
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Error loading plans",
+        description: error.message,
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleSkip = () => {
-    // Redirect to home for now
-    navigate('/home');
+  const handleSubscribe = async (planId: string) => {
+    if (!organization?.id) {
+      toast({
+        variant: "destructive",
+        title: "Organization not found",
+        description: "Please try logging in again.",
+      });
+      return;
+    }
+
+    setProcessing(true);
+    try {
+      // Use Supabase Edge Function to handle Stripe logic securely
+      const { data, error } = await supabase.functions.invoke(
+        "create-stripe-checkout",
+        {
+          body: {
+            organizationId: organization.id,
+            planId,
+          },
+        }
+      );
+      if (error || !data?.url) {
+        throw error || new Error("No session URL returned");
+      }
+      // Redirect to Stripe session URL
+      window.location.href = data.url;
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Error creating subscription",
+        description: error.message,
+      });
+    } finally {
+      setProcessing(false);
+    }
   };
 
   const handleBack = () => {
     // Navigate back to onboarding
-    navigate('/onboarding');
+    navigate('/user-onboarding');
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-50 py-8 relative">
@@ -47,96 +119,20 @@ export default function PaymentPage() {
         </Button>
       </div>
 
-      <div className="container mx-auto px-4 max-w-4xl">
-        <div className="text-center mb-8">
+      <div className="container mx-auto px-4 max-w-7xl">
+        <div className="text-center mb-12">
           <h1 className="text-3xl font-bold mb-2">🎉 Welcome to Hubflo!</h1>
           <p className="text-lg text-muted-foreground">
             You're almost ready to launch your AI agent. Choose your plan to get started.
           </p>
         </div>
 
-        <div className="grid md:grid-cols-2 gap-8">
-          {/* Free Plan */}
-          <Card className="relative">
-            <CardHeader>
-              <CardTitle className="text-xl">Free Plan</CardTitle>
-              <CardDescription>Perfect for getting started</CardDescription>
-              <div className="text-3xl font-bold">$0<span className="text-lg font-normal">/month</span></div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <Check className="h-4 w-4 text-green-500" />
-                  <span className="text-sm">1 AI Agent</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Check className="h-4 w-4 text-green-500" />
-                  <span className="text-sm">100 conversations/month</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Check className="h-4 w-4 text-green-500" />
-                  <span className="text-sm">Basic templates</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Check className="h-4 w-4 text-green-500" />
-                  <span className="text-sm">Email support</span>
-                </div>
-              </div>
-              <Button 
-                variant="outline" 
-                className="w-full"
-                onClick={handleSkip}
-              >
-                Start Free
-              </Button>
-            </CardContent>
-          </Card>
-
-          {/* Pro Plan */}
-          <Card className="relative border-primary">
-            <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
-              <span className="bg-primary text-primary-foreground px-3 py-1 rounded-full text-sm font-medium">
-                Recommended
-              </span>
-            </div>
-            <CardHeader>
-              <CardTitle className="text-xl">Pro Plan</CardTitle>
-              <CardDescription>For growing businesses</CardDescription>
-              <div className="text-3xl font-bold">$29<span className="text-lg font-normal">/month</span></div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <Check className="h-4 w-4 text-green-500" />
-                  <span className="text-sm">5 AI Agents</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Check className="h-4 w-4 text-green-500" />
-                  <span className="text-sm">1,000 conversations/month</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Check className="h-4 w-4 text-green-500" />
-                  <span className="text-sm">Advanced templates</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Check className="h-4 w-4 text-green-500" />
-                  <span className="text-sm">Custom branding</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Check className="h-4 w-4 text-green-500" />
-                  <span className="text-sm">Priority support</span>
-                </div>
-              </div>
-              <Button 
-                className="w-full"
-                onClick={handleSubscribe}
-              >
-                <CreditCard className="h-4 w-4 mr-2" />
-                Subscribe Now
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
+        <AvailablePlansTab
+          plans={plans}
+          organization={organization}
+          processing={processing}
+          onSubscribe={handleSubscribe}
+        />
 
         <div className="text-center mt-8">
           <p className="text-sm text-muted-foreground">

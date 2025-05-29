@@ -50,6 +50,7 @@ import AuthCallback from "@/pages/AuthCallback";
 import Home from "@/pages/Home";
 import PricingPage from "@/pages/pricing/PricingPage";
 import AccountSettingsPage from "@/pages/settings/AccountSettingsPage";
+import ThankYouPage from "@/pages/ThankYouPage";
 import "./App.css";
 
 export default function App() {
@@ -108,6 +109,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <PaymentPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/thank-you"
+            element={
+              <ProtectedRoute>
+                <ThankYouPage />
               </ProtectedRoute>
             }
           />

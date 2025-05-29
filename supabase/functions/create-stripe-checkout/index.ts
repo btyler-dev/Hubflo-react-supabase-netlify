@@ -90,8 +90,8 @@ serve(async (req) => {
             quantity: 1,
           },
         ],
-        success_url: `${req.headers.get("origin") || "https://yourdomain.com"}/pricing`,
-        cancel_url: `${req.headers.get("origin") || "https://yourdomain.com"}/pricing`,
+        success_url: `${req.headers.get("origin") || "https://yourdomain.com"}/thank-you`,
+        cancel_url: `${req.headers.get("origin") || "https://yourdomain.com"}/payment`,
         mode: "subscription",
         allow_promotion_codes: true,
         subscription_data: {
@@ -148,7 +148,7 @@ serve(async (req) => {
           after_completion: {
             type: "redirect",
             redirect: {
-              return_url: `${req.headers.get("origin") || "https://yourdomain.com"}/pricing`,
+              return_url: `${req.headers.get("origin") || "https://yourdomain.com"}/thank-you`,
             },
           },
         },
