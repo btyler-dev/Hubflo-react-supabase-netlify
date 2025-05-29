@@ -47,9 +47,9 @@ const Login = () => {
     },
   });
 
-  // If user is already logged in, redirect to where they came from
+  // If user is already logged in, don't render login form - AuthContext will handle redirect
   if (user) {
-    navigate(from, { replace: true });
+    console.log('[Login] User already authenticated, AuthContext will handle redirect');
     return null;
   }
 

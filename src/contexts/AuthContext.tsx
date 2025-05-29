@@ -82,9 +82,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return;
         }
         
-        // Only handle redirects for sign in events
-        if (lastAuthEvent !== 'SIGNED_IN' && lastAuthEvent !== 'USER_UPDATED') {
-          console.log('[AuthContext] Skipping redirect - not a sign in event');
+        // Only handle redirects for sign in events OR when user exists but no auth event (hard refresh)
+        if (lastAuthEvent !== 'SIGNED_IN' && lastAuthEvent !== 'USER_UPDATED' && 
+            !(lastAuthEvent === null && user)) {
+          console.log('[AuthContext] Skipping redirect - not a sign in event or hard refresh');
           return;
         }
         
@@ -101,11 +102,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           organization: organization?.id
         });
         
+        // Extract pathname without query strings for proper path matching
+        const normalizedPathname = location.pathname;
+        
         const isOnAuthenticatedPath = authenticatedPaths.some(path => 
-          location.pathname === path || location.pathname.startsWith(path + '/')
+          normalizedPathname === path || normalizedPathname.startsWith(path + '/')
         );
         const isOnPublicPath = publicPaths.some(path => 
-          location.pathname === path || location.pathname.startsWith(path)
+          normalizedPathname === path || normalizedPathname.startsWith(path)
         );
         
         // Check for intended destination first (for protected routes)
@@ -129,7 +133,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           console.log('[AuthContext] Redirect decision:', decision);
           
           // Only redirect if we're not already on the target path
-          if (location.pathname !== decision.path) {
+          if (normalizedPathname !== decision.path) {
             navigate(decision.path, { replace: true });
           }
         }
