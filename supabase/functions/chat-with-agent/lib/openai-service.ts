@@ -142,6 +142,11 @@ export async function callOpenAI(
   let temperature = 0.15; // Default fallback
   let temperatureSource = "default";
   
+  // Debug logging to see what we're actually getting
+  if (agent) {
+    logger.debug(`Agent ID: ${agent.id}, ai_temperature value: ${agent.ai_temperature}, type: ${typeof agent.ai_temperature}`, "API");
+  }
+  
   if (agent?.ai_temperature !== undefined && agent?.ai_temperature !== null) {
     if (typeof agent.ai_temperature === "number" && agent.ai_temperature >= 0 && agent.ai_temperature <= 2) {
       temperature = agent.ai_temperature;
