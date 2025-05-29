@@ -113,13 +113,19 @@ export const redirectService = {
    */
   setIntendedDestination(path: string) {
     console.log('[RedirectService] Storing intended destination:', path);
-    sessionStorage.setItem("redirectAfterAuth", path);
+    if (typeof window !== "undefined") {
+      sessionStorage.setItem("redirectAfterAuth", path);
+    }
   },
 
   /**
    * Get and clear intended destination
    */
   getAndClearIntendedDestination(): string | null {
+    if (typeof window === "undefined") {
+      return null;
+    }
+    
     const path = sessionStorage.getItem("redirectAfterAuth");
     if (path) {
       console.log('[RedirectService] Retrieved and clearing intended destination:', path);

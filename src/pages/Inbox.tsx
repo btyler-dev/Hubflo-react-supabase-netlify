@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import MainLayout from "@/components/layout/MainLayout";
 import ConversationList from "@/components/inbox/ConversationList";
 import ConversationDetails from "@/components/inbox/ConversationDetails";
@@ -58,6 +58,7 @@ const Inbox = () => {
   const { toast } = useToast();
   const { user, userProfile, organization, isLoading: authLoading } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   // Check if user should be redirected based on their state
   useEffect(() => {
@@ -72,7 +73,8 @@ const Inbox = () => {
         );
 
         // If redirect service says user should go somewhere else, redirect them
-        if (path !== "/") {
+        // Only navigate if we're not already on the target path
+        if (path !== "/" && location.pathname !== path) {
           console.log(`[Inbox] Redirecting user: ${reason}`);
           navigate(path, { replace: true });
         }
@@ -82,7 +84,7 @@ const Inbox = () => {
     };
 
     checkRedirect();
-  }, [user, userProfile, organization, authLoading, navigate]);
+  }, [user, userProfile, organization, authLoading, navigate, location.pathname]);
 
   // Show loading while checking auth state
   if (authLoading) {
