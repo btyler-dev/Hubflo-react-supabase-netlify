@@ -23,6 +23,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
 interface CreateRuleModalProps {
@@ -35,8 +36,9 @@ interface CreateRuleModalProps {
 }
 
 const ruleSchema = z.object({
-  when_condition: z.string().min(5, "When condition must be at least 5 characters"),
-  then_action: z.string().min(5, "Then action must be at least 5 characters"),
+  title: z.string().min(3, "Title must be at least 3 characters"),
+  description: z.string().min(10, "Description must be at least 10 characters"),
+  comment: z.string().optional(),
 });
 
 type FormValues = z.infer<typeof ruleSchema>;
@@ -56,8 +58,9 @@ const CreateRuleModal = ({
   const form = useForm<FormValues>({
     resolver: zodResolver(ruleSchema),
     defaultValues: {
-      when_condition: "",
-      then_action: "",
+      title: "",
+      description: "",
+      comment: "",
     },
   });
 
@@ -66,13 +69,15 @@ const CreateRuleModal = ({
     if (isOpen) {
       if (rule) {
         form.reset({
-          when_condition: rule.when_condition,
-          then_action: rule.then_action,
+          title: rule.title,
+          description: rule.description,
+          comment: rule.comment || "",
         });
       } else {
         form.reset({
-          when_condition: "",
-          then_action: "",
+          title: "",
+          description: "",
+          comment: "",
         });
       }
     }
@@ -85,10 +90,11 @@ const CreateRuleModal = ({
       if (isEditing && rule) {
         // Update existing rule
         const { data: updatedRuleData, error } = await supabase
-          .from("rules")
+          .from("behaviors")
           .update({
-            when_condition: data.when_condition,
-            then_action: data.then_action,
+            title: data.title,
+            description: data.description,
+            comment: data.comment || null,
           })
           .eq("id", rule.id)
           .select("*")
@@ -97,22 +103,23 @@ const CreateRuleModal = ({
         if (error) throw error;
         
         toast({
-          title: "Rule updated",
-          description: "The rule has been successfully updated.",
+          title: "Behavior updated",
+          description: "The behavior has been successfully updated.",
         });
         
         onRuleUpdated(updatedRuleData as Rule);
       } else {
         // Create new rule with agent_id if provided
         const insertData = {
-          when_condition: data.when_condition,
-          then_action: data.then_action,
+          title: data.title,
+          description: data.description,
+          comment: data.comment || null,
           organization_id: organization?.id,
           ...(agentId && { agent_id: agentId })
         };
         
         const { data: newRuleData, error } = await supabase
-          .from("rules")
+          .from("behaviors")
           .insert(insertData)
           .select("*")
           .single();
@@ -120,8 +127,8 @@ const CreateRuleModal = ({
         if (error) throw error;
         
         toast({
-          title: "Rule created",
-          description: "The rule has been successfully created.",
+          title: "Behavior created",
+          description: "The behavior has been successfully created.",
         });
         
         onRuleCreated(newRuleData as Rule);
@@ -129,7 +136,7 @@ const CreateRuleModal = ({
     } catch (error: any) {
       toast({
         variant: "destructive",
-        title: `Error ${isEditing ? "updating" : "creating"} rule`,
+        title: `Error ${isEditing ? "updating" : "creating"} behavior`,
         description: error.message || "An unexpected error occurred",
       });
     }
@@ -139,9 +146,9 @@ const CreateRuleModal = ({
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-[500px] bg-white">
         <DialogHeader>
-          <DialogTitle>{isEditing ? "Edit Rule" : "Create Rule"}</DialogTitle>
+          <DialogTitle>{isEditing ? "Edit Behavior" : "Create Behavior"}</DialogTitle>
           <DialogDescription>
-            Define rules to customize your AI agent's behavior
+            Define how your AI agent should behave in specific situations
           </DialogDescription>
         </DialogHeader>
         
@@ -149,14 +156,13 @@ const CreateRuleModal = ({
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FormField
               control={form.control}
-              name="when_condition"
+              name="title"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>When</FormLabel>
+                  <FormLabel>Title</FormLabel>
                   <FormControl>
-                    <Textarea 
-                      placeholder="When the user asks about pricing..."
-                      className="min-h-[80px] resize-y"
+                    <Input 
+                      placeholder="Be helpful with pricing questions"
                       {...field}
                     />
                   </FormControl>
@@ -167,14 +173,32 @@ const CreateRuleModal = ({
             
             <FormField
               control={form.control}
-              name="then_action"
+              name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Then</FormLabel>
+                  <FormLabel>Description</FormLabel>
                   <FormControl>
                     <Textarea 
-                      placeholder="Then provide the current pricing information..."
-                      className="min-h-[80px] resize-y"
+                      placeholder="When users ask about pricing, provide clear and detailed information about our service plans..."
+                      className="min-h-[100px] resize-y"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="comment"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Internal Comment (Optional)</FormLabel>
+                  <FormControl>
+                    <Textarea 
+                      placeholder="Internal notes about this behavior..."
+                      className="min-h-[60px] resize-y"
                       {...field}
                     />
                   </FormControl>
