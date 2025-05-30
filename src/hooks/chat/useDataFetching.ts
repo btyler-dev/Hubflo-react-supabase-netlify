@@ -62,7 +62,7 @@ export const useDataFetching = () => {
       console.error("Exception during knowledge fetch:", knowledgeFetchError);
     }
 
-    return { rules: behaviors, knowledgeItems };
+    return { behaviors, knowledgeItems };
   };
 
   const extractFormFields = async (conversationId: string, agentId: string) => {

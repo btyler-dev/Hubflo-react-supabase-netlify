@@ -455,14 +455,19 @@ export function buildLegacySystemMessage(
 
   // Add behaviors if available
   if (behaviors && behaviors.length > 0) {
-    systemMessage += "\n\nHere are some behaviors you should follow:\n";
-    behaviors.forEach((behavior, index) => {
-      systemMessage += `\n--- Behavior ${index + 1}: ${behavior.title} ---\n`;
-      systemMessage += `${behavior.description}\n`;
-      if (behavior.comment) {
-        systemMessage += `(Note: ${behavior.comment})\n`;
-      }
-    });
+    // Filter to only include active behaviors
+    const activeBehaviors = behaviors.filter(behavior => behavior.is_active !== false);
+    
+    if (activeBehaviors.length > 0) {
+      systemMessage += "\n\nHere are some behaviors you should follow:\n";
+      activeBehaviors.forEach((behavior, index) => {
+        systemMessage += `\n--- Behavior ${index + 1}: ${behavior.title} ---\n`;
+        systemMessage += `${behavior.description}\n`;
+        if (behavior.comment) {
+          systemMessage += `(Note: ${behavior.comment})\n`;
+        }
+      });
+    }
   }
 
   // Add the database structure note

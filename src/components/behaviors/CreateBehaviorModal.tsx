@@ -83,12 +83,12 @@ const CreateBehaviorModal = ({
     // For editing, we need the behavior to exist
     if (isEditing && !behavior) return;
     
-    // For creating, we need organization_id (agentId alone is not sufficient)
-    if (!isEditing && !organization?.id) {
+    // For creating, we need both organization_id and agent_id since agent_id is NOT NULL in DB
+    if (!isEditing && (!organization?.id || !agentId)) {
       toast({
         variant: "destructive",
-        title: "Organization required",
-        description: "An organization is required to create behaviors.",
+        title: "Missing required data",
+        description: "Both organization and agent are required to create behaviors.",
       });
       return;
     }
@@ -115,12 +115,12 @@ const CreateBehaviorModal = ({
         
         onBehaviorUpdated(updatedBehaviorData as Behavior);
       } else {
-        // Create new behavior - organization_id is guaranteed to exist here
+        // Create new behavior - both organization_id and agent_id are guaranteed to exist here
         const insertData = {
           title: data.title,
           description: data.description,
           organization_id: organization!.id, // Non-null assertion safe due to guard above
-          ...(agentId && { agent_id: agentId })
+          agent_id: agentId! // Non-null assertion safe due to guard above
         };
         
         const { data: newBehaviorData, error } = await supabase

@@ -200,7 +200,7 @@ const BehaviorsList = () => {
           <ExploreTemplatesModal
             isOpen={isTemplatesModalOpen}
             onClose={() => setIsTemplatesModalOpen(false)}
-            agentId="" // For organization-level behaviors, we don't need agent_id
+            agentId={undefined} // For organization-level behaviors, we don't need agent_id
             organizationId={organization.id}
             onBehaviorAdded={handleBehaviorAddedFromTemplate}
           />

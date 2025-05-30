@@ -13,7 +13,7 @@ import { TemplateBehavior, Behavior } from "@/types/behavior.types";
 interface ExploreTemplatesModalProps {
   isOpen: boolean;
   onClose: () => void;
-  agentId: string;
+  agentId?: string;
   organizationId: string;
   onBehaviorAdded: (behavior: Behavior) => void;
 }
