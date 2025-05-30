@@ -85,8 +85,8 @@ export interface Agent {
   };
 }
 
-// Behavior type (formerly Rule)
-export interface Rule {
+// Behavior type
+export interface Behavior {
   title: string;
   description: string;
   comment?: string;
@@ -115,7 +115,7 @@ export interface RequestBody {
   messages: Message[];
   conversationId?: string;
   isPublic?: boolean;
-  rules?: Rule[];
+  rules?: Behavior[];
   knowledgeItems?: KnowledgeItem[];
   previousResponseId?: string | null;
   agentChatUser?: AgentChatUser | null;

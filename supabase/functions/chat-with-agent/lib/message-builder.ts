@@ -4,7 +4,7 @@
 import {
   Agent,
   AgentChatUser,
-  Rule,
+  Behavior,
   KnowledgeItem,
   FormField,
   WebSearchSettings,
@@ -23,7 +23,7 @@ export async function buildOpenAIInput(
   agent: Agent,
   agentChatUser: AgentChatUser | null,
   formFields: FormField[],
-  rules: Rule[],
+  behaviors: Behavior[],
   knowledgeItems: KnowledgeItem[],
   lastUserMessage: { content: string },
   messages: { type: string; content: string }[]
@@ -226,16 +226,16 @@ Apply these formatting naturally without explaining the formats.`,
   }
 
   // 9. RULES (System) - Only if they exist
-  if (rules && rules.length > 0) {
+  if (behaviors && behaviors.length > 0) {
     input.push({
       type: "message",
       role: "system",
       content:
         "BEHAVIORS:\n" +
-        rules
+        behaviors
           .map(
-            (rule, index) =>
-              `--- Behavior ${index + 1}: ${rule.title} ---\n${rule.description}${rule.comment ? `\n(Note: ${rule.comment})` : ''}`
+            (behavior, index) =>
+              `--- Behavior ${index + 1}: ${behavior.title} ---\n${behavior.description}${behavior.comment ? `\n(Note: ${behavior.comment})` : ''}`
           )
           .join("\n\n"),
     });
@@ -284,7 +284,7 @@ Apply these formatting naturally without explaining the formats.`,
 export function buildLegacySystemMessage(
   agent: Agent,
   agentChatUser: AgentChatUser | null,
-  rules: Rule[],
+  behaviors: Behavior[],
   knowledgeItems: KnowledgeItem[]
 ): string {
   let systemMessage = "You are a helpful assistant.";
@@ -449,13 +449,13 @@ export function buildLegacySystemMessage(
   }
 
   // Add behaviors if available
-  if (rules && rules.length > 0) {
+  if (behaviors && behaviors.length > 0) {
     systemMessage += "\n\nHere are some behaviors you should follow:\n";
-    rules.forEach((rule, index) => {
-      systemMessage += `\n--- Behavior ${index + 1}: ${rule.title} ---\n`;
-      systemMessage += `${rule.description}\n`;
-      if (rule.comment) {
-        systemMessage += `(Note: ${rule.comment})\n`;
+    behaviors.forEach((behavior, index) => {
+      systemMessage += `\n--- Behavior ${index + 1}: ${behavior.title} ---\n`;
+      systemMessage += `${behavior.description}\n`;
+      if (behavior.comment) {
+        systemMessage += `(Note: ${behavior.comment})\n`;
       }
     });
   }

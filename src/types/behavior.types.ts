@@ -4,6 +4,7 @@ export interface Behavior {
   title: string;
   description: string;
   comment?: string | null;
+  is_active?: boolean | null;
   agent_id: string;
   organization_id: string;
   created_at: string | null;
