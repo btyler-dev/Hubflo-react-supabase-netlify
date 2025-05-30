@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Rule } from "@/pages/RulesList";
 import { supabase } from "@/integrations/supabase/client";
@@ -32,22 +31,22 @@ const RuleCard = ({ rule, onEdit, onDelete }: RuleCardProps) => {
     setIsDeleting(true);
     try {
       const { error } = await supabase
-        .from("rules")
+        .from("behaviors")
         .delete()
         .eq("id", rule.id);
         
       if (error) throw error;
       
       toast({
-        title: "Rule deleted",
-        description: "The rule has been successfully deleted.",
+        title: "Behavior deleted",
+        description: "The behavior has been successfully deleted.",
       });
       
       onDelete(rule.id);
     } catch (error: any) {
       toast({
         variant: "destructive",
-        title: "Error deleting rule",
+        title: "Error deleting behavior",
         description: error.message || "An unexpected error occurred",
       });
     } finally {
@@ -66,14 +65,21 @@ const RuleCard = ({ rule, onEdit, onDelete }: RuleCardProps) => {
           <div className="flex-1 min-w-0 mr-2 overflow-hidden">
             <div className="mb-1">
               <h4 className="font-medium text-ellipsis overflow-hidden whitespace-nowrap block">
-                When: {rule.when_condition}
+                {rule.title}
               </h4>
             </div>
-            <div>
+            <div className="mb-1">
               <p className="text-sm text-muted-foreground text-ellipsis overflow-hidden whitespace-nowrap block">
-                Then: {rule.then_action}
+                {rule.description}
               </p>
             </div>
+            {rule.comment && (
+              <div>
+                <p className="text-xs text-muted-foreground/70 text-ellipsis overflow-hidden whitespace-nowrap block">
+                  Note: {rule.comment}
+                </p>
+              </div>
+            )}
           </div>
           <Button 
             variant="ghost" 
@@ -94,7 +100,7 @@ const RuleCard = ({ rule, onEdit, onDelete }: RuleCardProps) => {
           <AlertDialogHeader>
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete the rule.
+              This action cannot be undone. This will permanently delete this behavior.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
