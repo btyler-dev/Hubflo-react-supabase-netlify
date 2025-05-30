@@ -241,7 +241,8 @@ export async function processLinkForAI(
   title: string,
   description: string | null,
   organizationId: string,
-  agentId?: string | null
+  agentId?: string | null,
+  onProgress?: (stage: 'INITIATING' | 'CRAWLING' | 'PROCESSING' | 'FINALIZING' | 'COMPLETED') => void
 ) {
   try {
     const { functionsUrl, anonKey } = getSupabaseUrls();
@@ -253,6 +254,12 @@ export async function processLinkForAI(
     console.log(
       `[fileService] Processing link for AI: ${url} (${linkId}) ${agentId ? `for agent ${agentId}` : "for organization"}`
     );
+
+    // Stage 1: Initiating
+    onProgress?.('INITIATING');
+
+    // Stage 2: Crawling
+    onProgress?.('CRAWLING');
 
     const response = await fetch(`${functionsUrl}/file-service`, {
       method: "POST",
@@ -276,10 +283,22 @@ export async function processLinkForAI(
       throw new Error(errorData.error || "Failed to process link");
     }
 
+    // Stage 3: Processing
+    onProgress?.('PROCESSING');
+
+    // Simulate some processing time for better UX
+    await new Promise(resolve => setTimeout(resolve, 500));
+
+    // Stage 4: Finalizing
+    onProgress?.('FINALIZING');
+
     const result = await response.json();
     console.log(
       `[fileService] Link processed successfully, received file ID: ${result.id}`
     );
+
+    // Stage 5: Completed
+    onProgress?.('COMPLETED');
 
     return { 
       success: true, 

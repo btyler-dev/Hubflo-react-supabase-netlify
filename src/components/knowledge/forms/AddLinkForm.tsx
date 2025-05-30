@@ -58,27 +58,34 @@ const AddLinkForm = ({ onSuccess, agentId }: AddLinkFormProps) => {
   });
 
   const processLinkForAI = async (linkData: typeof savedItemData) => {
-    if (!linkData || !organization?.id) return;
+    if (!linkData) return;
+
+    // Check for organization context and provide clear feedback
+    if (!organization?.id) {
+      setCrawlError("Organization context is required to process links. Please ensure you're logged in to an organization account.");
+      return;
+    }
 
     setIsCrawling(true);
     setCrawlError(null);
     setCrawlStage('INITIATING');
 
     try {
-      // Call the fileService to process the link
+      // Call the fileService to process the link with progress tracking
       const result = await fileService.processLinkForAI(
         linkData.url,
         linkData.id,
         linkData.title,
         linkData.description,
         organization.id,
-        agentId // Pass the agentId for agent-specific processing
+        agentId, // Pass the agentId for agent-specific processing
+        (stage) => {
+          // Update crawl stage based on progress callback
+          setCrawlStage(stage);
+        }
       );
 
       if (result.success && result.uploadResult) {
-        // Update crawl stage based on response
-        setCrawlStage('COMPLETED');
-        
         // Update the database with AI processing status
         const { error: updateError } = await supabase
           .from("knowledge_items")
@@ -93,7 +100,7 @@ const AddLinkForm = ({ onSuccess, agentId }: AddLinkFormProps) => {
           console.error("Failed to update AI processing status:", updateError);
         }
 
-        // Success - clear form and close modal
+        // Success - clear form and close modal after showing completion
         setTimeout(() => {
           form.reset();
           setSavedItemData(null);

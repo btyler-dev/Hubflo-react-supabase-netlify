@@ -22,7 +22,21 @@ interface ProcessLinkResult {
 function getSupabaseProjectInfo() {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
-  const projectId = supabaseUrl?.match(/https:\/\/([^.]+)/)?.[1] || "gvaimfxjrywshlnkxrbi";
+  
+  if (!supabaseUrl) {
+    throw new Error("SUPABASE_URL environment variable is not set");
+  }
+  
+  if (!supabaseAnonKey) {
+    throw new Error("SUPABASE_ANON_KEY environment variable is not set");
+  }
+  
+  const projectIdMatch = supabaseUrl.match(/https:\/\/([^.]+)/);
+  if (!projectIdMatch || !projectIdMatch[1]) {
+    throw new Error(`Invalid SUPABASE_URL format: ${supabaseUrl}`);
+  }
+  
+  const projectId = projectIdMatch[1];
   
   return { projectId, supabaseUrl, supabaseAnonKey };
 }
