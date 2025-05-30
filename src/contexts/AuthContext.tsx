@@ -139,7 +139,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   
   // Memoize path arrays to prevent recreation on every render
   const authenticatedPaths = useMemo(() => [
-    '/', '/home', '/agents', '/inbox', '/knowledge', '/settings', '/pricing', '/user-onboarding', '/payment'
+    '/', '/home', '/agents', '/inbox', '/knowledge', '/settings', '/pricing', '/user-onboarding', '/payment', '/thank-you'
   ], []);
   
   const publicPaths = useMemo(() => [

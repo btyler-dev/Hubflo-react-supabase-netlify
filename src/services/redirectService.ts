@@ -8,7 +8,8 @@ export type RedirectPath =
   | "/"
   | "/pricing"
   | "/user-onboarding"
-  | "/payment";
+  | "/payment"
+  | "/thank-you";
 
 /**
  * Contains the redirect decision and reasoning for post-authentication flows
