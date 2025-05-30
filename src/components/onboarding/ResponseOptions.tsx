@@ -11,7 +11,7 @@ interface Option {
 }
 
 interface ResponseOptionsProps {
-  type: 'buttons' | 'select' | 'multi-select' | 'text' | 'branding';
+  type: 'buttons' | 'select' | 'multi-select' | 'text' | 'branding' | 'ai-pitch';
   options?: Option[];
   onSelect: (value: string | string[] | { website?: string; brand_color?: string; logo_file?: File | null; continue?: boolean; logo_preview_url?: string; textValue?: string }) => void;
   selectedValues?: string[];
@@ -199,6 +199,19 @@ export function ResponseOptions({
             Continue
           </button>
         </div>
+      </div>
+    );
+  }
+
+  if (type === 'ai-pitch') {
+    return (
+      <div className={`flex justify-center animate-in slide-in-from-bottom-4 duration-500 ${className}`}>
+        <button 
+          className="bg-[#ecb22d] hover:bg-[#d9a429] text-white font-semibold px-8 py-4 rounded-lg transition-all duration-200 text-lg transform hover:scale-105"
+          onClick={() => onSelect('continue')}
+        >
+          Let's go 🚀
+        </button>
       </div>
     );
   }
