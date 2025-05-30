@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Rule } from "@/pages/RulesList";
+import { Behavior } from "@/types/behavior.types";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -29,10 +29,10 @@ import { Textarea } from "@/components/ui/textarea";
 interface CreateRuleModalProps {
   isOpen: boolean;
   onClose: () => void;
-  rule: Rule | null;
+  behavior: Behavior | null;
   agentId?: string;
-  onRuleCreated: (rule: Rule) => void;
-  onRuleUpdated: (rule: Rule) => void;
+  onBehaviorCreated: (behavior: Behavior) => void;
+  onBehaviorUpdated: (behavior: Behavior) => void;
 }
 
 const ruleSchema = z.object({
@@ -45,14 +45,14 @@ type FormValues = z.infer<typeof ruleSchema>;
 const CreateRuleModal = ({ 
   isOpen, 
   onClose, 
-  rule, 
+  behavior, 
   agentId,
-  onRuleCreated, 
-  onRuleUpdated 
+  onBehaviorCreated, 
+  onBehaviorUpdated 
 }: CreateRuleModalProps) => {
   const { organization } = useAuth();
   const { toast } = useToast();
-  const isEditing = !!rule;
+  const isEditing = !!behavior;
 
   const form = useForm<FormValues>({
     resolver: zodResolver(ruleSchema),
@@ -65,10 +65,10 @@ const CreateRuleModal = ({
   // Reset form and load rule data when modal opens or rule changes
   useEffect(() => {
     if (isOpen) {
-      if (rule) {
+      if (behavior) {
         form.reset({
-          title: rule.title,
-          description: rule.description,
+          title: behavior.title,
+          description: behavior.description,
         });
       } else {
         form.reset({
@@ -77,13 +77,13 @@ const CreateRuleModal = ({
         });
       }
     }
-  }, [isOpen, rule, form]);
+  }, [isOpen, behavior, form]);
 
   const onSubmit = async (data: FormValues) => {
-    if ((!organization?.id && !agentId) || (isEditing && !rule)) return;
+    if ((!organization?.id && !agentId) || (isEditing && !behavior)) return;
 
     try {
-      if (isEditing && rule) {
+      if (isEditing && behavior) {
         // Update existing rule
         const { data: updatedRuleData, error } = await supabase
           .from("behaviors")
@@ -91,7 +91,7 @@ const CreateRuleModal = ({
             title: data.title,
             description: data.description,
           })
-          .eq("id", rule.id)
+          .eq("id", behavior.id)
           .select("*")
           .single();
 
@@ -102,7 +102,7 @@ const CreateRuleModal = ({
           description: "The behavior has been successfully updated.",
         });
         
-        onRuleUpdated(updatedRuleData as Rule);
+        onBehaviorUpdated(updatedRuleData as Behavior);
       } else {
         // Create new rule with agent_id if provided
         const insertData = {
@@ -125,7 +125,7 @@ const CreateRuleModal = ({
           description: "The behavior has been successfully created.",
         });
         
-        onRuleCreated(newRuleData as Rule);
+        onBehaviorCreated(newRuleData as Behavior);
       }
     } catch (error: any) {
       toast({

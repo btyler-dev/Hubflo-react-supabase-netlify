@@ -90,6 +90,7 @@ export interface Behavior {
   title: string;
   description: string;
   comment?: string;
+  is_active?: boolean;
 }
 
 // Knowledge item type

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Rule } from "@/pages/RulesList";
+import { Behavior } from "@/types/behavior.types";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
@@ -18,10 +18,10 @@ import {
 } from "@/components/ui/alert-dialog";
 
 interface RuleCardProps {
-  rule: Rule;
+  rule: Behavior;
   onEdit: () => void;
   onDelete: (id: string) => void;
-  onUpdate?: (updatedRule: Rule) => void;
+  onUpdate?: (updatedRule: Behavior) => void;
 }
 
 const RuleCard = ({ rule, onEdit, onDelete, onUpdate }: RuleCardProps) => {
@@ -48,7 +48,7 @@ const RuleCard = ({ rule, onEdit, onDelete, onUpdate }: RuleCardProps) => {
       });
       
       if (onUpdate) {
-        onUpdate(data as Rule);
+        onUpdate(data as Behavior);
       }
     } catch (error: any) {
       toast({

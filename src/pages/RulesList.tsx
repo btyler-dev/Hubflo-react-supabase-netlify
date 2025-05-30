@@ -6,28 +6,18 @@ import { Button } from "@/components/ui/button";
 import { Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import RuleCard from "@/components/rules/RuleCard";
-import CreateRuleModal from "@/components/rules/CreateRuleModal";
+import CreateBehaviorModal from "@/components/behaviors/CreateBehaviorModal";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import PageHeader from "@/components/layout/PageHeader";
-
-export interface Rule {
-  id: string;
-  title: string;
-  description: string;
-  comment?: string | null;
-  is_active?: boolean | null;
-  created_at: string;
-  organization_id: string;
-  agent_id?: string;
-}
+import { Behavior } from "@/types/behavior.types";
 
 const RulesList = () => {
-  const [rules, setRules] = useState<Rule[]>([]);
+  const [rules, setRules] = useState<Behavior[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isAddingDefaults, setIsAddingDefaults] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingRule, setEditingRule] = useState<Rule | null>(null);
+  const [editingRule, setEditingRule] = useState<Behavior | null>(null);
   const { organization } = useAuth();
   const { toast } = useToast();
 
@@ -47,7 +37,7 @@ const RulesList = () => {
         .order("created_at", { ascending: false });
         
       if (error) throw error;
-      setRules(data as Rule[]);
+      setRules(data as Behavior[]);
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -59,7 +49,7 @@ const RulesList = () => {
     }
   };
 
-  const handleOpenModal = (rule: Rule | null = null) => {
+  const handleOpenModal = (rule: Behavior | null = null) => {
     setEditingRule(rule);
     setIsModalOpen(true);
   };
@@ -69,12 +59,12 @@ const RulesList = () => {
     setEditingRule(null);
   };
 
-  const handleRuleCreated = (newRule: Rule) => {
+  const handleRuleCreated = (newRule: Behavior) => {
     setRules(prev => [newRule, ...prev]);
     handleCloseModal();
   };
 
-  const handleRuleUpdated = (updatedRule: Rule) => {
+  const handleRuleUpdated = (updatedRule: Behavior) => {
     setRules(prev => prev.map(rule => 
       rule.id === updatedRule.id ? updatedRule : rule
     ));
@@ -183,12 +173,12 @@ const RulesList = () => {
           </div>
         )}
 
-        <CreateRuleModal
+        <CreateBehaviorModal
           isOpen={isModalOpen}
           onClose={handleCloseModal}
-          rule={editingRule}
-          onRuleCreated={handleRuleCreated}
-          onRuleUpdated={handleRuleUpdated}
+          behavior={editingRule}
+          onBehaviorCreated={handleRuleCreated}
+          onBehaviorUpdated={handleRuleUpdated}
         />
       </div>
     </MainLayout>

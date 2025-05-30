@@ -225,20 +225,25 @@ Apply these formatting naturally without explaining the formats.`,
     });
   }
 
-  // 9. BEHAVIORS (System) - Only if they exist
+  // 9. BEHAVIORS (System) - Only if they exist and are active
   if (behaviors && behaviors.length > 0) {
-    input.push({
-      type: "message",
-      role: "system",
-      content:
-        "BEHAVIORS:\n" +
-        behaviors
-          .map(
-            (behavior, index) =>
-              `--- Behavior ${index + 1}: ${behavior.title} ---\n${behavior.description}${behavior.comment ? `\n(Note: ${behavior.comment})` : ''}`
-          )
-          .join("\n\n"),
-    });
+    // Filter to only include active behaviors
+    const activeBehaviors = behaviors.filter(behavior => behavior.is_active !== false);
+    
+    if (activeBehaviors.length > 0) {
+      input.push({
+        type: "message",
+        role: "system",
+        content:
+          "BEHAVIORS:\n" +
+          activeBehaviors
+            .map(
+              (behavior, index) =>
+                `--- Behavior ${index + 1}: ${behavior.title} ---\n${behavior.description}${behavior.comment ? `\n(Note: ${behavior.comment})` : ''}`
+            )
+            .join("\n\n"),
+      });
+    }
   }
 
   // 10. KNOWLEDGE ITEMS (System) - Only if they exist
