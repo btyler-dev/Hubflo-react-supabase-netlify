@@ -30,7 +30,7 @@ const AgentRulesTab = ({ agentId }: AgentRulesTabProps) => {
     setIsLoading(true);
     try {
       const { data, error } = await supabase
-        .from("rules")
+        .from("behaviors")
         .select("*")
         .eq("agent_id", agentId)
         .order("created_at", { ascending: false });
@@ -40,7 +40,7 @@ const AgentRulesTab = ({ agentId }: AgentRulesTabProps) => {
     } catch (error: any) {
       toast({
         variant: "destructive",
-        title: "Error fetching rules",
+        title: "Error fetching behaviors",
         description: error.message || "An unexpected error occurred",
       });
     } finally {
@@ -77,14 +77,14 @@ const AgentRulesTab = ({ agentId }: AgentRulesTabProps) => {
   return (
     <div className="space-y-6 py-2">
       <InfoBanner>
-        Rules help your agent behave consistently or handle specific scenarios in a predefined way. 
+        Behaviors help your agent respond consistently in different situations. 
         They're entirely optional and can be added at any time.
       </InfoBanner>
       
       <div className="flex justify-between items-center mb-6">
-        <h3 className="text-lg font-medium">Rules</h3>
+        <h3 className="text-lg font-medium">Behaviors</h3>
         <Button onClick={() => handleOpenModal()} size="sm">
-          <Plus className="mr-2 h-4 w-4" /> Add Rule
+          <Plus className="mr-2 h-4 w-4" /> Add Behavior
         </Button>
       </div>
       
@@ -101,9 +101,9 @@ const AgentRulesTab = ({ agentId }: AgentRulesTabProps) => {
           <div className="h-20 w-20 rounded-full flex items-center justify-center bg-muted mb-6">
             <Plus className="h-10 w-10 text-muted-foreground" />
           </div>
-          <h3 className="text-lg font-medium mb-2">No rules to define agent behavior</h3>
+          <h3 className="text-lg font-medium mb-2">No behaviors to define agent responses</h3>
           <Button onClick={() => handleOpenModal()}>
-            <Plus className="mr-2 h-4 w-4" /> Add Rule
+            <Plus className="mr-2 h-4 w-4" /> Add Behavior
           </Button>
         </div>
       ) : (
