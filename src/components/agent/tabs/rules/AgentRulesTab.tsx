@@ -2,12 +2,14 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
-import { Plus, Info } from "lucide-react";
+import { Plus, Info, Search } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { InfoBanner } from "@/components/ui/info-banner";
 import BehaviorCard from "@/components/behaviors/BehaviorCard";
 import CreateBehaviorModal from "@/components/behaviors/CreateBehaviorModal";
+import ExploreTemplatesModal from "@/components/behaviors/ExploreTemplatesModal";
 import { Behavior } from "@/types/behavior.types";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface AgentRulesTabProps {
   agentId: string;
@@ -17,8 +19,10 @@ const AgentRulesTab = ({ agentId }: AgentRulesTabProps) => {
   const [behaviors, setBehaviors] = useState<Behavior[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isTemplatesModalOpen, setIsTemplatesModalOpen] = useState(false);
   const [editingBehavior, setEditingBehavior] = useState<Behavior | null>(null);
   const { toast } = useToast();
+  const { organization } = useAuth();
 
   useEffect(() => {
     fetchBehaviors();
@@ -74,6 +78,11 @@ const AgentRulesTab = ({ agentId }: AgentRulesTabProps) => {
     setBehaviors(prev => prev.filter(behavior => behavior.id !== behaviorId));
   };
 
+  const handleBehaviorAddedFromTemplate = (newBehavior: Behavior) => {
+    setBehaviors(prev => [newBehavior, ...prev]);
+    setIsTemplatesModalOpen(false);
+  };
+
   return (
     <div className="space-y-6 py-2">
       <InfoBanner>
@@ -83,9 +92,14 @@ const AgentRulesTab = ({ agentId }: AgentRulesTabProps) => {
       
       <div className="flex justify-between items-center mb-6">
         <h3 className="text-lg font-medium">Behaviors</h3>
-        <Button onClick={() => handleOpenModal()} size="sm">
-          <Plus className="mr-2 h-4 w-4" /> Add Behavior
-        </Button>
+        <div className="flex gap-2">
+          <Button onClick={() => setIsTemplatesModalOpen(true)} variant="outline" size="sm">
+            <Search className="mr-2 h-4 w-4" /> Explore Templates
+          </Button>
+          <Button onClick={() => handleOpenModal()} size="sm">
+            <Plus className="mr-2 h-4 w-4" /> Add Behavior
+          </Button>
+        </div>
       </div>
       
       {isLoading ? (
@@ -102,9 +116,14 @@ const AgentRulesTab = ({ agentId }: AgentRulesTabProps) => {
             <Plus className="h-10 w-10 text-muted-foreground" />
           </div>
           <h3 className="text-lg font-medium mb-2">No behaviors to define agent responses</h3>
-          <Button onClick={() => handleOpenModal()}>
-            <Plus className="mr-2 h-4 w-4" /> Add Behavior
-          </Button>
+          <div className="flex gap-2">
+            <Button onClick={() => setIsTemplatesModalOpen(true)} variant="outline">
+              <Search className="mr-2 h-4 w-4" /> Explore Templates
+            </Button>
+            <Button onClick={() => handleOpenModal()}>
+              <Plus className="mr-2 h-4 w-4" /> Add Behavior
+            </Button>
+          </div>
         </div>
       ) : (
         <div className="space-y-3 w-full">
@@ -128,6 +147,16 @@ const AgentRulesTab = ({ agentId }: AgentRulesTabProps) => {
         onBehaviorCreated={handleBehaviorCreated}
         onBehaviorUpdated={handleBehaviorUpdated}
       />
+
+      {organization && (
+        <ExploreTemplatesModal
+          isOpen={isTemplatesModalOpen}
+          onClose={() => setIsTemplatesModalOpen(false)}
+          agentId={agentId}
+          organizationId={organization.id}
+          onBehaviorAdded={handleBehaviorAddedFromTemplate}
+        />
+      )}
     </div>
   );
 };

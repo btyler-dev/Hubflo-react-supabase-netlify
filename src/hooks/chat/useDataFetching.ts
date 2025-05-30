@@ -9,7 +9,7 @@ export const useDataFetching = () => {
       console.warn(
         "No organization ID available, skipping behaviors and knowledge fetch"
       );
-      return { behaviors, knowledgeItems };
+      return { rules: [], knowledgeItems: [] };
     }
 
     console.log(
@@ -22,13 +22,14 @@ export const useDataFetching = () => {
         const { data: behaviorsData, error: behaviorsError } = await supabase
           .from("behaviors")
           .select("*")
-          .eq("agent_id", agentId);
+          .eq("agent_id", agentId)
+          .eq("is_active", true);
 
         if (behaviorsError) {
           console.error("Error fetching behaviors:", behaviorsError);
         } else if (behaviorsData) {
           behaviors = behaviorsData;
-          console.log(`Fetched ${behaviors.length} behaviors for agent ${agentId}`);
+          console.log(`Fetched ${behaviors.length} active behaviors for agent ${agentId}`);
         } else {
           console.log("No behaviors data returned from the query");
         }
@@ -61,7 +62,7 @@ export const useDataFetching = () => {
       console.error("Exception during knowledge fetch:", knowledgeFetchError);
     }
 
-    return { behaviors, knowledgeItems };
+    return { rules: behaviors, knowledgeItems };
   };
 
   const extractFormFields = async (conversationId: string, agentId: string) => {

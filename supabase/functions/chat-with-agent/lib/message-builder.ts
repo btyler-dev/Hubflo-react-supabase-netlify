@@ -225,7 +225,7 @@ Apply these formatting naturally without explaining the formats.`,
     });
   }
 
-  // 9. RULES (System) - Only if they exist
+  // 9. BEHAVIORS (System) - Only if they exist
   if (behaviors && behaviors.length > 0) {
     input.push({
       type: "message",

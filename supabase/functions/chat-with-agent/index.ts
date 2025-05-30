@@ -61,7 +61,7 @@ serve(async (req) => {
       messages,
       conversationId,
       isPublic = false,
-      rules = [],
+      behaviors = [],
       knowledgeItems = [],
       previousResponseId = null,
       agentChatUser = null,
@@ -116,7 +116,7 @@ serve(async (req) => {
       agent,
       agentChatUser,
       formFields,
-      rules,
+      behaviors,
       knowledgeItems,
       lastUserMessage,
       messages

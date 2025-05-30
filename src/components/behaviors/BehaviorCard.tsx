@@ -7,6 +7,12 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Trash2 } from "lucide-react";
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -109,17 +115,28 @@ const BehaviorCard = ({ behavior, onEdit, onDelete, onUpdate }: BehaviorCardProp
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground">
-                {behavior.is_active ? 'Active' : 'Inactive'}
-              </span>
-              <Switch
-                checked={behavior.is_active || false}
-                onCheckedChange={handleToggleActive}
-                disabled={isToggling}
-                onClick={(e) => e.stopPropagation()}
-              />
-            </div>
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div>
+                    <Switch
+                      checked={behavior.is_active || false}
+                      onCheckedChange={handleToggleActive}
+                      disabled={isToggling}
+                      onClick={(e) => e.stopPropagation()}
+                    />
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>
+                    {behavior.is_active 
+                      ? "Active - Your agent will use this behavior"
+                      : "Inactive - Your agent will not use this behavior"
+                    }
+                  </p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
             <Button 
               variant="ghost" 
               size="icon" 

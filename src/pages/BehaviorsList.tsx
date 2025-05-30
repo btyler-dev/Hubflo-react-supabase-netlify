@@ -3,10 +3,11 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import MainLayout from "@/components/layout/MainLayout";
 import { Button } from "@/components/ui/button";
-import { Plus } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import BehaviorCard from "@/components/behaviors/BehaviorCard";
 import CreateBehaviorModal from "@/components/behaviors/CreateBehaviorModal";
+import ExploreTemplatesModal from "@/components/behaviors/ExploreTemplatesModal";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import PageHeader from "@/components/layout/PageHeader";
@@ -17,6 +18,7 @@ const BehaviorsList = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isAddingDefaults, setIsAddingDefaults] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isTemplatesModalOpen, setIsTemplatesModalOpen] = useState(false);
   const [editingBehavior, setEditingBehavior] = useState<Behavior | null>(null);
   const { organization } = useAuth();
   const { toast } = useToast();
@@ -75,6 +77,11 @@ const BehaviorsList = () => {
     setBehaviors(prev => prev.filter(behavior => behavior.id !== behaviorId));
   };
 
+  const handleBehaviorAddedFromTemplate = (newBehavior: Behavior) => {
+    setBehaviors(prev => [newBehavior, ...prev]);
+    setIsTemplatesModalOpen(false);
+  };
+
   const handleAddDefaultBehaviors = async () => {
     if (!organization?.id) {
       toast({
@@ -131,6 +138,9 @@ const BehaviorsList = () => {
             >
               {isAddingDefaults ? "Adding..." : "Add Default Behaviors"}
             </Button>
+            <Button onClick={() => setIsTemplatesModalOpen(true)} variant="outline" size="sm">
+              <Search className="mr-2 h-4 w-4" /> Explore Templates
+            </Button>
             <Button onClick={() => handleOpenModal()} size="sm">
               <Plus className="mr-2 h-4 w-4" /> Add Behavior
             </Button>
@@ -154,9 +164,14 @@ const BehaviorsList = () => {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Button onClick={() => handleOpenModal()} variant="outline" className="w-full">
-                <Plus className="h-4 w-4 mr-2" /> Create Your First Behavior
-              </Button>
+              <div className="flex gap-2">
+                <Button onClick={() => setIsTemplatesModalOpen(true)} variant="outline" className="flex-1">
+                  <Search className="h-4 w-4 mr-2" /> Explore Templates
+                </Button>
+                <Button onClick={() => handleOpenModal()} variant="outline" className="flex-1">
+                  <Plus className="h-4 w-4 mr-2" /> Create Your First Behavior
+                </Button>
+              </div>
             </CardContent>
           </Card>
         ) : (
@@ -180,6 +195,16 @@ const BehaviorsList = () => {
           onBehaviorCreated={handleBehaviorCreated}
           onBehaviorUpdated={handleBehaviorUpdated}
         />
+
+        {organization && (
+          <ExploreTemplatesModal
+            isOpen={isTemplatesModalOpen}
+            onClose={() => setIsTemplatesModalOpen(false)}
+            agentId="" // For organization-level behaviors, we don't need agent_id
+            organizationId={organization.id}
+            onBehaviorAdded={handleBehaviorAddedFromTemplate}
+          />
+        )}
       </div>
     </MainLayout>
   );

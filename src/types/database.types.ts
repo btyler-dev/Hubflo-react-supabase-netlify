@@ -291,6 +291,7 @@ export type Database = {
           created_at: string | null
           description: string
           id: string
+          is_active: boolean | null
           organization_id: string
           title: string
           updated_at: string | null
@@ -301,6 +302,7 @@ export type Database = {
           created_at?: string | null
           description: string
           id?: string
+          is_active?: boolean | null
           organization_id: string
           title: string
           updated_at?: string | null
@@ -311,6 +313,7 @@ export type Database = {
           created_at?: string | null
           description?: string
           id?: string
+          is_active?: boolean | null
           organization_id?: string
           title?: string
           updated_at?: string | null
@@ -1368,6 +1371,7 @@ export type Database = {
           created_at: string | null
           description: string
           id: string
+          is_active: boolean | null
           organization_id: string
           title: string
           updated_at: string | null

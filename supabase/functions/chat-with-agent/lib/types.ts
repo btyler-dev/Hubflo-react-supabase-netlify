@@ -115,7 +115,7 @@ export interface RequestBody {
   messages: Message[];
   conversationId?: string;
   isPublic?: boolean;
-  rules?: Behavior[];
+  behaviors?: Behavior[];
   knowledgeItems?: KnowledgeItem[];
   previousResponseId?: string | null;
   agentChatUser?: AgentChatUser | null;
