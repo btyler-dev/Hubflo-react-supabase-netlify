@@ -231,11 +231,11 @@ Apply these formatting naturally without explaining the formats.`,
       type: "message",
       role: "system",
       content:
-        "RULES TO FOLLOW:\n" +
+        "BEHAVIORS:\n" +
         rules
           .map(
             (rule, index) =>
-              `--- Rule ${index + 1} ---\nWhen: ${rule.when_condition}\nThen: ${rule.then_action}`
+              `--- Behavior ${index + 1}: ${rule.title} ---\n${rule.description}${rule.comment ? `\n(Note: ${rule.comment})` : ''}`
           )
           .join("\n\n"),
     });
@@ -448,13 +448,15 @@ export function buildLegacySystemMessage(
     });
   }
 
-  // Add rules if available
+  // Add behaviors if available
   if (rules && rules.length > 0) {
-    systemMessage += "\n\nHere are some rules you must follow:\n";
+    systemMessage += "\n\nHere are some behaviors you should follow:\n";
     rules.forEach((rule, index) => {
-      systemMessage += `\n--- Rule ${index + 1} ---\n`;
-      systemMessage += `When: ${rule.when_condition}\n`;
-      systemMessage += `Then: ${rule.then_action}\n`;
+      systemMessage += `\n--- Behavior ${index + 1}: ${rule.title} ---\n`;
+      systemMessage += `${rule.description}\n`;
+      if (rule.comment) {
+        systemMessage += `(Note: ${rule.comment})\n`;
+      }
     });
   }
 

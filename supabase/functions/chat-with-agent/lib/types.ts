@@ -85,10 +85,11 @@ export interface Agent {
   };
 }
 
-// Rule type
+// Behavior type (formerly Rule)
 export interface Rule {
-  when_condition: string;
-  then_action: string;
+  title: string;
+  description: string;
+  comment?: string;
 }
 
 // Knowledge item type
