@@ -26,6 +26,9 @@ interface ResponseOptionsProps {
     logo_url?: string;
     logo_preview_url?: string;
   };
+  // New props for ai-pitch type
+  aiPitchReady?: boolean;
+  isGeneratingPitch?: boolean;
 }
 
 export function ResponseOptions({ 
@@ -37,7 +40,9 @@ export function ResponseOptions({
   placeholder,
   className = "",
   textValue,
-  brandingData
+  brandingData,
+  aiPitchReady,
+  isGeneratingPitch
 }: ResponseOptionsProps) {
   const [localTextValue, setLocalTextValue] = useState(textValue || '');
 
@@ -204,13 +209,29 @@ export function ResponseOptions({
   }
 
   if (type === 'ai-pitch') {
+    const isDisabled = !aiPitchReady || isGeneratingPitch;
+    const buttonText = isGeneratingPitch ? 'Generating your plan...' : aiPitchReady ? "Let's go 🚀" : 'Preparing...';
+    
     return (
       <div className={`flex justify-center animate-in slide-in-from-bottom-4 duration-500 ${className}`}>
         <button 
-          className="bg-[#ecb22d] hover:bg-[#d9a429] text-white font-semibold px-8 py-4 rounded-lg transition-all duration-200 text-lg transform hover:scale-105"
+          className={`font-semibold px-8 py-4 rounded-lg transition-all duration-200 text-lg ${
+            isDisabled 
+              ? 'bg-gray-300 text-gray-500 cursor-not-allowed' 
+              : 'bg-[#ecb22d] hover:bg-[#d9a429] text-white transform hover:scale-105'
+          }`}
           onClick={() => onSelect('continue')}
+          disabled={isDisabled}
         >
-          Let's go 🚀
+          {isGeneratingPitch && (
+            <span className="inline-flex items-center">
+              <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-gray-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+            </span>
+          )}
+          {buttonText}
         </button>
       </div>
     );

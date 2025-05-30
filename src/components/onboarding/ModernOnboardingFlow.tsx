@@ -669,6 +669,12 @@ Ready to unlock the power of AI for your business? ✨`;
     
     // Special-case ai-pitch: save the AI message and advance
     if (currentStep.type === 'ai-pitch') {
+      // Guard against missing/empty aiPitchMessage
+      if (!aiPitchMessage) {
+        console.warn('AI pitch still generating – blocking advance');
+        return;
+      }
+      
       // Make sure ai_pitch is in responses before advancing
       if (aiPitchMessage && !responses.ai_pitch) {
         const newResponses = { ...responses, ai_pitch: aiPitchMessage };
@@ -1107,6 +1113,8 @@ Ready to unlock the power of AI for your business? ✨`;
                 selectedValue={currentStep.type !== 'multi-select' ? responses[currentStep.id] : undefined}
                 textValue={currentStep.type === 'text' ? websiteText : undefined}
                 brandingData={currentStep.type === 'branding' ? brandingData : undefined}
+                aiPitchReady={currentStep.type === 'ai-pitch' ? !!aiPitchMessage : undefined}
+                isGeneratingPitch={currentStep.type === 'ai-pitch' ? isGeneratingPitch : undefined}
               />
             </div>
           )}
