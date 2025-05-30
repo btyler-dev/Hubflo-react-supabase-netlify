@@ -18,13 +18,13 @@ import {
 } from "@/components/ui/alert-dialog";
 
 interface RuleCardProps {
-  rule: Behavior;
+  behavior: Behavior;
   onEdit: () => void;
   onDelete: (id: string) => void;
-  onUpdate?: (updatedRule: Behavior) => void;
+  onUpdate?: (updatedBehavior: Behavior) => void;
 }
 
-const RuleCard = ({ rule, onEdit, onDelete, onUpdate }: RuleCardProps) => {
+const RuleCard = ({ behavior, onEdit, onDelete, onUpdate }: RuleCardProps) => {
   const [isDeleting, setIsDeleting] = useState(false);
   const [isToggling, setIsToggling] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
@@ -36,7 +36,7 @@ const RuleCard = ({ rule, onEdit, onDelete, onUpdate }: RuleCardProps) => {
       const { data, error } = await supabase
         .from("behaviors")
         .update({ is_active: checked })
-        .eq("id", rule.id)
+        .eq("id", behavior.id)
         .select("*")
         .single();
         
@@ -67,7 +67,7 @@ const RuleCard = ({ rule, onEdit, onDelete, onUpdate }: RuleCardProps) => {
       const { error } = await supabase
         .from("behaviors")
         .delete()
-        .eq("id", rule.id);
+        .eq("id", behavior.id);
         
       if (error) throw error;
       
@@ -76,7 +76,7 @@ const RuleCard = ({ rule, onEdit, onDelete, onUpdate }: RuleCardProps) => {
         description: "The behavior has been successfully deleted.",
       });
       
-      onDelete(rule.id);
+      onDelete(behavior.id);
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -99,18 +99,18 @@ const RuleCard = ({ rule, onEdit, onDelete, onUpdate }: RuleCardProps) => {
           <div className="flex-1 min-w-0 mr-2 overflow-hidden">
             <div className="mb-1">
               <h4 className="font-medium text-ellipsis overflow-hidden whitespace-nowrap block">
-                {rule.title}
+                {behavior.title}
               </h4>
             </div>
             <div className="mb-1">
               <p className="text-sm text-muted-foreground text-ellipsis overflow-hidden whitespace-nowrap block">
-                {rule.description}
+                {behavior.description}
               </p>
             </div>
-            {rule.comment && (
+            {behavior.comment && (
               <div>
                 <p className="text-xs text-muted-foreground/70 text-ellipsis overflow-hidden whitespace-nowrap block">
-                  Note: {rule.comment}
+                  Note: {behavior.comment}
                 </p>
               </div>
             )}
@@ -118,10 +118,10 @@ const RuleCard = ({ rule, onEdit, onDelete, onUpdate }: RuleCardProps) => {
           <div className="flex items-center gap-2 shrink-0">
             <div className="flex items-center gap-2">
               <span className="text-xs text-muted-foreground">
-                {rule.is_active ? 'Active' : 'Inactive'}
+                {behavior.is_active ? 'Active' : 'Inactive'}
               </span>
               <Switch
-                checked={rule.is_active || false}
+                checked={behavior.is_active || false}
                 onCheckedChange={handleToggleActive}
                 disabled={isToggling}
                 onClick={(e) => e.stopPropagation()}
