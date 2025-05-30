@@ -657,7 +657,8 @@ Ready to unlock the power of AI for your business? ✨`;
     if (currentStep.type === 'multi-select' && Array.isArray(value)) {
       // Check if this is the same as what we already have (meaning it's the Continue button)
       const currentValues = multiSelectValues[stepId] || [];
-      const isFromContinueButton = JSON.stringify(currentValues.sort()) === JSON.stringify(value.sort());
+      // Fix: Use slice() to create copies before sorting to avoid mutating React state
+      const isFromContinueButton = JSON.stringify([...currentValues].sort()) === JSON.stringify([...value].sort());
       
       if (!isFromContinueButton) {
         // Just updating the selection, not advancing
@@ -666,10 +667,18 @@ Ready to unlock the power of AI for your business? ✨`;
       }
     }
     
-    // Special-case ai-pitch: ignore the button's value, just advance
+    // Special-case ai-pitch: save the AI message and advance
     if (currentStep.type === 'ai-pitch') {
-      // Do NOT overwrite ai_pitch in responses; it already holds the message.
-      await advanceToNextStep();
+      // Make sure ai_pitch is in responses before advancing
+      if (aiPitchMessage && !responses.ai_pitch) {
+        const newResponses = { ...responses, ai_pitch: aiPitchMessage };
+        setResponses(newResponses);
+        // Save the AI pitch message to database
+        await saveStepData(stepId, aiPitchMessage, newResponses);
+      } else {
+        // AI pitch already in responses, just advance
+        await advanceToNextStep();
+      }
       return;
     }
     
