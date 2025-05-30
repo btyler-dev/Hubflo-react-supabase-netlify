@@ -142,8 +142,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     '/', '/home', '/agents', '/inbox', '/knowledge', '/settings', '/pricing', '/user-onboarding', '/payment', '/thank-you'
   ], []);
   
-  const publicPaths = useMemo(() => [
-    '/login', '/register', '/forgot-password', '/reset-password', '/chat/', '/auth/'
+  // Auth-related public paths that should redirect logged-in users away
+  const authPublicPaths = useMemo(() => [
+    '/login', '/register', '/forgot-password', '/reset-password'
+  ], []);
+  
+  // Content-related public paths that should remain accessible to logged-in users
+  const contentPublicPaths = useMemo(() => [
+    '/chat/', '/auth/'
   ], []);
 
   // Debounced redirect function to prevent rapid successive calls
@@ -199,12 +205,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return currentPathNormalized === pathNormalized || 
                  currentPathNormalized.startsWith(pathNormalized + '/');
         });
-        const isOnPublicPath = publicPaths.some(path => {
+        const isOnAuthPublicPath = authPublicPaths.some(path => {
           const pathNormalized = normalizePathForComparison(path);
-          // Handle paths that already end with '/' (like '/chat/', '/auth/')
-          const pathWithSlash = pathNormalized.endsWith('/') ? pathNormalized : pathNormalized + '/';
           return currentPathNormalized === pathNormalized || 
-                 currentPathNormalized.startsWith(pathWithSlash);
+                 currentPathNormalized.startsWith(pathNormalized + '/');
+        });
+        const isOnContentPublicPath = contentPublicPaths.some(path => {
+          const pathNormalized = normalizePathForComparison(path);
+          return currentPathNormalized === pathNormalized || 
+                 currentPathNormalized.startsWith(pathNormalized + '/');
         });
         
         // Check for intended destination first (for protected routes)
@@ -216,8 +225,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return;
         }
         
-        // If we're on a public/auth page or explicitly marked as coming from auth, determine redirect
-        if (isOnPublicPath || location.state?.fromAuth || location.state?.isNewUser) {
+        // If we're on an auth-related public page or explicitly marked as coming from auth, determine redirect
+        // Content-related public paths (like /chat/) should remain accessible to logged-in users
+        if (isOnAuthPublicPath || location.state?.fromAuth || location.state?.isNewUser) {
           // Determine redirect based on user state
           const decision = await redirectService.getPostAuthRedirect(
             user,
@@ -249,7 +259,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     location.state,
     navigate,
     authenticatedPaths,
-    publicPaths
+    authPublicPaths,
+    contentPublicPaths
   ]);
 
   // Handle post-auth redirects with debouncing
