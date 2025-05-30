@@ -6,12 +6,12 @@ import { createClient } from '@supabase/supabase-js';
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-// Add checks to ensure variables are defined
-if (!SUPABASE_URL) {
-  throw new Error("Missing environment variable: VITE_SUPABASE_URL");
+// Add checks to ensure variables are defined and not empty
+if (!SUPABASE_URL || SUPABASE_URL.trim() === '') {
+  throw new Error("Missing or empty environment variable: VITE_SUPABASE_URL");
 }
-if (!SUPABASE_PUBLISHABLE_KEY) {
-  throw new Error("Missing environment variable: VITE_SUPABASE_ANON_KEY");
+if (!SUPABASE_PUBLISHABLE_KEY || SUPABASE_PUBLISHABLE_KEY.trim() === '') {
+  throw new Error("Missing or empty environment variable: VITE_SUPABASE_ANON_KEY");
 }
 
 // Import the supabase client like this:

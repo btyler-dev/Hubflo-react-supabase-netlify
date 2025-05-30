@@ -32,6 +32,8 @@ export interface OnboardingProfile {
   website?: string;
   brand_color?: string;
   logo_file?: File | null;
+  // AI pitch message
+  ai_pitch_message?: string;
   // Future fields will be added here as we expand the flow
 }
 

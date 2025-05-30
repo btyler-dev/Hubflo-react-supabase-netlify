@@ -1,6 +1,7 @@
 import React from 'react';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { TypingAnimation } from './TypingAnimation';
+import ReactMarkdown from 'react-markdown';
 
 interface ChatBubbleProps {
   message: string;
@@ -31,12 +32,22 @@ export function ChatBubble({ message, isTyping = false, onTypingComplete, showAv
         {isTyping ? (
           <TypingAnimation 
             text={message} 
-            speed={30}
+            speed={15}
             onComplete={onTypingComplete}
             className="text-gray-800 text-base whitespace-pre-wrap"
           />
         ) : (
-          <span className="text-gray-800 text-base whitespace-pre-wrap">{message}</span>
+          <div className="text-gray-800 text-base prose prose-sm max-w-none prose-headings:text-gray-800 prose-a:text-blue-600 prose-p:text-gray-800 prose-strong:text-gray-800">
+            <ReactMarkdown
+              components={{
+                p: ({ node, ...props }) => <p className="mb-2 last:mb-0 text-gray-800" {...props} />,
+                strong: ({ node, ...props }) => <strong className="font-bold text-gray-800" {...props} />,
+                br: ({ node, ...props }) => <br {...props} />,
+              }}
+            >
+              {message}
+            </ReactMarkdown>
+          </div>
         )}
       </div>
     </div>
