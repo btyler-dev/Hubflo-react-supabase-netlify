@@ -436,17 +436,30 @@ export function ModernOnboardingFlow() {
 
     setIsGeneratingPitch(true);
     
+    // Create AbortController for cleanup
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
+    
     try {
+      // Get user's JWT token for authentication
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session) {
+        throw new Error('Authentication required');
+      }
+
       const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-onboarding-pitch`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+          'Authorization': `Bearer ${session.access_token}`,
         },
         body: JSON.stringify({
           organizationId: organization.id
         }),
+        signal: controller.signal,
       });
+
+      clearTimeout(timeoutId);
 
       if (!response.ok) {
         throw new Error('Failed to generate pitch');
@@ -455,11 +468,20 @@ export function ModernOnboardingFlow() {
       const data = await response.json();
       setAiPitchMessage(data.message);
       
-      // Store the generated message in responses
-      const newResponses = { ...responses, ai_pitch: data.message };
-      setResponses(newResponses);
+      // Use functional state update to avoid stale closures
+      setResponses(prevResponses => ({
+        ...prevResponses,
+        ai_pitch: data.message
+      }));
       
     } catch (error) {
+      clearTimeout(timeoutId);
+      
+      if (error.name === 'AbortError') {
+        console.log('AI pitch generation was cancelled');
+        return;
+      }
+      
       console.error('Error generating AI pitch:', error);
       // Set fallback message
       const fallbackMessage = `Thank you for this context. **Hubflo AI agents can transform your business operations** 🚀
@@ -469,8 +491,11 @@ export function ModernOnboardingFlow() {
 Ready to unlock the power of AI for your business? ✨`;
       
       setAiPitchMessage(fallbackMessage);
-      const newResponses = { ...responses, ai_pitch: fallbackMessage };
-      setResponses(newResponses);
+      // Use functional state update here too
+      setResponses(prevResponses => ({
+        ...prevResponses,
+        ai_pitch: fallbackMessage
+      }));
     } finally {
       setIsGeneratingPitch(false);
     }
@@ -641,12 +666,52 @@ Ready to unlock the power of AI for your business? ✨`;
       }
     }
     
+    // Special-case ai-pitch: ignore the button's value, just advance
+    if (currentStep.type === 'ai-pitch') {
+      // Do NOT overwrite ai_pitch in responses; it already holds the message.
+      await advanceToNextStep();
+      return;
+    }
+    
     // For other types (buttons, select), proceed normally
     const newResponses = { ...responses, [stepId]: value };
     setResponses(newResponses);
     
     // Save data and advance
     await saveStepData(stepId, value, newResponses);
+  };
+
+  // Helper function to advance to next step without saving data
+  const advanceToNextStep = async () => {
+    // Hide options for smooth transition
+    setShowOptions(false);
+    
+    if (isLastStep) {
+      // Process final submission
+      setIsProcessing(true);
+      
+      // Show completion message
+      addTimeout(async () => {
+        try {
+          await completeOnboarding();
+        } catch (error) {
+          console.error('Error completing onboarding:', error);
+          setIsProcessing(false);
+        }
+      }, 1000);
+    } else {
+      // Move to next step
+      addTimeout(() => {
+        setCurrentStepIndex(prev => prev + 1);
+        setShowMessage(false);
+        setShowOptions(false);
+        
+        // Show next message after a brief delay
+        addTimeout(() => {
+          setShowMessage(true);
+        }, 500);
+      }, 800);
+    }
   };
 
   // Helper function to save step data and advance
@@ -838,32 +903,8 @@ Ready to unlock the power of AI for your business? ✨`;
       // Continue anyway - we don't want to block the user
     }
     
-    if (isLastStep) {
-      // Process final submission
-      setIsProcessing(true);
-      
-      // Show completion message
-      addTimeout(async () => {
-        try {
-          await completeOnboarding();
-        } catch (error) {
-          console.error('Error completing onboarding:', error);
-          setIsProcessing(false);
-        }
-      }, 1000);
-    } else {
-      // Move to next step
-      addTimeout(() => {
-        setCurrentStepIndex(prev => prev + 1);
-        setShowMessage(false);
-        setShowOptions(false);
-        
-        // Show next message after a brief delay
-        addTimeout(() => {
-          setShowMessage(true);
-        }, 500);
-      }, 800);
-    }
+    // Use the helper function to advance
+    await advanceToNextStep();
   };
 
   if (isProcessing) {

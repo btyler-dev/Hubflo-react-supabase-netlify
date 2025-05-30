@@ -110,47 +110,74 @@ Industry-specific examples to include:
 
 Make it feel personal and specific to their exact situation.`;
 
-    // Call OpenAI API
-    const openaiResponse = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${Deno.env.get("OPENAI_API_KEY")}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "gpt-4o",
-        messages: [
-          {
-            role: "user",
-            content: prompt
+    // Call OpenAI API with timeout
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
+
+    try {
+      const openaiResponse = await fetch("https://api.openai.com/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${Deno.env.get("OPENAI_API_KEY")}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "gpt-4o",
+          messages: [
+            {
+              role: "user",
+              content: prompt
+            }
+          ],
+          max_tokens: 300,
+          temperature: 0.7,
+        }),
+        signal: controller.signal,
+      });
+
+      clearTimeout(timeoutId);
+
+      if (!openaiResponse.ok) {
+        let errorMessage = `OpenAI API error: ${openaiResponse.status} ${openaiResponse.statusText}`;
+        try {
+          const errorBody = await openaiResponse.text();
+          if (errorBody) {
+            errorMessage += ` - ${errorBody}`;
           }
-        ],
-        max_tokens: 300,
-        temperature: 0.7,
-      }),
-    });
-
-    if (!openaiResponse.ok) {
-      throw new Error(`OpenAI API error: ${openaiResponse.statusText}`);
-    }
-
-    const openaiData = await openaiResponse.json();
-    const generatedPitch = openaiData.choices[0]?.message?.content;
-
-    if (!generatedPitch) {
-      throw new Error("Failed to generate pitch content");
-    }
-
-    return new Response(
-      JSON.stringify({ 
-        message: generatedPitch.trim(),
-        success: true 
-      }),
-      {
-        status: 200,
-        headers: corsHeaders,
+        } catch (e) {
+          // Ignore error reading body
+        }
+        throw new Error(errorMessage);
       }
-    );
+
+      const openaiData = await openaiResponse.json();
+      const generatedPitch = openaiData.choices[0]?.message?.content;
+
+      if (!generatedPitch) {
+        throw new Error("Failed to generate pitch content - no content in response");
+      }
+
+      return new Response(
+        JSON.stringify({ 
+          message: generatedPitch.trim(),
+          success: true 
+        }),
+        {
+          status: 200,
+          headers: corsHeaders,
+        }
+      );
+
+    } catch (error) {
+      clearTimeout(timeoutId);
+      
+      if (error.name === 'AbortError') {
+        console.error("OpenAI API request timed out");
+        throw new Error("Request timed out - please try again");
+      }
+      
+      throw error;
+    }
 
   } catch (error) {
     console.error("Error generating pitch:", error);
