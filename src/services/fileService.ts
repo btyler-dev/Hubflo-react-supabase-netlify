@@ -233,6 +233,69 @@ export async function uploadTextContent(
 }
 
 /**
+ * Processes a link by crawling its content and adding it to the vector store
+ */
+export async function processLinkForAI(
+  url: string,
+  linkId: string,
+  title: string,
+  description: string | null,
+  organizationId: string,
+  agentId?: string | null
+) {
+  try {
+    const { functionsUrl, anonKey } = getSupabaseUrls();
+
+    if (!functionsUrl) {
+      throw new Error("VITE_SUPABASE_URL environment variable is not set");
+    }
+
+    console.log(
+      `[fileService] Processing link for AI: ${url} (${linkId}) ${agentId ? `for agent ${agentId}` : "for organization"}`
+    );
+
+    const response = await fetch(`${functionsUrl}/file-service`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${anonKey}`,
+      },
+      body: JSON.stringify({
+        action: "processLinkContent",
+        url,
+        linkId,
+        title,
+        description: description || undefined,
+        organizationId,
+        agentId: agentId || undefined,
+      }),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.error || "Failed to process link");
+    }
+
+    const result = await response.json();
+    console.log(
+      `[fileService] Link processed successfully, received file ID: ${result.id}`
+    );
+
+    return { 
+      success: true, 
+      data: result,
+      uploadResult: { id: result.id } // Match the expected format from AddFileForm
+    };
+  } catch (error) {
+    console.error("[fileService] Error processing link:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
+/**
  * Creates a vector store or gets an existing one
  */
 export async function getOrCreateVectorStore(
@@ -1352,4 +1415,5 @@ export default {
   getVectorStoreIdForAgent,
   transferFile,
   listAgentFiles,
+  processLinkForAI,
 };

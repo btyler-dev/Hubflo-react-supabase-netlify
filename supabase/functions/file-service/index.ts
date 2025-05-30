@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { corsHeaders } from "../_shared/cors.ts";
+import { processLinkContent } from "./lib/linkProcessor.ts";
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -887,6 +888,75 @@ serve(async (req) => {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         }
       );
+    }
+
+    if (action === "processLinkContent") {
+      const { url, linkId, title, description, organizationId, agentId } = body;
+
+      if (!url || !linkId || !title || !organizationId) {
+        return new Response(
+          JSON.stringify({ 
+            error: "URL, link ID, title, and organization ID are required" 
+          }),
+          {
+            status: 400,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          }
+        );
+      }
+
+      try {
+        console.log(`[DEBUG] Processing link content for: ${url}`);
+        
+        const result = await processLinkContent({
+          url,
+          linkId,
+          title,
+          description,
+          organizationId,
+          agentId
+        });
+
+        if (result.success) {
+          console.log(`[DEBUG] Link processed successfully: ${result.fileId}`);
+          return new Response(
+            JSON.stringify({
+              success: true,
+              id: result.fileId,
+              stage: result.stage
+            }),
+            {
+              headers: { ...corsHeaders, "Content-Type": "application/json" },
+            }
+          );
+        } else {
+          console.error(`[DEBUG] Link processing failed: ${result.error}`);
+          return new Response(
+            JSON.stringify({
+              success: false,
+              error: result.error,
+              stage: result.stage
+            }),
+            {
+              status: 400,
+              headers: { ...corsHeaders, "Content-Type": "application/json" },
+            }
+          );
+        }
+      } catch (error) {
+        console.error("[ERROR] Error processing link content:", error);
+        return new Response(
+          JSON.stringify({
+            success: false,
+            error: error instanceof Error ? error.message : "Unknown error",
+            stage: "ERROR"
+          }),
+          {
+            status: 500,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          }
+        );
+      }
     }
 
     return new Response(JSON.stringify({ error: "Invalid action" }), {
