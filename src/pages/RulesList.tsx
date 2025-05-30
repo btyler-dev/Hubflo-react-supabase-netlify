@@ -50,7 +50,7 @@ const RulesList = () => {
     } catch (error: any) {
       toast({
         variant: "destructive",
-        title: "Error fetching rules",
+        title: "Error fetching behaviors",
         description: error.message || "An unexpected error occurred",
       });
     } finally {
@@ -104,17 +104,17 @@ const RulesList = () => {
       if (error) throw error;
 
       toast({
-        title: "Default rules added",
-        description: data.message || `Successfully added default rules.`,
+        title: "Default behaviors added",
+        description: data.message || `Successfully added default behaviors.`,
       });
 
       // Refresh the rules list
       fetchRules();
     } catch (error: any) {
-      console.error("Error adding default rules:", error);
+      console.error("Error adding default behaviors:", error);
       toast({
         variant: "destructive",
-        title: "Failed to add default rules",
+        title: "Failed to add default behaviors",
         description: error.message || "An unexpected error occurred",
       });
     } finally {
@@ -124,12 +124,12 @@ const RulesList = () => {
 
   return (
     <MainLayout>
-      <PageHeader title="Rules" />
+      <PageHeader title="Behaviors" />
       
       <div className="container mx-auto py-6 max-w-4xl">
         <div className="flex justify-between items-center mb-6">
           <div className="text-sm text-muted-foreground">
-            {!isLoading && `${rules.length} active rules`}
+            {!isLoading && `${rules.length} active behaviors`}
           </div>
           <div className="flex gap-2">
             <Button 
@@ -138,10 +138,10 @@ const RulesList = () => {
               variant="outline"
               size="sm"
             >
-              {isAddingDefaults ? "Adding..." : "Add Default Rules"}
+              {isAddingDefaults ? "Adding..." : "Add Default Behaviors"}
             </Button>
             <Button onClick={() => handleOpenModal()} size="sm">
-              <Plus className="mr-2 h-4 w-4" /> Add Rule
+              <Plus className="mr-2 h-4 w-4" /> Add Behavior
             </Button>
           </div>
         </div>
@@ -157,14 +157,14 @@ const RulesList = () => {
         ) : rules.length === 0 ? (
           <Card className="border-dashed">
             <CardHeader>
-              <CardTitle>No Rules Created</CardTitle>
+              <CardTitle>No Behaviors Created</CardTitle>
               <CardDescription>
-                Rules allow you to define custom behaviors for your AI agents
+                Behaviors allow you to define custom responses for your AI agents
               </CardDescription>
             </CardHeader>
             <CardContent>
               <Button onClick={() => handleOpenModal()} variant="outline" className="w-full">
-                <Plus className="h-4 w-4 mr-2" /> Create Your First Rule
+                <Plus className="h-4 w-4 mr-2" /> Create Your First Behavior
               </Button>
             </CardContent>
           </Card>
