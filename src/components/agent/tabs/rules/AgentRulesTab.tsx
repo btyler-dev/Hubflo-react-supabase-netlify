@@ -5,26 +5,26 @@ import { Button } from "@/components/ui/button";
 import { Plus, Info } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { InfoBanner } from "@/components/ui/info-banner";
-import RuleCard from "@/components/rules/RuleCard";
-import CreateRuleModal from "@/components/rules/CreateRuleModal";
-import { Rule } from "@/pages/RulesList";
+import BehaviorCard from "@/components/behaviors/BehaviorCard";
+import CreateBehaviorModal from "@/components/behaviors/CreateBehaviorModal";
+import { Behavior } from "@/types/behavior.types";
 
 interface AgentRulesTabProps {
   agentId: string;
 }
 
 const AgentRulesTab = ({ agentId }: AgentRulesTabProps) => {
-  const [rules, setRules] = useState<Rule[]>([]);
+  const [behaviors, setBehaviors] = useState<Behavior[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingRule, setEditingRule] = useState<Rule | null>(null);
+  const [editingBehavior, setEditingBehavior] = useState<Behavior | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
-    fetchRules();
+    fetchBehaviors();
   }, [agentId]);
 
-  const fetchRules = async () => {
+  const fetchBehaviors = async () => {
     if (!agentId) return;
     
     setIsLoading(true);
@@ -36,7 +36,7 @@ const AgentRulesTab = ({ agentId }: AgentRulesTabProps) => {
         .order("created_at", { ascending: false });
         
       if (error) throw error;
-      setRules((data || []) as Rule[]);
+      setBehaviors((data || []) as Behavior[]);
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -48,30 +48,30 @@ const AgentRulesTab = ({ agentId }: AgentRulesTabProps) => {
     }
   };
 
-  const handleOpenModal = (rule: Rule | null = null) => {
-    setEditingRule(rule);
+  const handleOpenModal = (behavior: Behavior | null = null) => {
+    setEditingBehavior(behavior);
     setIsModalOpen(true);
   };
 
   const handleCloseModal = () => {
     setIsModalOpen(false);
-    setEditingRule(null);
+    setEditingBehavior(null);
   };
 
-  const handleRuleCreated = (newRule: Rule) => {
-    setRules(prev => [newRule, ...prev]);
+  const handleBehaviorCreated = (newBehavior: Behavior) => {
+    setBehaviors(prev => [newBehavior, ...prev]);
     handleCloseModal();
   };
 
-  const handleRuleUpdated = (updatedRule: Rule) => {
-    setRules(prev => prev.map(rule => 
-      rule.id === updatedRule.id ? updatedRule : rule
+  const handleBehaviorUpdated = (updatedBehavior: Behavior) => {
+    setBehaviors(prev => prev.map(behavior => 
+      behavior.id === updatedBehavior.id ? updatedBehavior : behavior
     ));
     handleCloseModal();
   };
 
-  const handleRuleDeleted = (ruleId: string) => {
-    setRules(prev => prev.filter(rule => rule.id !== ruleId));
+  const handleBehaviorDeleted = (behaviorId: string) => {
+    setBehaviors(prev => prev.filter(behavior => behavior.id !== behaviorId));
   };
 
   return (
@@ -96,7 +96,7 @@ const AgentRulesTab = ({ agentId }: AgentRulesTabProps) => {
             </Card>
           ))}
         </div>
-      ) : rules.length === 0 ? (
+      ) : behaviors.length === 0 ? (
         <div className="flex flex-col items-center justify-center text-center p-8 border border-dashed rounded-lg bg-background">
           <div className="h-20 w-20 rounded-full flex items-center justify-center bg-muted mb-6">
             <Plus className="h-10 w-10 text-muted-foreground" />
@@ -108,25 +108,25 @@ const AgentRulesTab = ({ agentId }: AgentRulesTabProps) => {
         </div>
       ) : (
         <div className="space-y-3 w-full">
-          {rules.map(rule => (
-            <RuleCard
-              key={rule.id}
-              rule={rule}
-              onEdit={() => handleOpenModal(rule)}
-              onDelete={handleRuleDeleted}
-              onUpdate={handleRuleUpdated}
+          {behaviors.map(behavior => (
+            <BehaviorCard
+              key={behavior.id}
+              behavior={behavior}
+              onEdit={() => handleOpenModal(behavior)}
+              onDelete={handleBehaviorDeleted}
+              onUpdate={handleBehaviorUpdated}
             />
           ))}
         </div>
       )}
 
-      <CreateRuleModal
+      <CreateBehaviorModal
         isOpen={isModalOpen}
         onClose={handleCloseModal}
-        rule={editingRule}
+        behavior={editingBehavior}
         agentId={agentId}
-        onRuleCreated={handleRuleCreated}
-        onRuleUpdated={handleRuleUpdated}
+        onBehaviorCreated={handleBehaviorCreated}
+        onBehaviorUpdated={handleBehaviorUpdated}
       />
     </div>
   );
