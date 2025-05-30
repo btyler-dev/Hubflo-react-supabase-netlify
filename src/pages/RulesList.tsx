@@ -13,8 +13,9 @@ import PageHeader from "@/components/layout/PageHeader";
 
 export interface Rule {
   id: string;
-  when_condition: string;
-  then_action: string;
+  title: string;
+  description: string;
+  comment?: string | null;
   created_at: string;
   organization_id: string;
   agent_id?: string;
@@ -39,7 +40,7 @@ const RulesList = () => {
     setIsLoading(true);
     try {
       const { data, error } = await supabase
-        .from("rules")
+        .from("behaviors")
         .select("*")
         .eq("organization_id", organization.id)
         .order("created_at", { ascending: false });

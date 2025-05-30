@@ -139,6 +139,7 @@ export type Database = {
         Row: {
           agent_name: string | null
           ai_creation_prompt: string | null
+          ai_temperature: number | null
           allow_file_search: Json | null
           allow_web_search: Json | null
           avatar_url: string | null
@@ -177,6 +178,7 @@ export type Database = {
         Insert: {
           agent_name?: string | null
           ai_creation_prompt?: string | null
+          ai_temperature?: number | null
           allow_file_search?: Json | null
           allow_web_search?: Json | null
           avatar_url?: string | null
@@ -215,6 +217,7 @@ export type Database = {
         Update: {
           agent_name?: string | null
           ai_creation_prompt?: string | null
+          ai_temperature?: number | null
           allow_file_search?: Json | null
           allow_web_search?: Json | null
           avatar_url?: string | null
@@ -277,6 +280,54 @@ export type Database = {
             columns: ["persona_id"]
             isOneToOne: false
             referencedRelation: "personas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      behaviors: {
+        Row: {
+          agent_id: string
+          comment: string | null
+          created_at: string | null
+          description: string
+          id: string
+          organization_id: string
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          agent_id: string
+          comment?: string | null
+          created_at?: string | null
+          description: string
+          id?: string
+          organization_id: string
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          agent_id?: string
+          comment?: string | null
+          created_at?: string | null
+          description?: string
+          id?: string
+          organization_id?: string
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rules_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rules_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -963,78 +1014,72 @@ export type Database = {
           },
         ]
       }
-      rules: {
+      system_prompts: {
         Row: {
-          agent_id: string
-          created_at: string | null
-          id: string
-          organization_id: string
-          then_action: string
-          updated_at: string | null
-          when_condition: string
-        }
-        Insert: {
-          agent_id: string
-          created_at?: string | null
-          id?: string
-          organization_id: string
-          then_action: string
-          updated_at?: string | null
-          when_condition: string
-        }
-        Update: {
-          agent_id?: string
-          created_at?: string | null
-          id?: string
-          organization_id?: string
-          then_action?: string
-          updated_at?: string | null
-          when_condition?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "rules_agent_id_fkey"
-            columns: ["agent_id"]
-            isOneToOne: false
-            referencedRelation: "agents"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "rules_organization_id_fkey"
-            columns: ["organization_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      seed_rules: {
-        Row: {
-          category: string | null
-          created_at: string | null
+          content: string
+          created_at: string
+          description: string | null
           id: string
           is_active: boolean | null
-          then_action: string
+          key: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          key: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          key?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      template_behaviors: {
+        Row: {
+          category: string | null
+          comment: string | null
+          created_at: string | null
+          description: string
+          emoji: string | null
+          id: string
+          is_active: boolean | null
+          title: string
           updated_at: string | null
-          when_condition: string
         }
         Insert: {
           category?: string | null
+          comment?: string | null
           created_at?: string | null
+          description: string
+          emoji?: string | null
           id?: string
           is_active?: boolean | null
-          then_action: string
+          title: string
           updated_at?: string | null
-          when_condition: string
         }
         Update: {
           category?: string | null
+          comment?: string | null
           created_at?: string | null
+          description?: string
+          emoji?: string | null
           id?: string
           is_active?: boolean | null
-          then_action?: string
+          title?: string
           updated_at?: string | null
-          when_condition?: string
         }
         Relationships: []
       }
@@ -1319,12 +1364,13 @@ export type Database = {
         Args: { org_id: string }
         Returns: {
           agent_id: string
+          comment: string | null
           created_at: string | null
+          description: string
           id: string
           organization_id: string
-          then_action: string
+          title: string
           updated_at: string | null
-          when_condition: string
         }[]
       }
       hello_world_fdw_handler: {
