@@ -80,7 +80,18 @@ const CreateBehaviorModal = ({
   }, [isOpen, behavior, form]);
 
   const onSubmit = async (data: FormValues) => {
-    if ((!organization?.id && !agentId) || (isEditing && !behavior)) return;
+    // For editing, we need the behavior to exist
+    if (isEditing && !behavior) return;
+    
+    // For creating, we need organization_id (agentId alone is not sufficient)
+    if (!isEditing && !organization?.id) {
+      toast({
+        variant: "destructive",
+        title: "Organization required",
+        description: "An organization is required to create behaviors.",
+      });
+      return;
+    }
 
     try {
       if (isEditing && behavior) {
@@ -104,11 +115,11 @@ const CreateBehaviorModal = ({
         
         onBehaviorUpdated(updatedBehaviorData as Behavior);
       } else {
-        // Create new behavior with agent_id if provided
+        // Create new behavior - organization_id is guaranteed to exist here
         const insertData = {
           title: data.title,
           description: data.description,
-          organization_id: organization?.id,
+          organization_id: organization!.id, // Non-null assertion safe due to guard above
           ...(agentId && { agent_id: agentId })
         };
         

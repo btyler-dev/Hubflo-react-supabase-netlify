@@ -95,7 +95,7 @@ const BehaviorsList = () => {
     try {
       setIsAddingDefaults(true);
       
-      const { data, error } = await supabase.functions.invoke("add-default-rules", {
+      const { data, error } = await supabase.functions.invoke("add-default-behaviors", {
         body: { organization_id: organization.id }
       });
 

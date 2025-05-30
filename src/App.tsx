@@ -20,7 +20,7 @@ import AgentList from "@/pages/AgentList";
 import AgentCreate from "@/pages/AgentCreate";
 import AgentEdit from "@/pages/AgentEdit";
 import AgentDetail from "@/pages/AgentDetail";
-import RulesList from "@/pages/RulesList";
+import BehaviorsList from "@/pages/BehaviorsList";
 import Onboarding from "@/pages/Onboarding";
 import OnboardingPage from "@/pages/OnboardingPage";
 import PaymentPage from "@/pages/PaymentPage";
