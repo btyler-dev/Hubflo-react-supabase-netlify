@@ -114,6 +114,7 @@ const AgentRulesTab = ({ agentId }: AgentRulesTabProps) => {
               rule={rule}
               onEdit={() => handleOpenModal(rule)}
               onDelete={handleRuleDeleted}
+              onUpdate={handleRuleUpdated}
             />
           ))}
         </div>

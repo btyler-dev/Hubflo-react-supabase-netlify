@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { Trash2 } from "lucide-react";
 import {
   AlertDialog,
@@ -20,12 +21,45 @@ interface RuleCardProps {
   rule: Rule;
   onEdit: () => void;
   onDelete: (id: string) => void;
+  onUpdate?: (updatedRule: Rule) => void;
 }
 
-const RuleCard = ({ rule, onEdit, onDelete }: RuleCardProps) => {
+const RuleCard = ({ rule, onEdit, onDelete, onUpdate }: RuleCardProps) => {
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isToggling, setIsToggling] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const { toast } = useToast();
+
+  const handleToggleActive = async (checked: boolean) => {
+    setIsToggling(true);
+    try {
+      const { data, error } = await supabase
+        .from("behaviors")
+        .update({ is_active: checked })
+        .eq("id", rule.id)
+        .select("*")
+        .single();
+        
+      if (error) throw error;
+      
+      toast({
+        title: `Behavior ${checked ? 'activated' : 'deactivated'}`,
+        description: `The behavior has been ${checked ? 'activated' : 'deactivated'}.`,
+      });
+      
+      if (onUpdate) {
+        onUpdate(data as Rule);
+      }
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Error updating behavior status",
+        description: error.message || "An unexpected error occurred",
+      });
+    } finally {
+      setIsToggling(false);
+    }
+  };
 
   const handleDelete = async () => {
     setIsDeleting(true);
@@ -81,17 +115,30 @@ const RuleCard = ({ rule, onEdit, onDelete }: RuleCardProps) => {
               </div>
             )}
           </div>
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            className="text-muted-foreground hover:text-destructive shrink-0 ml-2"
-            onClick={(e) => {
-              e.stopPropagation();
-              setShowDeleteDialog(true);
-            }}
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-muted-foreground">
+                {rule.is_active ? 'Active' : 'Inactive'}
+              </span>
+              <Switch
+                checked={rule.is_active || false}
+                onCheckedChange={handleToggleActive}
+                disabled={isToggling}
+                onClick={(e) => e.stopPropagation()}
+              />
+            </div>
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="text-muted-foreground hover:text-destructive"
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowDeleteDialog(true);
+              }}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </div>
         </CardContent>
       </Card>
 

@@ -38,7 +38,6 @@ interface CreateRuleModalProps {
 const ruleSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters"),
   description: z.string().min(10, "Description must be at least 10 characters"),
-  comment: z.string().optional(),
 });
 
 type FormValues = z.infer<typeof ruleSchema>;
@@ -60,7 +59,6 @@ const CreateRuleModal = ({
     defaultValues: {
       title: "",
       description: "",
-      comment: "",
     },
   });
 
@@ -71,13 +69,11 @@ const CreateRuleModal = ({
         form.reset({
           title: rule.title,
           description: rule.description,
-          comment: rule.comment || "",
         });
       } else {
         form.reset({
           title: "",
           description: "",
-          comment: "",
         });
       }
     }
@@ -94,7 +90,6 @@ const CreateRuleModal = ({
           .update({
             title: data.title,
             description: data.description,
-            comment: data.comment || null,
           })
           .eq("id", rule.id)
           .select("*")
@@ -113,7 +108,6 @@ const CreateRuleModal = ({
         const insertData = {
           title: data.title,
           description: data.description,
-          comment: data.comment || null,
           organization_id: organization?.id,
           ...(agentId && { agent_id: agentId })
         };
@@ -180,25 +174,7 @@ const CreateRuleModal = ({
                   <FormControl>
                     <Textarea 
                       placeholder="When users ask about pricing, provide clear and detailed information about our service plans..."
-                      className="min-h-[100px] resize-y"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="comment"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Internal Comment (Optional)</FormLabel>
-                  <FormControl>
-                    <Textarea 
-                      placeholder="Internal notes about this behavior..."
-                      className="min-h-[60px] resize-y"
+                      className="min-h-[300px] resize-y"
                       {...field}
                     />
                   </FormControl>

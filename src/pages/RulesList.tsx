@@ -16,6 +16,7 @@ export interface Rule {
   title: string;
   description: string;
   comment?: string | null;
+  is_active?: boolean | null;
   created_at: string;
   organization_id: string;
   agent_id?: string;
@@ -176,6 +177,7 @@ const RulesList = () => {
                 rule={rule}
                 onEdit={() => handleOpenModal(rule)}
                 onDelete={handleRuleDeleted}
+                onUpdate={handleRuleUpdated}
               />
             ))}
           </div>
