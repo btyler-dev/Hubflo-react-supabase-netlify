@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 
 interface TypingAnimationProps {
   text: string;
@@ -7,11 +7,27 @@ interface TypingAnimationProps {
   className?: string;
 }
 
+// Helper function to strip markdown syntax for clean typing animation
+function stripMarkdown(text: string): string {
+  return text
+    .replace(/\*\*(.*?)\*\*/g, '$1') // Remove **bold** 
+    .replace(/\*(.*?)\*/g, '$1')     // Remove *italic*
+    .replace(/`(.*?)`/g, '$1')       // Remove `code`
+    .replace(/\[(.*?)\]\(.*?\)/g, '$1') // Remove [link](url)
+    .replace(/#{1,6}\s/g, '')        // Remove # headers
+    .replace(/>/g, '')               // Remove > blockquotes
+    .replace(/\n\n/g, '\n')          // Reduce double line breaks
+    .trim();
+}
+
 export function TypingAnimation({ text, speed = 50, onComplete, className = "" }: TypingAnimationProps) {
   const [displayedText, setDisplayedText] = useState('');
   const [currentIndex, setCurrentIndex] = useState(0);
   const [showCursor, setShowCursor] = useState(true);
   const hasCalledRef = useRef(false);
+
+  // Strip markdown for typing animation
+  const cleanText = useMemo(() => stripMarkdown(text), [text]);
 
   // Reset animation when text prop changes
   useEffect(() => {
@@ -21,14 +37,14 @@ export function TypingAnimation({ text, speed = 50, onComplete, className = "" }
   }, [text]);
 
   useEffect(() => {
-    if (currentIndex < text.length) {
+    if (currentIndex < cleanText.length) {
       const timer = setTimeout(() => {
-        setDisplayedText(prev => prev + text[currentIndex]);
+        setDisplayedText(prev => prev + cleanText[currentIndex]);
         setCurrentIndex(prev => prev + 1);
       }, speed);
 
       return () => clearTimeout(timer);
-    } else if (currentIndex === text.length && onComplete && !hasCalledRef.current) {
+    } else if (currentIndex === cleanText.length && onComplete && !hasCalledRef.current) {
       // Small delay before calling onComplete to let the user read
       hasCalledRef.current = true; // Mark as called to prevent multiple calls
       const timer = setTimeout(() => {
@@ -36,7 +52,7 @@ export function TypingAnimation({ text, speed = 50, onComplete, className = "" }
       }, 800);
       return () => clearTimeout(timer);
     }
-  }, [currentIndex, text, speed, onComplete]);
+  }, [currentIndex, cleanText, speed, onComplete]);
 
   // Cursor blinking effect
   useEffect(() => {
@@ -50,7 +66,7 @@ export function TypingAnimation({ text, speed = 50, onComplete, className = "" }
   return (
     <span className={className}>
       {displayedText}
-      {currentIndex < text.length && (
+      {currentIndex < cleanText.length && (
         <span className={`inline-block w-0.5 h-4 bg-gray-400 ml-0.5 ${showCursor ? 'opacity-100' : 'opacity-0'}`} />
       )}
     </span>
