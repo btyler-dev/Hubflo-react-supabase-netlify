@@ -48,7 +48,7 @@ function getSupabaseProjectInfo() {
 // Function to crawl website using firecrawl-crawl edge function
 async function crawlWebsite(url: string): Promise<{ success: boolean; content?: string; error?: string }> {
   try {
-    const { projectId, supabaseAnonKey } = getSupabaseProjectInfo();
+    const { projectId, supabaseAnonKey, supabaseServiceKey } = getSupabaseProjectInfo();
     
     // Call firecrawl-crawl edge function (use anon key for edge function calls)
     const crawlResponse = await fetch(`https://${projectId}.supabase.co/functions/v1/firecrawl-crawl`, {
@@ -84,11 +84,12 @@ async function crawlWebsite(url: string): Promise<{ success: boolean; content?: 
       while (attempts < maxAttempts) {
         await new Promise(resolve => setTimeout(resolve, 3000)); // Wait 3 seconds
         
+        // Use service role key for firecrawl-status since we enabled JWT verification
         const statusResponse = await fetch(`https://${projectId}.supabase.co/functions/v1/firecrawl-status`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${supabaseAnonKey}`
+            'Authorization': `Bearer ${supabaseServiceKey}`
           },
           body: JSON.stringify({ crawl_id: crawlResult.crawl_id })
         });
