@@ -4,6 +4,7 @@ import { corsHeaders } from "../_shared/cors.ts";
 
 interface WebhookPayload {
   success: boolean;
+  id?: string;
   type?: string;
   event?: string;
   data?: {

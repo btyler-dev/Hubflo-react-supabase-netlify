@@ -213,8 +213,15 @@ export function isFileUploadRequest(req: Request): boolean {
 export async function extractFileUploadData(req: Request) {
   const formData = await req.formData();
   
+  const fileEntry = formData.get("file");
+  
+  // Validate that the file entry is actually a File object
+  if (fileEntry && !(fileEntry instanceof File)) {
+    throw new Error("Invalid file data: expected File object but received " + typeof fileEntry);
+  }
+  
   return {
-    file: formData.get("file") as File,
+    file: fileEntry as File | null,
     purpose: (formData.get("purpose") as string) || "user_data",
     sourceType: (formData.get("source_type") as string) || null,
     agentId: (formData.get("agent_id") as string) || null,
