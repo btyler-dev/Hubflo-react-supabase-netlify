@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useKnowledgeItems, useDeleteKnowledgeItem } from "@/hooks/knowledge/useKnowledgeItems";
+import { useKnowledgeItems, useDeleteKnowledgeItem, type KnowledgeItem, type KnowledgeItemType } from "@/hooks/knowledge/useKnowledgeItems";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
     FileText,
@@ -20,17 +20,6 @@ import EditLinkDialog from "@/components/knowledge/EditLinkDialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { KnowledgeItem } from "@/hooks/knowledge/useKnowledgeItems";
-import {
-    AlertDialog,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogFooter,
-    AlertDialogCancel,
-    AlertDialogAction,
-} from "@/components/ui/alert-dialog";
 import { useAuth } from "@/contexts/AuthContext";
 import fileService from "@/services/fileService";
 import {
@@ -45,6 +34,7 @@ import { cn } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
 interface AgentKnowledgeTabProps {
     agentId: string;
@@ -54,10 +44,10 @@ const AgentKnowledgeTab = ({ agentId }: AgentKnowledgeTabProps) => {
     const { items, isLoading, refetch } = useKnowledgeItems(undefined, agentId);
     const { deleteItem, isLoading: isDeleting } = useDeleteKnowledgeItem();
     const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-    const [activeItemType, setActiveItemType] = useState("files");
+    const [activeItemType, setActiveItemType] = useState("file");
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [downloadingFileId, setDownloadingFileId] = useState<string | null>(null);
-    const [fileToDelete, setFileToDelete] = useState<{ id: string, path?: string, name?: string } | null>(null);
+    const [fileToDelete, setFileToDelete] = useState<{ id: string, path?: string, name?: string, type?: KnowledgeItemType } | null>(null);
     const [isEditLinkOpen, setIsEditLinkOpen] = useState(false);
     const [editingLinkItem, setEditingLinkItem] = useState<KnowledgeItem | null>(null);
     const { organization } = useAuth();
@@ -104,8 +94,8 @@ const AgentKnowledgeTab = ({ agentId }: AgentKnowledgeTabProps) => {
         }
     };
 
-    const openDeleteDialog = (id: string, path?: string, name?: string) => {
-        setFileToDelete({ id, path, name });
+    const openDeleteDialog = (id: string, type: KnowledgeItemType, path?: string, name?: string) => {
+        setFileToDelete({ id, type, path, name });
     };
 
     const closeDeleteDialog = () => {
@@ -116,18 +106,18 @@ const AgentKnowledgeTab = ({ agentId }: AgentKnowledgeTabProps) => {
         if (!fileToDelete) return;
 
         try {
-            const success = await deleteItem(fileToDelete.id, "file", fileToDelete.path);
+            const success = await deleteItem(fileToDelete.id, fileToDelete.type || "file", fileToDelete.path);
             if (success) {
                 refetch();
                 toast({
                     title: "Success",
-                    description: "File deleted successfully",
+                    description: "Item deleted successfully",
                 });
             }
         } catch (error) {
             toast({
                 title: "Error",
-                description: "Failed to delete file",
+                description: "Failed to delete item",
                 variant: "destructive",
             });
         } finally {
@@ -311,7 +301,7 @@ const AgentKnowledgeTab = ({ agentId }: AgentKnowledgeTabProps) => {
 
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem
-                                    onClick={() => openDeleteDialog(item.id, item.file_path, item.file_name)}
+                                    onClick={() => openDeleteDialog(item.id, item.type as KnowledgeItemType, item.file_path, item.file_name)}
                                     className="text-destructive focus:text-destructive"
                                 >
                                     <Trash2 className="mr-2 h-4 w-4" />

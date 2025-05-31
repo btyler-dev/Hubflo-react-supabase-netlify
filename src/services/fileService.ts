@@ -298,13 +298,6 @@ export async function processLinkForAI(
   } catch (error) {
     console.error(`[fileService] Error ${isRecrawl ? 'recrawling' : 'processing'} link:`, error);
     
-    // Call onProgress with error state if available
-    try {
-      onProgress?.('COMPLETED');
-    } catch (progressError) {
-      console.warn('[fileService] Error in onProgress callback:', progressError);
-    }
-    
     // Validate response structure before returning
     const errorMessage = error instanceof Error ? error.message : "Unknown error occurred";
     

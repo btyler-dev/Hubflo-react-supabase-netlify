@@ -59,7 +59,7 @@ export interface ListAgentFilesRequest {
 }
 
 export interface TransferFileRequest {
-  action: "transferFile";
+  action: "transferFileToAgent";
   file_id: string;
   target_agent_id: string;
   source_agent_id?: string;
@@ -192,7 +192,7 @@ export type RequestAction =
   | "listFiles"
   | "listFilesInVectorStore"
   | "listAgentFiles"
-  | "transferFile"
+  | "transferFileToAgent"
   | "processLinkForAI";
 
 export type HTTPMethod = "GET" | "POST" | "DELETE" | "PUT" | "PATCH";
