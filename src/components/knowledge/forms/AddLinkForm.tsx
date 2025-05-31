@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Slider } from "@/components/ui/slider";
 import { useCreateKnowledgeItem } from "@/hooks/knowledge/useKnowledgeItems";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,10 +15,25 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle, RefreshCw, CheckCircle2, Globe } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 
+// URL validation function
+const isValidUrl = (string: string) => {
+  try {
+    const url = new URL(string);
+    return url.protocol === 'http:' || url.protocol === 'https:';
+  } catch (_) {
+    return false;
+  }
+};
+
 const linkSchema = z.object({
   title: z.string().min(1, "Title is required"),
-  url: z.string().url("Please enter a valid URL").min(1, "URL is required"),
-  description: z.string().optional(),
+  url: z.string()
+    .min(1, "URL is required")
+    .refine((url) => isValidUrl(url), {
+      message: "Please enter a valid URL (must start with http:// or https://)"
+    }),
+  description: z.string().min(1, "Description is required"),
+  pages: z.number().min(1).max(100).default(1),
 });
 
 interface AddLinkFormProps {
@@ -41,11 +57,13 @@ const AddLinkForm = ({ onSuccess, agentId }: AddLinkFormProps) => {
   const [isCrawling, setIsCrawling] = useState(false);
   const [crawlStage, setCrawlStage] = useState<CrawlStage>(null);
   const [crawlError, setCrawlError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const [savedItemData, setSavedItemData] = useState<{
     id: string;
     url: string;
     title: string;
     description: string | null;
+    pages: number;
   } | null>(null);
 
   const form = useForm<z.infer<typeof linkSchema>>({
@@ -54,8 +72,16 @@ const AddLinkForm = ({ onSuccess, agentId }: AddLinkFormProps) => {
       title: "",
       url: "",
       description: "",
+      pages: 1,
     },
   });
+
+  // Clear form errors when form values change
+  const clearFormError = () => {
+    if (formError) {
+      setFormError(null);
+    }
+  };
 
   const processLinkForAI = async (linkData: typeof savedItemData) => {
     if (!linkData) return;
@@ -82,7 +108,8 @@ const AddLinkForm = ({ onSuccess, agentId }: AddLinkFormProps) => {
         (stage) => {
           // Update crawl stage based on progress callback
           setCrawlStage(stage);
-        }
+        },
+        linkData.pages // Pass the pages count
       );
 
       if (result.success && result.uploadResult) {
@@ -119,27 +146,39 @@ const AddLinkForm = ({ onSuccess, agentId }: AddLinkFormProps) => {
   };
 
   const onSubmit = async (values: z.infer<typeof linkSchema>) => {
-    // First, save the link to the database with agent_id if provided
-    const result = await createItem({
-      title: values.title,
-      url: values.url,
-      description: values.description || null,
-      type: "link",
-      agent_id: agentId || undefined, // Include agent_id if provided
-    });
-
-    if (result) {
-      // Store the saved item data for potential retry
-      const itemData = {
-        id: result.id,
-        url: values.url,
+    try {
+      setFormError(null); // Clear any previous form errors
+      
+      // First, save the link to the database with agent_id if provided
+      const result = await createItem({
         title: values.title,
+        url: values.url,
         description: values.description || null,
-      };
-      setSavedItemData(itemData);
+        type: "link",
+        agent_id: agentId || undefined, // Include agent_id if provided
+      });
 
-      // Automatically start crawling the link
-      await processLinkForAI(itemData);
+      if (result) {
+        // Store the saved item data for potential retry
+        const itemData = {
+          id: result.id,
+          url: values.url,
+          title: values.title,
+          description: values.description || null,
+          pages: values.pages,
+        };
+        setSavedItemData(itemData);
+
+        // Automatically start crawling the link
+        await processLinkForAI(itemData);
+      } else {
+        // Handle the case where createItem returns null
+        setFormError("Failed to save the link. Please check your permissions and try again.");
+        console.error("createItem returned null - possible permission or validation issue");
+      }
+    } catch (error) {
+      console.error("Error in form submission:", error);
+      setFormError(error instanceof Error ? error.message : "An unexpected error occurred while saving the link.");
     }
   };
 
@@ -159,9 +198,17 @@ const AddLinkForm = ({ onSuccess, agentId }: AddLinkFormProps) => {
           name="title"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Title</FormLabel>
+              <FormLabel>Title *</FormLabel>
               <FormControl>
-                <Input placeholder="Enter a title for this link" {...field} disabled={isLoading || isCrawling} />
+                <Input 
+                  placeholder="Enter a title for this link" 
+                  {...field} 
+                  disabled={isLoading || isCrawling}
+                  onChange={(e) => {
+                    field.onChange(e);
+                    clearFormError();
+                  }}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -173,9 +220,17 @@ const AddLinkForm = ({ onSuccess, agentId }: AddLinkFormProps) => {
           name="url"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>URL</FormLabel>
+              <FormLabel>URL *</FormLabel>
               <FormControl>
-                <Input placeholder="https://example.com" {...field} disabled={isLoading || isCrawling} />
+                <Input 
+                  placeholder="https://example.com" 
+                  {...field} 
+                  disabled={isLoading || isCrawling}
+                  onChange={(e) => {
+                    field.onChange(e);
+                    clearFormError();
+                  }}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -187,16 +242,51 @@ const AddLinkForm = ({ onSuccess, agentId }: AddLinkFormProps) => {
           name="description"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Description (optional)</FormLabel>
+              <FormLabel>Description *</FormLabel>
               <FormControl>
                 <Textarea
-                  placeholder="Enter a description for this link"
+                  placeholder="Describe what this link contains and why it's useful"
                   className="resize-none h-24"
                   {...field}
                   value={field.value || ""}
                   disabled={isLoading || isCrawling}
+                  onChange={(e) => {
+                    field.onChange(e);
+                    clearFormError();
+                  }}
                 />
               </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="pages"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Pages to Crawl: {field.value}</FormLabel>
+              <FormControl>
+                <div className="px-2">
+                  <Slider
+                    min={1}
+                    max={100}
+                    step={1}
+                    value={[field.value]}
+                    onValueChange={(value) => field.onChange(value[0])}
+                    disabled={isLoading || isCrawling}
+                    className="w-full"
+                  />
+                  <div className="flex justify-between text-xs text-muted-foreground mt-1">
+                    <span>1 page</span>
+                    <span>100 pages</span>
+                  </div>
+                </div>
+              </FormControl>
+              <p className="text-xs text-muted-foreground">
+                More pages = more content but longer crawling time. Most websites need 1-10 pages.
+              </p>
               <FormMessage />
             </FormItem>
           )}
@@ -211,7 +301,7 @@ const AddLinkForm = ({ onSuccess, agentId }: AddLinkFormProps) => {
             </div>
             <Progress value={currentStage.progress} className="h-2" />
             <p className="text-xs text-muted-foreground">
-              This usually takes 30-90 seconds depending on the website size
+              Crawling {form.getValues('pages')} page(s). This usually takes 30-90 seconds per page.
             </p>
           </div>
         )}
@@ -250,20 +340,31 @@ const AddLinkForm = ({ onSuccess, agentId }: AddLinkFormProps) => {
           </Alert>
         )}
 
+        {/* Form Error */}
+        {formError && (
+          <Alert variant="destructive">
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle>Error</AlertTitle>
+            <AlertDescription className="space-y-2">
+              <p>{formError}</p>
+            </AlertDescription>
+          </Alert>
+        )}
+
         <div className="flex justify-end pt-4">
           <Button type="submit" disabled={isLoading || isCrawling}>
             {isLoading ? (
               <>
                 <span className="h-4 w-4 mr-2 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                Creating...
+                Saving...
               </>
             ) : isCrawling ? (
               <>
                 <span className="h-4 w-4 mr-2 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                Processing...
+                Crawling...
               </>
             ) : (
-              "Add Link"
+              "Crawl Website"
             )}
           </Button>
         </div>

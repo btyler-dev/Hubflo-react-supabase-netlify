@@ -1,4 +1,3 @@
-
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { corsHeaders } from "../_shared/cors.ts";
 
@@ -7,6 +6,15 @@ const FIRECRAWL_API_URL = "https://api.firecrawl.dev/v1/crawl";
 interface RequestBody {
   url: string;
   limit?: number;
+  scrapeOptions?: {
+    timeout?: number;
+    formats?: string[];
+    removeBase64Images?: boolean;
+    onlyMainContent?: boolean;
+    blockAds?: boolean;
+    waitFor?: number;
+    mobile?: boolean;
+  };
 }
 
 serve(async (req) => {
@@ -32,7 +40,7 @@ serve(async (req) => {
     }
     
     // Use the provided limit or default to 10
-    const { url, limit = 10 } = body;
+    const { url, limit = 10, scrapeOptions } = body;
     
     if (!url) {
       console.error("URL is missing in request");
@@ -62,7 +70,7 @@ serve(async (req) => {
       body: JSON.stringify({
         url,
         limit,
-        scrapeOptions: {
+        scrapeOptions: scrapeOptions || {
           formats: ['markdown']
         }
       })

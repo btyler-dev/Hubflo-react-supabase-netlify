@@ -242,7 +242,8 @@ export async function processLinkForAI(
   description: string | null,
   organizationId: string,
   agentId?: string | null,
-  onProgress?: (stage: 'INITIATING' | 'CRAWLING' | 'PROCESSING' | 'FINALIZING' | 'COMPLETED') => void
+  onProgress?: (stage: 'INITIATING' | 'CRAWLING' | 'PROCESSING' | 'FINALIZING' | 'COMPLETED') => void,
+  pages: number = 1
 ) {
   try {
     const { functionsUrl, anonKey } = getSupabaseUrls();
@@ -252,7 +253,7 @@ export async function processLinkForAI(
     }
 
     console.log(
-      `[fileService] Processing link for AI: ${url} (${linkId}) ${agentId ? `for agent ${agentId}` : "for organization"}`
+      `[fileService] Processing link for AI: ${url} (${linkId}) ${agentId ? `for agent ${agentId}` : "for organization"} - ${pages} pages`
     );
 
     // Stage 1: Initiating
@@ -272,6 +273,7 @@ export async function processLinkForAI(
         description,
         organizationId,
         agentId,
+        pages,
       }),
     });
 

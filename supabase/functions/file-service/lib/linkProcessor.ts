@@ -8,6 +8,7 @@ interface ProcessLinkOptions {
   description?: string;
   organizationId: string;
   agentId?: string;
+  pages?: number;
 }
 
 interface ProcessLinkResult {
@@ -46,7 +47,7 @@ function getSupabaseProjectInfo() {
 }
 
 // Function to crawl website using firecrawl-crawl edge function
-async function crawlWebsite(url: string): Promise<{ success: boolean; content?: string; error?: string }> {
+async function crawlWebsite(url: string, pages: number = 1): Promise<{ success: boolean; content?: string; error?: string }> {
   try {
     const { projectId, supabaseAnonKey, supabaseServiceKey } = getSupabaseProjectInfo();
     
@@ -57,7 +58,26 @@ async function crawlWebsite(url: string): Promise<{ success: boolean; content?: 
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${supabaseAnonKey}`
       },
-      body: JSON.stringify({ url, limit: 10 })
+      body: JSON.stringify({ 
+        url, 
+        limit: pages,
+        scrapeOptions: {
+          // Timeout handling - addresses engineer feedback about hanging requests
+          timeout: 30000,  // 30 seconds timeout
+          
+          // Format optimization - only get what we need
+          formats: ["markdown"],
+          
+          // Content optimization - reduce response size and improve quality
+          removeBase64Images: true,     // Prevent huge base64 images in content
+          onlyMainContent: true,        // Skip headers, navs, footers, etc.
+          blockAds: true,              // Remove ads and cookie popups
+          
+          // Additional optimizations
+          waitFor: 2000,               // Wait 2 seconds for page to load
+          mobile: false                // Use desktop version
+        }
+      })
     });
 
     if (!crawlResponse.ok) {
@@ -146,13 +166,13 @@ async function crawlWebsite(url: string): Promise<{ success: boolean; content?: 
 export async function processLinkContent(
   options: ProcessLinkOptions
 ): Promise<ProcessLinkResult> {
-  const { url, linkId, title, description } = options;
+  const { url, linkId, title, description, pages = 1 } = options;
   
   try {
-    console.log(`[linkProcessor] Processing link: ${url} (${linkId})`);
+    console.log(`[linkProcessor] Processing link: ${url} (${linkId}) - ${pages} pages`);
     
     // Stage 1: Crawl website
-    const crawlResult = await crawlWebsite(url);
+    const crawlResult = await crawlWebsite(url, pages);
     if (!crawlResult.success || !crawlResult.content) {
       return { 
         success: false, 

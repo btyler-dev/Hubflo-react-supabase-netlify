@@ -892,7 +892,7 @@ serve(async (req) => {
     }
 
     if (action === "processLinkForAI") {
-      const { url, linkId, title, description, organizationId, agentId } = body;
+      const { url, linkId, title, description, organizationId, agentId, pages } = body;
 
       if (!url || !linkId || !title || !organizationId) {
         return new Response(
@@ -907,7 +907,7 @@ serve(async (req) => {
       }
 
       try {
-        console.log(`[DEBUG] Processing link for AI: ${url}`);
+        console.log(`[DEBUG] Processing link for AI: ${url} (${pages || 1} pages)`);
         
         // Step 1: Crawl the website and store content in DB
         const crawlResult = await processLinkContent({
@@ -916,7 +916,8 @@ serve(async (req) => {
           title,
           description,
           organizationId,
-          agentId
+          agentId,
+          pages: pages || 1
         });
 
         if (!crawlResult.success || !crawlResult.content) {
