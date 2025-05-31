@@ -13,15 +13,22 @@ interface AddKnowledgeItemDialogProps {
   itemType: string;
   onSuccess?: (item?: KnowledgeItem) => void;
   agentId?: string | null;
+  initialLinkValues?: {
+    title?: string;
+    url?: string;
+    description?: string;
+  };
 }
 
-const AddKnowledgeItemDialog = ({ open, onOpenChange, itemType, onSuccess, agentId }: AddKnowledgeItemDialogProps) => {
+const AddKnowledgeItemDialog = ({ open, onOpenChange, itemType, onSuccess, agentId, initialLinkValues }: AddKnowledgeItemDialogProps) => {
   const [activeTab, setActiveTab] = useState(
-    itemType === "snippets"
-      ? "snippets"
-      : itemType === "links"
-        ? "links"
-        : "files"
+    initialLinkValues ? "links" : (
+      itemType === "snippets"
+        ? "snippets"
+        : itemType === "links"
+          ? "links"
+          : "files"
+    )
   );
 
   const handleTabChange = (value: string) => {
@@ -67,7 +74,7 @@ const AddKnowledgeItemDialog = ({ open, onOpenChange, itemType, onSuccess, agent
           </TabsContent>
 
           <TabsContent value="links">
-            <AddLinkForm onSuccess={handleSuccess} agentId={agentId} />
+            <AddLinkForm onSuccess={handleSuccess} agentId={agentId} initialValues={initialLinkValues} />
           </TabsContent>
 
           <TabsContent value="files">

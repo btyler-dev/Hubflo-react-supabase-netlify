@@ -39,6 +39,11 @@ const linkSchema = z.object({
 interface AddLinkFormProps {
   onSuccess: () => void;
   agentId?: string | null;
+  initialValues?: {
+    title?: string;
+    url?: string;
+    description?: string;
+  };
 }
 
 type CrawlStage = 'INITIATING' | 'CRAWLING' | 'PROCESSING' | 'FINALIZING' | 'COMPLETED' | null;
@@ -51,7 +56,7 @@ const stageMessages: Record<Exclude<CrawlStage, null>, { message: string; progre
   'COMPLETED': { message: '✅ Complete!', progress: 100 }
 };
 
-const AddLinkForm = ({ onSuccess, agentId }: AddLinkFormProps) => {
+const AddLinkForm = ({ onSuccess, agentId, initialValues }: AddLinkFormProps) => {
   const { createItem, isLoading } = useCreateKnowledgeItem();
   const { organization } = useAuth();
   const [isCrawling, setIsCrawling] = useState(false);
@@ -69,9 +74,9 @@ const AddLinkForm = ({ onSuccess, agentId }: AddLinkFormProps) => {
   const form = useForm<z.infer<typeof linkSchema>>({
     resolver: zodResolver(linkSchema),
     defaultValues: {
-      title: "",
-      url: "",
-      description: "",
+      title: initialValues?.title || "",
+      url: initialValues?.url || "",
+      description: initialValues?.description || "",
       pages: 1,
     },
   });

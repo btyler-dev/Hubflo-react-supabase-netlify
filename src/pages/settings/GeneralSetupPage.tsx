@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
-import { Upload, Building, Image, Settings, Brain, Info, Phone, Link as LinkIcon, Palette, Wand2, Globe } from "lucide-react";
+import { Upload, Building, Image, Settings, Brain, Info, Phone, Link as LinkIcon, Palette, Wand2, Globe, CheckCircle2, ChevronDown, ChevronUp, Sparkles } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
 import MainLayout from "@/components/layout/MainLayout";
@@ -20,10 +20,11 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Json } from "@/types/database.types";
 import { useAutoSave } from "@/hooks/useAutoSave";
-import { ChevronDown, ChevronUp, Sparkles } from "lucide-react";
 import { FirecrawlService } from "@/utils/FirecrawlService";
 import { Switch } from "@/components/ui/switch";
 import { industryService } from "@/services/industryService";
+import AddKnowledgeItemDialog from "@/components/knowledge/AddKnowledgeItemDialog";
+import { useKnowledgeItems } from "@/hooks/knowledge/useKnowledgeItems";
 
 const generalSetupSchema = z.object({
   name: z.string().min(2, { message: "Organization name must be at least 2 characters" }),
@@ -78,6 +79,10 @@ const GeneralSetupPage = () => {
   const [isCrawling, setIsCrawling] = useState(false);
   const [showWebsiteContent, setShowWebsiteContent] = useState(false);
   const [initialFormValues, setInitialFormValues] = useState<FormValues | null>(null);
+  const [showAddLinkDialog, setShowAddLinkDialog] = useState(false);
+
+  // Fetch organization-level link knowledge items to check if website URL already exists
+  const { items: linkItems } = useKnowledgeItems("link", null);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(generalSetupSchema),
@@ -99,6 +104,12 @@ const GeneralSetupPage = () => {
       website_content: "",
     },
   });
+
+  // Check if organization website URL already exists as a knowledge item
+  const websiteUrl = form.watch('contact_website');
+  const hasExistingWebsiteItem = linkItems.some(item => 
+    item.url && websiteUrl && item.url.toLowerCase() === websiteUrl.toLowerCase()
+  );
 
   const { isSaving, setDirty } = useAutoSave({
     onSave: async () => {
@@ -315,18 +326,29 @@ const GeneralSetupPage = () => {
       console.log(`Attempting to extract content from: ${websiteUrl}`);
       const result = await FirecrawlService.crawlWebsite(websiteUrl);
       if (result.success && result.data) {
-        const allContent = result.data.data.filter(item => item.markdown).map(item => item.markdown).join("\n\n---\n\n");
-        if (allContent) {
-          console.log("Content extracted successfully, length:", allContent.length);
-          form.setValue("website_content", allContent);
-          await onSubmit(form.getValues());
-          toast({
-            title: "Content Extracted",
-            description: "Website content has been successfully extracted and added to the content field.",
-          });
-          return allContent;
+        // Type check and ensure result.data has the expected structure
+        const crawlData = result.data as any;
+        if (crawlData && crawlData.data && Array.isArray(crawlData.data)) {
+          const allContent = crawlData.data.filter((item: any) => item.markdown).map((item: any) => item.markdown).join("\n\n---\n\n");
+          if (allContent) {
+            console.log("Content extracted successfully, length:", allContent.length);
+            form.setValue("website_content", allContent);
+            await onSubmit(form.getValues());
+            toast({
+              title: "Content Extracted",
+              description: "Website content has been successfully extracted and added to the content field.",
+            });
+            return allContent;
+          } else {
+            console.warn("No content was found in the crawl results");
+            toast({
+              title: "No Content Found",
+              description: "The crawl completed successfully, but no content was found.",
+            });
+            return null;
+          }
         } else {
-          console.warn("No content was found in the crawl results");
+          console.warn("Unexpected data structure from crawl results");
           toast({
             title: "No Content Found",
             description: "The crawl completed successfully, but no content was found.",
@@ -355,6 +377,28 @@ const GeneralSetupPage = () => {
     }
   };
   
+  const handleExtractContent = () => {
+    const websiteUrl = form.getValues('contact_website');
+    if (!websiteUrl) {
+      toast({
+        variant: "destructive",
+        title: "Website URL Required",
+        description: "Please enter your website URL first.",
+      });
+      return;
+    }
+
+    setShowAddLinkDialog(true);
+  };
+
+  const handleAddLinkSuccess = () => {
+    setShowAddLinkDialog(false);
+    toast({
+      title: "Website Content Extracted",
+      description: "Your website content has been successfully added to your knowledge base.",
+    });
+  };
+
   const handleGenerateWithAI = async () => {
     if (!organization?.id) return;
     setIsGenerating(true);
@@ -570,44 +614,34 @@ const GeneralSetupPage = () => {
                     </FormItem>
                   )}
                 />
-                <div className="flex justify-center">
-                  <Button
-                    type="button"
-                    onClick={handleGenerateWithAI}
-                    disabled={isGenerating || isSubmitting || isSaving}
-                    className="w-full flex items-center gap-2"
-                  >
-                    {isGenerating ? (
+                {/* Show button only if website URL exists and no existing knowledge item for that URL */}
+                {websiteUrl && !hasExistingWebsiteItem && (
+                  <div className="flex justify-center">
+                    <Button
+                      type="button"
+                      onClick={handleExtractContent}
+                      disabled={isSubmitting || isSaving}
+                      className="w-full flex items-center gap-2"
+                    >
                       <span className="flex items-center gap-2">
-                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                        {isCrawling ? "Crawling Website..." : "Generating..."}
+                        <Brain className="h-4 w-4" />
+                        Extract content to train my agents
                       </span>
-                    ) : isGenerationComplete ? (
-                      <span className="flex items-center gap-2">
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          width="16"
-                          height="16"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          className="h-4 w-4"
-                        >
-                          <path d="M20 6L9 17l-5-5" />
-                        </svg>
-                        Done
-                      </span>
-                    ) : (
-                      <span className="flex items-center gap-2">
-                        <Sparkles className="h-4 w-4" />
-                        Generate Setup with AI
-                      </span>
-                    )}
-                  </Button>
-                </div>
+                    </Button>
+                  </div>
+                )}
+                
+                {/* Show info when URL already exists in knowledge base */}
+                {websiteUrl && hasExistingWebsiteItem && (
+                  <div className="flex justify-center">
+                    <div className="w-full p-3 bg-green-50 border border-green-200 rounded-md">
+                      <div className="flex items-center gap-2 text-green-700">
+                        <CheckCircle2 className="h-4 w-4" />
+                        <span className="text-sm">Website content already added to knowledge base</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2">
                     <FormLabel className="text-sm">Website Content</FormLabel>
@@ -872,6 +906,20 @@ const GeneralSetupPage = () => {
             </Card>
           </div>
         </Form>
+
+        {/* Add Link Dialog for website content extraction */}
+        <AddKnowledgeItemDialog
+          open={showAddLinkDialog}
+          onOpenChange={setShowAddLinkDialog}
+          itemType="links"
+          onSuccess={handleAddLinkSuccess}
+          agentId={null} // Organization-level knowledge item
+          initialLinkValues={{
+            title: "Our website",
+            url: websiteUrl || "",
+            description: "Content from our organization website to train AI agents"
+          }}
+        />
       </div>
     </MainLayout>
   );
