@@ -109,48 +109,16 @@ const KnowledgeItemCard = ({ item, onDelete, onEdit }: KnowledgeItemCardProps) =
         );
       case "link":
         return (
-          <>
-            <div className="flex items-center gap-2 mb-1">
-              <p className="text-sm text-muted-foreground line-clamp-1 flex-1">{item.url}</p>
-              {/* Crawl status indicator */}
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <div>
-                      {item.ai_processed ? (
-                        <Badge variant="outline" className="gap-1 text-xs">
-                          <CheckCircle className="h-3 w-3" />
-                          Indexed
-                        </Badge>
-                      ) : (
-                        <Badge variant="outline" className="gap-1 text-xs text-muted-foreground">
-                          <AlertCircle className="h-3 w-3" />
-                          Not indexed
-                        </Badge>
-                      )}
-                    </div>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>
-                      {item.ai_processed 
-                        ? `Content indexed for AI search ${item.updated_at ? formatDate(item.updated_at) : ''}`
-                        : "Content not yet indexed for AI search"
-                      }
-                    </p>
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-            </div>
-            {item.description && (
-              <p className="text-sm text-muted-foreground mt-2 line-clamp-2">{item.description}</p>
-            )}
-            {/* Show content preview if available */}
+          <div className="flex items-center gap-2">
+            <p className="text-sm text-muted-foreground line-clamp-1 flex-1">{item.url}</p>
+            {/* Green "Content extracted" tag when processed */}
             {item.ai_processed && item.content && (
-              <p className="text-xs text-muted-foreground mt-1 line-clamp-1 italic">
-                {item.content.substring(0, 100)}...
-              </p>
+              <Badge variant="outline" className="gap-1 text-xs bg-green-50 text-green-700 border-green-200">
+                <CheckCircle className="h-3 w-3" />
+                Content extracted
+              </Badge>
             )}
-          </>
+          </div>
         );
       default:
         return null;
