@@ -22,6 +22,7 @@ interface ProcessLinkResult {
 function getSupabaseProjectInfo() {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   
   if (!supabaseUrl) {
     throw new Error("SUPABASE_URL environment variable is not set");
@@ -31,6 +32,10 @@ function getSupabaseProjectInfo() {
     throw new Error("SUPABASE_ANON_KEY environment variable is not set");
   }
   
+  if (!supabaseServiceKey) {
+    throw new Error("SUPABASE_SERVICE_ROLE_KEY environment variable is not set");
+  }
+  
   const projectIdMatch = supabaseUrl.match(/https:\/\/([^.]+)/);
   if (!projectIdMatch || !projectIdMatch[1]) {
     throw new Error(`Invalid SUPABASE_URL format: ${supabaseUrl}`);
@@ -38,7 +43,7 @@ function getSupabaseProjectInfo() {
   
   const projectId = projectIdMatch[1];
   
-  return { projectId, supabaseUrl, supabaseAnonKey };
+  return { projectId, supabaseUrl, supabaseAnonKey, supabaseServiceKey };
 }
 
 // Call firecrawl to get website content
@@ -53,7 +58,7 @@ async function crawlWebsite(url: string): Promise<{ success: boolean; content?: 
     
     const { projectId, supabaseAnonKey } = getSupabaseProjectInfo();
     
-    // Call firecrawl-crawl edge function
+    // Call firecrawl-crawl edge function (use anon key for edge function calls)
     const crawlResponse = await fetch(`https://${projectId}.supabase.co/functions/v1/firecrawl-crawl`, {
       method: 'POST',
       headers: {
@@ -185,10 +190,11 @@ export async function processLinkContent(
     console.log(`[linkProcessor] Crawled content length: ${crawlResult.content.length}`);
     
     // Stage 2: Update database with crawled content
-    const { supabaseUrl, supabaseAnonKey } = getSupabaseProjectInfo();
-    if (supabaseUrl && supabaseAnonKey) {
+    const { supabaseUrl, supabaseAnonKey, supabaseServiceKey } = getSupabaseProjectInfo();
+    if (supabaseUrl && supabaseServiceKey) {
       try {
-        const supabase = createClient(supabaseUrl, supabaseAnonKey);
+        // Use service role key for database updates (privileged operation)
+        const supabase = createClient(supabaseUrl, supabaseServiceKey);
         const { error: updateError } = await supabase
           .from("knowledge_items")
           .update({ 
