@@ -96,24 +96,64 @@ const AddLinkForm = ({ onSuccess, agentId, initialValues }: AddLinkFormProps) =>
     setCrawlStage('INITIATING');
 
     try {
-      // Call the fileService to process the link with progress tracking
-      const result = await fileService.processLinkForAI(
-        linkData.url,
-        linkData.id,
-        linkData.title,
-        linkData.description,
-        organization.id,
-        agentId, // Pass the agentId for agent-specific processing
-        (stage) => {
-          // Update crawl stage based on progress callback
-          setCrawlStage(stage);
-        },
-        linkData.pages // Pass the pages count
-      );
+      setCrawlStage('CRAWLING');
 
-      if (result.success && result.crawl_id) {
-        // Webhook-based flow: crawl has been initiated successfully
-        console.log(`Crawl initiated successfully with ID: ${result.crawl_id}`);
+      // Get the user session for authentication
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        throw new Error("Authentication required");
+      }
+
+      const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/firecrawl-crawl`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${session.access_token}`
+        },
+        body: JSON.stringify({
+          url: linkData.url,
+          linkId: linkData.id,
+          title: linkData.title,
+          description: linkData.description,
+          organizationId: organization.id,
+          agentId: agentId,
+          limit: linkData.pages || 1,
+          scrapeOptions: {
+            timeout: 30000,
+            formats: ["markdown"],
+            removeBase64Images: true,
+            onlyMainContent: true,
+            blockAds: true,
+            waitFor: 2000,
+            mobile: false
+          }
+        })
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Failed to initiate crawl: ${response.status} ${errorText}`);
+      }
+
+      const result = await response.json();
+      
+      if (result.id) {
+        // Crawl initiated successfully - update database with crawl_id
+        const { error: updateError } = await supabase
+          .from("knowledge_items")
+          .update({
+            crawl_id: result.id,
+            crawl_status: "crawling",
+            updated_at: new Date().toISOString()
+          })
+          .eq("id", linkData.id);
+
+        if (updateError) {
+          console.error("Failed to update crawl status:", updateError);
+          throw new Error("Failed to update crawl status");
+        }
+
+        console.log(`Crawl initiated successfully with ID: ${result.id}`);
         
         // Show completion message - the webhook will handle the actual content processing
         setCrawlStage('COMPLETED');
@@ -124,33 +164,10 @@ const AddLinkForm = ({ onSuccess, agentId, initialValues }: AddLinkFormProps) =>
           setSavedItemData(null);
           setCrawlStage(null);
           onSuccess();
-        }, 2000); // Give a bit more time to show the success message
-        
-      } else if (result.success && result.uploadResult) {
-        // Legacy flow: immediate processing completed (fallback for old API)
-        const { error: updateError } = await supabase
-          .from("knowledge_items")
-          .update({
-            ai_processed: true,
-            ai_file_id: result.uploadResult.id,
-            updated_at: new Date().toISOString(),
-          })
-          .eq("id", linkData.id);
-
-        if (updateError) {
-          console.error("Failed to update AI processing status:", updateError);
-        }
-
-        // Success - clear form and close modal after showing completion
-        setTimeout(() => {
-          form.reset();
-          setSavedItemData(null);
-          setCrawlStage(null);
-          onSuccess();
-        }, 1000);
+        }, 2000);
         
       } else {
-        throw new Error(result.error || "Failed to initiate crawl");
+        throw new Error("No crawl ID returned from Firecrawl");
       }
     } catch (error) {
       console.error("Error processing link for AI:", error);

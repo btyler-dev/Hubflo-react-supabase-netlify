@@ -24,7 +24,7 @@ serve(async (req) => {
     if (req.headers.get("content-type")?.includes("multipart/form-data")) {
       const formData = await req.formData();
       const file = formData.get("file") as File;
-      const purpose = (formData.get("purpose") as string) || "assistants";
+      const purpose = (formData.get("purpose") as string) || "user_data";
       const sourceType = (formData.get("source_type") as string) || null;
       const agentId = (formData.get("agent_id") as string) || null;
       const organizationId =
@@ -68,6 +68,23 @@ serve(async (req) => {
       }
 
       const data = await uploadResponse.json();
+
+      // Log detailed file information from OpenAI response
+      console.log(`[DEBUG] OpenAI file upload response:`, {
+        id: data.id,
+        filename: data.filename,
+        bytes: data.bytes,
+        purpose: data.purpose,
+        created_at: data.created_at,
+        object: data.object
+      });
+      
+      // Check for potential empty file
+      if (data.bytes === 0 || data.bytes === undefined) {
+        console.log(`[WARNING] File appears to be empty! Bytes: ${data.bytes}`);
+      } else {
+        console.log(`[DEBUG] File size verified: ${data.bytes} bytes (${(data.bytes / 1024).toFixed(2)} KB)`);
+      }
 
       // Add source_type to response if it was provided
       if (sourceType) {
@@ -276,6 +293,53 @@ serve(async (req) => {
             console.log(
               `[DEBUG] Found existing vector store: ${existingStore.id}`
             );
+
+            // Store mapping in database for existing store
+            try {
+              const supabaseUrl = Deno.env.get("SUPABASE_URL");
+              const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+              
+              if (supabaseUrl && supabaseServiceKey) {
+                const supabase = createClient(supabaseUrl, supabaseServiceKey);
+                
+                // Extract organization ID from name (e.g., "org-files-123")
+                const orgIdMatch = name.match(/org-files-(.+)/);
+                if (orgIdMatch) {
+                  const organizationId = orgIdMatch[1];
+                  
+                  // Check if mapping already exists
+                  const { data: existingMapping } = await supabase
+                    .from("vector_store_mappings")
+                    .select("id")
+                    .eq("organization_id", organizationId)
+                    .is("agent_id", null)
+                    .eq("vector_store_id", existingStore.id)
+                    .single();
+
+                  if (!existingMapping) {
+                    console.log(`[DEBUG] Storing vector store mapping for organization: ${organizationId}`);
+                    const { error: insertError } = await supabase
+                      .from("vector_store_mappings")
+                      .insert({
+                        organization_id: organizationId,
+                        agent_id: null,
+                        vector_store_id: existingStore.id,
+                        created_at: new Date().toISOString(),
+                      });
+
+                    if (insertError) {
+                      console.error(`[DEBUG] Failed to store vector store mapping:`, insertError);
+                    } else {
+                      console.log(`[DEBUG] Vector store mapping stored successfully`);
+                    }
+                  }
+                }
+              }
+            } catch (mappingError) {
+              console.error(`[DEBUG] Error storing vector store mapping:`, mappingError);
+              // Continue anyway - the vector store itself is working
+            }
+
             return new Response(JSON.stringify(existingStore), {
               headers: { ...corsHeaders, "Content-Type": "application/json" },
             });
@@ -312,6 +376,41 @@ serve(async (req) => {
 
         const data = await createResponse.json();
         console.log(`[DEBUG] Vector store created: ${data.id}`);
+
+        // Store mapping in database for new store
+        try {
+          const supabaseUrl = Deno.env.get("SUPABASE_URL");
+          const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+          
+          if (supabaseUrl && supabaseServiceKey) {
+            const supabase = createClient(supabaseUrl, supabaseServiceKey);
+            
+            // Extract organization ID from name (e.g., "org-files-123")
+            const orgIdMatch = name.match(/org-files-(.+)/);
+            if (orgIdMatch) {
+              const organizationId = orgIdMatch[1];
+              
+              console.log(`[DEBUG] Storing vector store mapping for organization: ${organizationId}`);
+              const { error: insertError } = await supabase
+                .from("vector_store_mappings")
+                .insert({
+                  organization_id: organizationId,
+                  agent_id: null,
+                  vector_store_id: data.id,
+                  created_at: new Date().toISOString(),
+                });
+
+              if (insertError) {
+                console.error(`[DEBUG] Failed to store vector store mapping:`, insertError);
+              } else {
+                console.log(`[DEBUG] Vector store mapping stored successfully`);
+              }
+            }
+          }
+        } catch (mappingError) {
+          console.error(`[DEBUG] Error storing vector store mapping:`, mappingError);
+          // Continue anyway - the vector store itself is working
+        }
 
         return new Response(JSON.stringify(data), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -363,6 +462,47 @@ serve(async (req) => {
             console.log(
               `[DEBUG] Found existing agent vector store: ${existingStore.id}`
             );
+
+            // Store mapping in database for existing agent store
+            try {
+              const supabaseUrl = Deno.env.get("SUPABASE_URL");
+              const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+              
+              if (supabaseUrl && supabaseServiceKey) {
+                const supabase = createClient(supabaseUrl, supabaseServiceKey);
+                
+                // Check if mapping already exists
+                const { data: existingMapping } = await supabase
+                  .from("vector_store_mappings")
+                  .select("id")
+                  .eq("organization_id", organizationId)
+                  .eq("agent_id", agentId)
+                  .eq("vector_store_id", existingStore.id)
+                  .single();
+
+                if (!existingMapping) {
+                  console.log(`[DEBUG] Storing agent vector store mapping for agent: ${agentId}`);
+                  const { error: insertError } = await supabase
+                    .from("vector_store_mappings")
+                    .insert({
+                      organization_id: organizationId,
+                      agent_id: agentId,
+                      vector_store_id: existingStore.id,
+                      created_at: new Date().toISOString(),
+                    });
+
+                  if (insertError) {
+                    console.error(`[DEBUG] Failed to store agent vector store mapping:`, insertError);
+                  } else {
+                    console.log(`[DEBUG] Agent vector store mapping stored successfully`);
+                  }
+                }
+              }
+            } catch (mappingError) {
+              console.error(`[DEBUG] Error storing agent vector store mapping:`, mappingError);
+              // Continue anyway - the vector store itself is working
+            }
+
             return new Response(JSON.stringify(existingStore), {
               headers: { ...corsHeaders, "Content-Type": "application/json" },
             });
@@ -401,6 +541,35 @@ serve(async (req) => {
 
         const data = await createResponse.json();
         console.log(`[DEBUG] Agent vector store created: ${data.id}`);
+
+        // Store mapping in database for new agent store
+        try {
+          const supabaseUrl = Deno.env.get("SUPABASE_URL");
+          const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+          
+          if (supabaseUrl && supabaseServiceKey) {
+            const supabase = createClient(supabaseUrl, supabaseServiceKey);
+            
+            console.log(`[DEBUG] Storing agent vector store mapping for agent: ${agentId}`);
+            const { error: insertError } = await supabase
+              .from("vector_store_mappings")
+              .insert({
+                organization_id: organizationId,
+                agent_id: agentId,
+                vector_store_id: data.id,
+                created_at: new Date().toISOString(),
+              });
+
+            if (insertError) {
+              console.error(`[DEBUG] Failed to store agent vector store mapping:`, insertError);
+            } else {
+              console.log(`[DEBUG] Agent vector store mapping stored successfully`);
+            }
+          }
+        } catch (mappingError) {
+          console.error(`[DEBUG] Error storing agent vector store mapping:`, mappingError);
+          // Continue anyway - the vector store itself is working
+        }
 
         return new Response(JSON.stringify(data), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -489,7 +658,7 @@ serve(async (req) => {
         "file",
         new File([textBlob], filename, { type: "text/plain" })
       );
-      formData.append("purpose", "assistants");
+      formData.append("purpose", "user_data");
 
       // Upload to OpenAI
       const uploadResponse = await fetch("https://api.openai.com/v1/files", {
@@ -510,6 +679,23 @@ serve(async (req) => {
       }
 
       const data = await uploadResponse.json();
+
+      // Log detailed file information from OpenAI response
+      console.log(`[DEBUG] OpenAI text file upload response:`, {
+        id: data.id,
+        filename: data.filename,
+        bytes: data.bytes,
+        purpose: data.purpose,
+        created_at: data.created_at,
+        object: data.object
+      });
+      
+      // Check for potential empty file
+      if (data.bytes === 0 || data.bytes === undefined) {
+        console.log(`[WARNING] Text file appears to be empty! Bytes: ${data.bytes}`);
+      } else {
+        console.log(`[DEBUG] Text file size verified: ${data.bytes} bytes (${(data.bytes / 1024).toFixed(2)} KB)`);
+      }
 
       // If agent_id and organization_id are provided, try to attach to agent vector store
       if (agent_id && organization_id) {
@@ -892,12 +1078,12 @@ serve(async (req) => {
     }
 
     if (action === "processLinkForAI") {
-      const { url, linkId, title, description, organizationId, agentId, pages, isRecrawl } = body;
+      const { linkId, organizationId, agentId } = body;
 
-      if (!url || !linkId || !title || !organizationId) {
+      if (!linkId || !organizationId) {
         return new Response(
           JSON.stringify({ 
-            error: "URL, link ID, title, and organization ID are required" 
+            error: "Link ID and organization ID are required" 
           }),
           {
             status: 400,
@@ -907,45 +1093,30 @@ serve(async (req) => {
       }
 
       try {
-        console.log(`[DEBUG] ${isRecrawl ? 'Recrawling' : 'Processing'} link for AI: ${url} (${pages || 1} pages)`);
+        const supabaseUrl = Deno.env.get("SUPABASE_URL");
+        const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
         
-        // If recrawl, get the old file ID first
-        let oldFileId = null;
-        if (isRecrawl) {
-          const supabaseUrl = Deno.env.get("SUPABASE_URL");
-          const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-          
-          if (supabaseUrl && supabaseServiceKey) {
-            const supabase = createClient(supabaseUrl, supabaseServiceKey);
-            const { data: existingItem } = await supabase
-              .from("knowledge_items")
-              .select("ai_file_id")
-              .eq("id", linkId)
-              .single();
-            
-            oldFileId = existingItem?.ai_file_id;
-            console.log(`[DEBUG] Found old file ID for recrawl: ${oldFileId}`);
-          }
+        if (!supabaseUrl || !supabaseServiceKey) {
+          throw new Error("Missing Supabase configuration");
         }
-        
-        // Step 1: Crawl the website and store content in DB
-        const crawlResult = await processLinkContent({
-          url,
-          linkId,
-          title,
-          description,
-          organizationId,
-          agentId,
-          pages: pages || 1
-        });
 
-        if (!crawlResult.success || !crawlResult.content) {
-          console.error(`[DEBUG] Link crawling failed: ${crawlResult.error}`);
+        const supabase = createClient(supabaseUrl, supabaseServiceKey);
+        
+        // Get the knowledge item with content
+        const { data: existingItem } = await supabase
+          .from("knowledge_items")
+          .select("content, ai_file_id, title, description, agent_id, url")
+          .eq("id", linkId)
+          .single();
+
+        // Must have content to process
+        if (!existingItem?.content) {
+          console.error(`[DEBUG] No content available for processing for link ${linkId}`);
           return new Response(
             JSON.stringify({
               success: false,
-              error: crawlResult.error,
-              stage: crawlResult.stage
+              error: "No content available for AI processing",
+              stage: "ERROR"
             }),
             {
               status: 400,
@@ -954,17 +1125,17 @@ serve(async (req) => {
           );
         }
 
-        console.log(`[DEBUG] Link ${isRecrawl ? 'recrawled' : 'crawled'} successfully, content length: ${crawlResult.content.length}`);
-
-        // Step 2: Create combined content for OpenAI (title + description + content)
-        const combinedContent = `${title}\n\n${description ? description + '\n\n' : ''}${crawlResult.content}`;
+        console.log(`[DEBUG] Processing content to OpenAI, length: ${existingItem.content.length}`);
+        
+        // Create combined content for OpenAI
+        const combinedContent = `${existingItem.title}\n\n${existingItem.description ? existingItem.description + '\n\n' : ''}${existingItem.content}`;
         const filename = `link_${linkId}_${Date.now()}.txt`;
 
-        // Step 3: Upload text content to OpenAI using existing logic
+        // Upload to OpenAI
         const textBlob = new Blob([combinedContent], { type: "text/plain" });
         const formData = new FormData();
         formData.append("file", new File([textBlob], filename, { type: "text/plain" }));
-        formData.append("purpose", "assistants");
+        formData.append("purpose", "user_data");
 
         console.log(`[DEBUG] Uploading combined content to OpenAI as ${filename}`);
 
@@ -993,86 +1164,117 @@ serve(async (req) => {
         }
 
         const fileData = await uploadResponse.json();
+        
+        // Log detailed file information from OpenAI response
+        console.log(`[DEBUG] OpenAI file upload response (link content):`, {
+          id: fileData.id,
+          filename: fileData.filename,
+          bytes: fileData.bytes,
+          purpose: fileData.purpose,
+          created_at: fileData.created_at,
+          object: fileData.object
+        });
+        
+        // Check for potential empty file
+        if (fileData.bytes === 0 || fileData.bytes === undefined) {
+          console.log(`[WARNING] Link content file appears to be empty! Bytes: ${fileData.bytes}`);
+        } else {
+          console.log(`[DEBUG] Link content file size verified: ${fileData.bytes} bytes (${(fileData.bytes / 1024).toFixed(2)} KB)`);
+        }
+        
         console.log(`[DEBUG] File uploaded to OpenAI: ${fileData.id}`);
 
-        // Step 4: Attach to appropriate vector store using existing logic
-        const vectorStoreName = agentId 
-          ? `agent-files-${agentId}`
-          : `org-files-${organizationId}`;
+        // Now use the same vector store logic as files - call existing actions
+        const isAgentSpecific = agentId || existingItem.agent_id;
+        let vectorStoreResponse;
 
-        // Get or create vector store
-        let vectorStoreId = null;
-
-        const listResponse = await fetch(
-          "https://api.openai.com/v1/vector_stores",
-          {
-            method: "GET",
-            headers: {
-              Authorization: `Bearer ${openAIApiKey}`,
-              "OpenAI-Beta": "assistants=v2",
-              "Content-Type": "application/json",
-            },
-          }
-        );
-
-        if (listResponse.ok) {
-          const vectorStores = await listResponse.json();
-          const existingStore = vectorStores.data?.find(
-            (store: any) => store.name === vectorStoreName
-          );
-
-          if (existingStore) {
-            vectorStoreId = existingStore.id;
-          } else {
-            // Create new vector store
-            const createResponse = await fetch(
-              "https://api.openai.com/v1/vector_stores",
-              {
-                method: "POST",
-                headers: {
-                  Authorization: `Bearer ${openAIApiKey}`,
-                  "OpenAI-Beta": "assistants=v2",
-                  "Content-Type": "application/json",
-                },
-                body: JSON.stringify({ name: vectorStoreName }),
-              }
-            );
-
-            if (createResponse.ok) {
-              const newStore = await createResponse.json();
-              vectorStoreId = newStore.id;
-            }
-          }
-        }
-
-        if (!vectorStoreId) {
-          console.error(`[DEBUG] Failed to get or create vector store`);
-          return new Response(
-            JSON.stringify({
-              success: false,
-              error: "Failed to get or create vector store",
-              stage: "FINALIZING"
-            }),
-            {
-              status: 400,
-              headers: { ...corsHeaders, "Content-Type": "application/json" },
-            }
-          );
-        }
-
-        // Step 5: Attach file to vector store
-        const attachResponse = await fetch(
-          `https://api.openai.com/v1/vector_stores/${vectorStoreId}/files`,
-          {
+        if (isAgentSpecific) {
+          // Use createAgentVectorStore action (same as files)
+          console.log(`[DEBUG] Creating/finding agent vector store for agent: ${agentId || existingItem.agent_id}`);
+          
+          const agentVectorStoreResponse = await fetch(req.url, {
             method: "POST",
             headers: {
-              Authorization: `Bearer ${openAIApiKey}`,
-              "OpenAI-Beta": "assistants=v2",
               "Content-Type": "application/json",
+              "Authorization": req.headers.get("Authorization") || "",
             },
-            body: JSON.stringify({ file_id: fileData.id }),
+            body: JSON.stringify({
+              action: "createAgentVectorStore",
+              agentId: agentId || existingItem.agent_id,
+              organizationId
+            })
+          });
+
+          if (!agentVectorStoreResponse.ok) {
+            const error = await agentVectorStoreResponse.json();
+            console.error(`[DEBUG] Failed to create/find agent vector store:`, error);
+            return new Response(
+              JSON.stringify({
+                success: false,
+                error: "Failed to create/find agent vector store",
+                stage: "FINALIZING"
+              }),
+              {
+                status: 400,
+                headers: { ...corsHeaders, "Content-Type": "application/json" },
+              }
+            );
           }
-        );
+
+          vectorStoreResponse = await agentVectorStoreResponse.json();
+        } else {
+          // Use createVectorStore action (same as files)
+          console.log(`[DEBUG] Creating/finding organization vector store`);
+          
+          const orgVectorStoreResponse = await fetch(req.url, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": req.headers.get("Authorization") || "",
+            },
+            body: JSON.stringify({
+              action: "createVectorStore",
+              name: `org-files-${organizationId}`
+            })
+          });
+
+          if (!orgVectorStoreResponse.ok) {
+            const error = await orgVectorStoreResponse.json();
+            console.error(`[DEBUG] Failed to create/find organization vector store:`, error);
+            return new Response(
+              JSON.stringify({
+                success: false,
+                error: "Failed to create/find organization vector store",
+                stage: "FINALIZING"
+              }),
+              {
+                status: 400,
+                headers: { ...corsHeaders, "Content-Type": "application/json" },
+              }
+            );
+          }
+
+          vectorStoreResponse = await orgVectorStoreResponse.json();
+        }
+
+        const vectorStoreId = vectorStoreResponse.id;
+        console.log(`[DEBUG] Got vector store ID: ${vectorStoreId}`);
+
+        // Use attachFile action (same as files)
+        console.log(`[DEBUG] Attaching file ${fileData.id} to vector store ${vectorStoreId}`);
+        
+        const attachResponse = await fetch(req.url, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": req.headers.get("Authorization") || "",
+          },
+          body: JSON.stringify({
+            action: "attachFile",
+            vectorStoreId,
+            fileId: fileData.id
+          })
+        });
 
         if (!attachResponse.ok) {
           const error = await attachResponse.json();
@@ -1090,57 +1292,21 @@ serve(async (req) => {
           );
         }
 
-        // Step 6: Update database with AI processing status
-        const supabaseUrl = Deno.env.get("SUPABASE_URL");
-        const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+        // Update database with AI processing status
+        const { error: updateError } = await supabase
+          .from("knowledge_items")
+          .update({
+            ai_processed: true,
+            ai_file_id: fileData.id,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", linkId);
 
-        if (supabaseUrl && supabaseServiceKey) {
-          try {
-            const supabase = createClient(supabaseUrl, supabaseServiceKey);
-            const { error: updateError } = await supabase
-              .from("knowledge_items")
-              .update({
-                ai_processed: true,
-                ai_file_id: fileData.id,
-                updated_at: new Date().toISOString(),
-              })
-              .eq("id", linkId);
-
-            if (updateError) {
-              console.error(`[DEBUG] Failed to update AI processing status:`, updateError);
-              // Continue anyway since the file is already uploaded and attached
-            } else {
-              console.log(`[DEBUG] Updated knowledge item with AI file ID: ${fileData.id}`);
-            }
-
-            // Step 7: If recrawl and we have an old file ID, delete the old OpenAI file
-            if (isRecrawl && oldFileId && oldFileId !== fileData.id) {
-              console.log(`[DEBUG] Deleting old OpenAI file: ${oldFileId}`);
-              try {
-                const deleteResponse = await fetch(`https://api.openai.com/v1/files/${oldFileId}`, {
-                  method: "DELETE",
-                  headers: {
-                    Authorization: `Bearer ${openAIApiKey}`,
-                  },
-                });
-
-                if (deleteResponse.ok) {
-                  console.log(`[DEBUG] Successfully deleted old OpenAI file: ${oldFileId}`);
-                } else {
-                  const deleteError = await deleteResponse.json();
-                  console.error(`[DEBUG] Failed to delete old OpenAI file:`, deleteError);
-                  // Don't fail the whole operation for this
-                }
-              } catch (deleteError) {
-                console.error(`[DEBUG] Error deleting old OpenAI file:`, deleteError);
-                // Don't fail the whole operation for this
-              }
-            }
-
-          } catch (dbError) {
-            console.error(`[DEBUG] Database error:`, dbError);
-            // Continue anyway - file was uploaded successfully
-          }
+        if (updateError) {
+          console.error(`[DEBUG] Failed to update AI processing status:`, updateError);
+          // Continue anyway since the file is already uploaded and attached
+        } else {
+          console.log(`[DEBUG] Updated knowledge item with AI file ID: ${fileData.id}`);
         }
 
         console.log(`[DEBUG] Link processed successfully for AI: ${fileData.id}`);

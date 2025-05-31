@@ -11,7 +11,8 @@ import {
     MoreHorizontal,
     Link as LinkIcon,
     ExternalLink,
-    Edit
+    Edit,
+    CheckCircle
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import AddKnowledgeItemDialog from "@/components/knowledge/AddKnowledgeItemDialog";
@@ -19,7 +20,7 @@ import EditLinkDialog from "@/components/knowledge/EditLinkDialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { KnowledgeItem } from "@/types/knowledge";
+import { KnowledgeItem } from "@/hooks/knowledge/useKnowledgeItems";
 import {
     AlertDialog,
     AlertDialogContent,
@@ -43,6 +44,7 @@ import {
 import { cn } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
 
 interface AgentKnowledgeTabProps {
     agentId: string;
@@ -102,88 +104,57 @@ const AgentKnowledgeTab = ({ agentId }: AgentKnowledgeTabProps) => {
         }
     };
 
-    const openDeleteDialog = (id: string, filePath?: string, fileName?: string) => {
-        setFileToDelete({ id, path: filePath, name: fileName });
+    const openDeleteDialog = (id: string, path?: string, name?: string) => {
+        setFileToDelete({ id, path, name });
     };
 
     const closeDeleteDialog = () => {
         setFileToDelete(null);
     };
 
-    const handleDelete = async () => {
+    const handleFileDelete = async () => {
         if (!fileToDelete) return;
 
         try {
-            // If it's a file with a path, try to delete from storage and OpenAI
-            if (fileToDelete.path) {
-                try {
-                    // Delete from Supabase storage
-                    const { error: storageError } = await supabase.storage
-                        .from('knowledge-files')
-                        .remove([fileToDelete.path]);
-
-                    if (storageError) {
-                        console.warn('Storage deletion failed:', storageError);
-                    }
-
-                    // Delete from OpenAI if it has a file_id
-                    const item = items.find(i => i.id === fileToDelete.id);
-                    if (item?.file_id) {
-                        try {
-                            await fileService.deleteFile(item.file_id);
-                        } catch (openaiError) {
-                            console.warn('OpenAI deletion failed:', openaiError);
-                        }
-                    }
-                } catch (error) {
-                    console.warn('File cleanup failed:', error);
-                }
+            const success = await deleteItem(fileToDelete.id, "file", fileToDelete.path);
+            if (success) {
+                refetch();
+                toast({
+                    title: "Success",
+                    description: "File deleted successfully",
+                });
             }
-
-            // Delete from database
-            await deleteItem(fileToDelete.id);
-
-            toast({
-                title: "Success",
-                description: "Knowledge item deleted successfully",
-            });
-
-            closeDeleteDialog();
-            refetch();
         } catch (error) {
-            console.error('Error deleting knowledge item:', error);
             toast({
                 title: "Error",
-                description: "Failed to delete knowledge item",
+                description: "Failed to delete file",
                 variant: "destructive",
             });
+        } finally {
+            setFileToDelete(null);
         }
     };
 
-    const downloadFile = async (fileId: string, filePath: string, fileName: string) => {
-        setDownloadingFileId(fileId);
+    const handleDownload = async (item: KnowledgeItem) => {
+        if (item.type !== "file" || !item.file_path) return;
+
+        setDownloadingFileId(item.id);
         try {
             const { data, error } = await supabase.storage
-                .from('knowledge-files')
-                .download(filePath);
+                .from("knowledge_files")
+                .download(item.file_path);
 
             if (error) throw error;
 
             const url = URL.createObjectURL(data);
-            const a = document.createElement('a');
+            const a = document.createElement("a");
             a.href = url;
-            a.download = fileName;
+            a.download = item.file_name || "download";
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
-
-            toast({
-                title: "Success",
-                description: "File downloaded successfully",
-            });
         } catch (error) {
-            console.error('Error downloading file:', error);
             toast({
                 title: "Error",
                 description: "Failed to download file",
@@ -282,6 +253,12 @@ const AgentKnowledgeTab = ({ agentId }: AgentKnowledgeTabProps) => {
                                     {type === "link" && item.url && (
                                         <span className="truncate max-w-xs">{item.url}</span>
                                     )}
+                                    {type === "link" && item.ai_processed && item.content && (
+                                        <Badge variant="outline" className="gap-1 text-xs bg-green-50 text-green-700 border-green-200">
+                                            <CheckCircle className="h-3 w-3" />
+                                            Content extracted
+                                        </Badge>
+                                    )}
                                 </div>
                             </div>
                         </div>
@@ -315,7 +292,7 @@ const AgentKnowledgeTab = ({ agentId }: AgentKnowledgeTabProps) => {
 
                                 {type === "file" && item.file_path && (
                                     <DropdownMenuItem
-                                        onClick={() => downloadFile(item.id, item.file_path!, item.file_name || "download")}
+                                        onClick={() => handleDownload(item)}
                                         disabled={downloadingFileId === item.id}
                                     >
                                         <Download className="mr-2 h-4 w-4" />
@@ -476,7 +453,7 @@ const AgentKnowledgeTab = ({ agentId }: AgentKnowledgeTabProps) => {
                     <AlertDialogFooter>
                         <AlertDialogCancel onClick={closeDeleteDialog}>Cancel</AlertDialogCancel>
                         <AlertDialogAction
-                            onClick={handleDelete}
+                            onClick={handleFileDelete}
                             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                             disabled={isDeleting}
                         >

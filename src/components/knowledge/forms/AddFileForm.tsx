@@ -164,11 +164,10 @@ const AddFileForm = ({
       };
 
       // 2. Upload file to OpenAI
-      const uploadResult = await fileService.uploadFile(
+      const uploadResult = await fileService.uploadFileToOpenAI(
         file,
-        "assistants",
+        "user_data",
         null,
-        metadata,
         finalAgentId || undefined,
         orgId
       );

@@ -88,13 +88,12 @@ export interface SyncResults {
 /**
  * Uploads a file to OpenAI and gets a file_id
  */
-export async function uploadFile(
+export async function uploadFileToOpenAI(
   file: File,
-  purpose: string = "assistants",
+  purpose: string = "user_data",
   sourceType: string | null = null,
-  metadata?: Record<string, any>,
-  agentId?: string,
-  organizationId?: string
+  agentId: string | null = null,
+  organizationId: string | null = null
 ) {
   try {
     const { functionsUrl, anonKey } = getSupabaseUrls();
@@ -124,9 +123,8 @@ export async function uploadFile(
     // OpenAI Files API doesn't support it, but we can still use
     // the metadata for logging purposes
 
-    if (metadata) {
-      console.log(`[fileService] File metadata:`, metadata);
-      // Store metadata in Supabase or handle it client-side if needed
+    if (agentId) {
+      console.log(`[fileService] Uploading file for agent ${agentId}`);
     }
 
     console.log(
@@ -189,7 +187,7 @@ export async function uploadTextContent(
     // Use the Edge Function to upload to avoid exposing API keys
     const formData = new FormData();
     formData.append("file", textFile);
-    formData.append("purpose", "assistants");
+    formData.append("purpose", "user_data");
     formData.append("source_type", "snippet");
 
     if (agentId) {
@@ -1421,7 +1419,7 @@ export async function checkFilesInVectorStore(organizationId: string) {
 }
 
 export default {
-  uploadFile,
+  uploadFileToOpenAI,
   uploadTextContent,
   getOrCreateVectorStore,
   attachFileToVectorStore,

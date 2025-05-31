@@ -82,28 +82,36 @@ serve(async (req) => {
 
     console.log(`Making crawl request to Firecrawl API for URL: ${url} with limit: ${limit}`);
     
+    const firecrawlPayload = {
+      url,
+      limit,
+      scrapeOptions: scrapeOptions || {
+        formats: ['markdown']
+      },
+      webhook: {
+        url: `${supabaseUrl}/functions/v1/firecrawl-webhook`,
+        events: ["completed", "failed"],
+        headers: {
+          "Authorization": `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
+          "Content-Type": "application/json"
+        },
+        metadata: {
+          linkId,
+          organizationId,
+          ...(agentId && { agentId })
+        }
+      }
+    };
+    
+    console.log("Payload being sent to Firecrawl API:", JSON.stringify(firecrawlPayload, null, 2));
+    
     const response = await fetch(FIRECRAWL_API_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "Authorization": `Bearer ${apiKey}`
       },
-      body: JSON.stringify({
-        url,
-        limit,
-        scrapeOptions: scrapeOptions || {
-          formats: ['markdown']
-        },
-        webhook: {
-          url: `${supabaseUrl}/functions/v1/firecrawl-webhook`,
-          events: ["completed", "failed"],
-          metadata: {
-            linkId,
-            organizationId,
-            agentId
-          }
-        }
-      })
+      body: JSON.stringify(firecrawlPayload)
     });
 
     const responseText = await response.text();

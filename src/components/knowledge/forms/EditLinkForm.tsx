@@ -167,8 +167,20 @@ const EditLinkForm = ({ item, onSuccess }: EditLinkFormProps) => {
                         <Calendar className="h-4 w-4" />
                         Last Crawled
                     </Label>
-                    <div className="text-sm font-medium">
-                        {formatDate(item.updated_at)}
+                    <div className="flex items-center justify-between">
+                        <div className="text-sm font-medium">
+                            {formatDate(item.updated_at)}
+                        </div>
+                        <Button 
+                            onClick={handleRecrawl} 
+                            variant="outline"
+                            size="sm"
+                            className="gap-2"
+                            disabled={isRecrawling || isDeleting}
+                        >
+                            <RefreshCw className={`h-4 w-4 ${isRecrawling ? 'animate-spin' : ''}`} />
+                            {isRecrawling ? "Recrawling..." : "Recrawl"}
+                        </Button>
                     </div>
                 </div>
             </div>
@@ -206,17 +218,7 @@ const EditLinkForm = ({ item, onSuccess }: EditLinkFormProps) => {
             )}
 
             {/* Action Buttons */}
-            <div className="flex justify-between pt-6">
-                <Button 
-                    onClick={handleRecrawl} 
-                    variant="outline"
-                    className="min-w-[120px] gap-2"
-                    disabled={isRecrawling || isDeleting}
-                >
-                    <RefreshCw className={`h-4 w-4 ${isRecrawling ? 'animate-spin' : ''}`} />
-                    {isRecrawling ? "Recrawling..." : "Recrawl Website"}
-                </Button>
-
+            <div className="flex justify-end pt-6">
                 <Button 
                     onClick={handleDelete} 
                     className="min-w-[120px] gap-2 bg-red-600 hover:bg-red-700 text-white"

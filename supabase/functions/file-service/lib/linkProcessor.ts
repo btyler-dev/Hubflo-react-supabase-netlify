@@ -113,7 +113,7 @@ export async function processLinkContent(
         .from("knowledge_items")
         .update({
           crawl_id: crawlResult.id,
-          status: "crawling",
+          crawl_status: "crawling",
           updated_at: new Date().toISOString()
         })
         .eq("id", linkId);
