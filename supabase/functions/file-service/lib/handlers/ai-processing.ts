@@ -11,7 +11,8 @@ import {
 import { 
   OPENAI_CONFIG, 
   ENV_VARS,
-  getOpenAIURL
+  getOpenAIURL,
+  getVectorStoreFileEndpoint
 } from "../config.ts";
 
 /**
@@ -43,7 +44,7 @@ export async function handleUploadTextAsFile(
   formData.append("purpose", "user_data");
 
   // Upload to OpenAI
-  const uploadResponse = await fetch("https://api.openai.com/v1/files", {
+  const uploadResponse = await fetch(getOpenAIURL(OPENAI_CONFIG.ENDPOINTS.FILES), {
     method: "POST",
     headers: {
       Authorization: `Bearer ${openAIApiKey}`,
@@ -118,7 +119,7 @@ export async function handleUploadTextAsFile(
       // Attach file to vector store if we have one
       if (vectorStoreId) {
         await fetch(
-          `https://api.openai.com/v1/vector_stores/${vectorStoreId}/files`,
+          getOpenAIURL(getVectorStoreFileEndpoint(vectorStoreId)),
           {
             method: "POST",
             headers: {
@@ -196,7 +197,7 @@ export async function handleProcessLinkForAI(
 
     console.log(`[DEBUG] Uploading combined content to OpenAI as ${filename}`);
 
-    const uploadResponse = await fetch("https://api.openai.com/v1/files", {
+    const uploadResponse = await fetch(getOpenAIURL(OPENAI_CONFIG.ENDPOINTS.FILES), {
       method: "POST",
       headers: {
         Authorization: `Bearer ${openAIApiKey}`,

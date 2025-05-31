@@ -383,12 +383,12 @@ export async function handleListFilesInVectorStore(
 
   try {
     const listResponse = await fetch(
-      `https://api.openai.com/v1/vector_stores/${vectorStoreId}/files`,
+      getOpenAIURL(getVectorStoreFileEndpoint(vectorStoreId)),
       {
         method: "GET",
         headers: {
           Authorization: `Bearer ${openAIApiKey}`,
-          "OpenAI-Beta": "assistants=v2",
+          "OpenAI-Beta": OPENAI_CONFIG.HEADERS.ASSISTANTS_BETA,
           "Content-Type": "application/json",
         },
       }

@@ -384,7 +384,15 @@ const AgentKnowledgeTab = ({ agentId }: AgentKnowledgeTabProps) => {
                 </div>
 
                 {/* Tabs */}
-                <Tabs defaultValue="files" className="w-full">
+                <Tabs defaultValue="files" className="w-full" onValueChange={(value) => {
+                    // Update activeItemType to match the current tab
+                    const itemTypeMap = {
+                        'files': 'file',
+                        'snippets': 'snippet', 
+                        'links': 'link'
+                    };
+                    setActiveItemType(itemTypeMap[value] || 'file');
+                }}>
                     <TabsList className="grid w-full grid-cols-3">
                         <TabsTrigger value="files" className="flex items-center gap-2">
                             <File className="h-4 w-4" />
