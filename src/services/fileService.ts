@@ -258,9 +258,6 @@ export async function processLinkForAI(
     // Stage 1: Initiating
     onProgress?.('INITIATING');
 
-    // Stage 2: Crawling
-    onProgress?.('CRAWLING');
-
     const response = await fetch(`${functionsUrl}/file-service`, {
       method: "POST",
       headers: {
@@ -268,13 +265,13 @@ export async function processLinkForAI(
         Authorization: `Bearer ${anonKey}`,
       },
       body: JSON.stringify({
-        action: "processLinkContent",
+        action: "processLinkForAI",
         url,
         linkId,
         title,
-        description: description || undefined,
+        description,
         organizationId,
-        agentId: agentId || undefined,
+        agentId,
       }),
     });
 
@@ -283,30 +280,24 @@ export async function processLinkForAI(
       throw new Error(errorData.error || "Failed to process link");
     }
 
-    // Stage 3: Processing
-    onProgress?.('PROCESSING');
-
-    // Simulate some processing time for better UX
-    await new Promise(resolve => setTimeout(resolve, 500));
-
-    // Stage 4: Finalizing
-    onProgress?.('FINALIZING');
-
     const result = await response.json();
-    console.log(
-      `[fileService] Link processed successfully, received file ID: ${result.id}`
-    );
+    console.log(`[fileService] Link processing result:`, result);
 
-    // Stage 5: Completed
+    if (!result.success) {
+      throw new Error(result.error || "Link processing failed");
+    }
+
+    // Progress updates are handled internally by the edge function
+    // Final stage
     onProgress?.('COMPLETED');
 
-    return { 
-      success: true, 
-      data: result,
-      uploadResult: { id: result.id } // Match the expected format from AddFileForm
+    return {
+      success: true,
+      uploadResult: { id: result.fileId },
+      stage: result.stage,
     };
   } catch (error) {
-    console.error("[fileService] Error processing link:", error);
+    console.error("[fileService] Error processing link for AI:", error);
     return {
       success: false,
       error: error instanceof Error ? error.message : String(error),

@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { corsHeaders } from "../_shared/cors.ts";
 import { processLinkContent } from "./lib/linkProcessor.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -890,7 +891,7 @@ serve(async (req) => {
       );
     }
 
-    if (action === "processLinkContent") {
+    if (action === "processLinkForAI") {
       const { url, linkId, title, description, organizationId, agentId } = body;
 
       if (!url || !linkId || !title || !organizationId) {
@@ -906,9 +907,10 @@ serve(async (req) => {
       }
 
       try {
-        console.log(`[DEBUG] Processing link content for: ${url}`);
+        console.log(`[DEBUG] Processing link for AI: ${url}`);
         
-        const result = await processLinkContent({
+        // Step 1: Crawl the website and store content in DB
+        const crawlResult = await processLinkContent({
           url,
           linkId,
           title,
@@ -917,25 +919,13 @@ serve(async (req) => {
           agentId
         });
 
-        if (result.success) {
-          console.log(`[DEBUG] Link processed successfully: ${result.fileId}`);
-          return new Response(
-            JSON.stringify({
-              success: true,
-              id: result.fileId,
-              stage: result.stage
-            }),
-            {
-              headers: { ...corsHeaders, "Content-Type": "application/json" },
-            }
-          );
-        } else {
-          console.error(`[DEBUG] Link processing failed: ${result.error}`);
+        if (!crawlResult.success || !crawlResult.content) {
+          console.error(`[DEBUG] Link crawling failed: ${crawlResult.error}`);
           return new Response(
             JSON.stringify({
               success: false,
-              error: result.error,
-              stage: result.stage
+              error: crawlResult.error,
+              stage: crawlResult.stage
             }),
             {
               status: 400,
@@ -943,8 +933,185 @@ serve(async (req) => {
             }
           );
         }
+
+        console.log(`[DEBUG] Link crawled successfully, content length: ${crawlResult.content.length}`);
+
+        // Step 2: Create combined content for OpenAI (title + description + content)
+        const combinedContent = `${title}\n\n${description ? description + '\n\n' : ''}${crawlResult.content}`;
+        const filename = `link_${linkId}_${Date.now()}.txt`;
+
+        // Step 3: Upload text content to OpenAI using existing logic
+        const textBlob = new Blob([combinedContent], { type: "text/plain" });
+        const formData = new FormData();
+        formData.append("file", new File([textBlob], filename, { type: "text/plain" }));
+        formData.append("purpose", "assistants");
+
+        console.log(`[DEBUG] Uploading combined content to OpenAI as ${filename}`);
+
+        const uploadResponse = await fetch("https://api.openai.com/v1/files", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${openAIApiKey}`,
+          },
+          body: formData,
+        });
+
+        if (!uploadResponse.ok) {
+          const error = await uploadResponse.json();
+          console.error(`[DEBUG] OpenAI upload error:`, error);
+          return new Response(
+            JSON.stringify({
+              success: false,
+              error: `OpenAI error: ${error.error?.message || "Upload failed"}`,
+              stage: "PROCESSING"
+            }),
+            {
+              status: 400,
+              headers: { ...corsHeaders, "Content-Type": "application/json" },
+            }
+          );
+        }
+
+        const fileData = await uploadResponse.json();
+        console.log(`[DEBUG] File uploaded to OpenAI: ${fileData.id}`);
+
+        // Step 4: Attach to appropriate vector store using existing logic
+        const vectorStoreName = agentId 
+          ? `agent-files-${agentId}`
+          : `org-files-${organizationId}`;
+
+        // Get or create vector store
+        let vectorStoreId = null;
+
+        const listResponse = await fetch(
+          "https://api.openai.com/v1/vector_stores",
+          {
+            method: "GET",
+            headers: {
+              Authorization: `Bearer ${openAIApiKey}`,
+              "OpenAI-Beta": "assistants=v2",
+              "Content-Type": "application/json",
+            },
+          }
+        );
+
+        if (listResponse.ok) {
+          const vectorStores = await listResponse.json();
+          const existingStore = vectorStores.data?.find(
+            (store: any) => store.name === vectorStoreName
+          );
+
+          if (existingStore) {
+            vectorStoreId = existingStore.id;
+          } else {
+            // Create new vector store
+            const createResponse = await fetch(
+              "https://api.openai.com/v1/vector_stores",
+              {
+                method: "POST",
+                headers: {
+                  Authorization: `Bearer ${openAIApiKey}`,
+                  "OpenAI-Beta": "assistants=v2",
+                  "Content-Type": "application/json",
+                },
+                body: JSON.stringify({ name: vectorStoreName }),
+              }
+            );
+
+            if (createResponse.ok) {
+              const newStore = await createResponse.json();
+              vectorStoreId = newStore.id;
+            }
+          }
+        }
+
+        if (!vectorStoreId) {
+          console.error(`[DEBUG] Failed to get or create vector store`);
+          return new Response(
+            JSON.stringify({
+              success: false,
+              error: "Failed to get or create vector store",
+              stage: "FINALIZING"
+            }),
+            {
+              status: 400,
+              headers: { ...corsHeaders, "Content-Type": "application/json" },
+            }
+          );
+        }
+
+        // Step 5: Attach file to vector store
+        const attachResponse = await fetch(
+          `https://api.openai.com/v1/vector_stores/${vectorStoreId}/files`,
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${openAIApiKey}`,
+              "OpenAI-Beta": "assistants=v2",
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ file_id: fileData.id }),
+          }
+        );
+
+        if (!attachResponse.ok) {
+          const error = await attachResponse.json();
+          console.error(`[DEBUG] Failed to attach file to vector store:`, error);
+          return new Response(
+            JSON.stringify({
+              success: false,
+              error: "Failed to attach file to vector store",
+              stage: "FINALIZING"
+            }),
+            {
+              status: 400,
+              headers: { ...corsHeaders, "Content-Type": "application/json" },
+            }
+          );
+        }
+
+        // Step 6: Update database with AI processing status
+        const supabaseUrl = Deno.env.get("SUPABASE_URL");
+        const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+
+        if (supabaseUrl && supabaseServiceKey) {
+          try {
+            const supabase = createClient(supabaseUrl, supabaseServiceKey);
+            const { error: updateError } = await supabase
+              .from("knowledge_items")
+              .update({
+                ai_processed: true,
+                ai_file_id: fileData.id,
+                updated_at: new Date().toISOString(),
+              })
+              .eq("id", linkId);
+
+            if (updateError) {
+              console.error(`[DEBUG] Failed to update AI processing status:`, updateError);
+              // Continue anyway since the file is already uploaded and attached
+            } else {
+              console.log(`[DEBUG] Updated knowledge item with AI file ID: ${fileData.id}`);
+            }
+          } catch (dbError) {
+            console.error(`[DEBUG] Database update error:`, dbError);
+            // Continue anyway since the file processing was successful
+          }
+        }
+
+        console.log(`[DEBUG] Link processed successfully for AI: ${fileData.id}`);
+        return new Response(
+          JSON.stringify({
+            success: true,
+            fileId: fileData.id,
+            stage: "COMPLETED"
+          }),
+          {
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          }
+        );
+
       } catch (error) {
-        console.error("[ERROR] Error processing link content:", error);
+        console.error("[ERROR] Error processing link for AI:", error);
         return new Response(
           JSON.stringify({
             success: false,
