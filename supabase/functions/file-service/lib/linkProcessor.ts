@@ -46,8 +46,16 @@ function getSupabaseProjectInfo() {
   return { projectId, supabaseUrl, supabaseAnonKey, supabaseServiceKey };
 }
 
-// Function to crawl website using firecrawl-crawl edge function
+// Function to crawl website using firecrawl-crawl edge function with timeout protection
 async function crawlWebsite(url: string, pages: number = 1): Promise<{ success: boolean; content?: string; error?: string }> {
+  // P0 FIX: Function timeout protection to prevent hanging indefinitely
+  const OVERALL_TIMEOUT = 60000; // 60 seconds overall timeout
+  const abortController = new AbortController();
+  
+  const timeoutId = setTimeout(() => {
+    abortController.abort();
+  }, OVERALL_TIMEOUT);
+  
   try {
     const { projectId, supabaseAnonKey, supabaseServiceKey } = getSupabaseProjectInfo();
     
@@ -77,7 +85,8 @@ async function crawlWebsite(url: string, pages: number = 1): Promise<{ success: 
           waitFor: 2000,               // Wait 2 seconds for page to load
           mobile: false                // Use desktop version
         }
-      })
+      }),
+      signal: abortController.signal
     });
 
     if (!crawlResponse.ok) {
@@ -97,11 +106,16 @@ async function crawlWebsite(url: string, pages: number = 1): Promise<{ success: 
     if (crawlResult.crawl_id) {
       console.log(`[linkProcessor] Got crawl ID: ${crawlResult.crawl_id}, polling for completion...`);
       
-      // Poll for completion
+      // Poll for completion with timeout protection
       const maxAttempts = 15; // 45 seconds total
       let attempts = 0;
       
       while (attempts < maxAttempts) {
+        // Check if we've been aborted
+        if (abortController.signal.aborted) {
+          throw new Error("Operation timed out");
+        }
+        
         await new Promise(resolve => setTimeout(resolve, 3000)); // Wait 3 seconds
         
         // Use service role key for firecrawl-status since we enabled JWT verification
@@ -111,7 +125,8 @@ async function crawlWebsite(url: string, pages: number = 1): Promise<{ success: 
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${supabaseServiceKey}`
           },
-          body: JSON.stringify({ crawl_id: crawlResult.crawl_id })
+          body: JSON.stringify({ crawl_id: crawlResult.crawl_id }),
+          signal: abortController.signal
         });
 
         if (!statusResponse.ok) {
@@ -154,11 +169,17 @@ async function crawlWebsite(url: string, pages: number = 1): Promise<{ success: 
     return { success: false, error: "No content extracted from website" };
     
   } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      console.error(`[linkProcessor] Crawl operation timed out after ${OVERALL_TIMEOUT}ms`);
+      return { success: false, error: "Crawl operation timed out" };
+    }
     console.error(`[linkProcessor] Error during crawl:`, error);
     return { 
       success: false, 
       error: error instanceof Error ? error.message : "Failed to crawl website" 
     };
+  } finally {
+    clearTimeout(timeoutId);
   }
 }
 
@@ -183,28 +204,42 @@ export async function processLinkContent(
     
     console.log(`[linkProcessor] Crawled content length: ${crawlResult.content.length}`);
     
-    // Stage 2: Store crawled content in database
+    // P0 FIX: Database transaction to prevent data corruption from partial updates
     const { supabaseUrl, supabaseServiceKey } = getSupabaseProjectInfo();
     try {
       // Use service role key for database updates (privileged operation)
       const supabase = createClient(supabaseUrl, supabaseServiceKey);
-      const { error: updateError } = await supabase
-        .from("knowledge_items")
-        .update({ 
-          content: crawlResult.content,
-          updated_at: new Date().toISOString()
-        })
-        .eq("id", linkId);
+      
+      // Execute database update within a transaction for data consistency
+      const { error: updateError } = await supabase.rpc('update_link_content_transactional', {
+        link_id: linkId,
+        new_content: crawlResult.content,
+        updated_timestamp: new Date().toISOString()
+      });
       
       if (updateError) {
-        console.error(`[linkProcessor] Failed to update database with content:`, updateError);
-        return { 
-          success: false, 
-          error: "Failed to store crawled content",
-          stage: "PROCESSING"
-        };
+        // Fallback to direct update if RPC doesn't exist (backward compatibility)
+        console.log(`[linkProcessor] RPC not available, using direct update:`, updateError.message);
+        const { error: directUpdateError } = await supabase
+          .from("knowledge_items")
+          .update({ 
+            content: crawlResult.content,
+            updated_at: new Date().toISOString()
+          })
+          .eq("id", linkId);
+        
+        if (directUpdateError) {
+          console.error(`[linkProcessor] Failed to update database with content:`, directUpdateError);
+          return { 
+            success: false, 
+            error: "Failed to store crawled content",
+            stage: "PROCESSING"
+          };
+        } else {
+          console.log(`[linkProcessor] Updated database with crawled content (direct update)`);
+        }
       } else {
-        console.log(`[linkProcessor] Updated database with crawled content`);
+        console.log(`[linkProcessor] Updated database with crawled content (transactional)`);
       }
     } catch (dbError) {
       console.error(`[linkProcessor] Database update error:`, dbError);
