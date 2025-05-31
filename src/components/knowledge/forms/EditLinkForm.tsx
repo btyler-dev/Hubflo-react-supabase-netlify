@@ -66,27 +66,23 @@ const EditLinkForm = ({ item, onSuccess }: EditLinkFormProps) => {
             {/* Link Information */}
             <div className="space-y-6">
                 {/* Title */}
-                <div className="space-y-3">
+                <div className="space-y-2">
                     <Label className="text-sm font-medium text-foreground">Title</Label>
-                    <div className="p-4 bg-muted/30 rounded-lg">
-                        <span className="text-sm font-medium">{item.title}</span>
-                    </div>
+                    <div className="text-sm font-medium">{item.title}</div>
                 </div>
 
                 {/* Description */}
-                <div className="space-y-3">
+                <div className="space-y-2">
                     <Label className="text-sm font-medium text-foreground">Description</Label>
-                    <div className="p-4 bg-muted/30 rounded-lg min-h-[60px] flex items-start">
-                        <span className="text-sm text-muted-foreground">
-                            {item.description || "No description provided"}
-                        </span>
+                    <div className="text-sm text-muted-foreground">
+                        {item.description || "No description provided"}
                     </div>
                 </div>
 
                 {/* URL */}
-                <div className="space-y-3">
+                <div className="space-y-2">
                     <Label className="text-sm font-medium text-foreground">URL</Label>
-                    <div className="flex items-center gap-3 p-4 bg-muted/30 rounded-lg">
+                    <div className="flex items-center gap-3">
                         <span className="text-sm text-muted-foreground flex-1 truncate font-mono">
                             {item.url}
                         </span>
@@ -99,15 +95,13 @@ const EditLinkForm = ({ item, onSuccess }: EditLinkFormProps) => {
                 </div>
 
                 {/* Last Crawled */}
-                <div className="space-y-3">
+                <div className="space-y-2">
                     <Label className="flex items-center gap-2 text-sm font-medium text-foreground">
                         <Calendar className="h-4 w-4" />
                         Last Crawled
                     </Label>
-                    <div className="p-4 bg-muted/30 rounded-lg">
-                        <span className="text-sm font-medium">
-                            {formatDate(item.updated_at)}
-                        </span>
+                    <div className="text-sm font-medium">
+                        {formatDate(item.updated_at)}
                     </div>
                 </div>
             </div>
