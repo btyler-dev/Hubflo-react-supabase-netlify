@@ -27,7 +27,7 @@ const EditLinkDialog = ({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-[600px]">
                 <DialogHeader>
-                    <DialogTitle>Edit Link</DialogTitle>
+                    <DialogTitle>Link information</DialogTitle>
                 </DialogHeader>
                 <EditLinkForm item={item} onSuccess={handleSuccess} />
             </DialogContent>

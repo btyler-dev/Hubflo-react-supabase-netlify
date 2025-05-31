@@ -1,9 +1,11 @@
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
+import { useDeleteKnowledgeItem } from "@/hooks/knowledge/useKnowledgeItems";
 import { KnowledgeItem } from "@/hooks/knowledge/useKnowledgeItems";
-import { ExternalLink, Calendar, FileText } from "lucide-react";
+import { ExternalLink, Calendar, FileText, Trash2, Info } from "lucide-react";
 
 interface EditLinkFormProps {
     item: KnowledgeItem;
@@ -12,6 +14,7 @@ interface EditLinkFormProps {
 
 const EditLinkForm = ({ item, onSuccess }: EditLinkFormProps) => {
     const { toast } = useToast();
+    const { deleteItem, isLoading: isDeleting } = useDeleteKnowledgeItem();
 
     // Format the last crawled date
     const formatDate = (dateString: string | null) => {
@@ -33,79 +36,92 @@ const EditLinkForm = ({ item, onSuccess }: EditLinkFormProps) => {
         return content.substring(0, maxLength) + "...";
     };
 
+    const handleDelete = async () => {
+        try {
+            await deleteItem(item.id, "link");
+            toast({
+                title: "Link deleted",
+                description: "The link has been successfully removed from your knowledge base.",
+            });
+            onSuccess();
+        } catch (error) {
+            toast({
+                title: "Error",
+                description: "Failed to delete the link. Please try again.",
+                variant: "destructive",
+            });
+        }
+    };
+
     return (
         <div className="space-y-6 max-h-[70vh] overflow-y-auto">
-            {/* Link Information - Read Only */}
-            <Card className="border-muted">
-                <CardHeader className="pb-4">
-                    <CardTitle className="flex items-center gap-2 text-lg font-semibold">
-                        <FileText className="h-5 w-5 text-primary" />
-                        Link Information
-                    </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                    {/* Title - Read Only */}
-                    <div className="space-y-2">
-                        <Label className="text-sm font-medium text-foreground">Title</Label>
-                        <div className="p-3 bg-muted/50 rounded-lg border">
-                            <span className="text-sm font-medium">{item.title}</span>
-                        </div>
-                    </div>
+            {/* Information Card */}
+            <Alert className="bg-blue-50 border-blue-200">
+                <Info className="h-4 w-4 text-blue-600" />
+                <AlertDescription className="text-blue-800">
+                    Links cannot be edited once crawled. If you need to update the content, delete this link and create a new one with your desired website.
+                </AlertDescription>
+            </Alert>
 
-                    {/* Description - Read Only */}
-                    <div className="space-y-2">
-                        <Label className="text-sm font-medium text-foreground">Description</Label>
-                        <div className="p-3 bg-muted/50 rounded-lg border min-h-[60px] flex items-start">
-                            <span className="text-sm text-muted-foreground">
-                                {item.description || "No description provided"}
-                            </span>
-                        </div>
+            {/* Link Information */}
+            <div className="space-y-6">
+                {/* Title */}
+                <div className="space-y-2">
+                    <Label className="text-sm font-medium text-foreground">Title</Label>
+                    <div className="p-3 bg-muted/30 rounded-lg">
+                        <span className="text-sm font-medium">{item.title}</span>
                     </div>
+                </div>
 
-                    {/* URL - Read Only */}
-                    <div className="space-y-2">
-                        <Label className="text-sm font-medium text-foreground">URL</Label>
-                        <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg border">
-                            <span className="text-sm text-muted-foreground flex-1 truncate font-mono">
-                                {item.url}
-                            </span>
-                            <Button variant="ghost" size="sm" className="shrink-0" asChild>
-                                <a href={item.url || "#"} target="_blank" rel="noopener noreferrer">
-                                    <ExternalLink className="h-4 w-4" />
-                                </a>
-                            </Button>
-                        </div>
+                {/* Description */}
+                <div className="space-y-2">
+                    <Label className="text-sm font-medium text-foreground">Description</Label>
+                    <div className="p-3 bg-muted/30 rounded-lg min-h-[60px] flex items-start">
+                        <span className="text-sm text-muted-foreground">
+                            {item.description || "No description provided"}
+                        </span>
                     </div>
+                </div>
 
-                    {/* Last Crawled */}
-                    <div className="space-y-2">
-                        <Label className="flex items-center gap-2 text-sm font-medium text-foreground">
-                            <Calendar className="h-4 w-4" />
-                            Last Crawled
-                        </Label>
-                        <div className="p-3 bg-muted/50 rounded-lg border">
-                            <span className="text-sm font-medium">
-                                {formatDate(item.updated_at)}
-                            </span>
-                        </div>
+                {/* URL */}
+                <div className="space-y-2">
+                    <Label className="text-sm font-medium text-foreground">URL</Label>
+                    <div className="flex items-center gap-3 p-3 bg-muted/30 rounded-lg">
+                        <span className="text-sm text-muted-foreground flex-1 truncate font-mono">
+                            {item.url}
+                        </span>
+                        <Button variant="ghost" size="sm" className="shrink-0" asChild>
+                            <a href={item.url || "#"} target="_blank" rel="noopener noreferrer">
+                                <ExternalLink className="h-4 w-4" />
+                            </a>
+                        </Button>
                     </div>
-                </CardContent>
-            </Card>
+                </div>
+
+                {/* Last Crawled */}
+                <div className="space-y-2">
+                    <Label className="flex items-center gap-2 text-sm font-medium text-foreground">
+                        <Calendar className="h-4 w-4" />
+                        Last Crawled
+                    </Label>
+                    <div className="p-3 bg-muted/30 rounded-lg">
+                        <span className="text-sm font-medium">
+                            {formatDate(item.updated_at)}
+                        </span>
+                    </div>
+                </div>
+            </div>
 
             {/* Content Preview */}
-            <Card className="border-muted">
-                <CardHeader className="pb-4">
-                    <CardTitle className="text-lg font-semibold">Content Preview</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <div className="space-y-3">
-                        <div className="p-4 bg-muted/30 rounded-lg border-l-4 border-primary/30">
-                            <div className="text-sm text-foreground whitespace-pre-wrap leading-relaxed">
-                                {getContentPreview(item.content)}
-                            </div>
+            <div className="space-y-2">
+                <Label className="text-sm font-medium text-foreground">Content Preview</Label>
+                <Card className="bg-gray-50 border-0">
+                    <CardContent className="p-4">
+                        <div className="text-sm text-foreground whitespace-pre-wrap leading-relaxed">
+                            {getContentPreview(item.content)}
                         </div>
                         {item.content && item.content.length > 300 && (
-                            <p className="text-xs text-muted-foreground">
+                            <p className="text-xs text-muted-foreground mt-3">
                                 Showing first 300 characters of {item.content.length.toLocaleString()} total characters.
                             </p>
                         )}
@@ -114,14 +130,20 @@ const EditLinkForm = ({ item, onSuccess }: EditLinkFormProps) => {
                                 This link has not been crawled yet or the crawl failed.
                             </p>
                         )}
-                    </div>
-                </CardContent>
-            </Card>
+                    </CardContent>
+                </Card>
+            </div>
 
-            {/* Close/Done Button */}
-            <div className="flex justify-end pt-2 border-t">
-                <Button onClick={() => onSuccess()} variant="outline" className="min-w-[100px]">
-                    Done
+            {/* Delete Button */}
+            <div className="flex justify-end pt-4">
+                <Button 
+                    onClick={handleDelete} 
+                    variant="destructive" 
+                    className="min-w-[100px] gap-2"
+                    disabled={isDeleting}
+                >
+                    <Trash2 className="h-4 w-4" />
+                    {isDeleting ? "Deleting..." : "Delete"}
                 </Button>
             </div>
         </div>
