@@ -597,13 +597,13 @@ export const duplicateTemplateToAgent = async (
     console.log(`[duplicateTemplateToAgent] Found template: ${template.title}`);
 
     // Get associated data in parallel for better performance
-    const [formFieldsResult, rulesResult] = await Promise.all([
+    const [formFieldsResult, behaviorsResult] = await Promise.all([
       supabase
         .from("form_fields")
         .select("*")
         .eq("agent_id", templateId),
       supabase
-        .from("rules")
+        .from("behaviors")
         .select("*")
         .eq("agent_id", templateId)
     ]);
@@ -612,14 +612,14 @@ export const duplicateTemplateToAgent = async (
     if (formFieldsResult.error) {
       throw new Error(`Form fields fetch failed: ${formFieldsResult.error.message}`);
     }
-    if (rulesResult.error) {
-      throw new Error(`Rules fetch failed: ${rulesResult.error.message}`);
+    if (behaviorsResult.error) {
+      throw new Error(`Behaviors fetch failed: ${behaviorsResult.error.message}`);
     }
 
     const formFields = formFieldsResult.data || [];
-    const rules = rulesResult.data || [];
+    const behaviors = behaviorsResult.data || [];
 
-    console.log(`[duplicateTemplateToAgent] Found ${formFields.length} form fields and ${rules.length} rules`);
+    console.log(`[duplicateTemplateToAgent] Found ${formFields.length} form fields and ${behaviors.length} behaviors`);
 
     // Create new agent from template
     const { data: newAgent, error: agentError } = await supabase
@@ -692,27 +692,28 @@ export const duplicateTemplateToAgent = async (
       console.log(`[duplicateTemplateToAgent] Successfully copied ${formFields.length} form fields`);
     }
 
-    // Copy rules if any exist
-    if (rules.length > 0) {
-      console.log(`[duplicateTemplateToAgent] Copying ${rules.length} rules`);
+    // Copy behaviors if any exist
+    if (behaviors.length > 0) {
+      console.log(`[duplicateTemplateToAgent] Copying ${behaviors.length} behaviors`);
       
-      const rulesToInsert = rules.map((rule) => ({
-        when_condition: rule.when_condition,
-        then_action: rule.then_action,
+      const behaviorsToInsert = behaviors.map((behavior) => ({
+        title: behavior.title,
+        description: behavior.description,
+        comment: behavior.comment,
         agent_id: newAgent.id,           // Link to NEW agent
         organization_id: organizationId, // Use target organization
         // id, created_at, updated_at will be auto-generated
       }));
 
-      const { error: rulesError } = await supabase
-        .from("rules")
-        .insert(rulesToInsert);
+      const { error: behaviorsError } = await supabase
+        .from("behaviors")
+        .insert(behaviorsToInsert);
 
-      if (rulesError) {
-        throw new Error(`Rules creation failed: ${rulesError.message}`);
+      if (behaviorsError) {
+        throw new Error(`Behaviors creation failed: ${behaviorsError.message}`);
       }
       
-      console.log(`[duplicateTemplateToAgent] Successfully copied ${rules.length} rules`);
+      console.log(`[duplicateTemplateToAgent] Successfully copied ${behaviors.length} behaviors`);
     }
 
     console.log(`[duplicateTemplateToAgent] Successfully completed duplication. New agent ID: ${newAgent.id}`);
@@ -731,9 +732,9 @@ export const duplicateTemplateToAgent = async (
           .delete()
           .eq("agent_id", createdAgentId);
           
-        // Delete associated rules (foreign key constraint)
+        // Delete associated behaviors (foreign key constraint)
         await supabase
-          .from("rules")
+          .from("behaviors")
           .delete()
           .eq("agent_id", createdAgentId);
           

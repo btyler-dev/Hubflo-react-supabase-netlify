@@ -4,7 +4,7 @@
 import {
   Agent,
   AgentChatUser,
-  Rule,
+  Behavior,
   KnowledgeItem,
   FormField,
   WebSearchSettings,
@@ -23,7 +23,7 @@ export async function buildOpenAIInput(
   agent: Agent,
   agentChatUser: AgentChatUser | null,
   formFields: FormField[],
-  rules: Rule[],
+  behaviors: Behavior[],
   knowledgeItems: KnowledgeItem[],
   lastUserMessage: { content: string },
   messages: { type: string; content: string }[]
@@ -225,20 +225,25 @@ Apply these formatting naturally without explaining the formats.`,
     });
   }
 
-  // 9. RULES (System) - Only if they exist
-  if (rules && rules.length > 0) {
-    input.push({
-      type: "message",
-      role: "system",
-      content:
-        "RULES TO FOLLOW:\n" +
-        rules
-          .map(
-            (rule, index) =>
-              `--- Rule ${index + 1} ---\nWhen: ${rule.when_condition}\nThen: ${rule.then_action}`
-          )
-          .join("\n\n"),
-    });
+  // 9. BEHAVIORS (System) - Only if they exist and are active
+  if (behaviors && behaviors.length > 0) {
+    // Filter to only include active behaviors
+    const activeBehaviors = behaviors.filter(behavior => behavior.is_active !== false);
+    
+    if (activeBehaviors.length > 0) {
+      input.push({
+        type: "message",
+        role: "system",
+        content:
+          "BEHAVIORS:\n" +
+          activeBehaviors
+            .map(
+              (behavior, index) =>
+                `--- Behavior ${index + 1}: ${behavior.title} ---\n${behavior.description}${behavior.comment ? `\n(Note: ${behavior.comment})` : ''}`
+            )
+            .join("\n\n"),
+      });
+    }
   }
 
   // 10. KNOWLEDGE ITEMS (System) - Only if they exist
@@ -284,7 +289,7 @@ Apply these formatting naturally without explaining the formats.`,
 export function buildLegacySystemMessage(
   agent: Agent,
   agentChatUser: AgentChatUser | null,
-  rules: Rule[],
+  behaviors: Behavior[],
   knowledgeItems: KnowledgeItem[]
 ): string {
   let systemMessage = "You are a helpful assistant.";
@@ -448,14 +453,21 @@ export function buildLegacySystemMessage(
     });
   }
 
-  // Add rules if available
-  if (rules && rules.length > 0) {
-    systemMessage += "\n\nHere are some rules you must follow:\n";
-    rules.forEach((rule, index) => {
-      systemMessage += `\n--- Rule ${index + 1} ---\n`;
-      systemMessage += `When: ${rule.when_condition}\n`;
-      systemMessage += `Then: ${rule.then_action}\n`;
-    });
+  // Add behaviors if available
+  if (behaviors && behaviors.length > 0) {
+    // Filter to only include active behaviors
+    const activeBehaviors = behaviors.filter(behavior => behavior.is_active !== false);
+    
+    if (activeBehaviors.length > 0) {
+      systemMessage += "\n\nHere are some behaviors you should follow:\n";
+      activeBehaviors.forEach((behavior, index) => {
+        systemMessage += `\n--- Behavior ${index + 1}: ${behavior.title} ---\n`;
+        systemMessage += `${behavior.description}\n`;
+        if (behavior.comment) {
+          systemMessage += `(Note: ${behavior.comment})\n`;
+        }
+      });
+    }
   }
 
   // Add the database structure note
