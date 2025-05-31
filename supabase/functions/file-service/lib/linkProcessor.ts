@@ -119,13 +119,12 @@ async function crawlWebsite(url: string, pages: number = 1): Promise<{ success: 
         await new Promise(resolve => setTimeout(resolve, 3000)); // Wait 3 seconds
         
         // Use service role key for firecrawl-status since we enabled JWT verification
-        const statusResponse = await fetch(`https://${projectId}.supabase.co/functions/v1/firecrawl-status`, {
-          method: 'POST',
+        const statusResponse = await fetch(`https://${projectId}.supabase.co/functions/v1/firecrawl-status/${crawlResult.crawl_id}`, {
+          method: 'GET',
           headers: {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${supabaseServiceKey}`
           },
-          body: JSON.stringify({ crawl_id: crawlResult.crawl_id }),
           signal: abortController.signal
         });
 
