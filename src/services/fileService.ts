@@ -243,7 +243,8 @@ export async function processLinkForAI(
   organizationId: string,
   agentId?: string | null,
   onProgress?: (stage: 'INITIATING' | 'CRAWLING' | 'PROCESSING' | 'FINALIZING' | 'COMPLETED') => void,
-  pages: number = 1
+  pages: number = 1,
+  isRecrawl: boolean = false
 ) {
   try {
     const { functionsUrl, anonKey } = getSupabaseUrls();
@@ -253,7 +254,7 @@ export async function processLinkForAI(
     }
 
     console.log(
-      `[fileService] Processing link for AI: ${url} (${linkId}) ${agentId ? `for agent ${agentId}` : "for organization"} - ${pages} pages`
+      `[fileService] ${isRecrawl ? 'Recrawling' : 'Processing'} link for AI: ${url} (${linkId}) ${agentId ? `for agent ${agentId}` : "for organization"} - ${pages} pages`
     );
 
     // Stage 1: Initiating
@@ -274,35 +275,44 @@ export async function processLinkForAI(
         organizationId,
         agentId,
         pages,
+        isRecrawl
       }),
     });
 
     if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.error || "Failed to process link");
+      const errorText = await response.text();
+      console.error(`[fileService] Edge function error:`, errorText);
+      throw new Error(`Failed to process link: ${response.status}`);
     }
 
     const result = await response.json();
-    console.log(`[fileService] Link processing result:`, result);
 
     if (!result.success) {
-      throw new Error(result.error || "Link processing failed");
+      throw new Error(result.error || "Failed to process link");
     }
 
-    // Progress updates are handled internally by the edge function
     // Final stage
     onProgress?.('COMPLETED');
 
-    return {
-      success: true,
-      uploadResult: { id: result.fileId },
-      stage: result.stage,
-    };
+    console.log(`[fileService] Successfully ${isRecrawl ? 'recrawled' : 'processed'} link:`, result);
+    return result;
+
   } catch (error) {
-    console.error("[fileService] Error processing link for AI:", error);
+    console.error(`[fileService] Error ${isRecrawl ? 'recrawling' : 'processing'} link:`, error);
+    
+    // Call onProgress with error state if available
+    try {
+      onProgress?.('COMPLETED');
+    } catch (progressError) {
+      console.warn('[fileService] Error in onProgress callback:', progressError);
+    }
+    
+    // Validate response structure before returning
+    const errorMessage = error instanceof Error ? error.message : "Unknown error occurred";
+    
     return {
       success: false,
-      error: error instanceof Error ? error.message : String(error),
+      error: errorMessage
     };
   }
 }

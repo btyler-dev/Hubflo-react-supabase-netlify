@@ -5,7 +5,12 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
 import { useDeleteKnowledgeItem } from "@/hooks/knowledge/useKnowledgeItems";
 import { KnowledgeItem } from "@/hooks/knowledge/useKnowledgeItems";
-import { ExternalLink, Calendar, FileText, Trash2, Info } from "lucide-react";
+import { ExternalLink, Calendar, FileText, Trash2, Info, RefreshCw } from "lucide-react";
+import { useState } from "react";
+import { useAuth } from "@/contexts/AuthContext";
+import fileService from "@/services/fileService";
+
+type CrawlStage = 'INITIATING' | 'CRAWLING' | 'PROCESSING' | 'FINALIZING' | 'COMPLETED' | null;
 
 interface EditLinkFormProps {
     item: KnowledgeItem;
@@ -15,6 +20,9 @@ interface EditLinkFormProps {
 const EditLinkForm = ({ item, onSuccess }: EditLinkFormProps) => {
     const { toast } = useToast();
     const { deleteItem, isLoading: isDeleting } = useDeleteKnowledgeItem();
+    const { organization } = useAuth();
+    const [isRecrawling, setIsRecrawling] = useState(false);
+    const [crawlStage, setCrawlStage] = useState<CrawlStage>(null);
 
     // Format the last crawled date
     const formatDate = (dateString: string | null) => {
@@ -50,6 +58,65 @@ const EditLinkForm = ({ item, onSuccess }: EditLinkFormProps) => {
                 description: "Failed to delete the link. Please try again.",
                 variant: "destructive",
             });
+        }
+    };
+
+    const handleRecrawl = async () => {
+        if (!organization?.id || !item.url) {
+            toast({
+                title: "Error",
+                description: "Missing required information for recrawling.",
+                variant: "destructive",
+            });
+            return;
+        }
+
+        setIsRecrawling(true);
+        setCrawlStage('INITIATING');
+
+        try {
+            const result = await fileService.processLinkForAI(
+                item.url,
+                item.id,
+                item.title,
+                item.description,
+                organization.id,
+                item.agent_id,
+                (stage) => setCrawlStage(stage),
+                1, // pages
+                true // isRecrawl
+            );
+
+            if (result.success) {
+                toast({
+                    title: "Website recrawled",
+                    description: "The website content has been successfully updated.",
+                });
+                onSuccess(item); // Refresh the parent component
+            } else {
+                throw new Error(result.error || "Recrawl failed");
+            }
+        } catch (error) {
+            console.error("Recrawl error:", error);
+            toast({
+                title: "Recrawl failed",
+                description: error instanceof Error ? error.message : "Failed to recrawl the website. Please try again.",
+                variant: "destructive",
+            });
+        } finally {
+            setIsRecrawling(false);
+            setCrawlStage(null);
+        }
+    };
+
+    const getStageText = (stage: CrawlStage) => {
+        switch (stage) {
+            case 'INITIATING': return 'Preparing to crawl...';
+            case 'CRAWLING': return 'Crawling website...';
+            case 'PROCESSING': return 'Processing content...';
+            case 'FINALIZING': return 'Finalizing...';
+            case 'COMPLETED': return 'Completed!';
+            default: return '';
         }
     };
 
@@ -128,12 +195,32 @@ const EditLinkForm = ({ item, onSuccess }: EditLinkFormProps) => {
                 </Card>
             </div>
 
-            {/* Delete Button */}
-            <div className="flex justify-end pt-6">
+            {/* Recrawl Progress */}
+            {isRecrawling && (
+                <Alert className="bg-blue-50 border-blue-200">
+                    <RefreshCw className="h-4 w-4 text-blue-600 animate-spin" />
+                    <AlertDescription className="text-blue-800">
+                        {getStageText(crawlStage)}
+                    </AlertDescription>
+                </Alert>
+            )}
+
+            {/* Action Buttons */}
+            <div className="flex justify-between pt-6">
+                <Button 
+                    onClick={handleRecrawl} 
+                    variant="outline"
+                    className="min-w-[120px] gap-2"
+                    disabled={isRecrawling || isDeleting}
+                >
+                    <RefreshCw className={`h-4 w-4 ${isRecrawling ? 'animate-spin' : ''}`} />
+                    {isRecrawling ? "Recrawling..." : "Recrawl Website"}
+                </Button>
+
                 <Button 
                     onClick={handleDelete} 
                     className="min-w-[120px] gap-2 bg-red-600 hover:bg-red-700 text-white"
-                    disabled={isDeleting}
+                    disabled={isDeleting || isRecrawling}
                 >
                     <Trash2 className="h-4 w-4" />
                     {isDeleting ? "Deleting..." : "Delete"}

@@ -892,7 +892,7 @@ serve(async (req) => {
     }
 
     if (action === "processLinkForAI") {
-      const { url, linkId, title, description, organizationId, agentId, pages } = body;
+      const { url, linkId, title, description, organizationId, agentId, pages, isRecrawl } = body;
 
       if (!url || !linkId || !title || !organizationId) {
         return new Response(
@@ -907,7 +907,26 @@ serve(async (req) => {
       }
 
       try {
-        console.log(`[DEBUG] Processing link for AI: ${url} (${pages || 1} pages)`);
+        console.log(`[DEBUG] ${isRecrawl ? 'Recrawling' : 'Processing'} link for AI: ${url} (${pages || 1} pages)`);
+        
+        // If recrawl, get the old file ID first
+        let oldFileId = null;
+        if (isRecrawl) {
+          const supabaseUrl = Deno.env.get("SUPABASE_URL");
+          const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+          
+          if (supabaseUrl && supabaseServiceKey) {
+            const supabase = createClient(supabaseUrl, supabaseServiceKey);
+            const { data: existingItem } = await supabase
+              .from("knowledge_items")
+              .select("ai_file_id")
+              .eq("id", linkId)
+              .single();
+            
+            oldFileId = existingItem?.ai_file_id;
+            console.log(`[DEBUG] Found old file ID for recrawl: ${oldFileId}`);
+          }
+        }
         
         // Step 1: Crawl the website and store content in DB
         const crawlResult = await processLinkContent({
@@ -935,7 +954,7 @@ serve(async (req) => {
           );
         }
 
-        console.log(`[DEBUG] Link crawled successfully, content length: ${crawlResult.content.length}`);
+        console.log(`[DEBUG] Link ${isRecrawl ? 'recrawled' : 'crawled'} successfully, content length: ${crawlResult.content.length}`);
 
         // Step 2: Create combined content for OpenAI (title + description + content)
         const combinedContent = `${title}\n\n${description ? description + '\n\n' : ''}${crawlResult.content}`;
@@ -1093,9 +1112,34 @@ serve(async (req) => {
             } else {
               console.log(`[DEBUG] Updated knowledge item with AI file ID: ${fileData.id}`);
             }
+
+            // Step 7: If recrawl and we have an old file ID, delete the old OpenAI file
+            if (isRecrawl && oldFileId && oldFileId !== fileData.id) {
+              console.log(`[DEBUG] Deleting old OpenAI file: ${oldFileId}`);
+              try {
+                const deleteResponse = await fetch(`https://api.openai.com/v1/files/${oldFileId}`, {
+                  method: "DELETE",
+                  headers: {
+                    Authorization: `Bearer ${openAIApiKey}`,
+                  },
+                });
+
+                if (deleteResponse.ok) {
+                  console.log(`[DEBUG] Successfully deleted old OpenAI file: ${oldFileId}`);
+                } else {
+                  const deleteError = await deleteResponse.json();
+                  console.error(`[DEBUG] Failed to delete old OpenAI file:`, deleteError);
+                  // Don't fail the whole operation for this
+                }
+              } catch (deleteError) {
+                console.error(`[DEBUG] Error deleting old OpenAI file:`, deleteError);
+                // Don't fail the whole operation for this
+              }
+            }
+
           } catch (dbError) {
-            console.error(`[DEBUG] Database update error:`, dbError);
-            // Continue anyway since the file processing was successful
+            console.error(`[DEBUG] Database error:`, dbError);
+            // Continue anyway - file was uploaded successfully
           }
         }
 
