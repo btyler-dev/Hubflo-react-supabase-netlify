@@ -16,6 +16,7 @@ interface ProcessLinkResult {
   error?: string;
   stage?: string;
   content?: string;
+  crawl_id?: string;
 }
 
 // Get Supabase project info from environment
@@ -46,20 +47,18 @@ function getSupabaseProjectInfo() {
   return { projectId, supabaseUrl, supabaseAnonKey, supabaseServiceKey };
 }
 
-// Function to crawl website using firecrawl-crawl edge function with timeout protection
-async function crawlWebsite(url: string, pages: number = 1): Promise<{ success: boolean; content?: string; error?: string }> {
-  // P0 FIX: Function timeout protection to prevent hanging indefinitely
-  const OVERALL_TIMEOUT = 60000; // 60 seconds overall timeout
-  const abortController = new AbortController();
-  
-  const timeoutId = setTimeout(() => {
-    abortController.abort();
-  }, OVERALL_TIMEOUT);
+// Main function to process link content using webhook-based crawling
+export async function processLinkContent(
+  options: ProcessLinkOptions
+): Promise<ProcessLinkResult> {
+  const { url, linkId, title, description, organizationId, agentId, pages = 1 } = options;
   
   try {
+    console.log(`[linkProcessor] Processing link: ${url} (${linkId}) - ${pages} pages`);
+    
     const { projectId, supabaseAnonKey, supabaseServiceKey } = getSupabaseProjectInfo();
     
-    // Call firecrawl-crawl edge function (use anon key for edge function calls)
+    // Call firecrawl-crawl edge function with webhook configuration
     const crawlResponse = await fetch(`https://${projectId}.supabase.co/functions/v1/firecrawl-crawl`, {
       method: 'POST',
       headers: {
@@ -69,6 +68,9 @@ async function crawlWebsite(url: string, pages: number = 1): Promise<{ success: 
       body: JSON.stringify({ 
         url, 
         limit: pages,
+        linkId,
+        organizationId,
+        agentId,
         scrapeOptions: {
           // Timeout handling - addresses engineer feedback about hanging requests
           timeout: 30000,  // 30 seconds timeout
@@ -85,176 +87,55 @@ async function crawlWebsite(url: string, pages: number = 1): Promise<{ success: 
           waitFor: 2000,               // Wait 2 seconds for page to load
           mobile: false                // Use desktop version
         }
-      }),
-      signal: abortController.signal
+      })
     });
 
     if (!crawlResponse.ok) {
       const errorText = await crawlResponse.text();
       console.error(`[linkProcessor] Firecrawl crawl failed:`, errorText);
-      return { success: false, error: `Crawl request failed: ${crawlResponse.status}` };
+      return { success: false, error: `Crawl request failed: ${crawlResponse.status}`, stage: "CRAWLING" };
     }
 
     const crawlResult = await crawlResponse.json();
     
     if (!crawlResult.success) {
       console.error(`[linkProcessor] Firecrawl error:`, crawlResult.error);
-      return { success: false, error: crawlResult.error || "Crawl failed" };
+      return { success: false, error: crawlResult.error || "Crawl failed", stage: "CRAWLING" };
     }
 
-    // Check if we got a crawl ID (async crawl)
-    if (crawlResult.crawl_id) {
-      console.log(`[linkProcessor] Got crawl ID: ${crawlResult.crawl_id}, polling for completion...`);
+    // Store crawl_id and set status to 'crawling' - webhook will handle completion
+    if (crawlResult.id) {
+      console.log(`[linkProcessor] Got crawl ID: ${crawlResult.id}, storing and setting status to crawling`);
       
-      // Poll for completion with timeout protection
-      const maxAttempts = 15; // 45 seconds total
-      let attempts = 0;
+      const supabase = createClient(Deno.env.get("SUPABASE_URL")!, supabaseServiceKey);
       
-      while (attempts < maxAttempts) {
-        // Check if we've been aborted
-        if (abortController.signal.aborted) {
-          throw new Error("Operation timed out");
-        }
-        
-        await new Promise(resolve => setTimeout(resolve, 3000)); // Wait 3 seconds
-        
-        // Use service role key for firecrawl-status since we enabled JWT verification
-        const statusResponse = await fetch(`https://${projectId}.supabase.co/functions/v1/firecrawl-status/${crawlResult.crawl_id}`, {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${supabaseServiceKey}`
-          },
-          signal: abortController.signal
-        });
+      const { error: updateError } = await supabase
+        .from("knowledge_items")
+        .update({
+          crawl_id: crawlResult.id,
+          status: "crawling",
+          updated_at: new Date().toISOString()
+        })
+        .eq("id", linkId);
 
-        if (!statusResponse.ok) {
-          console.error(`[linkProcessor] Status check failed:`, statusResponse.status);
-          attempts++;
-          continue;
-        }
-
-        const statusResult = await statusResponse.json();
-        console.log(`[linkProcessor] Crawl status (attempt ${attempts + 1}):`, statusResult.status);
-        
-        if (statusResult.status === 'completed' && statusResult.data) {
-          // Extract content from completed crawl
-          const pages = statusResult.data;
-          const allContent = pages
-            .map((page: any) => page.markdown || page.content || '')
-            .filter((content: string) => content.trim().length > 0)
-            .join('\n\n---\n\n');
-          
-          if (allContent && allContent.length > 50) {
-            return { success: true, content: allContent };
-          } else {
-            return { success: false, error: "No content extracted from website" };
-          }
-        }
-        
-        if (statusResult.status === 'failed') {
-          console.error(`[linkProcessor] Crawl failed: ${statusResult.error || "Unknown error"}`);
-          return { success: false, error: `Crawl failed: ${statusResult.error || "Unknown error"}` };
-        }
-        
-        attempts++;
-      }
-      
-      if (attempts >= maxAttempts) {
-        return { success: false, error: "Timeout while waiting for crawl to complete" };
-      }
-    }
-    
-    return { success: false, error: "No content extracted from website" };
-    
-  } catch (error) {
-    if (error instanceof Error && error.name === 'AbortError') {
-      console.error(`[linkProcessor] Crawl operation timed out after ${OVERALL_TIMEOUT}ms`);
-      return { success: false, error: "Crawl operation timed out" };
-    }
-    console.error(`[linkProcessor] Error during crawl:`, error);
-    return { 
-      success: false, 
-      error: error instanceof Error ? error.message : "Failed to crawl website" 
-    };
-  } finally {
-    clearTimeout(timeoutId);
-  }
-}
-
-// Main function to process link content (simplified - only crawling and content storage)
-export async function processLinkContent(
-  options: ProcessLinkOptions
-): Promise<ProcessLinkResult> {
-  const { url, linkId, title, description, pages = 1 } = options;
-  
-  try {
-    console.log(`[linkProcessor] Processing link: ${url} (${linkId}) - ${pages} pages`);
-    
-    // Stage 1: Crawl website
-    const crawlResult = await crawlWebsite(url, pages);
-    if (!crawlResult.success || !crawlResult.content) {
-      return { 
-        success: false, 
-        error: crawlResult.error || "Failed to extract content from website",
-        stage: "CRAWLING"
-      };
-    }
-    
-    console.log(`[linkProcessor] Crawled content length: ${crawlResult.content.length}`);
-    
-    // P0 FIX: Database transaction to prevent data corruption from partial updates
-    const { supabaseUrl, supabaseServiceKey } = getSupabaseProjectInfo();
-    try {
-      // Use service role key for database updates (privileged operation)
-      const supabase = createClient(supabaseUrl, supabaseServiceKey);
-      
-      // Execute database update within a transaction for data consistency
-      const { error: updateError } = await supabase.rpc('update_link_content_transactional', {
-        link_id: linkId,
-        new_content: crawlResult.content,
-        updated_timestamp: new Date().toISOString()
-      });
-      
       if (updateError) {
-        // Fallback to direct update if RPC doesn't exist (backward compatibility)
-        console.log(`[linkProcessor] RPC not available, using direct update:`, updateError.message);
-        const { error: directUpdateError } = await supabase
-          .from("knowledge_items")
-          .update({ 
-            content: crawlResult.content,
-            updated_at: new Date().toISOString()
-          })
-          .eq("id", linkId);
-        
-        if (directUpdateError) {
-          console.error(`[linkProcessor] Failed to update database with content:`, directUpdateError);
-          return { 
-            success: false, 
-            error: "Failed to store crawled content",
-            stage: "PROCESSING"
-          };
-        } else {
-          console.log(`[linkProcessor] Updated database with crawled content (direct update)`);
-        }
-      } else {
-        console.log(`[linkProcessor] Updated database with crawled content (transactional)`);
+        console.error(`[linkProcessor] Failed to update knowledge item with crawl_id:`, updateError);
+        return { 
+          success: false, 
+          error: "Failed to store crawl tracking information",
+          stage: "PROCESSING"
+        };
       }
-    } catch (dbError) {
-      console.error(`[linkProcessor] Database update error:`, dbError);
+
+      console.log(`[linkProcessor] Successfully started crawl for link ${linkId}, crawl_id: ${crawlResult.id}`);
       return { 
-        success: false, 
-        error: "Database error while storing content",
-        stage: "PROCESSING"
+        success: true, 
+        stage: "CRAWLING",
+        crawl_id: crawlResult.id
       };
     }
     
-    console.log(`[linkProcessor] Successfully crawled and stored content for link ${linkId}`);
-    return { 
-      success: true, 
-      stage: "COMPLETED",
-      content: crawlResult.content
-    };
+    return { success: false, error: "No crawl ID received from Firecrawl", stage: "CRAWLING" };
     
   } catch (error) {
     console.error(`[linkProcessor] Unexpected error:`, error);

@@ -50,10 +50,10 @@ type CrawlStage = 'INITIATING' | 'CRAWLING' | 'PROCESSING' | 'FINALIZING' | 'COM
 
 const stageMessages: Record<Exclude<CrawlStage, null>, { message: string; progress: number }> = {
   'INITIATING': { message: '🔍 Analyzing website...', progress: 25 },
-  'CRAWLING': { message: '📄 Extracting content...', progress: 50 },
+  'CRAWLING': { message: '📄 Starting content extraction...', progress: 75 },
   'PROCESSING': { message: '🧠 Preparing for AI search...', progress: 75 },
   'FINALIZING': { message: '✅ Finalizing...', progress: 90 },
-  'COMPLETED': { message: '✅ Complete!', progress: 100 }
+  'COMPLETED': { message: '✅ Crawl initiated! Content will be processed in the background.', progress: 100 }
 };
 
 const AddLinkForm = ({ onSuccess, agentId, initialValues }: AddLinkFormProps) => {
@@ -89,13 +89,7 @@ const AddLinkForm = ({ onSuccess, agentId, initialValues }: AddLinkFormProps) =>
   };
 
   const processLinkForAI = async (linkData: typeof savedItemData) => {
-    if (!linkData) return;
-
-    // Check for organization context and provide clear feedback
-    if (!organization?.id) {
-      setCrawlError("Organization context is required to process links. Please ensure you're logged in to an organization account.");
-      return;
-    }
+    if (!linkData || !organization) return;
 
     setIsCrawling(true);
     setCrawlError(null);
@@ -117,8 +111,23 @@ const AddLinkForm = ({ onSuccess, agentId, initialValues }: AddLinkFormProps) =>
         linkData.pages // Pass the pages count
       );
 
-      if (result.success && result.uploadResult) {
-        // Update the database with AI processing status
+      if (result.success && result.crawl_id) {
+        // Webhook-based flow: crawl has been initiated successfully
+        console.log(`Crawl initiated successfully with ID: ${result.crawl_id}`);
+        
+        // Show completion message - the webhook will handle the actual content processing
+        setCrawlStage('COMPLETED');
+        
+        // Success - clear form and close modal after showing completion
+        setTimeout(() => {
+          form.reset();
+          setSavedItemData(null);
+          setCrawlStage(null);
+          onSuccess();
+        }, 2000); // Give a bit more time to show the success message
+        
+      } else if (result.success && result.uploadResult) {
+        // Legacy flow: immediate processing completed (fallback for old API)
         const { error: updateError } = await supabase
           .from("knowledge_items")
           .update({
@@ -139,12 +148,13 @@ const AddLinkForm = ({ onSuccess, agentId, initialValues }: AddLinkFormProps) =>
           setCrawlStage(null);
           onSuccess();
         }, 1000);
+        
       } else {
-        throw new Error(result.error || "Failed to process link content");
+        throw new Error(result.error || "Failed to initiate crawl");
       }
     } catch (error) {
       console.error("Error processing link for AI:", error);
-      setCrawlError(error instanceof Error ? error.message : "Failed to crawl website");
+      setCrawlError(error instanceof Error ? error.message : "Failed to initiate crawl");
     } finally {
       setIsCrawling(false);
     }

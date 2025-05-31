@@ -15,6 +15,9 @@ interface RequestBody {
     waitFor?: number;
     mobile?: boolean;
   };
+  linkId: string;
+  organizationId: string;
+  agentId?: string;
 }
 
 serve(async (req) => {
@@ -40,7 +43,7 @@ serve(async (req) => {
     }
     
     // Use the provided limit or default to 10
-    const { url, limit = 10, scrapeOptions } = body;
+    const { url, limit = 10, scrapeOptions, linkId, organizationId, agentId } = body;
     
     if (!url) {
       console.error("URL is missing in request");
@@ -50,11 +53,29 @@ serve(async (req) => {
       );
     }
 
+    if (!linkId || !organizationId) {
+      console.error("linkId or organizationId is missing in request");
+      return new Response(
+        JSON.stringify({ success: false, error: "linkId and organizationId are required" }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 400 }
+      );
+    }
+
     const apiKey = Deno.env.get("FIRECRAWL_API_KEY");
     if (!apiKey) {
       console.error("Firecrawl API key not configured");
       return new Response(
         JSON.stringify({ success: false, error: "Firecrawl API key not configured" }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 500 }
+      );
+    }
+
+    // Get Supabase URL for webhook
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    if (!supabaseUrl) {
+      console.error("Supabase URL not configured");
+      return new Response(
+        JSON.stringify({ success: false, error: "Supabase URL not configured" }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 500 }
       );
     }
@@ -72,6 +93,15 @@ serve(async (req) => {
         limit,
         scrapeOptions: scrapeOptions || {
           formats: ['markdown']
+        },
+        webhook: {
+          url: `${supabaseUrl}/functions/v1/firecrawl-webhook`,
+          events: ["completed", "failed"],
+          metadata: {
+            linkId,
+            organizationId,
+            agentId
+          }
         }
       })
     });
