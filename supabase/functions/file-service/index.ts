@@ -1,7 +1,52 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { corsHeaders } from "../_shared/cors.ts";
-import { processLinkContent } from "./lib/linkProcessor.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+// Import our extracted modules
+import { 
+  corsHeaders, 
+  validateCredentials, 
+  createErrorResponse, 
+  createSuccessResponse,
+  createValidationError,
+  parseRequestBody,
+  logFileInfo,
+  createOrgVectorStoreName,
+  createAgentVectorStoreName,
+  extractOrgIdFromVectorStoreName,
+  handleFileNotFound,
+  handleListingNotPermitted,
+  createEmptyListResponse,
+  validateRequiredFields,
+  createTimeoutController,
+  formatUnknownError,
+  isFileUploadRequest,
+  extractFileUploadData
+} from "./lib/utils.ts";
+
+import {
+  OPENAI_CONFIG,
+  VECTOR_STORE_CONFIG,
+  FILE_CONFIG,
+  DATABASE_CONFIG,
+  ERROR_MESSAGES,
+  SUCCESS_MESSAGES,
+  PROCESSING_STAGES,
+  ENV_VARS,
+  getOpenAIURL,
+  getVectorStoreFileEndpoint,
+  getVectorStoreFileBatchEndpoint
+} from "./lib/config.ts";
+
+import type {
+  FileUploadRequest,
+  VectorStoreRequest,
+  RequestAction,
+  OpenAIFileData,
+  OpenAIVectorStore,
+  ProcessLinkResponse
+} from "./lib/types.ts";
+
+import { processLinkContent } from "./lib/linkProcessor.ts";
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -9,32 +54,19 @@ serve(async (req) => {
   }
 
   try {
-    // Get OpenAI API key
-    const openAIApiKey = Deno.env.get("OPENAI_API_KEY");
-
-    if (!openAIApiKey) {
-      throw new Error("Missing OpenAI API key");
-    }
+    // Validate credentials using extracted utility
+    const { openAIApiKey } = validateCredentials();
 
     // Log the request information
     console.log(`[DEBUG] Processing ${req.method} request to ${req.url}`);
     console.log(`[DEBUG] Content-Type: ${req.headers.get("content-type")}`);
 
-    // Handle file upload
-    if (req.headers.get("content-type")?.includes("multipart/form-data")) {
-      const formData = await req.formData();
-      const file = formData.get("file") as File;
-      const purpose = (formData.get("purpose") as string) || "user_data";
-      const sourceType = (formData.get("source_type") as string) || null;
-      const agentId = (formData.get("agent_id") as string) || null;
-      const organizationId =
-        (formData.get("organization_id") as string) || null;
+    // Handle file upload using extracted utility
+    if (isFileUploadRequest(req)) {
+      const { file, purpose, sourceType, agentId, organizationId } = await extractFileUploadData(req);
 
       if (!file) {
-        return new Response(JSON.stringify({ error: "No file provided" }), {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+        return createValidationError(ERROR_MESSAGES.MISSING_FILE);
       }
 
       // Log information about the upload
@@ -50,7 +82,7 @@ serve(async (req) => {
       openAIFormData.append("purpose", purpose);
 
       // Upload to OpenAI
-      const uploadResponse = await fetch("https://api.openai.com/v1/files", {
+      const uploadResponse = await fetch(getOpenAIURL(OPENAI_CONFIG.ENDPOINTS.FILES), {
         method: "POST",
         headers: {
           Authorization: `Bearer ${openAIApiKey}`,
@@ -69,22 +101,8 @@ serve(async (req) => {
 
       const data = await uploadResponse.json();
 
-      // Log detailed file information from OpenAI response
-      console.log(`[DEBUG] OpenAI file upload response:`, {
-        id: data.id,
-        filename: data.filename,
-        bytes: data.bytes,
-        purpose: data.purpose,
-        created_at: data.created_at,
-        object: data.object
-      });
-      
-      // Check for potential empty file
-      if (data.bytes === 0 || data.bytes === undefined) {
-        console.log(`[WARNING] File appears to be empty! Bytes: ${data.bytes}`);
-      } else {
-        console.log(`[DEBUG] File size verified: ${data.bytes} bytes (${(data.bytes / 1024).toFixed(2)} KB)`);
-      }
+      // Log detailed file information using extracted utility
+      logFileInfo(data, "file upload");
 
       // Add source_type to response if it was provided
       if (sourceType) {
@@ -98,8 +116,8 @@ serve(async (req) => {
             `[DEBUG] Processing agent-specific vector store for agent ${agentId}`
           );
 
-          // Create agent-specific vector store name
-          const vectorStoreName = `agent-files-${agentId}`;
+          // Create agent-specific vector store name using extracted utility
+          const vectorStoreName = createAgentVectorStoreName(agentId);
 
           // Try to get or create the vector store
           let vectorStoreId = null;
@@ -107,12 +125,12 @@ serve(async (req) => {
           // First try to list existing vector stores to find the agent's store
           try {
             const listResponse = await fetch(
-              "https://api.openai.com/v1/vector_stores",
+              getOpenAIURL(OPENAI_CONFIG.ENDPOINTS.VECTOR_STORES),
               {
                 method: "GET",
                 headers: {
                   Authorization: `Bearer ${openAIApiKey}`,
-                  "OpenAI-Beta": "assistants=v2",
+                  "OpenAI-Beta": OPENAI_CONFIG.HEADERS.ASSISTANTS_BETA,
                   "Content-Type": "application/json",
                 },
               }
@@ -132,10 +150,7 @@ serve(async (req) => {
               }
             }
           } catch (listError: unknown) {
-            const errorMessage =
-              listError instanceof Error
-                ? listError.message
-                : String(listError);
+            const errorMessage = formatUnknownError(listError);
             console.log(
               `[DEBUG] Could not list vector stores: ${errorMessage}`
             );
@@ -145,12 +160,12 @@ serve(async (req) => {
           if (!vectorStoreId) {
             try {
               const createResponse = await fetch(
-                "https://api.openai.com/v1/vector_stores",
+                getOpenAIURL(OPENAI_CONFIG.ENDPOINTS.VECTOR_STORES),
                 {
                   method: "POST",
                   headers: {
                     Authorization: `Bearer ${openAIApiKey}`,
-                    "OpenAI-Beta": "assistants=v2",
+                    "OpenAI-Beta": OPENAI_CONFIG.HEADERS.ASSISTANTS_BETA,
                     "Content-Type": "application/json",
                   },
                   body: JSON.stringify({ name: vectorStoreName }),
@@ -169,10 +184,7 @@ serve(async (req) => {
                 );
               }
             } catch (createError: unknown) {
-              const errorMessage =
-                createError instanceof Error
-                  ? createError.message
-                  : String(createError);
+              const errorMessage = formatUnknownError(createError);
               console.log(
                 `[DEBUG] Error creating vector store: ${errorMessage}`
               );
@@ -183,12 +195,12 @@ serve(async (req) => {
           if (vectorStoreId) {
             try {
               const attachResponse = await fetch(
-                `https://api.openai.com/v1/vector_stores/${vectorStoreId}/files`,
+                getOpenAIURL(getVectorStoreFileEndpoint(vectorStoreId)),
                 {
                   method: "POST",
                   headers: {
                     Authorization: `Bearer ${openAIApiKey}`,
-                    "OpenAI-Beta": "assistants=v2",
+                    "OpenAI-Beta": OPENAI_CONFIG.HEADERS.ASSISTANTS_BETA,
                     "Content-Type": "application/json",
                   },
                   body: JSON.stringify({ file_id: data.id }),
@@ -205,65 +217,34 @@ serve(async (req) => {
                 );
               }
             } catch (attachError: unknown) {
-              const errorMessage =
-                attachError instanceof Error
-                  ? attachError.message
-                  : String(attachError);
+              const errorMessage = formatUnknownError(attachError);
               console.log(
                 `[DEBUG] Error attaching file to vector store: ${errorMessage}`
               );
             }
           }
         } catch (vectorError: unknown) {
-          const errorMessage =
-            vectorError instanceof Error
-              ? vectorError.message
-              : String(vectorError);
+          const errorMessage = formatUnknownError(vectorError);
           console.log(
             `[DEBUG] Vector store processing failed, but file upload succeeded: ${errorMessage}`
           );
         }
       }
 
-      return new Response(JSON.stringify(data), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return createSuccessResponse(data);
     }
 
-    // Handle JSON requests for vector store operations
-    let body;
-    try {
-      body = await req.json();
-      console.log(`[DEBUG] Request body action: ${body.action}`);
-    } catch (parseError: unknown) {
-      console.error("[ERROR] Failed to parse request JSON:", parseError);
-      const errorMessage =
-        parseError instanceof Error ? parseError.message : String(parseError);
-      return new Response(
-        JSON.stringify({
-          error: "Invalid JSON in request body",
-          details: errorMessage,
-        }),
-        {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
-      );
-    }
+    // Handle JSON requests for vector store operations using extracted utility
+    const body = await parseRequestBody(req);
+    const { action }: { action: RequestAction } = body;
 
-    const { action } = body;
+    console.log(`[DEBUG] Request body action: ${action}`);
 
     if (action === "createVectorStore") {
       const { name } = body;
 
       if (!name) {
-        return new Response(
-          JSON.stringify({ error: "Vector store name is required" }),
-          {
-            status: 400,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          }
-        );
+        return createValidationError("Vector store name is required");
       }
 
       // Try to get existing vector store first
@@ -272,12 +253,12 @@ serve(async (req) => {
           `[DEBUG] Listing vector stores to check for existing store named: ${name}`
         );
         const listResponse = await fetch(
-          "https://api.openai.com/v1/vector_stores",
+          getOpenAIURL(OPENAI_CONFIG.ENDPOINTS.VECTOR_STORES),
           {
             method: "GET",
             headers: {
               Authorization: `Bearer ${openAIApiKey}`,
-              "OpenAI-Beta": "assistants=v2",
+              "OpenAI-Beta": OPENAI_CONFIG.HEADERS.ASSISTANTS_BETA,
               "Content-Type": "application/json",
             },
           }
@@ -296,20 +277,19 @@ serve(async (req) => {
 
             // Store mapping in database for existing store
             try {
-              const supabaseUrl = Deno.env.get("SUPABASE_URL");
-              const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+              const supabaseUrl = Deno.env.get(ENV_VARS.SUPABASE_URL);
+              const supabaseServiceKey = Deno.env.get(ENV_VARS.SUPABASE_SERVICE_ROLE_KEY);
               
               if (supabaseUrl && supabaseServiceKey) {
                 const supabase = createClient(supabaseUrl, supabaseServiceKey);
                 
-                // Extract organization ID from name (e.g., "org-files-123")
-                const orgIdMatch = name.match(/org-files-(.+)/);
-                if (orgIdMatch) {
-                  const organizationId = orgIdMatch[1];
+                // Extract organization ID from name using extracted utility
+                const organizationId = extractOrgIdFromVectorStoreName(name);
+                if (organizationId) {
                   
                   // Check if mapping already exists
                   const { data: existingMapping } = await supabase
-                    .from("vector_store_mappings")
+                    .from(DATABASE_CONFIG.TABLES.VECTOR_STORE_MAPPINGS)
                     .select("id")
                     .eq("organization_id", organizationId)
                     .is("agent_id", null)
@@ -319,7 +299,7 @@ serve(async (req) => {
                   if (!existingMapping) {
                     console.log(`[DEBUG] Storing vector store mapping for organization: ${organizationId}`);
                     const { error: insertError } = await supabase
-                      .from("vector_store_mappings")
+                      .from(DATABASE_CONFIG.TABLES.VECTOR_STORE_MAPPINGS)
                       .insert({
                         organization_id: organizationId,
                         agent_id: null,
@@ -340,9 +320,7 @@ serve(async (req) => {
               // Continue anyway - the vector store itself is working
             }
 
-            return new Response(JSON.stringify(existingStore), {
-              headers: { ...corsHeaders, "Content-Type": "application/json" },
-            });
+            return createSuccessResponse(existingStore);
           }
         }
       } catch (fetchError) {
@@ -353,12 +331,12 @@ serve(async (req) => {
       try {
         console.log(`[DEBUG] Creating new vector store: ${name}`);
         const createResponse = await fetch(
-          "https://api.openai.com/v1/vector_stores",
+          getOpenAIURL(OPENAI_CONFIG.ENDPOINTS.VECTOR_STORES),
           {
             method: "POST",
             headers: {
               Authorization: `Bearer ${openAIApiKey}`,
-              "OpenAI-Beta": "assistants=v2",
+              "OpenAI-Beta": OPENAI_CONFIG.HEADERS.ASSISTANTS_BETA,
               "Content-Type": "application/json",
             },
             body: JSON.stringify({ name }),
@@ -379,20 +357,19 @@ serve(async (req) => {
 
         // Store mapping in database for new store
         try {
-          const supabaseUrl = Deno.env.get("SUPABASE_URL");
-          const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+          const supabaseUrl = Deno.env.get(ENV_VARS.SUPABASE_URL);
+          const supabaseServiceKey = Deno.env.get(ENV_VARS.SUPABASE_SERVICE_ROLE_KEY);
           
           if (supabaseUrl && supabaseServiceKey) {
             const supabase = createClient(supabaseUrl, supabaseServiceKey);
             
-            // Extract organization ID from name (e.g., "org-files-123")
-            const orgIdMatch = name.match(/org-files-(.+)/);
-            if (orgIdMatch) {
-              const organizationId = orgIdMatch[1];
+            // Extract organization ID from name using extracted utility
+            const organizationId = extractOrgIdFromVectorStoreName(name);
+            if (organizationId) {
               
               console.log(`[DEBUG] Storing vector store mapping for organization: ${organizationId}`);
               const { error: insertError } = await supabase
-                .from("vector_store_mappings")
+                .from(DATABASE_CONFIG.TABLES.VECTOR_STORE_MAPPINGS)
                 .insert({
                   organization_id: organizationId,
                   agent_id: null,
@@ -412,9 +389,7 @@ serve(async (req) => {
           // Continue anyway - the vector store itself is working
         }
 
-        return new Response(JSON.stringify(data), {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+        return createSuccessResponse(data);
       } catch (createError) {
         console.error("[ERROR] Error creating vector store:", createError);
         throw createError;
@@ -424,29 +399,19 @@ serve(async (req) => {
     if (action === "createAgentVectorStore") {
       const { agentId, organizationId } = body;
 
-      if (!agentId || !organizationId) {
-        return new Response(
-          JSON.stringify({
-            error: "Agent ID and Organization ID are required",
-          }),
-          {
-            status: 400,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          }
-        );
-      }
+      validateRequiredFields(body, ["agentId", "organizationId"]);
 
-      const vectorStoreName = `agent-files-${agentId}`;
+      const vectorStoreName = createAgentVectorStoreName(agentId);
 
       // Try to get existing vector store first
       try {
         const listResponse = await fetch(
-          "https://api.openai.com/v1/vector_stores",
+          getOpenAIURL(OPENAI_CONFIG.ENDPOINTS.VECTOR_STORES),
           {
             method: "GET",
             headers: {
               Authorization: `Bearer ${openAIApiKey}`,
-              "OpenAI-Beta": "assistants=v2",
+              "OpenAI-Beta": OPENAI_CONFIG.HEADERS.ASSISTANTS_BETA,
               "Content-Type": "application/json",
             },
           }
@@ -465,15 +430,15 @@ serve(async (req) => {
 
             // Store mapping in database for existing agent store
             try {
-              const supabaseUrl = Deno.env.get("SUPABASE_URL");
-              const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+              const supabaseUrl = Deno.env.get(ENV_VARS.SUPABASE_URL);
+              const supabaseServiceKey = Deno.env.get(ENV_VARS.SUPABASE_SERVICE_ROLE_KEY);
               
               if (supabaseUrl && supabaseServiceKey) {
                 const supabase = createClient(supabaseUrl, supabaseServiceKey);
                 
                 // Check if mapping already exists
                 const { data: existingMapping } = await supabase
-                  .from("vector_store_mappings")
+                  .from(DATABASE_CONFIG.TABLES.VECTOR_STORE_MAPPINGS)
                   .select("id")
                   .eq("organization_id", organizationId)
                   .eq("agent_id", agentId)
@@ -483,7 +448,7 @@ serve(async (req) => {
                 if (!existingMapping) {
                   console.log(`[DEBUG] Storing agent vector store mapping for agent: ${agentId}`);
                   const { error: insertError } = await supabase
-                    .from("vector_store_mappings")
+                    .from(DATABASE_CONFIG.TABLES.VECTOR_STORE_MAPPINGS)
                     .insert({
                       organization_id: organizationId,
                       agent_id: agentId,
@@ -503,9 +468,7 @@ serve(async (req) => {
               // Continue anyway - the vector store itself is working
             }
 
-            return new Response(JSON.stringify(existingStore), {
-              headers: { ...corsHeaders, "Content-Type": "application/json" },
-            });
+            return createSuccessResponse(existingStore);
           }
         }
       } catch (fetchError) {
@@ -518,12 +481,12 @@ serve(async (req) => {
           `[DEBUG] Creating new agent vector store: ${vectorStoreName}`
         );
         const createResponse = await fetch(
-          "https://api.openai.com/v1/vector_stores",
+          getOpenAIURL(OPENAI_CONFIG.ENDPOINTS.VECTOR_STORES),
           {
             method: "POST",
             headers: {
               Authorization: `Bearer ${openAIApiKey}`,
-              "OpenAI-Beta": "assistants=v2",
+              "OpenAI-Beta": OPENAI_CONFIG.HEADERS.ASSISTANTS_BETA,
               "Content-Type": "application/json",
             },
             body: JSON.stringify({ name: vectorStoreName }),
@@ -544,15 +507,15 @@ serve(async (req) => {
 
         // Store mapping in database for new agent store
         try {
-          const supabaseUrl = Deno.env.get("SUPABASE_URL");
-          const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+          const supabaseUrl = Deno.env.get(ENV_VARS.SUPABASE_URL);
+          const supabaseServiceKey = Deno.env.get(ENV_VARS.SUPABASE_SERVICE_ROLE_KEY);
           
           if (supabaseUrl && supabaseServiceKey) {
             const supabase = createClient(supabaseUrl, supabaseServiceKey);
             
             console.log(`[DEBUG] Storing agent vector store mapping for agent: ${agentId}`);
             const { error: insertError } = await supabase
-              .from("vector_store_mappings")
+              .from(DATABASE_CONFIG.TABLES.VECTOR_STORE_MAPPINGS)
               .insert({
                 organization_id: organizationId,
                 agent_id: agentId,
@@ -571,9 +534,7 @@ serve(async (req) => {
           // Continue anyway - the vector store itself is working
         }
 
-        return new Response(JSON.stringify(data), {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+        return createSuccessResponse(data);
       } catch (createError) {
         console.error(
           "[ERROR] Error creating agent vector store:",
@@ -586,15 +547,7 @@ serve(async (req) => {
     if (action === "attachFile") {
       const { vectorStoreId, fileId } = body;
 
-      if (!vectorStoreId || !fileId) {
-        return new Response(
-          JSON.stringify({ error: "Vector store ID and file ID are required" }),
-          {
-            status: 400,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          }
-        );
-      }
+      validateRequiredFields(body, ["vectorStoreId", "fileId"]);
 
       try {
         console.log(
@@ -602,12 +555,12 @@ serve(async (req) => {
         );
 
         const attachResponse = await fetch(
-          `https://api.openai.com/v1/vector_stores/${vectorStoreId}/files`,
+          getOpenAIURL(getVectorStoreFileEndpoint(vectorStoreId)),
           {
             method: "POST",
             headers: {
               Authorization: `Bearer ${openAIApiKey}`,
-              "OpenAI-Beta": "assistants=v2",
+              "OpenAI-Beta": OPENAI_CONFIG.HEADERS.ASSISTANTS_BETA,
               "Content-Type": "application/json",
             },
             body: JSON.stringify({ file_id: fileId }),
@@ -626,9 +579,7 @@ serve(async (req) => {
         const data = await attachResponse.json();
         console.log(`[DEBUG] File attached successfully: ${fileId}`);
 
-        return new Response(JSON.stringify(data), {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+        return createSuccessResponse(data);
       } catch (attachError) {
         console.error(
           "[ERROR] Error attaching file to vector store:",
