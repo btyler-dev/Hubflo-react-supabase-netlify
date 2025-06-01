@@ -13,6 +13,10 @@ import fileService, { KnowledgeItem } from "@/services/fileService";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { Switch } from "@/components/ui/switch";
+import * as pdfjsLib from 'pdfjs-dist';
+
+// Set the worker source for PDF.js
+pdfjsLib.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.js`;
 
 const snippetSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -178,36 +182,32 @@ const AddSnippetForm = ({ onSuccess }: AddSnippetFormProps) => {
 
   const isLoading = isCreatingItem || isAiProcessing;
 
-  // Single function for ALL file types - frontend only!
-  const extractTextFromFile = async (file: File): Promise<string> => {
-    const extension = file.name.toLowerCase().split('.').pop();
-    
+  // PDF-only extraction using pdfjs-dist
+  const extractTextFromPDF = async (file: File): Promise<string> => {
     try {
-      // Handle ALL document types with officeparser
-      if (['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'odp', 'ods'].includes(extension || '')) {
-        // Dynamic import for browser use
-        const officeParser = await import('officeparser');
-        const arrayBuffer = await file.arrayBuffer();
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      
+      let fullText = '';
+      
+      // Extract text from each page
+      for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+        const page = await pdf.getPage(pageNum);
+        const textContent = await page.getTextContent();
         
-        const text = await officeParser.parseOfficeAsync(arrayBuffer, {
-          outputErrorToConsole: false,
-          newlineDelimiter: '\n',
-          ignoreNotes: false,
-          putNotesAtLast: false
-        });
+        // Combine text items with spaces
+        const pageText = textContent.items
+          .filter((item): item is any => 'str' in item)
+          .map((item: any) => item.str)
+          .join(' ');
         
-        return text;
+        fullText += pageText + '\n\n';
       }
       
-      // Handle plain text files
-      if (['txt', 'md', 'html', 'css', 'js', 'ts', 'json', 'xml', 'csv'].includes(extension || '')) {
-        return await file.text();
-      }
-      
-      throw new Error(`Unsupported file type: ${extension}`);
+      return fullText.trim();
     } catch (error) {
-      console.error('Text extraction failed:', error);
-      throw error;
+      console.error('PDF extraction failed:', error);
+      throw new Error('Failed to extract text from PDF. The file may be corrupted or password-protected.');
     }
   };
 
@@ -219,12 +219,22 @@ const AddSnippetForm = ({ onSuccess }: AddSnippetFormProps) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
+    // Validate file type - PDF only for now
+    if (!file.name.toLowerCase().endsWith('.pdf')) {
+      toast({
+        variant: "destructive",
+        title: "Unsupported file type",
+        description: "Please select a PDF file. Support for other document types coming soon.",
+      });
+      return;
+    }
+
     // Validate file size (max 10MB)
     if (file.size > 10 * 1024 * 1024) {
       toast({
         variant: "destructive",
         title: "File too large",
-        description: "Please select a file smaller than 10MB.",
+        description: "Please select a PDF file smaller than 10MB.",
       });
       return;
     }
@@ -232,7 +242,7 @@ const AddSnippetForm = ({ onSuccess }: AddSnippetFormProps) => {
     setIsExtracting(true);
 
     try {
-      const extractedText = await extractTextFromFile(file);
+      const extractedText = await extractTextFromPDF(file);
       
       if (extractedText.trim()) {
         // Auto-populate title if empty
@@ -245,22 +255,22 @@ const AddSnippetForm = ({ onSuccess }: AddSnippetFormProps) => {
         form.setValue("description", extractedText);
         
         toast({
-          title: "Text extracted successfully",
+          title: "PDF text extracted successfully",
           description: `Extracted ${extractedText.length} characters from ${file.name}. You can now edit the content.`,
         });
       } else {
         toast({
           variant: "destructive",
           title: "No text found",
-          description: "The file appears to be empty or contains no extractable text.",
+          description: "The PDF appears to be empty or contains no extractable text (may be image-based).",
         });
       }
     } catch (error) {
-      console.error("File extraction error:", error);
+      console.error("PDF extraction error:", error);
       toast({
         variant: "destructive",
         title: "Extraction failed",
-        description: error instanceof Error ? error.message : "Failed to extract text from file.",
+        description: error instanceof Error ? error.message : "Failed to extract text from PDF.",
       });
     } finally {
       setIsExtracting(false);
@@ -279,7 +289,7 @@ const AddSnippetForm = ({ onSuccess }: AddSnippetFormProps) => {
           ref={fileInputRef}
           type="file"
           className="hidden"
-          accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.odp,.ods,.txt,.md,.html,.css,.js,.ts,.json,.xml,.csv"
+          accept=".pdf"
           onChange={handleFileSelect}
         />
 
@@ -351,20 +361,20 @@ const AddSnippetForm = ({ onSuccess }: AddSnippetFormProps) => {
                   ) : (
                     <>
                       <FileText className="h-3 w-3 mr-1" />
-                      Extract from File
+                      Extract from PDF
                     </>
                   )}
                 </Button>
               </div>
               <FormControl>
                 <Textarea
-                  placeholder="Enter content or use 'Extract from File' to import from a document"
+                  placeholder="Enter content or use 'Extract from PDF' to import from a PDF document"
                   className="min-h-[200px]"
                   {...field}
                 />
               </FormControl>
               <FormDescription className="text-xs text-muted-foreground">
-                Supported: PDF, Word (DOC/DOCX), Excel (XLS/XLSX), PowerPoint (PPT/PPTX), OpenOffice, TXT, Markdown, HTML, CSS, JS, TS, JSON, XML, CSV (max 10MB)
+                Currently supports PDF files only (max 10MB). Support for Word, Excel, and other document types coming soon.
               </FormDescription>
               <FormMessage />
             </FormItem>
