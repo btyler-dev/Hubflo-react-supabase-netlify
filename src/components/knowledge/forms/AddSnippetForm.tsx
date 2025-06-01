@@ -13,10 +13,18 @@ import fileService, { KnowledgeItem } from "@/services/fileService";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { Switch } from "@/components/ui/switch";
-import * as pdfjsLib from 'pdfjs-dist';
 
-// Set the worker source for PDF.js
-pdfjsLib.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.js`;
+// Dynamic import for PDF.js to avoid Vite issues
+const loadPdfJs = async () => {
+  const pdfjsLib = await import('pdfjs-dist');
+  
+  // Set worker source - using unpkg CDN for reliability
+  if (!pdfjsLib.GlobalWorkerOptions.workerSrc) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.js`;
+  }
+  
+  return pdfjsLib;
+};
 
 const snippetSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -185,6 +193,9 @@ const AddSnippetForm = ({ onSuccess }: AddSnippetFormProps) => {
   // PDF-only extraction using pdfjs-dist
   const extractTextFromPDF = async (file: File): Promise<string> => {
     try {
+      // Dynamic import to avoid Vite issues
+      const pdfjsLib = await loadPdfJs();
+      
       const arrayBuffer = await file.arrayBuffer();
       const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
       
