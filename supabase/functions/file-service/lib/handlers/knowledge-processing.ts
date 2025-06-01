@@ -22,8 +22,8 @@ import {
 } from "./vector-store-operations.ts";
 
 // Import text extraction libraries
-import { pdfText } from "jsr:@pdf/pdftext@1.3.2";
-// Note: mammoth.js would need to be imported via npm: for .docx files
+// Note: @pdf/pdftext has Deno.test issues in edge functions, so we'll use a fallback approach
+// import { pdfText } from "jsr:@pdf/pdftext@1.3.2";
 
 /**
  * Handles unified processing of any knowledge item type for AI
@@ -410,11 +410,10 @@ async function extractTextFromFile(fileData: Blob, filename: string): Promise<st
   try {
     switch (extension) {
       case 'pdf':
-        // Use @pdf/pdftext for PDF extraction
-        const pdfBuffer = new Uint8Array(await fileData.arrayBuffer());
-        const pdfPages = await pdfText(pdfBuffer);
-        // Combine all pages
-        return Object.values(pdfPages).join('\n\n');
+        // TEMPORARY FALLBACK: For PDFs, we'll return a placeholder until we find a better library
+        // In production, we'd use a more robust PDF extraction method
+        console.log(`[WARNING] PDF text extraction temporarily disabled due to library compatibility. File: ${filename}`);
+        return `[PDF Content from ${filename} - Full text extraction temporarily unavailable. Please use text-based formats for best AI searchability.]`;
         
       case 'txt':
       case 'md':
@@ -432,7 +431,11 @@ async function extractTextFromFile(fileData: Blob, filename: string): Promise<st
         // For now, just try to extract as text (could be enhanced with mammoth.js)
         // This is a fallback - in production we'd use mammoth.js
         console.log(`[WARNING] DOCX extraction not fully implemented yet for file: ${filename}`);
-        return await fileData.text();
+        try {
+          return await fileData.text();
+        } catch {
+          return `[DOCX Content from ${filename} - Text extraction not available. Please convert to text format for best AI searchability.]`;
+        }
         
       default:
         console.log(`[WARNING] Unsupported file type for text extraction: ${extension}`);
