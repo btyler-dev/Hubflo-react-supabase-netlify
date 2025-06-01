@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { MessageSquare, Search, Info, User, Calendar, ClipboardList, ChevronDown, Filter, Mail, ArrowRight, Tag, Clock, FileText } from "lucide-react";
+import { MessageSquare, Search, Info, User, Calendar, ClipboardList, ChevronDown, Filter, Mail, ArrowRight, Tag, Clock, FileText, AlertTriangle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Spinner } from "@/components/ui/spinner";
@@ -12,17 +12,17 @@ import {
     SelectTrigger, 
     SelectValue 
 } from "@/components/ui/select";
-
-import { format } from "date-fns";
-import MainLayout from "@/components/layout/MainLayout";
-import PageHeader from "@/components/layout/PageHeader";
-import { supabase } from "@/integrations/supabase/client";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import ReactMarkdown from 'react-markdown';
 import { inboxService } from "@/services/inboxService";
 import { useAuth } from "@/contexts/AuthContext";
 import { Tables } from "@/types/database.types";
-import { Button } from "@/components/ui/button";
-import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import MainLayout from "@/components/layout/MainLayout";
+import PageHeader from "@/components/layout/PageHeader";
+import { supabase } from "@/integrations/supabase/client";
+import { format } from "date-fns";
 
 // Define a set of vibrant, modern colors for UI elements
 const colors = {
@@ -319,6 +319,9 @@ const InboxNew = () => {
     const [agents, setAgents] = useState<Array<{id: string; agent_name: string; title?: string}>>([]);
     const [selectedAgentId, setSelectedAgentId] = useState<string>("all");
     const [loadingAgents, setLoadingAgents] = useState(false);
+    const [userTypeFilter, setUserTypeFilter] = useState<"all" | "leads" | "clients">("all");
+    const [sentimentFilter, setSentimentFilter] = useState<string>("all");
+    const [showHighPriority, setShowHighPriority] = useState(false);
 
     // Parse URL query parameters for agent filtering
     useEffect(() => {
@@ -569,12 +572,35 @@ const InboxNew = () => {
         }
     };
 
-    // Filter conversations based on search term and agent filter
+    // Filter conversations based on search term, agent filter, and new filters
     const filteredConversations = conversations
         // First filter out anonymous conversations (those without an agent_chat_user_id)
         .filter(conv => conv.agent_chat_user_id && conv.agent_chat_user_id.trim() !== '')
         // Then filter by agent if selected
         .filter(conv => selectedAgentId === 'all' || conv.agent_id === selectedAgentId)
+        // Filter by user type
+        .filter(conv => {
+            if (userTypeFilter === "leads") {
+                return conv.user_type === "lead";
+            } else if (userTypeFilter === "clients") {
+                return conv.user_type === "client";
+            }
+            return true; // "all"
+        })
+        // Filter by sentiment
+        .filter(conv => {
+            if (sentimentFilter !== "all") {
+                return conv.sentiment === sentimentFilter;
+            }
+            return true;
+        })
+        // Filter by high priority
+        .filter(conv => {
+            if (showHighPriority) {
+                return conv.priority === "urgent" || conv.priority === "high";
+            }
+            return true;
+        })
         // Then apply search term filter
         .filter(conv => {
             if (!searchTerm) return true;
@@ -641,23 +667,35 @@ const InboxNew = () => {
     return (
         <MainLayout>
             <PageHeader title="Inbox" />
-            <div className="flex w-full" style={{ height: 'calc(100vh - 73px)' }}>
-                {/* Left column - Conversation list (25%) */}
-                <div className="w-1/4 border-r flex flex-col bg-white">
-                    <div className="p-3 border-b bg-slate-50 flex-shrink-0 flex justify-between items-center">
-                        <div className="relative flex-1 mr-2">
-                            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
+            
+            {/* Fixed Filter Row */}
+            <div className="flex-shrink-0 border-b bg-white px-6 py-4">
+                <div className="flex items-center justify-between">
+                    {/* Results Count - Left side */}
+                    <div className="flex items-center">
+                        <p className="text-sm text-gray-600">
+                            Showing {filteredConversations.length} of {conversations.length} conversations
+                        </p>
+                    </div>
+
+                    {/* Filters and Search - Right side */}
+                    <div className="flex flex-wrap items-center gap-4">
+                        {/* Search */}
+                        <div className="relative">
+                            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
                             <Input
                                 placeholder="Search conversations..."
-                                className="pl-8 border-slate-200 focus-visible:ring-indigo-500"
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
+                                className="pl-10 w-64 bg-white border-gray-300"
                             />
                         </div>
-                        <div className="flex items-center">
+
+                        {/* Agent Filter */}
+                        <div className="flex items-center gap-2">
+                            <Filter className="h-4 w-4 text-gray-500" />
                             <Select value={selectedAgentId} onValueChange={setSelectedAgentId}>
-                                <SelectTrigger className="ml-2 w-[140px]">
-                                    <Filter className="h-4 w-4 mr-2 text-muted-foreground" />
+                                <SelectTrigger className="w-[140px] bg-white border-gray-300">
                                     <SelectValue placeholder="Filter by agent..." />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -670,8 +708,49 @@ const InboxNew = () => {
                                 </SelectContent>
                             </Select>
                         </div>
-                    </div>
 
+                        {/* User Type Tabs */}
+                        <Tabs value={userTypeFilter} onValueChange={(value) => setUserTypeFilter(value as "all" | "leads" | "clients")}>
+                            <TabsList className="bg-gray-100">
+                                <TabsTrigger value="all" className="text-sm">All</TabsTrigger>
+                                <TabsTrigger value="leads" className="text-sm">Leads</TabsTrigger>
+                                <TabsTrigger value="clients" className="text-sm">Clients</TabsTrigger>
+                            </TabsList>
+                        </Tabs>
+
+                        {/* High Priority Filter */}
+                        <Button
+                            variant={showHighPriority ? "default" : "outline"}
+                            size="sm"
+                            onClick={() => setShowHighPriority(!showHighPriority)}
+                            className="flex items-center gap-2 border-gray-300"
+                        >
+                            <AlertTriangle className="h-4 w-4" />
+                            High Priority
+                        </Button>
+
+                        {/* Sentiment Filter */}
+                        <div className="flex items-center gap-2">
+                            <Select value={sentimentFilter} onValueChange={setSentimentFilter}>
+                                <SelectTrigger className="w-[140px] bg-white border-gray-300">
+                                    <SelectValue placeholder="Sentiment" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">All Sentiment</SelectItem>
+                                    <SelectItem value="positive">Positive</SelectItem>
+                                    <SelectItem value="neutral">Neutral</SelectItem>
+                                    <SelectItem value="negative">Negative</SelectItem>
+                                    <SelectItem value="unknown">Unknown</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div className="flex w-full" style={{ height: 'calc(100vh - 73px - 72px)' }}>
+                {/* Left column - Conversation list (25%) */}
+                <div className="w-1/4 border-r flex flex-col bg-white">
                     <div className="flex-1 overflow-auto min-h-0">
                         {isLoading ? (
                             <div className="flex justify-center py-12">
