@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { MessageSquare, Search, Info, User, Calendar, ClipboardList, ChevronDown, Filter, Mail, ArrowRight, Tag, Clock, FileText, AlertTriangle } from "lucide-react";
+import { MessageSquare, Search, Info, User, Calendar, ClipboardList, ChevronDown, Filter, Mail, ArrowRight, Tag, Clock, FileText, AlertTriangle, Phone } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Spinner } from "@/components/ui/spinner";
@@ -48,6 +48,7 @@ export type Conversation = Partial<Tables<"conversations">> & {
     avatar_url?: string | null;
     user_name?: string;
     user_email?: string | null;
+    user_phone?: string | null;
     last_message?: string;
     last_message_at?: string;
     message_count?: number;
@@ -108,6 +109,7 @@ interface ConversationDetailsResponse {
     userInfo?: {
         name?: string;
         email?: string;
+        phone?: string;
     };
 }
 
@@ -524,7 +526,8 @@ const InboxNew = () => {
                 title: data.agentInfo?.title || "",
                 // Get user information
                 user_name: data.userInfo?.name || conversationData.user_id || "User",
-                user_email: data.userInfo?.email
+                user_email: data.userInfo?.email,
+                user_phone: data.userInfo?.phone || null
             } as Conversation;
 
             setConversationInfo(typedConversation);
@@ -666,455 +669,464 @@ const InboxNew = () => {
 
     return (
         <MainLayout>
-            <PageHeader title="Inbox" />
-            
-            {/* Fixed Filter Row */}
-            <div className="flex-shrink-0 border-b bg-white px-6 py-4">
-                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                    {/* Filters and Search - Left side on desktop, stacked on mobile */}
-                    <div className="flex flex-col sm:flex-row flex-wrap items-start sm:items-center gap-4">
-                        {/* Search */}
-                        <div className="relative w-full sm:w-64">
-                            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-                            <Input
-                                placeholder="Search conversations..."
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                                className="pl-10 w-full bg-white border-gray-300"
-                            />
+            <div className="flex flex-col h-full">
+                {/* Fixed PageHeader */}
+                <div className="flex-shrink-0 sticky top-0 z-10 bg-white border-b">
+                    <PageHeader title="Inbox" />
+                </div>
+                
+                {/* Fixed Filter Row */}
+                <div className="flex-shrink-0 sticky top-[73px] z-10 bg-white border-b">
+                    <div className="px-6 py-4">
+                        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                            {/* Filters and Search - Left side on desktop, stacked on mobile */}
+                            <div className="flex flex-col sm:flex-row flex-wrap items-start sm:items-center gap-4">
+                                {/* Search */}
+                                <div className="relative w-full sm:w-64">
+                                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                                    <Input
+                                        placeholder="Search conversations..."
+                                        value={searchTerm}
+                                        onChange={(e) => setSearchTerm(e.target.value)}
+                                        className="pl-10 w-full bg-white border-gray-300"
+                                    />
+                                </div>
+
+                                {/* Agent Filter */}
+                                <div className="flex items-center gap-2">
+                                    <Filter className="h-4 w-4 text-gray-500" />
+                                    <Select value={selectedAgentId} onValueChange={setSelectedAgentId}>
+                                        <SelectTrigger className="w-[140px] bg-white border-gray-300">
+                                            <SelectValue placeholder="Filter by agent..." />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="all">All Agents</SelectItem>
+                                            {agents.map(agent => (
+                                                <SelectItem key={agent.id} value={agent.id}>
+                                                    {agent.agent_name || agent.title || "Unnamed Agent"}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+
+                                {/* User Type Tabs */}
+                                <Tabs value={userTypeFilter} onValueChange={(value) => setUserTypeFilter(value as "all" | "leads" | "clients")}>
+                                    <TabsList className="bg-gray-100">
+                                        <TabsTrigger value="all" className="text-sm">All</TabsTrigger>
+                                        <TabsTrigger value="leads" className="text-sm">Leads</TabsTrigger>
+                                        <TabsTrigger value="clients" className="text-sm">Clients</TabsTrigger>
+                                    </TabsList>
+                                </Tabs>
+
+                                {/* High Priority Filter */}
+                                <Button
+                                    variant={showHighPriority ? "default" : "outline"}
+                                    size="sm"
+                                    onClick={() => setShowHighPriority(!showHighPriority)}
+                                    className="flex items-center gap-2 border-gray-300 whitespace-nowrap"
+                                >
+                                    <AlertTriangle className="h-4 w-4" />
+                                    <span className="hidden sm:inline">High Priority</span>
+                                    <span className="sm:hidden">Priority</span>
+                                </Button>
+
+                                {/* Sentiment Filter */}
+                                <div className="flex items-center gap-2">
+                                    <Select value={sentimentFilter} onValueChange={setSentimentFilter}>
+                                        <SelectTrigger className="w-[140px] bg-white border-gray-300">
+                                            <SelectValue placeholder="Sentiment" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="all">All Sentiment</SelectItem>
+                                            <SelectItem value="positive">Positive</SelectItem>
+                                            <SelectItem value="neutral">Neutral</SelectItem>
+                                            <SelectItem value="negative">Negative</SelectItem>
+                                            <SelectItem value="unknown">Unknown</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                            </div>
+
+                            {/* Results Count - Right side on desktop, below on mobile */}
+                            <div className="flex items-center justify-end lg:justify-start">
+                                <p className="text-sm text-gray-600">
+                                    {filteredConversations.length} conversations
+                                </p>
+                            </div>
                         </div>
-
-                        {/* Agent Filter */}
-                        <div className="flex items-center gap-2">
-                            <Filter className="h-4 w-4 text-gray-500" />
-                            <Select value={selectedAgentId} onValueChange={setSelectedAgentId}>
-                                <SelectTrigger className="w-[140px] bg-white border-gray-300">
-                                    <SelectValue placeholder="Filter by agent..." />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">All Agents</SelectItem>
-                                    {agents.map(agent => (
-                                        <SelectItem key={agent.id} value={agent.id}>
-                                            {agent.agent_name || agent.title || "Unnamed Agent"}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
-
-                        {/* User Type Tabs */}
-                        <Tabs value={userTypeFilter} onValueChange={(value) => setUserTypeFilter(value as "all" | "leads" | "clients")}>
-                            <TabsList className="bg-gray-100">
-                                <TabsTrigger value="all" className="text-sm">All</TabsTrigger>
-                                <TabsTrigger value="leads" className="text-sm">Leads</TabsTrigger>
-                                <TabsTrigger value="clients" className="text-sm">Clients</TabsTrigger>
-                            </TabsList>
-                        </Tabs>
-
-                        {/* High Priority Filter */}
-                        <Button
-                            variant={showHighPriority ? "default" : "outline"}
-                            size="sm"
-                            onClick={() => setShowHighPriority(!showHighPriority)}
-                            className="flex items-center gap-2 border-gray-300 whitespace-nowrap"
-                        >
-                            <AlertTriangle className="h-4 w-4" />
-                            <span className="hidden sm:inline">High Priority</span>
-                            <span className="sm:hidden">Priority</span>
-                        </Button>
-
-                        {/* Sentiment Filter */}
-                        <div className="flex items-center gap-2">
-                            <Select value={sentimentFilter} onValueChange={setSentimentFilter}>
-                                <SelectTrigger className="w-[140px] bg-white border-gray-300">
-                                    <SelectValue placeholder="Sentiment" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">All Sentiment</SelectItem>
-                                    <SelectItem value="positive">Positive</SelectItem>
-                                    <SelectItem value="neutral">Neutral</SelectItem>
-                                    <SelectItem value="negative">Negative</SelectItem>
-                                    <SelectItem value="unknown">Unknown</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div>
-                    </div>
-
-                    {/* Results Count - Right side on desktop, below on mobile */}
-                    <div className="flex items-center justify-end lg:justify-start">
-                        <p className="text-sm text-gray-600">
-                            {filteredConversations.length} conversations
-                        </p>
                     </div>
                 </div>
-            </div>
 
-            <div className="flex w-full" style={{ height: 'calc(100vh - 73px - 72px)' }}>
-                {/* Left column - Conversation list (25% on desktop, full width on mobile if no conversation selected) */}
-                <div className={`${
-                    selectedConversationId 
-                        ? 'hidden md:flex md:w-1/4' 
-                        : 'w-full md:w-1/4'
-                } border-r flex-col bg-white`}>
-                    <div className="flex-1 overflow-auto min-h-0">
-                        {isLoading ? (
-                            <div className="flex justify-center py-12">
-                                <Spinner size="lg" className="text-indigo-600" />
-                            </div>
-                        ) : filteredConversations.length === 0 ? (
-                            <div className="p-6">
-                                <EmptyState
-                                    icon={MessageSquare}
-                                    title={searchTerm ? "No matching conversations" : "No conversations yet"}
-                                    description={searchTerm
-                                        ? "Try a different search term"
-                                        : "When users chat with your agents, conversations will appear here."
-                                    }
-                                    iconClassName="text-indigo-400"
-                                />
-                            </div>
-                        ) : (
-                            <div className="flex flex-col h-full">
-                                {/* Simple header row */}
-                                <div className="flex-shrink-0 bg-gray-50 border-b px-4 py-2">
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-xs font-medium text-[#667085]">Name</span>
-                                        <span className="text-xs font-medium text-[#667085]">Created</span>
+                <div className="flex w-full flex-1" style={{ height: 'calc(100vh - 73px - 72px - 73px)' }}>
+                    {/* Left column - Conversation list (25% on desktop, full width on mobile if no conversation selected) */}
+                    <div className={`${
+                        selectedConversationId 
+                            ? 'hidden md:flex md:w-1/4' 
+                            : 'w-full md:w-1/4'
+                    } border-r flex-col bg-white`}>
+                        <div className="flex-1 overflow-auto min-h-0">
+                            {isLoading ? (
+                                <div className="flex justify-center py-12">
+                                    <Spinner size="lg" className="text-indigo-600" />
+                                </div>
+                            ) : filteredConversations.length === 0 ? (
+                                <div className="p-6">
+                                    <EmptyState
+                                        icon={MessageSquare}
+                                        title={searchTerm ? "No matching conversations" : "No conversations yet"}
+                                        description={searchTerm
+                                            ? "Try a different search term"
+                                            : "When users chat with your agents, conversations will appear here."
+                                        }
+                                        iconClassName="text-indigo-400"
+                                    />
+                                </div>
+                            ) : (
+                                <div className="flex flex-col h-full">
+                                    {/* Simple header row */}
+                                    <div className="flex-shrink-0 bg-gray-50 border-b px-4 py-2">
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-xs font-medium text-[#667085]">Name</span>
+                                            <span className="text-xs font-medium text-[#667085]">Created</span>
+                                        </div>
+                                    </div>
+                                    
+                                    {/* Conversation list */}
+                                    <div className="flex-1 overflow-auto divide-y divide-slate-100">
+                                        {filteredConversations.map((conversation) => (
+                                            <div
+                                                key={conversation.id}
+                                                className={`p-4 ${colors.conversationHover} cursor-pointer transition-colors ${selectedConversationId === conversation.id ? colors.selectedConversation : ""
+                                                    }`}
+                                                onClick={() => handleSessionClick(conversation.id)}
+                                            >
+                                                <div className="flex items-center gap-3">
+                                                    <div className={`w-8 h-8 rounded-full ${colors.agentIcon} flex items-center justify-center`}>
+                                                        <User className="h-4 w-4" />
+                                                    </div>
+                                                    <div className="flex-1 min-w-0">
+                                                        <div className="flex justify-between items-center">
+                                                            <span className="text-[14px] font-semibold truncate text-slate-800">
+                                                                {conversation.user_name || conversation.user_id || "Anonymous User"}
+                                                            </span>
+                                                            <span className="text-[10px] text-slate-500 whitespace-nowrap">
+                                                                {format(new Date(conversation.created_at), 'MMM d, h:mm a')}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <div className="pl-11">
+                                                    {/* If completed, show summary or first user message */}
+                                                    {conversation.state === 'completed' && (
+                                                        <div className="text-[12px] text-gray-500 line-clamp-2 mb-1" 
+                                                            onClick={() => console.log("Conversation data:", conversation.id, {
+                                                                summary: conversation.summary,
+                                                                first_user_message: conversation.first_user_message,
+                                                                last_message: conversation.last_message
+                                                            })}>
+                                                            {conversation.summary || conversation.first_user_message || conversation.last_message || "No content available"}
+                                                        </div>
+                                                    )}
+                                                    
+                                                    {conversation.state !== 'completed' && (
+                                                        <div className="mb-1">
+                                                            <span className="text-xs px-1.5 py-0.5 rounded-full font-medium bg-amber-100 text-amber-700">
+                                                                In progress
+                                                            </span>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        ))}
                                     </div>
                                 </div>
-                                
-                                {/* Conversation list */}
-                                <div className="flex-1 overflow-auto divide-y divide-slate-100">
-                                    {filteredConversations.map((conversation) => (
-                                        <div
-                                            key={conversation.id}
-                                            className={`p-4 ${colors.conversationHover} cursor-pointer transition-colors ${selectedConversationId === conversation.id ? colors.selectedConversation : ""
-                                                }`}
-                                            onClick={() => handleSessionClick(conversation.id)}
-                                        >
-                                            <div className="flex items-center gap-3">
-                                                <div className={`w-8 h-8 rounded-full ${colors.agentIcon} flex items-center justify-center`}>
-                                                    <User className="h-4 w-4" />
-                                                </div>
-                                                <div className="flex-1 min-w-0">
-                                                    <div className="flex justify-between items-center">
-                                                        <span className="text-[14px] font-semibold truncate text-slate-800">
-                                                            {conversation.user_name || conversation.user_id || "Anonymous User"}
-                                                        </span>
-                                                        <span className="text-[10px] text-slate-500 whitespace-nowrap">
-                                                            {format(new Date(conversation.created_at), 'MMM d, h:mm a')}
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            </div>
+                            )}
+                        </div>
+                    </div>
 
-                                            <div className="pl-11">
-                                                {/* If completed, show summary or first user message */}
-                                                {conversation.state === 'completed' && (
-                                                    <div className="text-[12px] text-gray-500 line-clamp-2 mb-1" 
-                                                        onClick={() => console.log("Conversation data:", conversation.id, {
-                                                            summary: conversation.summary,
-                                                            first_user_message: conversation.first_user_message,
-                                                            last_message: conversation.last_message
-                                                        })}>
-                                                        {conversation.summary || conversation.first_user_message || conversation.last_message || "No content available"}
-                                                    </div>
-                                                )}
-                                                
-                                                {conversation.state !== 'completed' && (
-                                                    <div className="mb-1">
-                                                        <span className="text-xs px-1.5 py-0.5 rounded-full font-medium bg-amber-100 text-amber-700">
-                                                            In progress
-                                                        </span>
-                                                    </div>
-                                                )}
+                    {/* Middle column - Chat messages (45% on desktop, full width on mobile when conversation selected) */}
+                    <div className={`${
+                        selectedConversationId 
+                            ? 'w-full md:w-[45%]' 
+                            : 'hidden md:flex md:w-[45%]'
+                    } flex-col bg-white relative`}>
+                        {!selectedConversationId ? (
+                            <div className="flex-1 flex items-center justify-center p-6 text-center">
+                                <div>
+                                    <MessageSquare className="h-12 w-12 mx-auto mb-4 text-indigo-300" />
+                                    <h3 className="text-lg font-medium mb-1 text-slate-800">Select a conversation</h3>
+                                    <p className="text-slate-500 text-sm max-w-md">
+                                        Choose a conversation from the list to view the details
+                                    </p>
+                                </div>
+                            </div>
+                        ) : loadingConversation ? (
+                            <div className="flex-1 flex items-center justify-center">
+                                <Spinner size="lg" className="text-indigo-600" />
+                            </div>
+                        ) : (
+                            <div className="flex flex-col h-full relative">
+                                {/* Conversation header with back button on mobile */}
+                                <div className="p-4 border-b bg-white flex items-center justify-between flex-shrink-0">
+                                    <div className="flex items-center gap-3">
+                                        {/* Back button for mobile */}
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={() => setSelectedConversationId(null)}
+                                            className="md:hidden p-2"
+                                        >
+                                            <ArrowRight className="h-4 w-4 rotate-180" />
+                                        </Button>
+                                        
+                                        <Avatar className="h-12 w-12 border-2 border-blue-100">
+                                            {conversationInfo?.avatar_url ? (
+                                                <AvatarImage src={conversationInfo.avatar_url} alt={conversationInfo.agent_name || "Agent"} />
+                                            ) : (
+                                                <AvatarFallback className={`${colors.agentIcon}`}>
+                                                    {conversationInfo?.agent_name?.substring(0, 2) || "AI"}
+                                                </AvatarFallback>
+                                            )}
+                                        </Avatar>
+                                        <div>
+                                            <div className="flex items-center">
+                                                <h3 className="text-xl font-bold mb-1" style={{ color: "#0a2472" }}>
+                                                    {conversationInfo?.user_name || "User"}
+                                                </h3>
+                                                <span className="ml-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                                    {conversationInfo?.agent_name || "Agent"}{conversationInfo?.title ? ` - ${conversationInfo.title}` : ""}
+                                                </span>
+                                            </div>
+                                            <div className="text-xs text-slate-500 flex items-center gap-2">
+                                                <span className="flex items-center gap-1">
+                                                    <Calendar className="h-3 w-3" />
+                                                    {format(new Date(conversationInfo?.created_at || new Date()), 'MMM d, yyyy')}
+                                                </span>
                                             </div>
                                         </div>
-                                    ))}
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium capitalize ${conversationInfo?.state === 'completed'
+                                            ? 'bg-emerald-100 text-emerald-800'
+                                            : 'bg-amber-100 text-amber-800'
+                                            }`}>
+                                            {conversationInfo?.state || 'open'}
+                                        </span>
+                                        
+                                        {/* Details toggle for mobile */}
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            className="md:hidden"
+                                            onClick={() => {
+                                                // Toggle details panel on mobile - you can implement this state
+                                            }}
+                                        >
+                                            <Info className="h-4 w-4" />
+                                        </Button>
+                                    </div>
+                                </div>
+
+                                {/* Messages section with scrollable container */}
+                                <div className="flex-1 min-h-0 relative">
+                                    <ChatMessages
+                                        messages={conversationMessages}
+                                        isLoading={loadingConversation}
+                                        agentName={conversationInfo?.agent_name}
+                                        agentAvatar={conversationInfo?.avatar_url}
+                                        brandColor="#060520"
+                                    />
                                 </div>
                             </div>
                         )}
                     </div>
-                </div>
 
-                {/* Middle column - Chat messages (45% on desktop, full width on mobile when conversation selected) */}
-                <div className={`${
-                    selectedConversationId 
-                        ? 'w-full md:w-[45%]' 
-                        : 'hidden md:flex md:w-[45%]'
-                } flex-col bg-white relative`}>
-                    {!selectedConversationId ? (
-                        <div className="flex-1 flex items-center justify-center p-6 text-center">
-                            <div>
-                                <MessageSquare className="h-12 w-12 mx-auto mb-4 text-indigo-300" />
-                                <h3 className="text-lg font-medium mb-1 text-slate-800">Select a conversation</h3>
-                                <p className="text-slate-500 text-sm max-w-md">
-                                    Choose a conversation from the list to view the details
-                                </p>
-                            </div>
-                        </div>
-                    ) : loadingConversation ? (
-                        <div className="flex-1 flex items-center justify-center">
-                            <Spinner size="lg" className="text-indigo-600" />
-                        </div>
-                    ) : (
-                        <div className="flex flex-col h-full relative">
-                            {/* Conversation header with back button on mobile */}
-                            <div className="p-4 border-b bg-white flex items-center justify-between flex-shrink-0">
-                                <div className="flex items-center gap-3">
-                                    {/* Back button for mobile */}
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => setSelectedConversationId(null)}
-                                        className="md:hidden p-2"
-                                    >
-                                        <ArrowRight className="h-4 w-4 rotate-180" />
-                                    </Button>
-                                    
-                                    <Avatar className="h-12 w-12 border-2 border-blue-100">
-                                        {conversationInfo?.avatar_url ? (
-                                            <AvatarImage src={conversationInfo.avatar_url} alt={conversationInfo.agent_name || "Agent"} />
-                                        ) : (
-                                            <AvatarFallback className={`${colors.agentIcon}`}>
-                                                {conversationInfo?.agent_name?.substring(0, 2) || "AI"}
-                                            </AvatarFallback>
-                                        )}
-                                    </Avatar>
-                                    <div>
-                                        <div className="flex items-center">
-                                            <h3 className="text-xl font-bold mb-1" style={{ color: "#0a2472" }}>
-                                                {conversationInfo?.user_name || "User"}
-                                            </h3>
-                                            <span className="ml-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                                                {conversationInfo?.agent_name || "Agent"}{conversationInfo?.title ? ` - ${conversationInfo.title}` : ""}
-                                            </span>
-                                        </div>
-                                        <div className="text-xs text-slate-500 flex items-center gap-2">
-                                            <span className="flex items-center gap-1">
-                                                <Calendar className="h-3 w-3" />
-                                                {format(new Date(conversationInfo?.created_at || new Date()), 'MMM d, yyyy')}
-                                            </span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium capitalize ${conversationInfo?.state === 'completed'
-                                        ? 'bg-emerald-100 text-emerald-800'
-                                        : 'bg-amber-100 text-amber-800'
-                                        }`}>
-                                        {conversationInfo?.state || 'open'}
-                                    </span>
-                                    
-                                    {/* Details toggle for mobile */}
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        className="md:hidden"
-                                        onClick={() => {
-                                            // Toggle details panel on mobile - you can implement this state
-                                        }}
-                                    >
-                                        <Info className="h-4 w-4" />
-                                    </Button>
+                    {/* Right column - Details (30% on desktop, hidden on mobile) */}
+                    <div className={`${
+                        selectedConversationId 
+                            ? 'hidden lg:flex lg:w-[30%]' 
+                            : 'hidden lg:flex lg:w-[30%]'
+                    } flex-col border-l bg-white`}>
+                        {!selectedConversationId ? (
+                            <div className="flex-1 flex items-center justify-center p-6 text-center">
+                                <div>
+                                    <Info className="h-12 w-12 mx-auto mb-4 text-slate-300" />
+                                    <h3 className="text-lg font-medium mb-1 text-slate-800">Conversation Details</h3>
+                                    <p className="text-slate-500 text-sm max-w-md">
+                                        Select a conversation to view details
+                                    </p>
                                 </div>
                             </div>
-
-                            {/* Messages section with scrollable container */}
-                            <div className="flex-1 min-h-0 relative">
-                                <ChatMessages
-                                    messages={conversationMessages}
-                                    isLoading={loadingConversation}
-                                    agentName={conversationInfo?.agent_name}
-                                    agentAvatar={conversationInfo?.avatar_url}
-                                    brandColor="#060520"
-                                />
+                        ) : loadingConversation ? (
+                            <div className="flex-1 flex items-center justify-center">
+                                <Spinner size="lg" className="text-indigo-600" />
                             </div>
-                        </div>
-                    )}
-                </div>
-
-                {/* Right column - Details (30% on desktop, hidden on mobile) */}
-                <div className={`${
-                    selectedConversationId 
-                        ? 'hidden lg:flex lg:w-[30%]' 
-                        : 'hidden lg:flex lg:w-[30%]'
-                } flex-col border-l bg-white`}>
-                    {!selectedConversationId ? (
-                        <div className="flex-1 flex items-center justify-center p-6 text-center">
-                            <div>
-                                <Info className="h-12 w-12 mx-auto mb-4 text-slate-300" />
-                                <h3 className="text-lg font-medium mb-1 text-slate-800">Conversation Details</h3>
-                                <p className="text-slate-500 text-sm max-w-md">
-                                    Select a conversation to view details
-                                </p>
-                            </div>
-                        </div>
-                    ) : loadingConversation ? (
-                        <div className="flex-1 flex items-center justify-center">
-                            <Spinner size="lg" className="text-indigo-600" />
-                        </div>
-                    ) : (
-                        <div className="flex flex-col h-full">
-                            <div className="flex-1 overflow-auto min-h-0">
-                                {/* User Info Section */}
-                                <div className="p-6 border-b">
-                                    {/* User Name */}
-                                    <h2 className="text-[16px] font-semibold text-slate-900 mb-3">
-                                        {conversationInfo?.user_name || conversationInfo?.user_id || "Anonymous User"}
-                                    </h2>
-                                    
-                                    {/* Contact Details */}
-                                    <div className="space-y-2 mb-4">
-                                        {/* Email */}
-                                        <div className="flex items-center gap-2">
-                                            <Mail className="h-4 w-4 text-slate-500" />
-                                            <span className="text-sm text-slate-800">
-                                                {conversationInfo?.user_email || <span className="text-gray-400">Not provided</span>}
-                                            </span>
-                                        </div>
+                        ) : (
+                            <div className="flex flex-col h-full">
+                                <div className="flex-1 overflow-auto min-h-0">
+                                    {/* User Info Section */}
+                                    <div className="p-6 border-b">
+                                        {/* User Name */}
+                                        <h2 className="text-[16px] font-semibold text-slate-900 mb-3">
+                                            {conversationInfo?.user_name || conversationInfo?.user_id || "Anonymous User"}
+                                        </h2>
                                         
-                                        {/* Phone - placeholder for now */}
-                                        <div className="flex items-center gap-2">
-                                            <User className="h-4 w-4 text-slate-500" />
-                                            <span className="text-sm text-gray-400">Not provided</span>
+                                        {/* Contact Details */}
+                                        <div className="space-y-2 mb-4">
+                                            {/* Email */}
+                                            <div className="flex items-center gap-2">
+                                                <Mail className="h-4 w-4 text-slate-500" />
+                                                <span className="text-sm text-slate-800">
+                                                    {conversationInfo?.user_email || <span className="text-gray-400">Not provided</span>}
+                                                </span>
+                                            </div>
+                                            
+                                            {/* Phone */}
+                                            <div className="flex items-center gap-2">
+                                                <Phone className="h-4 w-4 text-slate-500" />
+                                                <span className="text-sm text-slate-800">
+                                                    {(conversationInfo as any)?.user_phone || <span className="text-gray-400">Not provided</span>}
+                                                </span>
+                                            </div>
                                         </div>
-                                    </div>
 
-                                    {/* User Type Tag */}
-                                    {conversationInfo?.user_type && (
-                                        <div className="mb-4">
-                                            <span className={`inline-block px-3 py-1 rounded-full text-sm font-medium capitalize ${
-                                                conversationInfo.user_type === 'client' ? 'bg-blue-100 text-blue-800' :
-                                                conversationInfo.user_type === 'lead' ? 'bg-yellow-100 text-yellow-800' :
-                                                'bg-slate-100 text-slate-800'
-                                            }`}>
-                                                {conversationInfo.user_type}
-                                            </span>
-                                        </div>
-                                    )}
-                                </div>
-
-                                {/* Conversation Insights Section */}
-                                <div className="p-6 border-b">
-                                    <h3 className="text-sm font-semibold text-slate-900 mb-4">Conversation Insights</h3>
-                                    
-                                    <div className="space-y-4">
-                                        {/* Priority */}
-                                        {conversationInfo?.priority && (
-                                            <div>
-                                                <p className="text-xs text-slate-500 mb-1">Priority</p>
-                                                <span className={`inline-block px-2 py-1 rounded-md text-xs font-medium capitalize ${
-                                                    conversationInfo.priority === 'urgent' ? 'bg-red-100 text-red-800' :
-                                                    conversationInfo.priority === 'high' ? 'bg-orange-100 text-orange-800' :
-                                                    conversationInfo.priority === 'medium' ? 'bg-yellow-100 text-yellow-800' :
-                                                    conversationInfo.priority === 'low' ? 'bg-green-100 text-green-800' :
-                                                    'bg-gray-100 text-gray-800'
+                                        {/* User Type Tag */}
+                                        {conversationInfo?.user_type && (
+                                            <div className="mb-4">
+                                                <span className={`inline-block px-3 py-1 rounded-full text-sm font-medium capitalize ${
+                                                    conversationInfo.user_type === 'client' ? 'bg-blue-100 text-blue-800' :
+                                                    conversationInfo.user_type === 'lead' ? 'bg-yellow-100 text-yellow-800' :
+                                                    'bg-slate-100 text-slate-800'
                                                 }`}>
-                                                    {conversationInfo.priority}
+                                                    {conversationInfo.user_type}
                                                 </span>
                                             </div>
                                         )}
-
-                                        {/* Sentiment */}
-                                        {conversationInfo?.sentiment && conversationInfo.sentiment !== 'unknown' && (
-                                            <div>
-                                                <p className="text-xs text-slate-500 mb-1">Sentiment</p>
-                                                <span className={`inline-block px-2 py-1 rounded-md text-xs font-medium capitalize ${
-                                                    conversationInfo.sentiment === 'positive' ? 'bg-green-100 text-green-800' :
-                                                    conversationInfo.sentiment === 'negative' ? 'bg-red-100 text-red-800' :
-                                                    conversationInfo.sentiment === 'neutral' ? 'bg-blue-100 text-blue-800' :
-                                                    'bg-gray-100 text-gray-800'
-                                                }`}>
-                                                    {conversationInfo.sentiment}
-                                                </span>
-                                            </div>
-                                        )}
-
-                                        {/* Intent */}
-                                        {conversationInfo?.intent && (
-                                            <div>
-                                                <p className="text-xs text-slate-500 mb-1">Intent</p>
-                                                <p className="text-sm text-slate-800">{conversationInfo.intent}</p>
-                                            </div>
-                                        )}
-
-                                        {/* Next Steps */}
-                                        {conversationInfo?.next_step && (
-                                            <div>
-                                                <p className="text-xs text-slate-500 mb-1">Next Steps</p>
-                                                <p className="text-sm text-slate-800">{conversationInfo.next_step}</p>
-                                            </div>
-                                        )}
                                     </div>
-                                </div>
 
-                                {/* Conversation Summary Section */}
-                                {conversationInfo?.summary && (
+                                    {/* Conversation Insights Section */}
                                     <div className="p-6 border-b">
-                                        <h3 className="text-sm font-semibold text-slate-900 mb-3">Conversation Summary</h3>
-                                        <p className="text-sm text-slate-700 leading-relaxed">
-                                            {conversationInfo.summary}
-                                        </p>
-                                    </div>
-                                )}
-
-                                {/* Tags Section */}
-                                {conversationInfo?.tags && conversationInfo.tags.length > 0 && (
-                                    <div className="p-6 border-b">
-                                        <h3 className="text-sm font-semibold text-slate-900 mb-3">Tags</h3>
-                                        <div className="flex flex-wrap gap-2">
-                                            {conversationInfo.tags.map((tag, index) => (
-                                                <span key={index} className="inline-block px-2 py-1 bg-gray-100 text-gray-700 text-xs rounded-md font-medium border-0">
-                                                    {tag}
-                                                </span>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
-
-                                {/* Form Fields Section - Keep existing if needed */}
-                                {conversationFormFields.length > 0 && (
-                                    <div className="p-6 border-b">
-                                        <h3 className="text-sm font-semibold text-slate-900 mb-3">Form Fields</h3>
-                                        <div className="space-y-3">
-                                            {conversationFormFields.map((field) => (
-                                                <div key={field.field_id} className="bg-slate-50 rounded-md p-3">
-                                                    <h4 className="text-xs font-medium text-slate-600 mb-1">{field.title}</h4>
-                                                    <p className="text-sm text-slate-800 break-words">{field.value}</p>
+                                        <h3 className="text-sm font-semibold text-slate-900 mb-4">Conversation Insights</h3>
+                                        
+                                        <div className="space-y-4">
+                                            {/* Priority */}
+                                            {conversationInfo?.priority && (
+                                                <div>
+                                                    <p className="text-xs text-slate-500 mb-1">Priority</p>
+                                                    <span className={`inline-block px-2 py-1 rounded-md text-xs font-medium capitalize ${
+                                                        conversationInfo.priority === 'urgent' ? 'bg-red-100 text-red-800' :
+                                                        conversationInfo.priority === 'high' ? 'bg-orange-100 text-orange-800' :
+                                                        conversationInfo.priority === 'medium' ? 'bg-yellow-100 text-yellow-800' :
+                                                        conversationInfo.priority === 'low' ? 'bg-green-100 text-green-800' :
+                                                        'bg-gray-100 text-gray-800'
+                                                    }`}>
+                                                        {conversationInfo.priority}
+                                                    </span>
                                                 </div>
-                                            ))}
+                                            )}
+
+                                            {/* Sentiment */}
+                                            {conversationInfo?.sentiment && conversationInfo.sentiment !== 'unknown' && (
+                                                <div>
+                                                    <p className="text-xs text-slate-500 mb-1">Sentiment</p>
+                                                    <span className={`inline-block px-2 py-1 rounded-md text-xs font-medium capitalize ${
+                                                        conversationInfo.sentiment === 'positive' ? 'bg-green-100 text-green-800' :
+                                                        conversationInfo.sentiment === 'negative' ? 'bg-red-100 text-red-800' :
+                                                        conversationInfo.sentiment === 'neutral' ? 'bg-blue-100 text-blue-800' :
+                                                        'bg-gray-100 text-gray-800'
+                                                    }`}>
+                                                        {conversationInfo.sentiment}
+                                                    </span>
+                                                </div>
+                                            )}
+
+                                            {/* Intent */}
+                                            {conversationInfo?.intent && (
+                                                <div>
+                                                    <p className="text-xs text-slate-500 mb-1">Intent</p>
+                                                    <p className="text-sm text-slate-800">{conversationInfo.intent}</p>
+                                                </div>
+                                            )}
+
+                                            {/* Next Steps */}
+                                            {conversationInfo?.next_step && (
+                                                <div>
+                                                    <p className="text-xs text-slate-500 mb-1">Next Steps</p>
+                                                    <p className="text-sm text-slate-800">{conversationInfo.next_step}</p>
+                                                </div>
+                                            )}
                                         </div>
                                     </div>
-                                )}
 
-                                {/* Messages Count & Time Saved Section */}
-                                <div className="p-6">
-                                    <div className="grid grid-cols-2 gap-4">
-                                        {/* Messages Count */}
-                                        <div className="text-center">
-                                            <div className="flex items-center justify-center gap-1 mb-1">
-                                                <MessageSquare className="h-4 w-4 text-slate-500" />
-                                                <p className="text-xs text-slate-500">Messages</p>
-                                            </div>
-                                            <p className="text-lg font-semibold text-slate-800">{conversationMessages.length}</p>
-                                        </div>
-                                        
-                                        {/* Time Saved */}
-                                        <div className="text-center">
-                                            <div className="flex items-center justify-center gap-1 mb-1">
-                                                <Clock className="h-4 w-4 text-slate-500" />
-                                                <p className="text-xs text-slate-500">Time Saved</p>
-                                            </div>
-                                            <p className="text-lg font-semibold text-blue-600">
-                                                {conversationInfo?.estimated_time_saved ? `${conversationInfo.estimated_time_saved}m` : '0m'}
+                                    {/* Conversation Summary Section */}
+                                    {conversationInfo?.summary && (
+                                        <div className="p-6 border-b">
+                                            <h3 className="text-sm font-semibold text-slate-900 mb-3">Conversation Summary</h3>
+                                            <p className="text-sm text-slate-700 leading-relaxed">
+                                                {conversationInfo.summary}
                                             </p>
                                         </div>
+                                    )}
+
+                                    {/* Tags Section */}
+                                    {conversationInfo?.tags && conversationInfo.tags.length > 0 && (
+                                        <div className="p-6 border-b">
+                                            <h3 className="text-sm font-semibold text-slate-900 mb-3">Tags</h3>
+                                            <div className="flex flex-wrap gap-2">
+                                                {conversationInfo.tags.map((tag, index) => (
+                                                    <span key={index} className="inline-block px-2 py-1 bg-gray-100 text-gray-700 text-xs rounded-md font-medium border-0">
+                                                        {tag}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* Form Fields Section - Keep existing if needed */}
+                                    {conversationFormFields.length > 0 && (
+                                        <div className="p-6 border-b">
+                                            <h3 className="text-sm font-semibold text-slate-900 mb-3">Form Fields</h3>
+                                            <div className="space-y-3">
+                                                {conversationFormFields.map((field) => (
+                                                    <div key={field.field_id} className="bg-slate-50 rounded-md p-3">
+                                                        <h4 className="text-xs font-medium text-slate-600 mb-1">{field.title}</h4>
+                                                        <p className="text-sm text-slate-800 break-words">{field.value}</p>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* Messages Count & Time Saved Section */}
+                                    <div className="p-6">
+                                        <div className="grid grid-cols-2 gap-4">
+                                            {/* Messages Count */}
+                                            <div className="text-center">
+                                                <div className="flex items-center justify-center gap-1 mb-1">
+                                                    <MessageSquare className="h-4 w-4 text-slate-500" />
+                                                    <p className="text-xs text-slate-500">Messages</p>
+                                                </div>
+                                                <p className="text-lg font-semibold text-slate-800">{conversationMessages.length}</p>
+                                            </div>
+                                            
+                                            {/* Time Saved */}
+                                            <div className="text-center">
+                                                <div className="flex items-center justify-center gap-1 mb-1">
+                                                    <Clock className="h-4 w-4 text-slate-500" />
+                                                    <p className="text-xs text-slate-500">Time Saved</p>
+                                                </div>
+                                                <p className="text-lg font-semibold text-blue-600">
+                                                    {conversationInfo?.estimated_time_saved ? `${conversationInfo.estimated_time_saved}m` : '0m'}
+                                                </p>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
-                        </div>
-                    )}
+                        )}
+                    </div>
                 </div>
             </div>
         </MainLayout>
