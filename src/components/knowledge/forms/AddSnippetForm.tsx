@@ -18,10 +18,21 @@ import { Switch } from "@/components/ui/switch";
 const loadPdfJs = async () => {
   const pdfjsLib = await import('pdfjs-dist');
   
-  // Set worker source - using unpkg CDN for reliability
+  // Fix CORS issues with multiple worker source fallbacks
   if (!pdfjsLib.GlobalWorkerOptions.workerSrc) {
-    pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.js`;
+    // Try multiple CDNs for maximum compatibility
+    const workerUrls = [
+      `https://cdn.jsdelivr.net/npm/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.js`,
+      `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/legacy/build/pdf.worker.js`,
+      `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`
+    ];
+    
+    // Use the first URL as default, can be enhanced with testing logic later
+    pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrls[0];
   }
+  
+  console.log('PDF.js loaded with version:', pdfjsLib.version);
+  console.log('Worker source:', pdfjsLib.GlobalWorkerOptions.workerSrc);
   
   return pdfjsLib;
 };
@@ -190,36 +201,123 @@ const AddSnippetForm = ({ onSuccess }: AddSnippetFormProps) => {
 
   const isLoading = isCreatingItem || isAiProcessing;
 
-  // PDF-only extraction using pdfjs-dist
+  // PDF-only extraction using pdfjs-dist with enhanced error handling
   const extractTextFromPDF = async (file: File): Promise<string> => {
+    console.log('Starting PDF extraction for file:', file.name, 'Size:', file.size);
+    
     try {
       // Dynamic import to avoid Vite issues
       const pdfjsLib = await loadPdfJs();
       
       const arrayBuffer = await file.arrayBuffer();
-      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      console.log('File converted to ArrayBuffer, size:', arrayBuffer.byteLength);
+      
+      // Try to load the PDF document with disable worker option as fallback
+      const loadingTask = pdfjsLib.getDocument({ 
+        data: arrayBuffer,
+        verbosity: 0,  // Reduce console noise
+        disableWorker: false,  // Try with worker first
+        isEvalSupported: false  // Disable eval for security
+      });
+      
+      const pdf = await loadingTask.promise;
+      console.log('PDF loaded successfully. Number of pages:', pdf.numPages);
       
       let fullText = '';
       
       // Extract text from each page
       for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
-        const page = await pdf.getPage(pageNum);
-        const textContent = await page.getTextContent();
+        console.log(`Processing page ${pageNum}/${pdf.numPages}`);
         
-        // Combine text items with spaces
-        const pageText = textContent.items
-          .filter((item): item is any => 'str' in item)
-          .map((item: any) => item.str)
-          .join(' ');
-        
-        fullText += pageText + '\n\n';
+        try {
+          const page = await pdf.getPage(pageNum);
+          const textContent = await page.getTextContent();
+          
+          console.log(`Page ${pageNum} has ${textContent.items.length} text items`);
+          
+          // Combine text items with spaces
+          const pageText = textContent.items
+            .filter((item): item is any => 'str' in item && item.str.trim())
+            .map((item: any) => item.str.trim())
+            .join(' ');
+          
+          if (pageText.trim()) {
+            fullText += pageText + '\n\n';
+            console.log(`Page ${pageNum} extracted ${pageText.length} characters`);
+          }
+        } catch (pageError) {
+          console.warn(`Failed to extract text from page ${pageNum}:`, pageError);
+          // Continue with other pages
+        }
       }
       
+      console.log('Total extracted text length:', fullText.length);
       return fullText.trim();
+      
     } catch (error) {
-      console.error('PDF extraction failed:', error);
-      throw new Error('Failed to extract text from PDF. The file may be corrupted or password-protected.');
+      console.error('PDF extraction failed with detailed error:', error);
+      
+      // If worker failed due to CORS, try again without worker
+      if (error instanceof Error && error.message.includes('worker')) {
+        console.log('Worker failed, trying without worker...');
+        try {
+          return await extractTextFromPDFWithoutWorker(file);
+        } catch (fallbackError) {
+          console.error('Fallback extraction also failed:', fallbackError);
+        }
+      }
+      
+      // Provide more specific error messages
+      if (error instanceof Error) {
+        if (error.message.includes('Invalid PDF')) {
+          throw new Error('The file is not a valid PDF document.');
+        } else if (error.message.includes('password')) {
+          throw new Error('This PDF is password-protected and cannot be processed.');
+        } else if (error.message.includes('worker') || error.message.includes('CORS')) {
+          throw new Error('PDF processing temporarily unavailable. Please try again or contact support.');
+        } else {
+          throw new Error(`PDF processing error: ${error.message}`);
+        }
+      } else {
+        throw new Error('Unknown error occurred while processing the PDF.');
+      }
     }
+  };
+
+  // Fallback extraction without worker for CORS issues
+  const extractTextFromPDFWithoutWorker = async (file: File): Promise<string> => {
+    console.log('Attempting PDF extraction without worker...');
+    
+    const pdfjsLib = await import('pdfjs-dist');
+    const arrayBuffer = await file.arrayBuffer();
+    
+    const loadingTask = pdfjsLib.getDocument({ 
+      data: arrayBuffer,
+      verbosity: 0,
+      disableWorker: true,  // Force disable worker
+      isEvalSupported: false
+    });
+    
+    const pdf = await loadingTask.promise;
+    console.log('PDF loaded without worker. Number of pages:', pdf.numPages);
+    
+    let fullText = '';
+    
+    for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+      const page = await pdf.getPage(pageNum);
+      const textContent = await page.getTextContent();
+      
+      const pageText = textContent.items
+        .filter((item): item is any => 'str' in item && item.str.trim())
+        .map((item: any) => item.str.trim())
+        .join(' ');
+      
+      if (pageText.trim()) {
+        fullText += pageText + '\n\n';
+      }
+    }
+    
+    return fullText.trim();
   };
 
   const handleExtractFromFile = () => {
