@@ -670,17 +670,17 @@ const InboxNew = () => {
             
             {/* Fixed Filter Row */}
             <div className="flex-shrink-0 border-b bg-white px-6 py-4">
-                <div className="flex items-center justify-between">
-                    {/* Filters and Search - Left side */}
-                    <div className="flex flex-wrap items-center gap-4">
+                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                    {/* Filters and Search - Left side on desktop, stacked on mobile */}
+                    <div className="flex flex-col sm:flex-row flex-wrap items-start sm:items-center gap-4">
                         {/* Search */}
-                        <div className="relative">
+                        <div className="relative w-full sm:w-64">
                             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
                             <Input
                                 placeholder="Search conversations..."
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
-                                className="pl-10 w-64 bg-white border-gray-300"
+                                className="pl-10 w-full bg-white border-gray-300"
                             />
                         </div>
 
@@ -716,10 +716,11 @@ const InboxNew = () => {
                             variant={showHighPriority ? "default" : "outline"}
                             size="sm"
                             onClick={() => setShowHighPriority(!showHighPriority)}
-                            className="flex items-center gap-2 border-gray-300"
+                            className="flex items-center gap-2 border-gray-300 whitespace-nowrap"
                         >
                             <AlertTriangle className="h-4 w-4" />
-                            High Priority
+                            <span className="hidden sm:inline">High Priority</span>
+                            <span className="sm:hidden">Priority</span>
                         </Button>
 
                         {/* Sentiment Filter */}
@@ -739,8 +740,8 @@ const InboxNew = () => {
                         </div>
                     </div>
 
-                    {/* Results Count - Right side */}
-                    <div className="flex items-center">
+                    {/* Results Count - Right side on desktop, below on mobile */}
+                    <div className="flex items-center justify-end lg:justify-start">
                         <p className="text-sm text-gray-600">
                             {filteredConversations.length} conversations
                         </p>
@@ -749,8 +750,12 @@ const InboxNew = () => {
             </div>
 
             <div className="flex w-full" style={{ height: 'calc(100vh - 73px - 72px)' }}>
-                {/* Left column - Conversation list (25%) */}
-                <div className="w-1/4 border-r flex flex-col bg-white">
+                {/* Left column - Conversation list (25% on desktop, full width on mobile if no conversation selected) */}
+                <div className={`${
+                    selectedConversationId 
+                        ? 'hidden md:flex md:w-1/4' 
+                        : 'w-full md:w-1/4'
+                } border-r flex-col bg-white`}>
                     <div className="flex-1 overflow-auto min-h-0">
                         {isLoading ? (
                             <div className="flex justify-center py-12">
@@ -821,8 +826,12 @@ const InboxNew = () => {
                     </div>
                 </div>
 
-                {/* Middle column - Chat messages (45%) */}
-                <div className="w-[45%] flex flex-col bg-white">
+                {/* Middle column - Chat messages (45% on desktop, full width on mobile when conversation selected) */}
+                <div className={`${
+                    selectedConversationId 
+                        ? 'w-full md:w-[45%]' 
+                        : 'hidden md:flex md:w-[45%]'
+                } flex-col bg-white relative`}>
                     {!selectedConversationId ? (
                         <div className="flex-1 flex items-center justify-center p-6 text-center">
                             <div>
@@ -839,9 +848,19 @@ const InboxNew = () => {
                         </div>
                     ) : (
                         <div className="flex flex-col h-full relative">
-                            {/* Conversation header */}
+                            {/* Conversation header with back button on mobile */}
                             <div className="p-4 border-b bg-white flex items-center justify-between flex-shrink-0">
                                 <div className="flex items-center gap-3">
+                                    {/* Back button for mobile */}
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => setSelectedConversationId(null)}
+                                        className="md:hidden p-2"
+                                    >
+                                        <ArrowRight className="h-4 w-4 rotate-180" />
+                                    </Button>
+                                    
                                     <Avatar className="h-12 w-12 border-2 border-blue-100">
                                         {conversationInfo?.avatar_url ? (
                                             <AvatarImage src={conversationInfo.avatar_url} alt={conversationInfo.agent_name || "Agent"} />
@@ -868,13 +887,25 @@ const InboxNew = () => {
                                         </div>
                                     </div>
                                 </div>
-                                <div>
+                                <div className="flex items-center gap-2">
                                     <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium capitalize ${conversationInfo?.state === 'completed'
                                         ? 'bg-emerald-100 text-emerald-800'
                                         : 'bg-amber-100 text-amber-800'
                                         }`}>
                                         {conversationInfo?.state || 'open'}
                                     </span>
+                                    
+                                    {/* Details toggle for mobile */}
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        className="md:hidden"
+                                        onClick={() => {
+                                            // Toggle details panel on mobile - you can implement this state
+                                        }}
+                                    >
+                                        <Info className="h-4 w-4" />
+                                    </Button>
                                 </div>
                             </div>
 
@@ -892,8 +923,12 @@ const InboxNew = () => {
                     )}
                 </div>
 
-                {/* Right column - Summary and details (30%) */}
-                <div className="w-[30%] flex flex-col border-l bg-white">
+                {/* Right column - Details (30% on desktop, hidden on mobile) */}
+                <div className={`${
+                    selectedConversationId 
+                        ? 'hidden lg:flex lg:w-[30%]' 
+                        : 'hidden lg:flex lg:w-[30%]'
+                } flex-col border-l bg-white`}>
                     {!selectedConversationId ? (
                         <div className="flex-1 flex items-center justify-center p-6 text-center">
                             <div>

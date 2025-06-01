@@ -318,17 +318,17 @@ export default function Contacts() {
       <div className="flex flex-col h-full">
         {/* Filters Section - Fixed at top */}
         <div className="flex-shrink-0 p-6 pb-0">
-          <div className="flex items-center justify-between">
-            {/* Filters and Search - Left side */}
-            <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            {/* Filters and Search - Left side on desktop, stacked on mobile */}
+            <div className="flex flex-col sm:flex-row flex-wrap items-start sm:items-center gap-4">
               {/* Search */}
-              <div className="relative">
+              <div className="relative w-full sm:w-64">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
                 <Input
                   placeholder="By name, email, phone..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10 w-64 bg-white border-gray-300"
+                  className="pl-10 w-full bg-white border-gray-300"
                 />
               </div>
 
@@ -346,10 +346,11 @@ export default function Contacts() {
                 variant={showHighPriority ? "default" : "outline"}
                 size="sm"
                 onClick={() => setShowHighPriority(!showHighPriority)}
-                className="flex items-center gap-2 border-gray-300"
+                className="flex items-center gap-2 border-gray-300 whitespace-nowrap"
               >
                 <AlertTriangle className="h-4 w-4" />
-                High Priority
+                <span className="hidden sm:inline">High Priority</span>
+                <span className="sm:hidden">Priority</span>
               </Button>
 
               {/* Sentiment Filter */}
@@ -370,8 +371,8 @@ export default function Contacts() {
               </div>
             </div>
 
-            {/* Results Count - Right side */}
-            <div className="flex items-center">
+            {/* Results Count - Right side on desktop, below on mobile */}
+            <div className="flex items-center justify-end lg:justify-start">
               <p className="text-sm text-gray-600">
                 {filteredAndSortedContacts.length} contacts
               </p>
@@ -383,7 +384,7 @@ export default function Contacts() {
         <div className="flex-1 p-6 pt-6 overflow-hidden">
           <div className="bg-white rounded-lg border shadow-sm h-full flex flex-col">
             {/* Table Header - Fixed */}
-            <div className="flex-shrink-0">
+            <div className="flex-shrink-0 overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow className="bg-gray-50 border-b">
@@ -424,7 +425,7 @@ export default function Contacts() {
                         </span>
                       </Button>
                     </TableHead>
-                    <TableHead className="min-w-[200px] text-xs font-medium text-[#667085]">
+                    <TableHead className="min-w-[200px] text-xs font-medium text-[#667085] hidden lg:table-cell">
                       <Button
                         variant="ghost"
                         onClick={() => handleSort('intent')}
@@ -436,8 +437,8 @@ export default function Contacts() {
                         </span>
                       </Button>
                     </TableHead>
-                    <TableHead className="min-w-[200px] text-xs font-medium text-[#667085]">Next Steps</TableHead>
-                    <TableHead className="min-w-[100px] text-xs font-medium text-[#667085]">
+                    <TableHead className="min-w-[200px] text-xs font-medium text-[#667085] hidden lg:table-cell">Next Steps</TableHead>
+                    <TableHead className="min-w-[100px] text-xs font-medium text-[#667085] hidden md:table-cell">
                       <Button
                         variant="ghost"
                         onClick={() => handleSort('sentiment')}
@@ -449,7 +450,7 @@ export default function Contacts() {
                         </span>
                       </Button>
                     </TableHead>
-                    <TableHead className="min-w-[150px] text-xs font-medium text-[#667085]">Tags</TableHead>
+                    <TableHead className="min-w-[150px] text-xs font-medium text-[#667085] hidden lg:table-cell">Tags</TableHead>
                   </TableRow>
                 </TableHeader>
               </Table>
@@ -482,9 +483,9 @@ export default function Contacts() {
                               {contact.name || "Anonymous"}
                             </Link>
                             <div className="text-sm text-gray-500 space-y-0.5">
-                              <div>{contact.email}</div>
+                              <div className="truncate">{contact.email}</div>
                               {contact.user_phone && (
-                                <div>{contact.user_phone}</div>
+                                <div className="truncate">{contact.user_phone}</div>
                               )}
                             </div>
                           </div>
@@ -519,22 +520,22 @@ export default function Contacts() {
                         )}
                       </TableCell>
 
-                      {/* Intent Column */}
-                      <TableCell className="py-4">
+                      {/* Intent Column - Hidden on mobile */}
+                      <TableCell className="py-4 hidden lg:table-cell">
                         <div className="text-sm text-gray-700 max-w-[200px] truncate" title={contact.intent || ""}>
                           {contact.intent || <span className="text-gray-400">-</span>}
                         </div>
                       </TableCell>
 
-                      {/* Next Steps Column */}
-                      <TableCell className="py-4">
+                      {/* Next Steps Column - Hidden on mobile */}
+                      <TableCell className="py-4 hidden lg:table-cell">
                         <div className="text-sm text-gray-700 max-w-[200px] truncate" title={contact.next_step || ""}>
                           {contact.next_step || <span className="text-gray-400">-</span>}
                         </div>
                       </TableCell>
 
-                      {/* Sentiment Column */}
-                      <TableCell className="py-4">
+                      {/* Sentiment Column - Hidden on small screens */}
+                      <TableCell className="py-4 hidden md:table-cell">
                         {contact.sentiment ? (
                           <Badge variant={getSentimentVariant(contact.sentiment).variant} className={getSentimentVariant(contact.sentiment).className}>
                             {contact.sentiment}
@@ -544,8 +545,8 @@ export default function Contacts() {
                         )}
                       </TableCell>
 
-                      {/* Tags Column */}
-                      <TableCell className="py-4">
+                      {/* Tags Column - Hidden on mobile */}
+                      <TableCell className="py-4 hidden lg:table-cell">
                         <div className="flex flex-wrap gap-1">
                           {contact.tags && contact.tags.length > 0 ? (
                             contact.tags.slice(0, 2).map((tag, index) => (
