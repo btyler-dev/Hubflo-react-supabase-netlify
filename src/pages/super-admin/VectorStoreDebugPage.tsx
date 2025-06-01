@@ -88,23 +88,26 @@ const VectorStoreDebugPage = () => {
     setIsDialogOpen(true);
 
     try {
-      // Call your edge function to list vector store files
-      const response = await fetch("/api/admin/vector-store-files", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          vectorStoreId: vectorStore.vector_store_id,
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error(`Failed to fetch files: ${response.statusText}`);
+      // Get the current session
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session?.access_token) {
+        throw new Error("No valid session");
       }
 
-      const filesData = await response.json();
-      setVectorStoreFiles(filesData);
+      // Call the Supabase Edge Function
+      const { data, error } = await supabase.functions.invoke("admin-vector-store-debug", {
+        body: {
+          action: "listVectorStoreFiles",
+          vectorStoreId: vectorStore.vector_store_id,
+        },
+      });
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      setVectorStoreFiles(data);
     } catch (error) {
       console.error("Error fetching vector store files:", error);
       toast({
