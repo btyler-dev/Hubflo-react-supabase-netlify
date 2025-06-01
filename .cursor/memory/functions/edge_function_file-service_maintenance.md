@@ -1,7 +1,7 @@
 # Edge Function: file-service Maintenance
 
 **Created:** 2024-12-XX
-**Last Updated:** 2024-12-XX
+**Last Updated:** 2025-01-06
 
 ## Overview
 
@@ -32,8 +32,26 @@ The `file-service` Edge Function handles file uploads to OpenAI and vector store
 
 - **Endpoint**: `POST /functions/v1/file-service` (multipart/form-data)
 - **Purpose**: Upload files to OpenAI with `purpose="assistants"`
-- **Supported**: PDF files up to 20MB
+- **Supported File Types**:
+  - `.pdf` (application/pdf) - up to 20MB
+  - `.txt` (text/plain) - up to 20MB, preprocessed for encoding issues
+  - `.doc` (application/msword) - up to 20MB, preprocessed to text
+  - `.docx` (application/vnd.openxmlformats-officedocument.wordprocessingml.document) - up to 20MB
 - **Returns**: OpenAI file ID for vector store attachment
+
+### 2. File Preprocessing
+
+**New Feature (2025-01-06)**: Automatic text extraction for problematic file types
+
+- **Text Files (.txt)**: Extracted and re-uploaded to handle encoding issues
+- **DOC Files (.doc)**: Converted to text format for OpenAI compatibility
+- **PDF Files**: Can be forced to text extraction with `FORCE_PDF_TEXT_EXTRACTION=true` environment variable
+- **DOCX Files**: Sent directly to OpenAI (generally well-supported)
+
+**Benefits**:
+- Solves encoding issues with UTF-16, ANSI, and other non-UTF-8 text files
+- Enables support for legacy .doc format
+- Provides fallback for PDFs that fail OpenAI's parser
 
 ### 2. Vector Store Operations
 

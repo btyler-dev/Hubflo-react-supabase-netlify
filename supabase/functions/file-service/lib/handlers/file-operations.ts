@@ -18,6 +18,57 @@ import {
 import type { FileUploadRequest } from "../types.ts";
 
 /**
+ * Determines if a file should be preprocessed based on its type
+ * Returns true for file types that often have issues with OpenAI's parser
+ */
+function shouldPreprocessFile(fileName: string, mimeType: string): boolean {
+  const fileExtension = fileName.toLowerCase().match(/\.[^.]+$/)?.[0];
+  
+  // Always preprocess .txt files to ensure proper encoding
+  if (fileExtension === '.txt' || mimeType === 'text/plain') {
+    return true;
+  }
+  
+  // Preprocess .doc files as they're not directly supported by OpenAI
+  if (fileExtension === '.doc' || mimeType === 'application/msword') {
+    return true;
+  }
+  
+  // For now, let .docx and .pdf go through directly to OpenAI
+  // We can change this if we see issues
+  // You can set FORCE_PDF_TEXT_EXTRACTION=true in env to force PDF text extraction
+  if ((fileExtension === '.pdf' || mimeType === 'application/pdf') && 
+      Deno.env.get('FORCE_PDF_TEXT_EXTRACTION') === 'true') {
+    return true;
+  }
+  
+  return false;
+}
+
+/**
+ * Extracts text content from a file
+ * For now, only handles text files - can be extended for other formats
+ */
+async function extractTextFromFile(file: File): Promise<string | null> {
+  try {
+    // For text files, just read the content
+    if (file.type === 'text/plain' || file.name.toLowerCase().endsWith('.txt')) {
+      const text = await file.text();
+      return text;
+    }
+    
+    // For .doc files, we would need a proper parser
+    // For now, return null to indicate we can't extract
+    // In production, you'd want to use a library like mammoth.js or similar
+    console.log(`[DEBUG] Text extraction not implemented for file type: ${file.type}`);
+    return null;
+  } catch (error) {
+    console.error("[ERROR] Failed to extract text from file:", error);
+    return null;
+  }
+}
+
+/**
  * Handles file upload to OpenAI with optional vector store attachment
  */
 export async function handleFileUpload(
@@ -40,9 +91,29 @@ export async function handleFileUpload(
     }, source: ${sourceType || "unknown"}, agent: ${agentId || "none"}, org: ${organizationId || "none"}`
   );
 
+  // Check if we should preprocess this file
+  const shouldPreprocess = shouldPreprocessFile(file.name, file.type);
+  let fileToUpload: File = file;
+  let extractedText: string | null = null;
+  
+  if (shouldPreprocess) {
+    console.log(`[DEBUG] Preprocessing file: ${file.name}`);
+    extractedText = await extractTextFromFile(file);
+    
+    if (extractedText) {
+      // Create a new text file with the extracted content
+      const textFileName = file.name.replace(/\.[^.]+$/, '') + '_extracted.txt';
+      const textBlob = new Blob([extractedText], { type: 'text/plain' });
+      fileToUpload = new File([textBlob], textFileName, { type: 'text/plain' });
+      console.log(`[DEBUG] Created extracted text file: ${textFileName}`);
+    } else {
+      console.log(`[DEBUG] Could not extract text, uploading original file`);
+    }
+  }
+
   // Prepare form data for OpenAI
   const openAIFormData = new FormData();
-  openAIFormData.append("file", file);
+  openAIFormData.append("file", fileToUpload);
   openAIFormData.append("purpose", purpose);
 
   // Upload to OpenAI
