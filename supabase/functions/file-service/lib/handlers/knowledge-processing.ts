@@ -21,6 +21,10 @@ import {
   handleCreateAgentVectorStore 
 } from "./vector-store-operations.ts";
 
+// Import text extraction libraries
+import { pdfText } from "jsr:@pdf/pdftext@1.3.2";
+// Note: mammoth.js would need to be imported via npm: for .docx files
+
 /**
  * Handles unified processing of any knowledge item type for AI
  */
@@ -155,8 +159,8 @@ async function processKnowledgeItemForAI(
     let formData = new FormData();
 
     if (knowledgeItem.file_path) {
-      // File-based: Download from Supabase storage and preserve binary data
-      console.log(`[DEBUG] Downloading file from storage: ${knowledgeItem.file_path}`);
+      // TEMPORARY TEST: Extract text from file instead of uploading binary
+      console.log(`[DEBUG] Downloading and extracting text from file: ${knowledgeItem.file_path}`);
       
       const { data: fileData, error: downloadError } = await supabase.storage
         .from("knowledge_files")
@@ -166,43 +170,34 @@ async function processKnowledgeItemForAI(
         throw new Error(`Failed to download file: ${downloadError?.message || "File not found"}`);
       }
 
-      // Preserve original file data and MIME type
+      // Extract text content from the file
       const filename = knowledgeItem.file_name || `file_${knowledgeItem.id}`;
-      const mimeType = getMimeType(filename);
+      const extractedText = await extractTextFromFile(fileData, filename);
       
-      console.log(`[DEBUG] Preserving binary file (${fileData.size} bytes) as ${filename} with MIME type ${mimeType}`);
+      console.log(`[DEBUG] Extracted ${extractedText.length} characters from ${filename}`);
       
-      // Create file with proper MIME type, preserving binary data
-      const file = new File([fileData], filename, { type: mimeType });
-      formData.append("file", file);
+      // Create a text file with the extracted content
+      const textBlob = new Blob([extractedText], { type: 'text/plain' });
+      formData.append("file", textBlob, `${filename}_extracted.txt`);
+      formData.append("purpose", "user_data");
       
     } else if (knowledgeItem.content) {
-      // Content-based: Use content field (snippets, links)
-      console.log(`[DEBUG] Using content field, length: ${knowledgeItem.content.length}`);
+      // Content-based: Create text file from content
+      console.log(`[DEBUG] Processing content-based item with ${knowledgeItem.content.length} characters`);
       
-      // Combine title, description, and content for better AI context
-      const parts = [];
-      if (knowledgeItem.title) parts.push(knowledgeItem.title);
-      if (knowledgeItem.description) parts.push(knowledgeItem.description);
-      parts.push(knowledgeItem.content);
+      const textBlob = new Blob([knowledgeItem.content], { type: 'text/plain' });
+      const filename = knowledgeItem.title ? 
+        `${knowledgeItem.title.replace(/[^a-zA-Z0-9]/g, '_')}.txt` : 
+        `content_${knowledgeItem.id}.txt`;
       
-      const content = parts.join('\n\n');
-      const filename = `${knowledgeItem.type}_${knowledgeItem.id}_${Date.now()}.txt`;
-      
-      console.log(`[DEBUG] Prepared content (${content.length} chars) as ${filename}`);
-      
-      // Create text file
-      const textBlob = new Blob([content], { type: "text/plain" });
-      const file = new File([textBlob], filename, { type: "text/plain" });
-      formData.append("file", file);
+      formData.append("file", textBlob, filename);
+      formData.append("purpose", "user_data");
       
     } else {
-      throw new Error("No content available - item has neither file_path nor content");
+      throw new Error("Knowledge item has neither file_path nor content");
     }
 
     // Step 2: Upload to OpenAI Files API
-    formData.append("purpose", "user_data");
-
     console.log(`[DEBUG] Uploading to OpenAI Files API`);
 
     const uploadResponse = await fetch(getOpenAIURL(OPENAI_CONFIG.ENDPOINTS.FILES), {
@@ -398,19 +393,53 @@ function getMimeType(filename: string): string {
     'html': 'text/html',
     'css': 'text/css',
     'js': 'text/javascript',
+    'ts': 'text/typescript',
     'json': 'application/json',
-    'py': 'text/x-python',
-    'java': 'text/x-java',
-    'cpp': 'text/x-c++',
-    'c': 'text/x-c',
-    'cs': 'text/x-csharp',
-    'php': 'text/x-php',
-    'rb': 'text/x-ruby',
-    'go': 'text/x-golang',
-    'ts': 'application/typescript',
-    'sh': 'application/x-sh',
-    'tex': 'text/x-tex'
+    'xml': 'application/xml'
   };
-  
+
   return mimeTypes[extension || ''] || 'application/octet-stream';
+}
+
+/**
+ * Extract text content from different file types
+ */
+async function extractTextFromFile(fileData: Blob, filename: string): Promise<string> {
+  const extension = filename.toLowerCase().split('.').pop();
+  
+  try {
+    switch (extension) {
+      case 'pdf':
+        // Use @pdf/pdftext for PDF extraction
+        const pdfBuffer = new Uint8Array(await fileData.arrayBuffer());
+        const pdfPages = await pdfText(pdfBuffer);
+        // Combine all pages
+        return Object.values(pdfPages).join('\n\n');
+        
+      case 'txt':
+      case 'md':
+      case 'html':
+      case 'css':
+      case 'js':
+      case 'ts':
+      case 'json':
+      case 'xml':
+        // Plain text files
+        return await fileData.text();
+        
+      case 'doc':
+      case 'docx':
+        // For now, just try to extract as text (could be enhanced with mammoth.js)
+        // This is a fallback - in production we'd use mammoth.js
+        console.log(`[WARNING] DOCX extraction not fully implemented yet for file: ${filename}`);
+        return await fileData.text();
+        
+      default:
+        console.log(`[WARNING] Unsupported file type for text extraction: ${extension}`);
+        return `[Content from ${filename} - text extraction not supported for this file type]`;
+    }
+  } catch (error) {
+    console.error(`[ERROR] Failed to extract text from ${filename}:`, error);
+    return `[Error extracting text from ${filename}]`;
+  }
 } 
