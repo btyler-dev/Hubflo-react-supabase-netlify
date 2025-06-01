@@ -64,7 +64,7 @@ const VectorStoreDebugPage = () => {
         .select(`
           *,
           organizations!vector_store_mappings_organization_id_fkey(name),
-          agents!vector_store_mappings_agent_id_fkey(name)
+          agents!vector_store_mappings_agent_id_fkey(agent_name)
         `)
         .order("created_at", { ascending: false });
 
@@ -77,7 +77,7 @@ const VectorStoreDebugPage = () => {
         vector_store_id: item.vector_store_id,
         created_at: item.created_at || "",
         organization_name: (item.organizations as any)?.name || "Unknown Organization",
-        agent_name: item.agent_id && (item.agents as any)?.name ? (item.agents as any).name : undefined,
+        agent_name: item.agent_id && (item.agents as any)?.agent_name ? (item.agents as any).agent_name : undefined,
       })) as VectorStoreData[];
     },
   });
