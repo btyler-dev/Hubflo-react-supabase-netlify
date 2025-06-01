@@ -152,11 +152,10 @@ async function processKnowledgeItemForAI(
     console.log(`[DEBUG] Starting AI processing for ${knowledgeItem.type} item: ${knowledgeItem.id}`);
 
     // Step 1: Prepare content based on type
-    let content: string;
-    let filename: string;
+    let formData = new FormData();
 
     if (knowledgeItem.file_path) {
-      // File-based: Download from Supabase storage
+      // File-based: Download from Supabase storage and preserve binary data
       console.log(`[DEBUG] Downloading file from storage: ${knowledgeItem.file_path}`);
       
       const { data: fileData, error: downloadError } = await supabase.storage
@@ -167,8 +166,15 @@ async function processKnowledgeItemForAI(
         throw new Error(`Failed to download file: ${downloadError?.message || "File not found"}`);
       }
 
-      content = await fileData.text();
-      filename = knowledgeItem.file_name || `file_${knowledgeItem.id}.txt`;
+      // Preserve original file data and MIME type
+      const filename = knowledgeItem.file_name || `file_${knowledgeItem.id}`;
+      const mimeType = getMimeType(filename);
+      
+      console.log(`[DEBUG] Preserving binary file (${fileData.size} bytes) as ${filename} with MIME type ${mimeType}`);
+      
+      // Create file with proper MIME type, preserving binary data
+      const file = new File([fileData], filename, { type: mimeType });
+      formData.append("file", file);
       
     } else if (knowledgeItem.content) {
       // Content-based: Use content field (snippets, links)
@@ -180,22 +186,24 @@ async function processKnowledgeItemForAI(
       if (knowledgeItem.description) parts.push(knowledgeItem.description);
       parts.push(knowledgeItem.content);
       
-      content = parts.join('\n\n');
-      filename = `${knowledgeItem.type}_${knowledgeItem.id}_${Date.now()}.txt`;
+      const content = parts.join('\n\n');
+      const filename = `${knowledgeItem.type}_${knowledgeItem.id}_${Date.now()}.txt`;
+      
+      console.log(`[DEBUG] Prepared content (${content.length} chars) as ${filename}`);
+      
+      // Create text file
+      const textBlob = new Blob([content], { type: "text/plain" });
+      const file = new File([textBlob], filename, { type: "text/plain" });
+      formData.append("file", file);
       
     } else {
       throw new Error("No content available - item has neither file_path nor content");
     }
 
-    console.log(`[DEBUG] Prepared content (${content.length} chars) as ${filename}`);
-
     // Step 2: Upload to OpenAI Files API
-    const textBlob = new Blob([content], { type: "text/plain" });
-    const formData = new FormData();
-    formData.append("file", new File([textBlob], filename, { type: "text/plain" }));
     formData.append("purpose", "user_data");
 
-    console.log(`[DEBUG] Uploading to OpenAI as ${filename}`);
+    console.log(`[DEBUG] Uploading to OpenAI Files API`);
 
     const uploadResponse = await fetch(getOpenAIURL(OPENAI_CONFIG.ENDPOINTS.FILES), {
       method: "POST",
@@ -372,4 +380,37 @@ async function updateKnowledgeItemFileId(
   } catch (error) {
     console.error(`[DEBUG] Error updating file ID for ${knowledgeItemId}:`, error);
   }
+}
+
+/**
+ * Helper function to get MIME type based on file extension
+ */
+function getMimeType(filename: string): string {
+  const extension = filename.toLowerCase().split('.').pop();
+  
+  const mimeTypes: Record<string, string> = {
+    'pdf': 'application/pdf',
+    'doc': 'application/msword',
+    'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    'txt': 'text/plain',
+    'md': 'text/markdown',
+    'html': 'text/html',
+    'css': 'text/css',
+    'js': 'text/javascript',
+    'json': 'application/json',
+    'py': 'text/x-python',
+    'java': 'text/x-java',
+    'cpp': 'text/x-c++',
+    'c': 'text/x-c',
+    'cs': 'text/x-csharp',
+    'php': 'text/x-php',
+    'rb': 'text/x-ruby',
+    'go': 'text/x-golang',
+    'ts': 'application/typescript',
+    'sh': 'application/x-sh',
+    'tex': 'text/x-tex'
+  };
+  
+  return mimeTypes[extension || ''] || 'application/octet-stream';
 } 
