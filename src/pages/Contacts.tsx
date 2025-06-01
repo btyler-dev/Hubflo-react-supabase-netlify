@@ -315,9 +315,9 @@ export default function Contacts() {
     <MainLayout>
       <PageHeader title="Contacts" />
       
-      <div className="flex-1 p-6">
-        {/* Filters Section - All on same row */}
-        <div className="mb-6">
+      <div className="flex flex-col h-full">
+        {/* Filters Section - Fixed at top */}
+        <div className="flex-shrink-0 p-6 pb-0">
           <div className="flex items-center justify-between">
             {/* Results Count - Left side */}
             <div className="flex items-center">
@@ -379,199 +379,206 @@ export default function Contacts() {
           </div>
         </div>
 
-        {/* Table */}
-        <div className="bg-white rounded-lg border shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-gray-50 border-b">
-                  <TableHead className="min-w-[250px] text-xs font-medium text-[#667085] py-4">Name</TableHead>
-                  <TableHead className="min-w-[120px] text-xs font-medium text-[#667085]">
-                    <Button
-                      variant="ghost"
-                      onClick={() => handleSort('date')}
-                      className="h-auto p-0 text-xs font-medium text-[#667085] hover:bg-transparent hover:text-gray-900"
-                    >
-                      Added on 
-                      <span className="ml-1 text-[#667085]">
-                        {getSortIcon('date')}
-                      </span>
-                    </Button>
-                  </TableHead>
-                  <TableHead className="min-w-[100px] text-xs font-medium text-[#667085]">
-                    <Button
-                      variant="ghost"
-                      onClick={() => handleSort('type')}
-                      className="h-auto p-0 text-xs font-medium text-[#667085] hover:bg-transparent hover:text-gray-900"
-                    >
-                      Type 
-                      <span className="ml-1 text-[#667085]">
-                        {getSortIcon('type')}
-                      </span>
-                    </Button>
-                  </TableHead>
-                  <TableHead className="min-w-[100px] text-xs font-medium text-[#667085]">
-                    <Button
-                      variant="ghost"
-                      onClick={() => handleSort('priority')}
-                      className="h-auto p-0 text-xs font-medium text-[#667085] hover:bg-transparent hover:text-gray-900"
-                    >
-                      Priority 
-                      <span className="ml-1 text-[#667085]">
-                        {getSortIcon('priority')}
-                      </span>
-                    </Button>
-                  </TableHead>
-                  <TableHead className="min-w-[200px] text-xs font-medium text-[#667085]">
-                    <Button
-                      variant="ghost"
-                      onClick={() => handleSort('intent')}
-                      className="h-auto p-0 text-xs font-medium text-[#667085] hover:bg-transparent hover:text-gray-900"
-                    >
-                      Intent 
-                      <span className="ml-1 text-[#667085]">
-                        {getSortIcon('intent')}
-                      </span>
-                    </Button>
-                  </TableHead>
-                  <TableHead className="min-w-[200px] text-xs font-medium text-[#667085]">Next Steps</TableHead>
-                  <TableHead className="min-w-[100px] text-xs font-medium text-[#667085]">
-                    <Button
-                      variant="ghost"
-                      onClick={() => handleSort('sentiment')}
-                      className="h-auto p-0 text-xs font-medium text-[#667085] hover:bg-transparent hover:text-gray-900"
-                    >
-                      Sentiment 
-                      <span className="ml-1 text-[#667085]">
-                        {getSortIcon('sentiment')}
-                      </span>
-                    </Button>
-                  </TableHead>
-                  <TableHead className="min-w-[150px] text-xs font-medium text-[#667085]">Tags</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredAndSortedContacts.map((contact) => (
-                  <TableRow key={contact.id} className="hover:bg-gray-50 border-b border-gray-100">
-                    {/* Name Column with Avatar */}
-                    <TableCell className="py-4">
-                      <div className="flex items-center gap-3">
-                        {/* Circular Avatar */}
-                        <div className={`
-                          w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold text-sm
-                          ${getAvatarColor(contact.name || "Anonymous")}
-                        `}>
-                          {getInitials(contact.name || "Anonymous")}
-                        </div>
-                        
-                        {/* Name and Details */}
-                        <div className="flex flex-col">
-                          <Link
-                            to={`/chat/${contact.conversation_id}`}
-                            className="font-medium text-gray-900 hover:underline hover:text-blue-600 transition-colors"
-                            style={{ fontWeight: 500 }}
-                          >
-                            {contact.name || "Anonymous"}
-                          </Link>
-                          <div className="text-sm text-gray-500 space-y-0.5">
-                            <div>{contact.email}</div>
-                            {contact.user_phone && (
-                              <div>{contact.user_phone}</div>
-                            )}
+        {/* Scrollable Table Container */}
+        <div className="flex-1 p-6 pt-6 overflow-hidden">
+          <div className="bg-white rounded-lg border shadow-sm h-full flex flex-col">
+            {/* Table Header - Fixed */}
+            <div className="flex-shrink-0">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-gray-50 border-b">
+                    <TableHead className="min-w-[250px] text-xs font-medium text-[#667085] py-4">Name</TableHead>
+                    <TableHead className="min-w-[120px] text-xs font-medium text-[#667085]">
+                      <Button
+                        variant="ghost"
+                        onClick={() => handleSort('date')}
+                        className="h-auto p-0 text-xs font-medium text-[#667085] hover:bg-transparent hover:text-gray-900"
+                      >
+                        Added on 
+                        <span className="ml-1 text-[#667085]">
+                          {getSortIcon('date')}
+                        </span>
+                      </Button>
+                    </TableHead>
+                    <TableHead className="min-w-[100px] text-xs font-medium text-[#667085]">
+                      <Button
+                        variant="ghost"
+                        onClick={() => handleSort('type')}
+                        className="h-auto p-0 text-xs font-medium text-[#667085] hover:bg-transparent hover:text-gray-900"
+                      >
+                        Type 
+                        <span className="ml-1 text-[#667085]">
+                          {getSortIcon('type')}
+                        </span>
+                      </Button>
+                    </TableHead>
+                    <TableHead className="min-w-[100px] text-xs font-medium text-[#667085]">
+                      <Button
+                        variant="ghost"
+                        onClick={() => handleSort('priority')}
+                        className="h-auto p-0 text-xs font-medium text-[#667085] hover:bg-transparent hover:text-gray-900"
+                      >
+                        Priority 
+                        <span className="ml-1 text-[#667085]">
+                          {getSortIcon('priority')}
+                        </span>
+                      </Button>
+                    </TableHead>
+                    <TableHead className="min-w-[200px] text-xs font-medium text-[#667085]">
+                      <Button
+                        variant="ghost"
+                        onClick={() => handleSort('intent')}
+                        className="h-auto p-0 text-xs font-medium text-[#667085] hover:bg-transparent hover:text-gray-900"
+                      >
+                        Intent 
+                        <span className="ml-1 text-[#667085]">
+                          {getSortIcon('intent')}
+                        </span>
+                      </Button>
+                    </TableHead>
+                    <TableHead className="min-w-[200px] text-xs font-medium text-[#667085]">Next Steps</TableHead>
+                    <TableHead className="min-w-[100px] text-xs font-medium text-[#667085]">
+                      <Button
+                        variant="ghost"
+                        onClick={() => handleSort('sentiment')}
+                        className="h-auto p-0 text-xs font-medium text-[#667085] hover:bg-transparent hover:text-gray-900"
+                      >
+                        Sentiment 
+                        <span className="ml-1 text-[#667085]">
+                          {getSortIcon('sentiment')}
+                        </span>
+                      </Button>
+                    </TableHead>
+                    <TableHead className="min-w-[150px] text-xs font-medium text-[#667085]">Tags</TableHead>
+                  </TableRow>
+                </TableHeader>
+              </Table>
+            </div>
+
+            {/* Scrollable Table Body */}
+            <div className="flex-1 overflow-auto">
+              <Table>
+                <TableBody>
+                  {filteredAndSortedContacts.map((contact) => (
+                    <TableRow key={contact.id} className="hover:bg-gray-50 border-b border-gray-100">
+                      {/* Name Column with Avatar */}
+                      <TableCell className="py-4">
+                        <div className="flex items-center gap-3">
+                          {/* Circular Avatar */}
+                          <div className={`
+                            w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold text-sm
+                            ${getAvatarColor(contact.name || "Anonymous")}
+                          `}>
+                            {getInitials(contact.name || "Anonymous")}
+                          </div>
+                          
+                          {/* Name and Details */}
+                          <div className="flex flex-col">
+                            <Link
+                              to={`/chat/${contact.conversation_id}`}
+                              className="font-medium text-gray-900 hover:underline hover:text-blue-600 transition-colors"
+                              style={{ fontWeight: 500 }}
+                            >
+                              {contact.name || "Anonymous"}
+                            </Link>
+                            <div className="text-sm text-gray-500 space-y-0.5">
+                              <div>{contact.email}</div>
+                              {contact.user_phone && (
+                                <div>{contact.user_phone}</div>
+                              )}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </TableCell>
+                      </TableCell>
 
-                    {/* Added on Column */}
-                    <TableCell className="py-4">
-                      <div className="text-sm text-gray-600">
-                        {formatRelativeDate(contact.conversation_date)}
-                      </div>
-                    </TableCell>
+                      {/* Added on Column */}
+                      <TableCell className="py-4">
+                        <div className="text-sm text-gray-600">
+                          {formatRelativeDate(contact.conversation_date)}
+                        </div>
+                      </TableCell>
 
-                    {/* Type Column */}
-                    <TableCell className="py-4">
-                      <Badge 
-                        variant={getUserTypeBadgeProps(contact.user_type).variant}
-                        className={getUserTypeBadgeProps(contact.user_type).className}
-                      >
-                        {contact.user_type || "Unknown"}
-                      </Badge>
-                    </TableCell>
-
-                    {/* Priority Column */}
-                    <TableCell className="py-4">
-                      {contact.priority ? (
-                        <Badge variant={getPriorityVariant(contact.priority).variant} className={getPriorityVariant(contact.priority).className}>
-                          {contact.priority}
+                      {/* Type Column */}
+                      <TableCell className="py-4">
+                        <Badge 
+                          variant={getUserTypeBadgeProps(contact.user_type).variant}
+                          className={getUserTypeBadgeProps(contact.user_type).className}
+                        >
+                          {contact.user_type || "Unknown"}
                         </Badge>
-                      ) : (
-                        <span className="text-gray-400 text-sm">-</span>
-                      )}
-                    </TableCell>
+                      </TableCell>
 
-                    {/* Intent Column */}
-                    <TableCell className="py-4">
-                      <div className="text-sm text-gray-700 max-w-[200px] truncate" title={contact.intent || ""}>
-                        {contact.intent || <span className="text-gray-400">-</span>}
-                      </div>
-                    </TableCell>
-
-                    {/* Next Steps Column */}
-                    <TableCell className="py-4">
-                      <div className="text-sm text-gray-700 max-w-[200px] truncate" title={contact.next_step || ""}>
-                        {contact.next_step || <span className="text-gray-400">-</span>}
-                      </div>
-                    </TableCell>
-
-                    {/* Sentiment Column */}
-                    <TableCell className="py-4">
-                      {contact.sentiment ? (
-                        <Badge variant={getSentimentVariant(contact.sentiment).variant} className={getSentimentVariant(contact.sentiment).className}>
-                          {contact.sentiment}
-                        </Badge>
-                      ) : (
-                        <span className="text-gray-400 text-sm">-</span>
-                      )}
-                    </TableCell>
-
-                    {/* Tags Column */}
-                    <TableCell className="py-4">
-                      <div className="flex flex-wrap gap-1">
-                        {contact.tags && contact.tags.length > 0 ? (
-                          contact.tags.slice(0, 2).map((tag, index) => (
-                            <Badge key={index} variant="secondary" className="text-xs bg-gray-100 text-gray-700 border-0">
-                              {tag}
-                            </Badge>
-                          ))
+                      {/* Priority Column */}
+                      <TableCell className="py-4">
+                        {contact.priority ? (
+                          <Badge variant={getPriorityVariant(contact.priority).variant} className={getPriorityVariant(contact.priority).className}>
+                            {contact.priority}
+                          </Badge>
                         ) : (
                           <span className="text-gray-400 text-sm">-</span>
                         )}
-                        {contact.tags && contact.tags.length > 2 && (
-                          <Badge variant="outline" className="text-xs border-gray-300 text-gray-600">
-                            +{contact.tags.length - 2}
-                          </Badge>
-                        )}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </div>
+                      </TableCell>
 
-        {filteredAndSortedContacts.length === 0 && !isLoading && (
-          <div className="bg-white rounded-lg border shadow-sm">
-            <div className="text-center py-12">
-              <p className="text-gray-500 text-lg">No contacts found</p>
-              <p className="text-gray-400 text-sm mt-2">
-                Try adjusting your search or filter criteria
-              </p>
+                      {/* Intent Column */}
+                      <TableCell className="py-4">
+                        <div className="text-sm text-gray-700 max-w-[200px] truncate" title={contact.intent || ""}>
+                          {contact.intent || <span className="text-gray-400">-</span>}
+                        </div>
+                      </TableCell>
+
+                      {/* Next Steps Column */}
+                      <TableCell className="py-4">
+                        <div className="text-sm text-gray-700 max-w-[200px] truncate" title={contact.next_step || ""}>
+                          {contact.next_step || <span className="text-gray-400">-</span>}
+                        </div>
+                      </TableCell>
+
+                      {/* Sentiment Column */}
+                      <TableCell className="py-4">
+                        {contact.sentiment ? (
+                          <Badge variant={getSentimentVariant(contact.sentiment).variant} className={getSentimentVariant(contact.sentiment).className}>
+                            {contact.sentiment}
+                          </Badge>
+                        ) : (
+                          <span className="text-gray-400 text-sm">-</span>
+                        )}
+                      </TableCell>
+
+                      {/* Tags Column */}
+                      <TableCell className="py-4">
+                        <div className="flex flex-wrap gap-1">
+                          {contact.tags && contact.tags.length > 0 ? (
+                            contact.tags.slice(0, 2).map((tag, index) => (
+                              <Badge key={index} variant="secondary" className="text-xs bg-gray-100 text-gray-700 border-0">
+                                {tag}
+                              </Badge>
+                            ))
+                          ) : (
+                            <span className="text-gray-400 text-sm">-</span>
+                          )}
+                          {contact.tags && contact.tags.length > 2 && (
+                            <Badge variant="outline" className="text-xs border-gray-300 text-gray-600">
+                              +{contact.tags.length - 2}
+                            </Badge>
+                          )}
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+
+              {filteredAndSortedContacts.length === 0 && !isLoading && (
+                <div className="text-center py-12">
+                  <p className="text-gray-500 text-lg">No contacts found</p>
+                  <p className="text-gray-400 text-sm mt-2">
+                    Try adjusting your search or filter criteria
+                  </p>
+                </div>
+              )}
             </div>
           </div>
-        )}
+        </div>
       </div>
     </MainLayout>
   );

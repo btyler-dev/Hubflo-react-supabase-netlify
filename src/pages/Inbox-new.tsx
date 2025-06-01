@@ -15,6 +15,7 @@ import {
 
 import { format } from "date-fns";
 import MainLayout from "@/components/layout/MainLayout";
+import PageHeader from "@/components/layout/PageHeader";
 import { supabase } from "@/integrations/supabase/client";
 import ReactMarkdown from 'react-markdown';
 import { inboxService } from "@/services/inboxService";
@@ -639,10 +640,11 @@ const InboxNew = () => {
 
     return (
         <MainLayout>
-            <div className="flex h-full w-full absolute inset-0 overflow-hidden">
+            <PageHeader title="Inbox" />
+            <div className="flex w-full" style={{ height: 'calc(100vh - 73px)' }}>
                 {/* Left column - Conversation list (25%) */}
-                <div className="w-1/4 border-r flex flex-col bg-white h-full">
-                    <div className="p-3 border-b bg-slate-50 flex-shrink-0 flex justify-between items-center pt-6">
+                <div className="w-1/4 border-r flex flex-col bg-white">
+                    <div className="p-3 border-b bg-slate-50 flex-shrink-0 flex justify-between items-center">
                         <div className="relative flex-1 mr-2">
                             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
                             <Input
@@ -741,7 +743,7 @@ const InboxNew = () => {
                 </div>
 
                 {/* Middle column - Chat messages (45%) */}
-                <div className="w-[45%] flex flex-col bg-white h-full">
+                <div className="w-[45%] flex flex-col bg-white">
                     {!selectedConversationId ? (
                         <div className="flex-1 flex items-center justify-center p-6 text-center">
                             <div>
@@ -812,7 +814,7 @@ const InboxNew = () => {
                 </div>
 
                 {/* Right column - Summary and details (30%) */}
-                <div className="w-[30%] flex flex-col border-l bg-white h-full">
+                <div className="w-[30%] flex flex-col border-l bg-white">
                     {!selectedConversationId ? (
                         <div className="flex-1 flex items-center justify-center p-6 text-center">
                             <div>
