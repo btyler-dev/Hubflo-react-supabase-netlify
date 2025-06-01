@@ -2,7 +2,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Conversation } from "@/pages/Inbox";
 import { useState, useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
-import { ClipboardList, User, Mail, Calendar } from "lucide-react";
+import { ClipboardList, User, Mail, Calendar, Phone } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 
@@ -88,6 +88,12 @@ const ConversationFormFields = ({ conversation }: ConversationFormFieldsProps) =
                 <div className="flex items-center gap-2">
                   <Mail className="h-4 w-4 text-muted-foreground" />
                   <span className="text-sm">{conversation.user_email}</span>
+                </div>
+              )}
+              {conversation.user_phone && (
+                <div className="flex items-center gap-2">
+                  <Phone className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-sm">{conversation.user_phone}</span>
                 </div>
               )}
               <div className="flex items-center gap-2">

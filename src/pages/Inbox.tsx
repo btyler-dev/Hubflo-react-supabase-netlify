@@ -23,6 +23,7 @@ export type Conversation = Partial<Tables<"conversations">> & {
   last_message_at: string;
   user_name: string;
   user_email: string;
+  user_phone?: string | null;
   agent_chat_user_id?: string | null;
   form_field_values?: Record<string, string>;
   state: 'open' | 'completed';

@@ -10,6 +10,7 @@ interface ConversationResponse {
   last_message_at: string;
   user_name: string;
   user_email: string;
+  user_phone?: string | null;
   agent_chat_user_id: string | null;
   form_field_values: Record<string, string>;
   state: "open" | "completed";
@@ -184,12 +185,13 @@ serve(async (req) => {
           // Get user info
           let userName = "Anonymous User";
           let userEmail = "No email provided";
+          let userPhone: string | null = null; // Added userPhone variable
           let isAnonymous = true; // Default to anonymous
 
           if (conv.agent_chat_user_id) {
             const { data: userData } = await supabase
               .from("agent_chat_users")
-              .select("name, email, is_anonymous")
+              .select("name, email, is_anonymous, phone")
               .eq("id", conv.agent_chat_user_id)
               .single();
 
@@ -199,6 +201,7 @@ serve(async (req) => {
                 userData.name ||
                 (isAnonymous ? "Anonymous User" : "Guest");
               userEmail = userData.email || "No email provided";
+              userPhone = userData.phone || null; // Properly assign phone
             }
           }
 
@@ -262,6 +265,7 @@ serve(async (req) => {
             last_message_at: lastMessageAt,
             user_name: userName,
             user_email: userEmail,
+            user_phone: userPhone,
             agent_chat_user_id: conv.agent_chat_user_id,
             form_field_values: formFieldValues,
             state: conv.state as "open" | "completed",
@@ -283,6 +287,7 @@ serve(async (req) => {
             last_message_at: conv.updated_at,
             user_name: "Unknown User",
             user_email: "No email provided",
+            user_phone: null,
             agent_chat_user_id: conv.agent_chat_user_id,
             form_field_values: {},
             state: conv.state as "open" | "completed",
