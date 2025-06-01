@@ -161,6 +161,7 @@ Deno.serve(async (req) => {
 
       if (!response.ok) {
         const errorText = await response.text();
+        console.error("OpenAI API error:", response.status, response.statusText, errorText);
         return new Response(
           JSON.stringify({ 
             error: `OpenAI API error: ${response.status} ${response.statusText}`,
@@ -174,9 +175,23 @@ Deno.serve(async (req) => {
       }
 
       const data = await response.json();
+      
+      // Log the raw response for debugging
+      console.log("OpenAI file content response:", JSON.stringify(data, null, 2));
+      console.log("Content array length:", data?.content?.length || 0);
 
       return new Response(
-        JSON.stringify({ data }),
+        JSON.stringify({ 
+          data,
+          debug: {
+            vectorStoreId,
+            fileId,
+            responseStatus: response.status,
+            contentLength: data?.content?.length || 0,
+            hasContent: !!data?.content,
+            keys: Object.keys(data || {})
+          }
+        }),
         { 
           status: 200, 
           headers: { ...corsHeaders, "Content-Type": "application/json" } 

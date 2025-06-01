@@ -37,7 +37,10 @@ interface FileContent {
   file_id: string;
   filename: string;
   attributes: Record<string, any>;
-  content: Array<{ type: string; text: string }>;
+  object: string;
+  data: Array<{ type: string; text: string }>;
+  has_more: boolean;
+  next_page: string | null;
 }
 
 const VectorStoreDebugPage = () => {
@@ -377,6 +380,26 @@ const VectorStoreDebugPage = () => {
                 </div>
               ) : fileContent ? (
                 <div className="space-y-4">
+                  {/* Debug Information */}
+                  {(fileContent as any).debug && (
+                    <div className="border rounded-lg p-4 bg-yellow-50">
+                      <h4 className="font-medium mb-2">Debug Information</h4>
+                      <pre className="text-xs bg-gray-100 p-2 rounded overflow-x-auto">
+                        {JSON.stringify((fileContent as any).debug, null, 2)}
+                      </pre>
+                    </div>
+                  )}
+                  
+                  {/* Raw Response Data */}
+                  <details className="border rounded-lg p-4">
+                    <summary className="cursor-pointer font-medium mb-2">
+                      View Raw OpenAI Response
+                    </summary>
+                    <pre className="text-xs bg-gray-50 p-3 rounded overflow-x-auto max-h-60">
+                      {JSON.stringify(fileContent, null, 2)}
+                    </pre>
+                  </details>
+
                   {fileContent.attributes && Object.keys(fileContent.attributes).length > 0 && (
                     <div className="border rounded-lg p-4">
                       <h4 className="font-medium mb-2">File Attributes</h4>
@@ -387,19 +410,25 @@ const VectorStoreDebugPage = () => {
                   )}
                   
                   <div className="border rounded-lg p-4">
-                    <h4 className="font-medium mb-2">Content ({fileContent.content?.length || 0} chunks)</h4>
-                    <div className="space-y-3">
-                      {fileContent.content?.map((chunk, index) => (
-                        <div key={index} className="border-l-4 border-blue-200 pl-4">
-                          <div className="text-xs text-muted-foreground mb-1">
-                            Chunk {index + 1} ({chunk.type})
+                    <h4 className="font-medium mb-2">Content ({fileContent.data?.length || 0} chunks)</h4>
+                    {fileContent.data && fileContent.data.length > 0 ? (
+                      <div className="space-y-3">
+                        {fileContent.data?.map((chunk, index) => (
+                          <div key={index} className="border-l-4 border-blue-200 pl-4">
+                            <div className="text-xs text-muted-foreground mb-1">
+                              Chunk {index + 1} ({chunk.type})
+                            </div>
+                            <div className="text-sm bg-gray-50 p-3 rounded whitespace-pre-wrap">
+                              {chunk.text}
+                            </div>
                           </div>
-                          <div className="text-sm bg-gray-50 p-3 rounded whitespace-pre-wrap">
-                            {chunk.text}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-center py-4 text-muted-foreground text-sm">
+                        No content chunks found. Check the raw response above for debugging.
+                      </div>
+                    )}
                   </div>
                 </div>
               ) : (
