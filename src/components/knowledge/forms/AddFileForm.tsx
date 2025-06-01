@@ -32,10 +32,21 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 
-const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20 MB
+const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20MB
+
+// Define accepted file types
+const ACCEPTED_FILE_TYPES = {
+  "application/pdf": [".pdf"],
+  "text/plain": [".txt"],
+  "application/msword": [".doc"],
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
+} as const;
+
+const ACCEPTED_MIME_TYPES = Object.keys(ACCEPTED_FILE_TYPES);
+const ACCEPTED_EXTENSIONS = Object.values(ACCEPTED_FILE_TYPES).flat();
 
 const fileSchema = z.object({
-  title: z.string().optional(),
+  title: z.string().min(1, "Title is required"),
   description: z.string().optional(),
   file: z
     .any()
@@ -45,8 +56,13 @@ const fileSchema = z.object({
       "File size must be less than 20MB"
     )
     .refine(
-      (file) => file.type === "application/pdf",
-      "Only PDF files are accepted"
+      (file) => {
+        // Check both MIME type and file extension
+        const fileExtension = file.name.toLowerCase().match(/\.[^.]+$/)?.[0];
+        return ACCEPTED_MIME_TYPES.includes(file.type) || 
+               (fileExtension && ACCEPTED_EXTENSIONS.some(ext => ext === fileExtension));
+      },
+      `Only ${ACCEPTED_EXTENSIONS.join(", ")} files are accepted`
     ),
 });
 
@@ -100,10 +116,14 @@ const AddFileForm = ({
     form.clearErrors("file");
 
     // Validate file type
-    if (file.type !== "application/pdf") {
+    const fileExtension = file.name.toLowerCase().match(/\.[^.]+$/)?.[0];
+    const isValidType = ACCEPTED_MIME_TYPES.includes(file.type) || 
+                       (fileExtension && ACCEPTED_EXTENSIONS.some(ext => ext === fileExtension));
+    
+    if (!isValidType) {
       form.setError("file", {
         type: "validate",
-        message: "Only PDF files are accepted",
+        message: `Only ${ACCEPTED_EXTENSIONS.join(", ")} files are accepted`,
       });
       e.target.value = "";
       return;
@@ -164,11 +184,10 @@ const AddFileForm = ({
       };
 
       // 2. Upload file to OpenAI
-      const uploadResult = await fileService.uploadFile(
+      const uploadResult = await fileService.uploadFileToOpenAI(
         file,
-        "assistants",
+        "user_data",
         null,
-        metadata,
         finalAgentId || undefined,
         orgId
       );
@@ -579,12 +598,12 @@ const AddFileForm = ({
           name="file"
           render={({ field: { onChange, value, ...rest } }) => (
             <FormItem>
-              <FormLabel>File (PDF only, max 20MB)</FormLabel>
+              <FormLabel>File ({ACCEPTED_EXTENSIONS.join(", ")}, max 20MB)</FormLabel>
               <FormControl>
                 <div className="grid w-full gap-2">
                   <Input
                     type="file"
-                    accept="application/pdf"
+                    accept={[...ACCEPTED_MIME_TYPES, ...ACCEPTED_EXTENSIONS].join(",")}
                     id="knowledge-file-upload"
                     className="hidden"
                     onChange={handleFileChange}
@@ -599,7 +618,7 @@ const AddFileForm = ({
                     }
                   >
                     <FileUp className="mr-2 h-4 w-4" />
-                    {fileName || "Select PDF File"}
+                    {fileName || "Select File"}
                   </Button>
                   {fileName && (
                     <p className="text-sm text-muted-foreground truncate">

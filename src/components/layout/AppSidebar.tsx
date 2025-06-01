@@ -17,6 +17,7 @@ import {
   Home,
   ChevronDown,
   ChevronRight,
+  SearchIcon,
 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
@@ -61,6 +62,7 @@ const superAdminItems = [
 const superAdminSecondaryItems = [
   { to: "/super-admin/users", label: "User Management", icon: UserCog },
   { to: "/super-admin/organizations", label: "Organizations", icon: Database },
+  { to: "/super-admin/vector-store-debug", label: "Vector Store Debug", icon: SearchIcon },
   { to: "/super-admin/system", label: "System Settings", icon: Server },
 ];
 

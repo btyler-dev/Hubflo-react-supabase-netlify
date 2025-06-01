@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useKnowledgeItems, useDeleteKnowledgeItem } from "@/hooks/knowledge/useKnowledgeItems";
+import { useKnowledgeItems, useDeleteKnowledgeItem, type KnowledgeItem, type KnowledgeItemType } from "@/hooks/knowledge/useKnowledgeItems";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
     FileText,
@@ -8,24 +8,18 @@ import {
     File,
     Download,
     Trash2,
-    MoreHorizontal
+    MoreHorizontal,
+    Link as LinkIcon,
+    ExternalLink,
+    Edit,
+    CheckCircle
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import AddKnowledgeItemDialog from "@/components/knowledge/AddKnowledgeItemDialog";
+import EditLinkDialog from "@/components/knowledge/EditLinkDialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { KnowledgeItem } from "@/types/knowledge";
-import {
-    AlertDialog,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogFooter,
-    AlertDialogCancel,
-    AlertDialogAction,
-} from "@/components/ui/alert-dialog";
 import { useAuth } from "@/contexts/AuthContext";
 import fileService from "@/services/fileService";
 import {
@@ -39,29 +33,34 @@ import {
 import { cn } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
 interface AgentKnowledgeTabProps {
     agentId: string;
 }
 
 const AgentKnowledgeTab = ({ agentId }: AgentKnowledgeTabProps) => {
-    const { items, isLoading, refetch } = useKnowledgeItems();
+    const { items, isLoading, refetch } = useKnowledgeItems(undefined, agentId);
     const { deleteItem, isLoading: isDeleting } = useDeleteKnowledgeItem();
     const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-    const [activeItemType, setActiveItemType] = useState("files");
+    const [activeItemType, setActiveItemType] = useState("file");
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [downloadingFileId, setDownloadingFileId] = useState<string | null>(null);
-    const [fileToDelete, setFileToDelete] = useState<{ id: string, path?: string, name?: string } | null>(null);
+    const [fileToDelete, setFileToDelete] = useState<{ id: string, path?: string, name?: string, type?: KnowledgeItemType } | null>(null);
+    const [isEditLinkOpen, setIsEditLinkOpen] = useState(false);
+    const [editingLinkItem, setEditingLinkItem] = useState<KnowledgeItem | null>(null);
     const { organization } = useAuth();
     const { toast } = useToast();
 
-    // Filter items by agent and type (only files and snippets)
+    // Filter items by agent and type (files, snippets, and links)
     const getItemsByType = (type: string) => {
         return items.filter(item => item.type === type && item.agent_id === agentId);
     };
 
     const files = getItemsByType("file");
     const snippets = getItemsByType("snippet");
+    const links = getItemsByType("link");
 
     const handleRefresh = async () => {
         setIsRefreshing(true);
@@ -78,88 +77,74 @@ const AgentKnowledgeTab = ({ agentId }: AgentKnowledgeTabProps) => {
         });
     };
 
-    const openDeleteDialog = (id: string, filePath?: string, fileName?: string) => {
-        setFileToDelete({ id, path: filePath, name: fileName });
+    const handleEditSuccess = () => {
+        setIsEditLinkOpen(false);
+        setEditingLinkItem(null);
+        refetch();
+        toast({
+            title: "Success",
+            description: "Link updated successfully",
+        });
+    };
+
+    const handleLinkClick = (item: KnowledgeItem) => {
+        if (item.type === "link") {
+            setEditingLinkItem(item);
+            setIsEditLinkOpen(true);
+        }
+    };
+
+    const openDeleteDialog = (id: string, type: KnowledgeItemType, path?: string, name?: string) => {
+        setFileToDelete({ id, type, path, name });
     };
 
     const closeDeleteDialog = () => {
         setFileToDelete(null);
     };
 
-    const handleDelete = async () => {
+    const handleFileDelete = async () => {
         if (!fileToDelete) return;
 
         try {
-            // If it's a file with a path, try to delete from storage and OpenAI
-            if (fileToDelete.path) {
-                try {
-                    // Delete from Supabase storage
-                    const { error: storageError } = await supabase.storage
-                        .from('knowledge-files')
-                        .remove([fileToDelete.path]);
-
-                    if (storageError) {
-                        console.warn('Storage deletion failed:', storageError);
-                    }
-
-                    // Delete from OpenAI if it has a file_id
-                    const item = items.find(i => i.id === fileToDelete.id);
-                    if (item?.file_id) {
-                        try {
-                            await fileService.deleteFile(item.file_id);
-                        } catch (openaiError) {
-                            console.warn('OpenAI deletion failed:', openaiError);
-                        }
-                    }
-                } catch (error) {
-                    console.warn('File cleanup failed:', error);
-                }
+            const success = await deleteItem(fileToDelete.id, fileToDelete.type || "file", fileToDelete.path);
+            if (success) {
+                refetch();
+                toast({
+                    title: "Success",
+                    description: "Item deleted successfully",
+                });
             }
-
-            // Delete from database
-            await deleteItem(fileToDelete.id);
-
-            toast({
-                title: "Success",
-                description: "Knowledge item deleted successfully",
-            });
-
-            closeDeleteDialog();
-            refetch();
         } catch (error) {
-            console.error('Error deleting knowledge item:', error);
             toast({
                 title: "Error",
-                description: "Failed to delete knowledge item",
+                description: "Failed to delete item",
                 variant: "destructive",
             });
+        } finally {
+            setFileToDelete(null);
         }
     };
 
-    const downloadFile = async (fileId: string, filePath: string, fileName: string) => {
-        setDownloadingFileId(fileId);
+    const handleDownload = async (item: KnowledgeItem) => {
+        if (item.type !== "file" || !item.file_path) return;
+
+        setDownloadingFileId(item.id);
         try {
             const { data, error } = await supabase.storage
-                .from('knowledge-files')
-                .download(filePath);
+                .from("knowledge_files")
+                .download(item.file_path);
 
             if (error) throw error;
 
             const url = URL.createObjectURL(data);
-            const a = document.createElement('a');
+            const a = document.createElement("a");
             a.href = url;
-            a.download = fileName;
+            a.download = item.file_name || "download";
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
-
-            toast({
-                title: "Success",
-                description: "File downloaded successfully",
-            });
         } catch (error) {
-            console.error('Error downloading file:', error);
             toast({
                 title: "Error",
                 description: "Failed to download file",
@@ -196,6 +181,12 @@ const AgentKnowledgeTab = ({ agentId }: AgentKnowledgeTabProps) => {
                 title: "No snippets yet",
                 description: "Add text snippets to provide your agent with quick reference information.",
                 buttonText: "Add Snippet"
+            },
+            link: {
+                icon: LinkIcon,
+                title: "No links yet",
+                description: "Add links to websites to provide your agent with external knowledge sources.",
+                buttonText: "Add Link"
             }
         };
 
@@ -229,11 +220,18 @@ const AgentKnowledgeTab = ({ agentId }: AgentKnowledgeTabProps) => {
                 {items.map((item) => (
                     <div
                         key={item.id}
-                        className="flex items-center justify-between p-4 border rounded-lg hover:bg-accent/50 transition-colors"
+                        className={cn(
+                            "flex items-center justify-between p-4 border rounded-lg transition-colors",
+                            type === "link" 
+                                ? "hover:bg-accent/50 cursor-pointer" 
+                                : "hover:bg-accent/50"
+                        )}
+                        onClick={type === "link" ? () => handleLinkClick(item) : undefined}
                     >
                         <div className="flex items-center gap-3 flex-1 min-w-0">
                             {type === "file" && <File className="h-5 w-5 text-blue-500 flex-shrink-0" />}
                             {type === "snippet" && <FileText className="h-5 w-5 text-green-500 flex-shrink-0" />}
+                            {type === "link" && <LinkIcon className="h-5 w-5 text-purple-500 flex-shrink-0" />}
 
                             <div className="flex-1 min-w-0">
                                 <h3 className="font-medium truncate">{item.title}</h3>
@@ -242,13 +240,27 @@ const AgentKnowledgeTab = ({ agentId }: AgentKnowledgeTabProps) => {
                                     {type === "file" && item.file_size && (
                                         <span>{formatFileSize(item.file_size)}</span>
                                     )}
+                                    {type === "link" && item.url && (
+                                        <span className="truncate max-w-xs">{item.url}</span>
+                                    )}
+                                    {type === "link" && item.ai_processed && item.content && (
+                                        <Badge variant="outline" className="gap-1 text-xs bg-green-50 text-green-700 border-green-200">
+                                            <CheckCircle className="h-3 w-3" />
+                                            Content extracted
+                                        </Badge>
+                                    )}
                                 </div>
                             </div>
                         </div>
 
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon" className="h-8 w-8">
+                                <Button 
+                                    variant="ghost" 
+                                    size="icon" 
+                                    className="h-8 w-8"
+                                    onClick={(e) => e.stopPropagation()}
+                                >
                                     <MoreHorizontal className="h-4 w-4" />
                                 </Button>
                             </DropdownMenuTrigger>
@@ -256,9 +268,21 @@ const AgentKnowledgeTab = ({ agentId }: AgentKnowledgeTabProps) => {
                                 <DropdownMenuLabel>{item.title}</DropdownMenuLabel>
                                 <DropdownMenuSeparator />
 
+                                {type === "link" && (
+                                    <DropdownMenuItem
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleLinkClick(item);
+                                        }}
+                                    >
+                                        <Edit className="mr-2 h-4 w-4" />
+                                        Edit
+                                    </DropdownMenuItem>
+                                )}
+
                                 {type === "file" && item.file_path && (
                                     <DropdownMenuItem
-                                        onClick={() => downloadFile(item.id, item.file_path!, item.file_name || "download")}
+                                        onClick={() => handleDownload(item)}
                                         disabled={downloadingFileId === item.id}
                                     >
                                         <Download className="mr-2 h-4 w-4" />
@@ -266,9 +290,18 @@ const AgentKnowledgeTab = ({ agentId }: AgentKnowledgeTabProps) => {
                                     </DropdownMenuItem>
                                 )}
 
+                                {type === "link" && item.url && (
+                                    <DropdownMenuItem asChild>
+                                        <a href={item.url} target="_blank" rel="noopener noreferrer">
+                                            <ExternalLink className="mr-2 h-4 w-4" />
+                                            Visit Link
+                                        </a>
+                                    </DropdownMenuItem>
+                                )}
+
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem
-                                    onClick={() => openDeleteDialog(item.id, item.file_path, item.file_name)}
+                                    onClick={() => openDeleteDialog(item.id, item.type as KnowledgeItemType, item.file_path, item.file_name)}
                                     className="text-destructive focus:text-destructive"
                                 >
                                     <Trash2 className="mr-2 h-4 w-4" />
@@ -292,7 +325,7 @@ const AgentKnowledgeTab = ({ agentId }: AgentKnowledgeTabProps) => {
         );
     }
 
-    const totalItems = files.length + snippets.length;
+    const totalItems = files.length + snippets.length + links.length;
 
     if (totalItems === 0) {
         return (
@@ -300,7 +333,7 @@ const AgentKnowledgeTab = ({ agentId }: AgentKnowledgeTabProps) => {
                 <EmptyState
                     icon={FileText}
                     title="No knowledge items yet"
-                    description="Add files or snippets to provide your agent with knowledge."
+                    description="Add files, snippets, or links to provide your agent with knowledge."
                     action={
                         <Button onClick={() => setIsAddDialogOpen(true)}>
                             <Plus className="mr-2 h-4 w-4" />
@@ -351,8 +384,16 @@ const AgentKnowledgeTab = ({ agentId }: AgentKnowledgeTabProps) => {
                 </div>
 
                 {/* Tabs */}
-                <Tabs defaultValue="files" className="w-full">
-                    <TabsList className="grid w-full grid-cols-2">
+                <Tabs defaultValue="files" className="w-full" onValueChange={(value) => {
+                    // Update activeItemType to match the current tab
+                    const itemTypeMap = {
+                        'files': 'file',
+                        'snippets': 'snippet', 
+                        'links': 'link'
+                    };
+                    setActiveItemType(itemTypeMap[value] || 'file');
+                }}>
+                    <TabsList className="grid w-full grid-cols-3">
                         <TabsTrigger value="files" className="flex items-center gap-2">
                             <File className="h-4 w-4" />
                             Files ({files.length})
@@ -360,6 +401,10 @@ const AgentKnowledgeTab = ({ agentId }: AgentKnowledgeTabProps) => {
                         <TabsTrigger value="snippets" className="flex items-center gap-2">
                             <FileText className="h-4 w-4" />
                             Snippets ({snippets.length})
+                        </TabsTrigger>
+                        <TabsTrigger value="links" className="flex items-center gap-2">
+                            <LinkIcon className="h-4 w-4" />
+                            Links ({links.length})
                         </TabsTrigger>
                     </TabsList>
 
@@ -369,6 +414,10 @@ const AgentKnowledgeTab = ({ agentId }: AgentKnowledgeTabProps) => {
 
                     <TabsContent value="snippets" className="mt-6">
                         {renderItemsList(snippets, "snippet")}
+                    </TabsContent>
+
+                    <TabsContent value="links" className="mt-6">
+                        {renderItemsList(links, "link")}
                     </TabsContent>
                 </Tabs>
             </div>
@@ -380,6 +429,15 @@ const AgentKnowledgeTab = ({ agentId }: AgentKnowledgeTabProps) => {
                 onSuccess={handleSuccess}
                 agentId={agentId}
             />
+
+            {editingLinkItem && (
+                <EditLinkDialog
+                    open={isEditLinkOpen}
+                    onOpenChange={setIsEditLinkOpen}
+                    item={editingLinkItem}
+                    onSuccess={handleEditSuccess}
+                />
+            )}
 
             <AlertDialog open={!!fileToDelete} onOpenChange={closeDeleteDialog}>
                 <AlertDialogContent>
@@ -393,7 +451,7 @@ const AgentKnowledgeTab = ({ agentId }: AgentKnowledgeTabProps) => {
                     <AlertDialogFooter>
                         <AlertDialogCancel onClick={closeDeleteDialog}>Cancel</AlertDialogCancel>
                         <AlertDialogAction
-                            onClick={handleDelete}
+                            onClick={handleFileDelete}
                             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                             disabled={isDeleting}
                         >
