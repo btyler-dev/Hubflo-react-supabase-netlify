@@ -4,6 +4,14 @@ import { ConversationAnalytics, ExtractionResult, ConversationAnalysisResult } f
 const supabaseUrl = Deno.env.get("SUPABASE_URL");
 const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
+// Debug environment variables
+logger.info("Environment check", "DATABASE", {
+  hasSupabaseUrl: !!supabaseUrl,
+  hasSupabaseKey: !!supabaseKey,
+  supabaseUrlLength: supabaseUrl?.length || 0,
+  supabaseKeyLength: supabaseKey?.length || 0
+});
+
 /**
  * Update conversation with extracted data and analytics
  */
@@ -29,15 +37,6 @@ export async function updateConversationData(
       updated_at: new Date().toISOString(),
     };
 
-    // Handle form fields data
-    if (data.formFields) {
-      // Note: Form field values are stored separately, not in the conversations table
-      updateData.form_extraction_success = data.formFields.success;
-      if (!data.formFields.success) {
-        updateData.form_extraction_error = 'Failed to extract form fields';
-      }
-    }
-
     // Handle conversation analytics
     if (data.conversationAnalysis) {
       const analytics = data.conversationAnalysis.analytics;
@@ -51,12 +50,13 @@ export async function updateConversationData(
       updateData.sentiment = analytics.sentiment;
       updateData.user_type = analytics.user_type;
       updateData.estimated_time_saved = analytics.estimated_time_saved;
-      
-      updateData.analytics_extraction_success = data.conversationAnalysis.success;
-      if (!data.conversationAnalysis.success) {
-        updateData.analytics_extraction_error = 'Failed to extract conversation analytics';
-      }
     }
+
+    logger.info("Preparing database update", "DATABASE", {
+      conversationId,
+      updateFields: Object.keys(updateData),
+      hasAnalytics: !!data.conversationAnalysis
+    });
 
     // Update the conversation record
     const response = await fetch(
@@ -66,6 +66,7 @@ export async function updateConversationData(
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${supabaseKey}`,
+          apikey: supabaseKey,
           Prefer: "return=minimal",
         },
         body: JSON.stringify(updateData),
@@ -86,54 +87,5 @@ export async function updateConversationData(
   } catch (error) {
     logger.error("Database operation failed", "DATABASE", error);
     throw error;
-  }
-}
-
-/**
- * Store extraction metrics for monitoring
- */
-export async function storeExtractionMetrics(
-  conversationId: string,
-  formResult: ExtractionResult,
-  analysisResult: ConversationAnalysisResult
-): Promise<void> {
-  try {
-    const metrics = {
-      conversation_id: conversationId,
-      form_extraction_success: formResult.success,
-      analytics_extraction_success: analysisResult.success,
-      form_fields_count: Object.keys(formResult.extractedFields).length,
-      tags_count: (analysisResult.analytics.tags || []).length,
-      has_priority: analysisResult.analytics.priority !== null,
-      has_summary: analysisResult.analytics.summary !== null,
-      extraction_timestamp: new Date().toISOString()
-    };
-
-    const response = await fetch(
-      `${supabaseUrl}/rest/v1/extraction_metrics`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${supabaseKey}`,
-        },
-        body: JSON.stringify(metrics),
-      }
-    );
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      logger.warn(`Failed to store extraction metrics: ${errorText}`, "METRICS");
-      // Don't throw - metrics are nice to have but not critical
-    } else {
-      logger.info("Stored extraction metrics", "METRICS", {
-        conversationId,
-        success: true
-      });
-    }
-
-  } catch (error) {
-    logger.warn("Failed to store extraction metrics", "METRICS", error);
-    // Don't throw - metrics failing shouldn't break the main flow
   }
 } 

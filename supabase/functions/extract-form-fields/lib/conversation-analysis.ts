@@ -15,50 +15,53 @@ const conversationAnalysisSchema = z.object({
   estimated_time_saved: z.number().int().min(0).nullable()
 });
 
+/**
+ * OpenAI JSON Schema for conversation analysis
+ */
 const conversationAnalysisOpenAISchema = {
   type: "object",
   properties: {
     priority: {
-      type: "string",
-      enum: ["low", "medium", "high", "urgent"],
-      description: "Business priority level (default: low)"
+      type: ["string", "null"],
+      enum: ["low", "medium", "high", "urgent", null],
+      description: "Priority level based on urgency and importance (default: null)"
     },
     next_step: {
-      type: "string",
-      description: "Recommended next action or follow-up step. Can be null if no clear next step."
+      type: ["string", "null"],
+      description: "Recommended next action or step. Can be null if no clear action needed."
     },
     intent: {
-      type: "string", 
-      description: "The user's primary intent or goal in this conversation. Can be null if unclear."
+      type: ["string", "null"],
+      description: "Primary intent or goal of the user. Can be null if unclear."
     },
     summary: {
-      type: "string",
-      description: "Brief summary of the conversation key points. Can be null if conversation lacks substance."
+      type: ["string", "null"],
+      description: "Concise summary of conversation content. Can be null if no substantial content."
     },
     tags: {
       type: "array",
       items: {
         type: "string"
       },
-      description: "Relevant categorization tags for this conversation"
+      description: "Relevant business tags for categorization"
     },
     sentiment: {
-      type: "string",
-      enum: ["positive", "neutral", "negative", "unknown"],
-      description: "Overall user sentiment (default: unknown)"
+      type: ["string", "null"],
+      enum: ["positive", "neutral", "negative", "unknown", null],
+      description: "Overall emotional tone of the user (default: null)"
     },
     user_type: {
-      type: "string", 
-      enum: ["lead", "client", "unknown"],
-      description: "Type of user based on conversation context (default: unknown)"
+      type: ["string", "null"], 
+      enum: ["lead", "client", "unknown", null],
+      description: "Type of user based on conversation context (default: null)"
     },
     estimated_time_saved: {
-      type: "integer",
+      type: ["integer", "null"],
       minimum: 0,
       description: "Estimated time saved for the user in minutes. Can be null if not applicable."
     }
   },
-  required: ["priority", "sentiment", "user_type"],
+  required: ["priority", "next_step", "intent", "summary", "tags", "sentiment", "user_type", "estimated_time_saved"],
   additionalProperties: false
 };
 
@@ -138,7 +141,6 @@ export async function analyzeConversation(
           intent: null,
           summary: null,
           tags: [],
-          relevance: null,
           sentiment: null,
           user_type: null,
           estimated_time_saved: null
@@ -237,7 +239,6 @@ export async function analyzeConversation(
         intent: null,
         summary: null,
         tags: [],
-        relevance: null,
         sentiment: null,
         user_type: null,
         estimated_time_saved: null

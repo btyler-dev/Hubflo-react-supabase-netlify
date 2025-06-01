@@ -16,12 +16,12 @@ function buildFieldExtractionPrompt(
 
   const fieldsDescription = formFields
     .map((field) => {
-      let description = `"${field.name}": `;
+      let description = `"${field.title}": `;
       if (field.description) {
         description += field.description;
       }
-      if (field.type) {
-        description += ` (Expected type: ${field.type})`;
+      if (field.answer_type) {
+        description += ` (Expected type: ${field.answer_type})`;
       }
       return description;
     })
@@ -56,26 +56,27 @@ function generateFormFieldsSchema(formFields: FormField[]): any {
   for (const field of formFields) {
     let fieldSchema: any;
 
-    // Convert field type to JSON Schema type
-    switch (field.type) {
+    // Convert field answer_type to JSON Schema type - all fields can be null
+    switch (field.answer_type) {
       case "text":
+      case "textarea":
       case "email": 
-      case "url":
+      case "phone":
         fieldSchema = { 
           type: ["string", "null"],
-          description: field.description || `Extracted ${field.name} value`
+          description: field.description || `Extracted ${field.title} value`
         };
         break;
       case "number":
         fieldSchema = {
           type: ["number", "null"],
-          description: field.description || `Extracted ${field.name} value`
+          description: field.description || `Extracted ${field.title} value`
         };
         break;
       case "boolean":
         fieldSchema = {
           type: ["boolean", "null"],
-          description: field.description || `Extracted ${field.name} value`
+          description: field.description || `Extracted ${field.title} value`
         };
         break;
       case "select":
@@ -83,12 +84,12 @@ function generateFormFieldsSchema(formFields: FormField[]): any {
           fieldSchema = {
             type: ["string", "null"],
             enum: [...field.options, null],
-            description: field.description || `Extracted ${field.name} value`
+            description: field.description || `Extracted ${field.title} value`
           };
         } else {
           fieldSchema = {
             type: ["string", "null"],
-            description: field.description || `Extracted ${field.name} value`
+            description: field.description || `Extracted ${field.title} value`
           };
         }
         break;
@@ -98,18 +99,20 @@ function generateFormFieldsSchema(formFields: FormField[]): any {
           items: field.options && field.options.length > 0 
             ? { type: "string", enum: field.options }
             : { type: "string" },
-          description: field.description || `Extracted ${field.name} values`
+          description: field.description || `Extracted ${field.title} values`
         };
         break;
       default:
         fieldSchema = {
           type: ["string", "null"],
-          description: field.description || `Extracted ${field.name} value`
+          description: field.description || `Extracted ${field.title} value`
         };
     }
 
-    properties[field.name] = fieldSchema;
-    required.push(field.name); // All fields required (but can be null)
+    // Use field.id as the property key
+    properties[field.id] = fieldSchema;
+    // Make all fields required in schema but they can return null values in the prompt instructions
+    required.push(field.id);
   }
 
   return {

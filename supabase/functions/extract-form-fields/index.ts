@@ -12,7 +12,7 @@ import {
 } from "./lib/database.ts";
 import { extractFormFields } from "./lib/form-extraction.ts";
 import { analyzeConversation } from "./lib/conversation-analysis.ts";
-import { updateConversationData, storeExtractionMetrics } from "./lib/database-operations.ts";
+import { updateConversationData } from "./lib/database-operations.ts";
 import { sendNotifications } from "./lib/notifications.ts";
 
 /**
@@ -106,16 +106,7 @@ async function handler(req: Request): Promise<Response> {
       // Continue with notifications even if database update fails
     }
 
-    // Step 6: Store extraction metrics (optional)
-    try {
-      await storeExtractionMetrics(conversationId, formResult, analysisResult);
-      logger.info("Extraction metrics stored successfully", "MAIN");
-    } catch (metricsError) {
-      logger.error("Failed to store extraction metrics, but continuing", "MAIN", metricsError);
-      // Don't fail the main process if metrics storage fails
-    }
-
-    // Step 7: Send notifications (always attempt, regardless of extraction success)
+    // Step 6: Send notifications (always attempt, regardless of extraction success)
     try {
       await sendNotifications(conversationId);
       logger.info("Notifications sent successfully", "MAIN");
@@ -124,7 +115,7 @@ async function handler(req: Request): Promise<Response> {
       // Don't fail the whole process if notifications fail
     }
 
-    // Step 8: Build and return response
+    // Step 7: Build and return response
     const response: ExtractResponse = {
       success: true,
       extractedFields: formResult.extractedFields,

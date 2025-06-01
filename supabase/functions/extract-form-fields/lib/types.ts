@@ -25,8 +25,10 @@ export interface FormField {
   title: string;
   description?: string;
   field_type: string;
+  answer_type: string;
   field_key?: string;
   is_required: boolean;
+  options?: string[] | null;
   position: number;
   created_at: string;
   updated_at: string;

@@ -12,6 +12,17 @@ export interface Contact {
   agent_name: string; // Display name
   agent_title: string; // Internal name
   state: "open" | "completed";
+  // Analytics fields
+  priority?: "low" | "medium" | "high" | "urgent" | null;
+  intent?: string | null;
+  next_step?: string | null;
+  sentiment?: "positive" | "neutral" | "negative" | "unknown" | null;
+  tags?: string[] | null;
+  user_type?: "lead" | "client" | "unknown" | null;
+  user_phone?: string | null;
+  // Extraction status fields (using correct column names)
+  extracted_fields_status?: boolean | null;
+  extracted_information_status?: boolean | null;
 }
 
 /**
@@ -74,12 +85,14 @@ export const contactService = {
         {} as Record<string, { name: string; title: string }>
       );
 
-      // 3. Fetch conversations joined with agent_chat_users
+      // 3. Fetch conversations with analytics fields joined with agent_chat_users (using correct column names)
       const { data: convData, error: convError } = await supabase
         .from("conversations")
         .select(
           `id, created_at, state, agent_id, agent_chat_user_id,
-            agent_chat_users ( id, name, email )`
+           priority, intent, next_step, sentiment, tags, user_type,
+           extracted_fields_status, extracted_information_status,
+           agent_chat_users ( id, name, email, phone )`
         )
         .in("agent_id", agentIds)
         .order("created_at", { ascending: false });
@@ -108,6 +121,17 @@ export const contactService = {
           agent_name: agentInfo.name,
           agent_title: agentInfo.title, // Use internal title
           state: conv.state as "open" | "completed",
+          // Analytics fields
+          priority: conv.priority as "low" | "medium" | "high" | "urgent" | null,
+          intent: conv.intent,
+          next_step: conv.next_step,
+          sentiment: conv.sentiment as "positive" | "neutral" | "negative" | "unknown" | null,
+          tags: conv.tags,
+          user_type: conv.user_type as "lead" | "client" | "unknown" | null,
+          user_phone: chatUser.phone,
+          // Extraction status fields (using correct column names)
+          extracted_fields_status: conv.extracted_fields_status,
+          extracted_information_status: conv.extracted_information_status,
         };
       });
 
