@@ -262,13 +262,19 @@ Apply these formatting naturally without explaining the formats.`,
     });
   }
 
-  // 11. CONVERSATION CLOSING INSTRUCTIONS (System)
-  input.push({
-    type: "message",
-    role: "system",
-    content: systemPrompts.conversation_closing_instructions ||
-      "When the conversation has reached its natural conclusion, add the text '<b>Submit & Close</b>' at the end of your message. This will display a button for the user to close the conversation. Do not add follow-up suggestions in the same message where you include this closing button.",
-  });
+  // 11. CONVERSATION CLOSING INSTRUCTIONS (System) - Only for public conversations
+  // Internal users (those with user_id set) should not have auto-close instructions
+  // We can determine this by checking if we have an agentChatUser (public) vs no agentChatUser (internal)
+  const isPublicConversation = agentChatUser !== null;
+  
+  if (isPublicConversation) {
+    input.push({
+      type: "message",
+      role: "system",
+      content: systemPrompts.conversation_closing_instructions ||
+        "When the conversation has reached its natural conclusion, add the text '<b>Submit & Close</b>' at the end of your message. This will display a button for the user to close the conversation. Do not add follow-up suggestions in the same message where you include this closing button.",
+    });
+  }
 
   // 12. DEFAULT SYSTEM PROMPT (Developer) - Sandwich technique end
   if (systemPrompts.default_system_prompt) {

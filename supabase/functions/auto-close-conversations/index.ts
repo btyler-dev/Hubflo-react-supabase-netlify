@@ -32,7 +32,7 @@ serve(async (req) => {
     }
 
     console.log(
-      "AUTO-CLOSE: Starting auto-close check for inactive conversations"
+      "AUTO-CLOSE: Starting auto-close check for inactive external conversations (excluding internal users)"
     );
 
     // Calculate the cutoff time (10 minutes ago)
@@ -46,11 +46,13 @@ serve(async (req) => {
     console.log(`AUTO-CLOSE: Current time is: ${now.toISOString()}`);
 
     // Find open conversations with last activity older than the cutoff time
-    const requestUrl = `${supabaseUrl}/rest/v1/conversations?select=id,updated_at,agent_id&state=eq.open&updated_at=lt.${encodeURIComponent(
+    // Only target external conversations (agent_chat_user_id IS NOT NULL)
+    // Exclude internal conversations (user_id IS NOT NULL)
+    const requestUrl = `${supabaseUrl}/rest/v1/conversations?select=id,updated_at,agent_id,user_id,agent_chat_user_id&state=eq.open&updated_at=lt.${encodeURIComponent(
       cutoffTime
-    )}`;
+    )}&agent_chat_user_id=not.is.null&user_id=is.null`;
     console.log(
-      `AUTO-CLOSE: Fetching inactive conversations with URL: ${requestUrl}`
+      `AUTO-CLOSE: Fetching inactive external conversations (excluding internal users) with URL: ${requestUrl}`
     );
 
     const fetchResponse = await fetch(requestUrl, {
@@ -74,7 +76,7 @@ serve(async (req) => {
     console.log(
       `AUTO-CLOSE: Found ${
         inactiveConversations?.length || 0
-      } inactive conversations to close`
+      } inactive external conversations to close (internal user conversations excluded)`
     );
 
     if (inactiveConversations?.length > 0) {
