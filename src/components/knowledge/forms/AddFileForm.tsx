@@ -160,134 +160,32 @@ const AddFileForm = ({
     }
   };
 
-  const processFileForAI = async (
-    file: File,
-    itemId: string,
-    filePath: string,
-    title: string,
-    description: string | null
-  ) => {
-    if (!orgId) return { success: false };
-
-    try {
-      setIsRetrying(true);
-
-      const finalAgentId = isAgentSpecific ? selectedAgentId : null;
-
-      // 1. Prepare metadata (only used for client-side logging)
-      const metadata = {
-        title: title || file.name,
-        description: description || "",
-        organization_id: orgId,
-        item_id: itemId,
-        agent_id: finalAgentId || undefined,
-      };
-
-      // 2. Upload file to OpenAI
-      const uploadResult = await fileService.uploadFileToOpenAI(
-        file,
-        "user_data",
-        null,
-        finalAgentId || undefined,
-        orgId
-      );
-
-      if (!uploadResult.success) {
-        console.error("Failed to upload file to OpenAI:", uploadResult.error);
-        throw new Error(uploadResult.error as string);
-      }
-
-      // 3. Get or create the appropriate vector store (agent-specific or organization-level)
-      let vectorStoreResult;
-      if (finalAgentId) {
-        // Get or create agent-specific vector store
-        vectorStoreResult = await fileService.getOrCreateAgentVectorStore(
-          finalAgentId,
-          orgId
-        );
-      } else {
-        // Get or create organization-level vector store
-        vectorStoreResult = await fileService.getOrCreateVectorStore(
-          "knowledge",
-          orgId
-        );
-      }
-
-      if (!vectorStoreResult.success) {
-        console.error(
-          "Failed to get/create vector store:",
-          vectorStoreResult.error
-        );
-        throw new Error(vectorStoreResult.error as string);
-      }
-
-      // 4. Attach file to vector store
-      const attachResult = await fileService.attachFileToVectorStore(
-        vectorStoreResult.data.id,
-        uploadResult.data.id
-      );
-
-      if (!attachResult.success) {
-        console.error(
-          "Failed to attach file to vector store:",
-          attachResult.error
-        );
-        throw new Error(attachResult.error as string);
-      }
-
-      console.log("File successfully added to vector store");
-
-      // Clear error state and saved item data
-      setAiProcessingFailed(false);
-      setSavedItemData(null);
-
-      toast({
-        title: "AI processing successful",
-        description: "Your file is now searchable by AI agents.",
-      });
-
-      return { success: true, uploadResult: uploadResult.data };
-    } catch (error) {
-      console.error("Error processing file for AI:", error);
-      setAiProcessingFailed(true);
-      toast({
-        variant: "destructive",
-        title: "AI processing failed",
-        description:
-          error instanceof Error
-            ? error.message
-            : "Failed to make file searchable by AI",
-      });
-      return { success: false };
-    } finally {
-      setIsRetrying(false);
-    }
-  };
-
   const handleRetry = async () => {
     if (!savedItemData || !orgId) return;
 
-    const aiResult = await processFileForAI(
-      savedItemData.file,
-      savedItemData.id,
-      savedItemData.filePath,
-      savedItemData.title,
-      savedItemData.description
-    );
-
-    // Update the database if AI processing was successful
-    if (aiResult.success && aiResult.uploadResult) {
-      const { error: updateError } = await supabase
-        .from("knowledge_items")
-        .update({
-          ai_processed: true,
-          ai_file_id: aiResult.uploadResult.id,
-        })
-        .eq("id", savedItemData.id);
-
-      if (updateError) {
-        console.error("Failed to update AI processing status:", updateError);
+    setIsRetrying(true);
+    try {
+      const result = await fileService.processKnowledgeItem(savedItemData.id, orgId);
+      
+      if (result.success) {
+        setAiProcessingFailed(false);
+        setSavedItemData(null);
+        toast({
+          title: "AI processing successful",
+          description: "Your file is now searchable by AI agents.",
+        });
+      } else {
+        throw new Error(result.error || "Failed to process file for AI");
       }
+    } catch (error) {
+      console.error("Error retrying file processing:", error);
+      toast({
+        variant: "destructive",
+        title: "Retry failed",
+        description: error instanceof Error ? error.message : "Failed to process file for AI",
+      });
+    } finally {
+      setIsRetrying(false);
     }
   };
 
@@ -365,20 +263,6 @@ const AddFileForm = ({
             .eq("id", orgId)
             .single();
           if (!orgError && orgData) {
-            const currentFiles = orgData.files_count || 0;
-            const currentStorage = orgData.storage_usage_mb || 0;
-            // Increment storage_usage_mb by the actual file size in MB (fixed to 2 decimal places)
-            const fileSizeMB = parseFloat((file.size / 1024 / 1024).toFixed(2));
-            limitError = await checkPlanLimits(orgId, "storage", fileSizeMB);
-            if (limitError) {
-              toast({
-                variant: "destructive",
-                title: "Plan Limit Reached",
-                description: limitError.message,
-              });
-              setIsUploading(false);
-              return;
-            }
             await supabase.rpc("increment_org_usage", {
               org_id: orgId,
               inc_files: 1,
@@ -429,7 +313,6 @@ const AddFileForm = ({
           agent_id: finalAgentId,
         };
 
-        // File was successfully uploaded to Supabase Storage
         // Save item data for potential retry
         setSavedItemData({
           id: result.id,
@@ -439,35 +322,35 @@ const AddFileForm = ({
           description: values.description || null,
         });
 
-        // Try to add file to OpenAI vector store for AI search
-        const aiResult = await processFileForAI(
-          file,
-          result.id,
-          filePath,
-          values.title || file.name,
-          values.description || null
-        );
-
-        // Update the item with AI processing status
-        if (aiResult.success) {
-          // Update the AI processing status in the database
-          const { error: updateError } = await supabase
-            .from("knowledge_items")
-            .update({
-              ai_processed: true,
-              ai_file_id: aiResult.uploadResult.id,
-            })
-            .eq("id", result.id);
-
-          if (updateError) {
-            console.error(
-              "Failed to update AI processing status:",
-              updateError
-            );
-          } else {
+        // Process the file for AI using the unified service
+        try {
+          const processResult = await fileService.processKnowledgeItem(result.id, orgId);
+          
+          if (processResult.success) {
             item.ai_processed = true;
-            item.ai_file_id = aiResult.uploadResult.id;
+            toast({
+              title: "File uploaded successfully",
+              description: "Your file is now searchable by AI agents.",
+            });
+          } else {
+            // File was saved but AI processing failed
+            setAiProcessingFailed(true);
+            console.error("AI processing failed:", processResult.error);
+            toast({
+              variant: "destructive",
+              title: "File uploaded, AI processing failed",
+              description: "The file was saved but could not be processed for AI search. You can retry processing.",
+            });
           }
+        } catch (error) {
+          // File was saved but AI processing failed
+          setAiProcessingFailed(true);
+          console.error("Error processing file for AI:", error);
+          toast({
+            variant: "destructive",
+            title: "File uploaded, AI processing failed",
+            description: "The file was saved but could not be processed for AI search. You can retry processing.",
+          });
         }
 
         onSuccess(item);

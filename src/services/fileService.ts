@@ -312,6 +312,74 @@ export async function processLinkForAI(
 }
 
 /**
+ * Processes any knowledge item (file/snippet/link with content) for AI by uploading to OpenAI and vector store
+ */
+export async function processKnowledgeItem(
+  knowledgeItemId: string,
+  organizationId: string,
+  onProgress?: (stage: 'PROCESSING' | 'FINALIZING' | 'COMPLETED' | 'ERROR') => void
+) {
+  try {
+    const { functionsUrl, anonKey } = getSupabaseUrls();
+
+    if (!functionsUrl) {
+      throw new Error("VITE_SUPABASE_URL environment variable is not set");
+    }
+
+    console.log(
+      `[fileService] Processing knowledge item for AI: ${knowledgeItemId} (organization: ${organizationId})`
+    );
+
+    // Stage 1: Processing
+    onProgress?.('PROCESSING');
+
+    const response = await fetch(`${functionsUrl}/file-service`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${anonKey}`,
+      },
+      body: JSON.stringify({
+        action: "processKnowledgeItem",
+        knowledgeItemId,
+        organizationId
+      }),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`[fileService] Edge function error:`, errorText);
+      throw new Error(`Failed to process knowledge item: ${response.status}`);
+    }
+
+    const result = await response.json();
+
+    if (!result.success) {
+      onProgress?.('ERROR');
+      throw new Error(result.error || "Failed to process knowledge item");
+    }
+
+    // Final stage
+    onProgress?.('COMPLETED');
+
+    console.log(`[fileService] Successfully processed knowledge item:`, result);
+    return result;
+
+  } catch (error) {
+    console.error(`[fileService] Error processing knowledge item:`, error);
+    onProgress?.('ERROR');
+    
+    // Validate response structure before returning
+    const errorMessage = error instanceof Error ? error.message : "Unknown error occurred";
+    
+    return {
+      success: false,
+      error: errorMessage
+    };
+  }
+}
+
+/**
  * Creates a vector store or gets an existing one
  */
 export async function getOrCreateVectorStore(
@@ -1431,5 +1499,5 @@ export default {
   getVectorStoreIdForAgent,
   transferFile,
   listAgentFiles,
-  processLinkForAI,
+  processKnowledgeItem,
 };
