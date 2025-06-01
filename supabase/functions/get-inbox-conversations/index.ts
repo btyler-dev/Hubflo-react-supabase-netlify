@@ -185,7 +185,7 @@ serve(async (req) => {
           // Get user info
           let userName = "Anonymous User";
           let userEmail = "No email provided";
-          let userPhone: string | null = null; // Added userPhone variable
+          let userPhone: string | null = null;
           let isAnonymous = true; // Default to anonymous
 
           if (conv.agent_chat_user_id) {
@@ -201,7 +201,7 @@ serve(async (req) => {
                 userData.name ||
                 (isAnonymous ? "Anonymous User" : "Guest");
               userEmail = userData.email || "No email provided";
-              userPhone = userData.phone || null; // Properly assign phone
+              userPhone = userData.phone; // Simple direct assignment like contactService
             }
           }
 
