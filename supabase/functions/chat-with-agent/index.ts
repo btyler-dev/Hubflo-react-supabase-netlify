@@ -119,7 +119,8 @@ serve(async (req) => {
       behaviors,
       knowledgeItems,
       lastUserMessage,
-      messages
+      messages,
+      isPublic
     );
 
     // Call OpenAI API

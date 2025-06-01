@@ -578,7 +578,7 @@ const InboxNew = () => {
         .filter(conv => {
             if (!searchTerm) return true;
             
-            const summaryMatch = conv.summary?.toLowerCase().includes(searchTerm.toLowerCase());
+            const summaryMatch = (conv.summary ?? "").toLowerCase().includes(searchTerm.toLowerCase());
 
             // Check form_fields if it exists
             const fieldMatch = conv.form_fields && Object.values(conv.form_fields).some(value =>

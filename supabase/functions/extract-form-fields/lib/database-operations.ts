@@ -31,8 +31,11 @@ export async function updateConversationData(
 
     // Handle form fields data
     if (data.formFields) {
-      updateData.extracted_form_fields = data.formFields.extractedFields;
-      updateData.extracted_fields_status = data.formFields.success ? 'success' : 'fail';
+      // Note: Form field values are stored separately, not in the conversations table
+      updateData.form_extraction_success = data.formFields.success;
+      if (!data.formFields.success) {
+        updateData.form_extraction_error = 'Failed to extract form fields';
+      }
     }
 
     // Handle conversation analytics
@@ -49,7 +52,10 @@ export async function updateConversationData(
       updateData.user_type = analytics.user_type;
       updateData.estimated_time_saved = analytics.estimated_time_saved;
       
-      updateData.extracted_information_status = data.conversationAnalysis.success ? 'success' : 'fail';
+      updateData.analytics_extraction_success = data.conversationAnalysis.success;
+      if (!data.conversationAnalysis.success) {
+        updateData.analytics_extraction_error = 'Failed to extract conversation analytics';
+      }
     }
 
     // Update the conversation record
@@ -97,7 +103,7 @@ export async function storeExtractionMetrics(
       form_extraction_success: formResult.success,
       analytics_extraction_success: analysisResult.success,
       form_fields_count: Object.keys(formResult.extractedFields).length,
-      tags_count: analysisResult.analytics.tags.length,
+      tags_count: (analysisResult.analytics.tags || []).length,
       has_priority: analysisResult.analytics.priority !== null,
       has_summary: analysisResult.analytics.summary !== null,
       extraction_timestamp: new Date().toISOString()

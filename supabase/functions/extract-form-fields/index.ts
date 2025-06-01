@@ -21,6 +21,7 @@ import { sendNotifications } from "./lib/notifications.ts";
  */
 async function handler(req: Request): Promise<Response> {
   const startTime = Date.now();
+  let parsedBody: ExtractRequest | null = null;
 
   try {
     // Parse request
@@ -28,8 +29,8 @@ async function handler(req: Request): Promise<Response> {
       return new Response("Method not allowed", { status: 405 });
     }
 
-    const body: ExtractRequest = await req.json();
-    const { conversationId } = body;
+    parsedBody = await req.json();
+    const { conversationId } = parsedBody;
 
     if (!conversationId) {
       logger.error("Missing conversationId in request", "REQUEST");
@@ -48,6 +49,15 @@ async function handler(req: Request): Promise<Response> {
     // Step 1: Get agent ID from conversation
     const agentId = await getAgentIdFromConversation(conversationId);
     logger.info("Retrieved agent ID", "MAIN", { agentId });
+
+    // Validate agentId exists
+    if (!agentId) {
+      logger.error("No agent found for conversation", "MAIN", { conversationId });
+      return new Response(
+        JSON.stringify({ error: "Conversation not found or has no associated agent" }),
+        { status: 404, headers: { "Content-Type": "application/json" } }
+      );
+    }
 
     // Step 2: Get raw messages and form fields in parallel
     const [rawMessages, formFields] = await Promise.all([
@@ -97,7 +107,13 @@ async function handler(req: Request): Promise<Response> {
     }
 
     // Step 6: Store extraction metrics (optional)
-    await storeExtractionMetrics(conversationId, formResult, analysisResult);
+    try {
+      await storeExtractionMetrics(conversationId, formResult, analysisResult);
+      logger.info("Extraction metrics stored successfully", "MAIN");
+    } catch (metricsError) {
+      logger.error("Failed to store extraction metrics, but continuing", "MAIN", metricsError);
+      // Don't fail the main process if metrics storage fails
+    }
 
     // Step 7: Send notifications (always attempt, regardless of extraction success)
     try {
@@ -140,10 +156,9 @@ async function handler(req: Request): Promise<Response> {
 
     // Even if extraction fails completely, try to send notifications
     try {
-      const body: ExtractRequest = await req.json();
-      if (body.conversationId) {
+      if (parsedBody?.conversationId) {
         logger.info("Attempting to send notifications despite extraction failure", "MAIN");
-        await sendNotifications(body.conversationId);
+        await sendNotifications(parsedBody.conversationId);
       }
     } catch (fallbackError) {
       logger.error("Fallback notification also failed", "MAIN", fallbackError);

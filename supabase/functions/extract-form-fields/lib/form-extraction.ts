@@ -94,7 +94,7 @@ function generateFormFieldsSchema(formFields: FormField[]): any {
         break;
       case "multiselect":
         fieldSchema = {
-          type: "array",
+          type: ["array", "null"],
           items: field.options && field.options.length > 0 
             ? { type: "string", enum: field.options }
             : { type: "string" },

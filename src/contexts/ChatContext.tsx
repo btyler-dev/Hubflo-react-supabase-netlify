@@ -51,6 +51,7 @@ export const ChatProvider = ({
   const [calendlyMeta, setCalendlyMeta] = useState(null);
 
   const {
+    conversation: fetchedConversation,
     conversationId: initialConversationId,
     initialMessages,
     previousResponseId: initialPrevResponseId,
@@ -467,6 +468,14 @@ export const ChatProvider = ({
       chatPersistenceService.storeConversationId(agent.public_id, conversationId);
     }
   }, [conversationId, isPublic, agent?.public_id]);
+
+  // Initialize conversation state from fetched conversation
+  useEffect(() => {
+    if (fetchedConversation?.state) {
+      console.log('[CHAT CONTEXT] Setting conversation state from fetched conversation:', fetchedConversation.state);
+      setConversationState(fetchedConversation.state);
+    }
+  }, [fetchedConversation?.state, setConversationState]);
 
   return (
     <ImportedChatContext.Provider value={contextValue}>
