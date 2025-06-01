@@ -2,6 +2,13 @@ import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { AgentChatUser } from '@/components/agent/chat/types';
 
+// Agent type that has organization_id
+type Agent = {
+  id: string;
+  organization_id: string;
+  [key: string]: any; // Allow other agent properties
+};
+
 declare global {
   interface Window {
     GLOBAL_PRE_SESSION_FIELDS?: Record<string, any>;
@@ -17,15 +24,16 @@ type AgentChatUserData = {
 
 export const useAgentChatUser = (
   isPublic: boolean,
-  agentChatUserData: AgentChatUserData | null
+  agentChatUserData: AgentChatUserData | null,
+  agent: Agent | null
 ) => {
   const [agentChatUser, setAgentChatUser] = useState<AgentChatUser | null>(null);
   const [isInitialized, setIsInitialized] = useState(false);
 
   useEffect(() => {
     const initializeAgentChatUser = async () => {
-      // Only proceed if public chat and we have user data and not already initialized
-      if (!isPublic || !agentChatUserData || isInitialized) return;
+      // Only proceed if public chat and we have user data and agent and not already initialized
+      if (!isPublic || !agentChatUserData || !agent || isInitialized) return;
       
       // Attempt to recover pre_session_fields if missing
       if (!agentChatUserData.pre_session_fields || 
@@ -58,12 +66,13 @@ export const useAgentChatUser = (
       }
       
       try {
-        // If email is provided, look for existing user with that email
+        // If email is provided, look for existing user with that email AND organization
         if (agentChatUserData.email) {
           const { data: existingUsers, error: queryError } = await supabase
             .from('agent_chat_users')
             .select('*')
             .eq('email', agentChatUserData.email)
+            .eq('organization_id', agent.organization_id) // Filter by organization
             .limit(1);
             
           if (queryError) {
@@ -71,7 +80,12 @@ export const useAgentChatUser = (
           }
             
           if (existingUsers && existingUsers.length > 0) {
-            setAgentChatUser(existingUsers[0]);
+            // Cast the database response to match AgentChatUser type
+            const existingUser: AgentChatUser = {
+              ...existingUsers[0],
+              pre_session_fields: existingUsers[0].pre_session_fields as Record<string, any> | null
+            };
+            setAgentChatUser(existingUser);
             
             // Update user with any new information
             const updateData: Record<string, any> = { 
@@ -118,6 +132,7 @@ export const useAgentChatUser = (
             name: agentChatUserData.name || null,
             email: agentChatUserData.email || null,
             phone: agentChatUserData.phone || null,
+            organization_id: agent.organization_id, // Include organization_id for new users
             pre_session_fields: agentChatUserData.pre_session_fields || {},
             is_anonymous: !agentChatUserData.email // Mark as anonymous if no email provided
           };
@@ -133,7 +148,12 @@ export const useAgentChatUser = (
             throw error;
           }
           
-          setAgentChatUser(newUser);
+          // Cast the database response to match AgentChatUser type
+          const typedNewUser: AgentChatUser = {
+            ...newUser,
+            pre_session_fields: newUser.pre_session_fields as Record<string, any> | null
+          };
+          setAgentChatUser(typedNewUser);
         }
         
         setIsInitialized(true);
@@ -144,7 +164,7 @@ export const useAgentChatUser = (
     };
     
     initializeAgentChatUser();
-  }, [isPublic, agentChatUserData, isInitialized]);
+  }, [isPublic, agentChatUserData, agent, isInitialized]);
 
   return { agentChatUser, setAgentChatUser };
 };

@@ -63,6 +63,7 @@ export type Database = {
           is_anonymous: boolean | null
           metadata: Json | null
           name: string | null
+          organization_id: string | null
           phone: string | null
           pre_session_fields: Json | null
           updated_at: string | null
@@ -75,6 +76,7 @@ export type Database = {
           is_anonymous?: boolean | null
           metadata?: Json | null
           name?: string | null
+          organization_id?: string | null
           phone?: string | null
           pre_session_fields?: Json | null
           updated_at?: string | null
@@ -87,11 +89,20 @@ export type Database = {
           is_anonymous?: boolean | null
           metadata?: Json | null
           name?: string | null
+          organization_id?: string | null
           phone?: string | null
           pre_session_fields?: Json | null
           updated_at?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "agent_chat_users_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       agent_usage_stats: {
         Row: {

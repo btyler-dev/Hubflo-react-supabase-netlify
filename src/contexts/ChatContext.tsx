@@ -41,7 +41,7 @@ export const ChatProvider = ({
 }: ChatProviderProps) => {
 
   const { user } = useAuth();
-  const { agentChatUser, setAgentChatUser } = useAgentChatUser(isPublic, userInfo);
+  const { agentChatUser, setAgentChatUser } = useAgentChatUser(isPublic, userInfo, agent);
   const { toast } = useToast();
 
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
