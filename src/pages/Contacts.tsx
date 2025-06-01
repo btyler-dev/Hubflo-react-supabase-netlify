@@ -296,12 +296,52 @@ export default function Contacts() {
     return (
       <MainLayout>
         <PageHeader title="Contacts" />
-        <div className="flex-1 p-6">
-          <div className="bg-white rounded-lg border shadow-sm p-6">
-            <div className="animate-pulse">
-              <div className="space-y-4">
-                {[...Array(5)].map((_, i) => (
-                  <div key={i} className="h-16 bg-gray-200 rounded"></div>
+        <div className="flex flex-col h-full">
+          {/* Filters Section Skeleton */}
+          <div className="flex-shrink-0 p-6 pb-0">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+              <div className="flex flex-col sm:flex-row flex-wrap items-start sm:items-center gap-4">
+                <div className="h-10 w-full sm:w-64 bg-gray-200 rounded animate-pulse"></div>
+                <div className="h-10 w-32 bg-gray-200 rounded animate-pulse"></div>
+                <div className="h-10 w-28 bg-gray-200 rounded animate-pulse"></div>
+                <div className="h-10 w-36 bg-gray-200 rounded animate-pulse"></div>
+              </div>
+              <div className="h-5 w-24 bg-gray-200 rounded animate-pulse"></div>
+            </div>
+          </div>
+
+          {/* Table Skeleton */}
+          <div className="flex-1 p-6 pt-6">
+            <div className="bg-white rounded-lg border shadow-sm h-full flex flex-col">
+              {/* Table Header Skeleton */}
+              <div className="flex-shrink-0 border-b bg-gray-50 p-4">
+                <div className="grid grid-cols-4 lg:grid-cols-8 gap-4">
+                  <div className="h-4 bg-gray-200 rounded animate-pulse"></div>
+                  <div className="h-4 bg-gray-200 rounded animate-pulse"></div>
+                  <div className="h-4 bg-gray-200 rounded animate-pulse"></div>
+                  <div className="h-4 bg-gray-200 rounded animate-pulse"></div>
+                  <div className="hidden lg:block h-4 bg-gray-200 rounded animate-pulse"></div>
+                  <div className="hidden lg:block h-4 bg-gray-200 rounded animate-pulse"></div>
+                  <div className="hidden md:block h-4 bg-gray-200 rounded animate-pulse"></div>
+                  <div className="hidden lg:block h-4 bg-gray-200 rounded animate-pulse"></div>
+                </div>
+              </div>
+
+              {/* Table Body Skeleton */}
+              <div className="flex-1 p-4 space-y-4">
+                {[...Array(8)].map((_, i) => (
+                  <div key={i} className="flex items-center gap-4">
+                    <div className="w-10 h-10 bg-gray-200 rounded-full animate-pulse"></div>
+                    <div className="flex-1 space-y-2">
+                      <div className="h-4 bg-gray-200 rounded animate-pulse w-3/4"></div>
+                      <div className="h-3 bg-gray-200 rounded animate-pulse w-1/2"></div>
+                    </div>
+                    <div className="hidden sm:flex space-x-4">
+                      <div className="h-6 w-16 bg-gray-200 rounded animate-pulse"></div>
+                      <div className="h-6 w-12 bg-gray-200 rounded animate-pulse"></div>
+                      <div className="h-6 w-20 bg-gray-200 rounded animate-pulse"></div>
+                    </div>
+                  </div>
                 ))}
               </div>
             </div>
