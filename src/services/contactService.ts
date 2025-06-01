@@ -26,11 +26,13 @@ export interface Contact {
 }
 
 /**
- * Service for handling operations related to agent chat user contacts
+ * Service for handling operations related to contacts derived from conversations
+ * Primary data source: conversations table (not agent_chat_users)
  */
 export const contactService = {
   /**
-   * Fetches contacts (agent_chat_users with their latest conversations) for the current user's organization
+   * Fetches contacts from conversations (primary source) joined with agent_chat_users for user details
+   * Returns the most recent conversation per unique user within the organization
    */
   async getContacts(): Promise<{
     data: Contact[] | null;
@@ -85,7 +87,7 @@ export const contactService = {
         {} as Record<string, { name: string; title: string }>
       );
 
-      // 3. Fetch conversations with analytics fields joined with agent_chat_users (using correct column names)
+      // 3. Fetch conversations (PRIMARY DATA SOURCE) with analytics fields joined with agent_chat_users for user details
       const { data: convData, error: convError } = await supabase
         .from("conversations")
         .select(
@@ -101,14 +103,26 @@ export const contactService = {
 
       if (!convData) return { data: [], error: null };
 
-      // Filter conversations to only include those with valid email users
+      // Filter conversations to only include those with valid email users and organization-isolated agent_chat_users
       const validConversations = convData.filter(conv => {
         const chatUser = conv.agent_chat_users as Tables<"agent_chat_users"> | null;
         return chatUser && chatUser.email && chatUser.email !== "No email provided";
       });
 
-      // Transform to Contact[]
-      const contacts: Contact[] = validConversations.map((conv) => {
+      // Group by agent_chat_user_id to get the most recent conversation per user
+      const latestConversationsByUser = new Map<string, typeof validConversations[0]>();
+      
+      validConversations.forEach(conv => {
+        if (conv.agent_chat_user_id) {
+          const existingConv = latestConversationsByUser.get(conv.agent_chat_user_id);
+          if (!existingConv || new Date(conv.created_at) > new Date(existingConv.created_at)) {
+            latestConversationsByUser.set(conv.agent_chat_user_id, conv);
+          }
+        }
+      });
+
+      // Transform to Contact[] using conversation data as primary source
+      const contacts: Contact[] = Array.from(latestConversationsByUser.values()).map((conv) => {
         const chatUser = conv.agent_chat_users as Tables<"agent_chat_users">; // Already filtered, so we know it exists
         const agentInfo = agentMap[conv.agent_id] ?? { name: "Unknown Agent", title: "Unknown Agent Title" };
         return {
@@ -121,7 +135,7 @@ export const contactService = {
           agent_name: agentInfo.name,
           agent_title: agentInfo.title, // Use internal title
           state: conv.state as "open" | "completed",
-          // Analytics fields
+          // Analytics fields from conversation (PRIMARY SOURCE)
           priority: conv.priority as "low" | "medium" | "high" | "urgent" | null,
           intent: conv.intent,
           next_step: conv.next_step,
@@ -129,7 +143,7 @@ export const contactService = {
           tags: conv.tags,
           user_type: conv.user_type as "lead" | "client" | "unknown" | null,
           user_phone: chatUser.phone,
-          // Extraction status fields (using correct column names)
+          // Extraction status fields from conversation (PRIMARY SOURCE)
           extracted_fields_status: conv.extracted_fields_status,
           extracted_information_status: conv.extracted_information_status,
         };
