@@ -1,6 +1,7 @@
-import { X, Mail, User, MessageSquare, Clock, Info } from "lucide-react";
+import { X, Mail, User, MessageSquare, Clock, Info, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { useEffect } from "react";
 
 // Types for the sidebar data
 export interface ContactDetailsData {
@@ -42,25 +43,46 @@ export const ContactDetailsSidebar = ({
 }: ContactDetailsSidebarProps) => {
     console.log("ContactDetailsSidebar render:", { isOpen, contactData: !!contactData, isLoading, title });
     
+    // Handle escape key to close modal
+    useEffect(() => {
+        const handleEscape = (e: KeyboardEvent) => {
+            if (e.key === 'Escape' && isOpen) {
+                onClose();
+            }
+        };
+
+        if (isOpen) {
+            document.addEventListener('keydown', handleEscape);
+            // Prevent body scroll when modal is open
+            document.body.style.overflow = 'hidden';
+        }
+
+        return () => {
+            document.removeEventListener('keydown', handleEscape);
+            document.body.style.overflow = 'unset';
+        };
+    }, [isOpen, onClose]);
+    
     if (!isOpen) return null;
 
     return (
         <>
-            {/* Mobile Overlay */}
+            {/* Modal Backdrop */}
             <div 
-                className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden"
+                className="fixed inset-0 bg-black bg-opacity-50 z-50 transition-opacity duration-300"
                 onClick={onClose}
+                aria-hidden="true"
             />
             
-            {/* Sidebar */}
+            {/* Modal Content - Slide from right */}
             <div className={`
-                fixed lg:relative right-0 top-0 h-full w-80 lg:w-[400px] bg-white border-l shadow-lg lg:shadow-none z-50
+                fixed top-0 right-0 h-full w-full max-w-md bg-white shadow-2xl z-50
                 transform transition-transform duration-300 ease-in-out
-                ${isOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'}
+                ${isOpen ? 'translate-x-0' : 'translate-x-full'}
                 flex flex-col
             `}>
                 {/* Header */}
-                <div className="flex items-center justify-between p-4 border-b bg-white">
+                <div className="flex items-center justify-between p-4 border-b bg-white flex-shrink-0">
                     <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
                     <Button
                         variant="ghost"
@@ -110,7 +132,7 @@ export const ContactDetailsSidebar = ({
                                         
                                         {/* Phone */}
                                         <div className="flex items-center gap-2">
-                                            <User className="h-4 w-4 text-slate-500" />
+                                            <Phone className="h-4 w-4 text-slate-500" />
                                             <span className="text-sm text-slate-800">
                                                 {contactData.user_phone || <span className="text-gray-400">Not provided</span>}
                                             </span>
