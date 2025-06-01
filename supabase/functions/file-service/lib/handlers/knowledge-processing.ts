@@ -1,0 +1,386 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { 
+  corsHeaders, 
+  createSuccessResponse, 
+  createValidationError,
+  createErrorResponse,
+  logFileInfo,
+  formatUnknownError
+} from "../utils.ts";
+import { 
+  OPENAI_CONFIG, 
+  ENV_VARS, 
+  DATABASE_CONFIG,
+  getOpenAIURL,
+  getVectorStoreFileEndpoint
+} from "../config.ts";
+import type { ProcessKnowledgeItemResponse } from "../types.ts";
+
+/**
+ * Handles unified processing of any knowledge item type for AI
+ */
+export async function handleProcessKnowledgeItem(
+  req: Request,
+  openAIApiKey: string,
+  body: {
+    knowledgeItemId: string;
+    organizationId: string;
+  }
+): Promise<Response> {
+  const { knowledgeItemId, organizationId } = body;
+
+  if (!knowledgeItemId || !organizationId) {
+    return createValidationError("Knowledge item ID and organization ID are required");
+  }
+
+  try {
+    const supabaseUrl = Deno.env.get(ENV_VARS.SUPABASE_URL);
+    const supabaseServiceKey = Deno.env.get(ENV_VARS.SUPABASE_SERVICE_ROLE_KEY);
+    
+    if (!supabaseUrl || !supabaseServiceKey) {
+      throw new Error("Missing Supabase configuration");
+    }
+
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    
+    // Get the knowledge item
+    const { data: knowledgeItem, error: fetchError } = await supabase
+      .from(DATABASE_CONFIG.TABLES.KNOWLEDGE_ITEMS)
+      .select("*")
+      .eq("id", knowledgeItemId)
+      .eq("organization_id", organizationId)
+      .single();
+
+    if (fetchError || !knowledgeItem) {
+      console.error(`[DEBUG] Knowledge item not found: ${knowledgeItemId}`, fetchError);
+      return createErrorResponse("Knowledge item not found", 404, "ERROR");
+    }
+
+    console.log(`[DEBUG] Processing knowledge item ${knowledgeItemId} of type ${knowledgeItem.type}`);
+
+    // Set status to processing
+    await updateKnowledgeItemStatus(supabase, knowledgeItemId, "processing", null);
+
+    // Process based on content availability
+    const result = await processKnowledgeItemForAI(
+      supabase, 
+      knowledgeItem, 
+      openAIApiKey, 
+      req
+    );
+
+    if (result.success) {
+      // Update final success status
+      await updateKnowledgeItemStatus(
+        supabase, 
+        knowledgeItemId, 
+        "completed", 
+        null,
+        result.fileId,
+        result.vectorStoreId
+      );
+
+      console.log(`[DEBUG] Knowledge item ${knowledgeItemId} processed successfully`);
+      
+      const response: ProcessKnowledgeItemResponse = {
+        success: true,
+        knowledgeItemId,
+        fileId: result.fileId,
+        vectorStoreId: result.vectorStoreId,
+        stage: "COMPLETED"
+      };
+      
+      return createSuccessResponse(response);
+    } else {
+      // Update failure status
+      await updateKnowledgeItemStatus(
+        supabase, 
+        knowledgeItemId, 
+        "failed", 
+        result.error
+      );
+
+      console.error(`[DEBUG] Knowledge item ${knowledgeItemId} processing failed:`, result.error);
+      
+      const response: ProcessKnowledgeItemResponse = {
+        success: false,
+        knowledgeItemId,
+        stage: "ERROR",
+        error: result.error
+      };
+      
+      return createErrorResponse(result.error || "Processing failed", 500, "ERROR");
+    }
+
+  } catch (error) {
+    console.error("[ERROR] Error processing knowledge item:", error);
+    const errorMessage = formatUnknownError(error);
+    
+    // Try to update error status
+    try {
+      const supabase = createClient(
+        Deno.env.get(ENV_VARS.SUPABASE_URL)!,
+        Deno.env.get(ENV_VARS.SUPABASE_SERVICE_ROLE_KEY)!
+      );
+      await updateKnowledgeItemStatus(supabase, knowledgeItemId, "failed", errorMessage);
+    } catch (updateError) {
+      console.error("[ERROR] Failed to update error status:", updateError);
+    }
+    
+    return createErrorResponse(errorMessage, 500, "ERROR");
+  }
+}
+
+/**
+ * Core function that processes any knowledge item type for AI
+ */
+async function processKnowledgeItemForAI(
+  supabase: any,
+  knowledgeItem: any,
+  openAIApiKey: string,
+  req: Request
+): Promise<{
+  success: boolean;
+  fileId?: string;
+  vectorStoreId?: string;
+  error?: string;
+}> {
+  try {
+    console.log(`[DEBUG] Starting AI processing for ${knowledgeItem.type} item: ${knowledgeItem.id}`);
+
+    // Step 1: Prepare content based on type
+    let content: string;
+    let filename: string;
+
+    if (knowledgeItem.file_path) {
+      // File-based: Download from Supabase storage
+      console.log(`[DEBUG] Downloading file from storage: ${knowledgeItem.file_path}`);
+      
+      const { data: fileData, error: downloadError } = await supabase.storage
+        .from("knowledge_files")
+        .download(knowledgeItem.file_path);
+
+      if (downloadError || !fileData) {
+        throw new Error(`Failed to download file: ${downloadError?.message || "File not found"}`);
+      }
+
+      content = await fileData.text();
+      filename = knowledgeItem.file_name || `file_${knowledgeItem.id}.txt`;
+      
+    } else if (knowledgeItem.content) {
+      // Content-based: Use content field (snippets, links)
+      console.log(`[DEBUG] Using content field, length: ${knowledgeItem.content.length}`);
+      
+      // Combine title, description, and content for better AI context
+      const parts = [];
+      if (knowledgeItem.title) parts.push(knowledgeItem.title);
+      if (knowledgeItem.description) parts.push(knowledgeItem.description);
+      parts.push(knowledgeItem.content);
+      
+      content = parts.join('\n\n');
+      filename = `${knowledgeItem.type}_${knowledgeItem.id}_${Date.now()}.txt`;
+      
+    } else {
+      throw new Error("No content available - item has neither file_path nor content");
+    }
+
+    console.log(`[DEBUG] Prepared content (${content.length} chars) as ${filename}`);
+
+    // Step 2: Upload to OpenAI Files API
+    const textBlob = new Blob([content], { type: "text/plain" });
+    const formData = new FormData();
+    formData.append("file", new File([textBlob], filename, { type: "text/plain" }));
+    formData.append("purpose", "user_data");
+
+    console.log(`[DEBUG] Uploading to OpenAI as ${filename}`);
+
+    const uploadResponse = await fetch(getOpenAIURL(OPENAI_CONFIG.ENDPOINTS.FILES), {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${openAIApiKey}`,
+      },
+      body: formData,
+    });
+
+    if (!uploadResponse.ok) {
+      const error = await uploadResponse.json();
+      throw new Error(`OpenAI upload failed: ${error.error?.message || "Unknown error"}`);
+    }
+
+    const fileData = await uploadResponse.json();
+    logFileInfo(fileData, `${knowledgeItem.type} content`);
+    
+    console.log(`[DEBUG] File uploaded to OpenAI: ${fileData.id}`);
+
+    // Update with file ID
+    await updateKnowledgeItemFileId(supabase, knowledgeItem.id, fileData.id);
+
+    // Step 3: Determine and create/find vector store
+    const isAgentSpecific = knowledgeItem.agent_id;
+    let vectorStoreResponse;
+
+    if (isAgentSpecific) {
+      console.log(`[DEBUG] Creating/finding agent vector store for agent: ${knowledgeItem.agent_id}`);
+      
+      vectorStoreResponse = await fetch(req.url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": req.headers.get("Authorization") || "",
+        },
+        body: JSON.stringify({
+          action: "createAgentVectorStore",
+          agentId: knowledgeItem.agent_id,
+          organizationId: knowledgeItem.organization_id
+        })
+      });
+    } else {
+      console.log(`[DEBUG] Creating/finding organization vector store`);
+      
+      vectorStoreResponse = await fetch(req.url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": req.headers.get("Authorization") || "",
+        },
+        body: JSON.stringify({
+          action: "createVectorStore",
+          name: `org-files-${knowledgeItem.organization_id}`
+        })
+      });
+    }
+
+    if (!vectorStoreResponse.ok) {
+      const error = await vectorStoreResponse.json();
+      throw new Error(`Vector store creation failed: ${error.error || "Unknown error"}`);
+    }
+
+    const vectorStoreData = await vectorStoreResponse.json();
+    const vectorStoreId = vectorStoreData.id;
+    
+    console.log(`[DEBUG] Got vector store ID: ${vectorStoreId}`);
+
+    // Step 4: Attach file to vector store with metadata
+    console.log(`[DEBUG] Attaching file ${fileData.id} to vector store ${vectorStoreId}`);
+    
+    const attachBody: any = {
+      file_id: fileData.id
+    };
+
+    // Add metadata with title and description
+    if (knowledgeItem.title || knowledgeItem.description) {
+      attachBody.metadata = {};
+      if (knowledgeItem.title) attachBody.metadata.title = knowledgeItem.title;
+      if (knowledgeItem.description) attachBody.metadata.description = knowledgeItem.description;
+      if (knowledgeItem.type) attachBody.metadata.type = knowledgeItem.type;
+    }
+
+    const attachResponse = await fetch(
+      getOpenAIURL(getVectorStoreFileEndpoint(vectorStoreId)),
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${openAIApiKey}`,
+          "OpenAI-Beta": OPENAI_CONFIG.HEADERS.ASSISTANTS_BETA,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(attachBody),
+      }
+    );
+
+    if (!attachResponse.ok) {
+      const error = await attachResponse.json();
+      throw new Error(`Vector store attachment failed: ${error.error?.message || "Unknown error"}`);
+    }
+
+    console.log(`[DEBUG] File attached to vector store successfully`);
+
+    return {
+      success: true,
+      fileId: fileData.id,
+      vectorStoreId: vectorStoreId
+    };
+
+  } catch (error) {
+    console.error("[ERROR] Error in processKnowledgeItemForAI:", error);
+    return {
+      success: false,
+      error: formatUnknownError(error)
+    };
+  }
+}
+
+/**
+ * Helper function to update knowledge item status
+ */
+async function updateKnowledgeItemStatus(
+  supabase: any,
+  knowledgeItemId: string,
+  status: string,
+  error?: string | null,
+  fileId?: string,
+  vectorStoreId?: string
+): Promise<void> {
+  try {
+    const updateData: any = {
+      vector_store_status: status,
+      updated_at: new Date().toISOString(),
+    };
+
+    if (error !== undefined) {
+      updateData.ai_processing_error = error;
+    }
+
+    if (fileId) {
+      updateData.ai_file_id = fileId;
+    }
+
+    if (vectorStoreId) {
+      updateData.vector_store_id = vectorStoreId;
+    }
+
+    if (status === "completed") {
+      updateData.ai_processed = true;
+    }
+
+    const { error: updateError } = await supabase
+      .from(DATABASE_CONFIG.TABLES.KNOWLEDGE_ITEMS)
+      .update(updateData)
+      .eq("id", knowledgeItemId);
+
+    if (updateError) {
+      console.error(`[DEBUG] Failed to update status for ${knowledgeItemId}:`, updateError);
+    } else {
+      console.log(`[DEBUG] Updated status for ${knowledgeItemId} to ${status}`);
+    }
+  } catch (error) {
+    console.error(`[DEBUG] Error updating status for ${knowledgeItemId}:`, error);
+  }
+}
+
+/**
+ * Helper function to update just the AI file ID
+ */
+async function updateKnowledgeItemFileId(
+  supabase: any,
+  knowledgeItemId: string,
+  fileId: string
+): Promise<void> {
+  try {
+    const { error: updateError } = await supabase
+      .from(DATABASE_CONFIG.TABLES.KNOWLEDGE_ITEMS)
+      .update({
+        ai_file_id: fileId,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", knowledgeItemId);
+
+    if (updateError) {
+      console.error(`[DEBUG] Failed to update file ID for ${knowledgeItemId}:`, updateError);
+    } else {
+      console.log(`[DEBUG] Updated file ID for ${knowledgeItemId}: ${fileId}`);
+    }
+  } catch (error) {
+    console.error(`[DEBUG] Error updating file ID for ${knowledgeItemId}:`, error);
+  }
+} 

@@ -45,6 +45,10 @@ import {
   handleProcessLinkForAI 
 } from "./lib/handlers/ai-processing.ts";
 
+import { 
+  handleProcessKnowledgeItem
+} from "./lib/handlers/knowledge-processing.ts";
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -156,6 +160,10 @@ serve(async (req) => {
 
       case "processLinkForAI":
         return await handleProcessLinkForAI(req, openAIApiKey, body);
+
+      case "processKnowledgeItem":
+        validateRequiredFields(body, ["knowledgeItemId", "organizationId"]);
+        return await handleProcessKnowledgeItem(req, openAIApiKey, body);
 
       default:
         return createValidationError("Invalid action");
