@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useCreateKnowledgeItem } from "@/hooks/knowledge/useKnowledgeItems";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { AlertCircle, RefreshCw } from "lucide-react";
+import { AlertCircle, RefreshCw, FileText, Loader2 } from "lucide-react";
 import fileService, { KnowledgeItem } from "@/services/fileService";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
@@ -36,6 +36,8 @@ const AddSnippetForm = ({ onSuccess }: AddSnippetFormProps) => {
     content: string;
   } | null>(null);
   const [isRetrying, setIsRetrying] = useState(false);
+  const [isExtracting, setIsExtracting] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Get the organization ID from either organization or currentOrganization
   const orgId = organization?.id || currentOrganization?.id;
@@ -176,9 +178,111 @@ const AddSnippetForm = ({ onSuccess }: AddSnippetFormProps) => {
 
   const isLoading = isCreatingItem || isAiProcessing;
 
+  // Single function for ALL file types - frontend only!
+  const extractTextFromFile = async (file: File): Promise<string> => {
+    const extension = file.name.toLowerCase().split('.').pop();
+    
+    try {
+      // Handle ALL document types with officeparser
+      if (['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'odp', 'ods'].includes(extension || '')) {
+        // Dynamic import for browser use
+        const officeParser = await import('officeparser');
+        const arrayBuffer = await file.arrayBuffer();
+        
+        const text = await officeParser.parseOfficeAsync(arrayBuffer, {
+          outputErrorToConsole: false,
+          newlineDelimiter: '\n',
+          ignoreNotes: false,
+          putNotesAtLast: false
+        });
+        
+        return text;
+      }
+      
+      // Handle plain text files
+      if (['txt', 'md', 'html', 'css', 'js', 'ts', 'json', 'xml', 'csv'].includes(extension || '')) {
+        return await file.text();
+      }
+      
+      throw new Error(`Unsupported file type: ${extension}`);
+    } catch (error) {
+      console.error('Text extraction failed:', error);
+      throw error;
+    }
+  };
+
+  const handleExtractFromFile = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    // Validate file size (max 10MB)
+    if (file.size > 10 * 1024 * 1024) {
+      toast({
+        variant: "destructive",
+        title: "File too large",
+        description: "Please select a file smaller than 10MB.",
+      });
+      return;
+    }
+
+    setIsExtracting(true);
+
+    try {
+      const extractedText = await extractTextFromFile(file);
+      
+      if (extractedText.trim()) {
+        // Auto-populate title if empty
+        if (!form.getValues("title")) {
+          const fileName = file.name.replace(/\.[^/.]+$/, "");
+          form.setValue("title", fileName);
+        }
+        
+        // Inject extracted text into content field
+        form.setValue("description", extractedText);
+        
+        toast({
+          title: "Text extracted successfully",
+          description: `Extracted ${extractedText.length} characters from ${file.name}. You can now edit the content.`,
+        });
+      } else {
+        toast({
+          variant: "destructive",
+          title: "No text found",
+          description: "The file appears to be empty or contains no extractable text.",
+        });
+      }
+    } catch (error) {
+      console.error("File extraction error:", error);
+      toast({
+        variant: "destructive",
+        title: "Extraction failed",
+        description: error instanceof Error ? error.message : "Failed to extract text from file.",
+      });
+    } finally {
+      setIsExtracting(false);
+      // Reset file input
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        {/* Hidden file input */}
+        <input
+          ref={fileInputRef}
+          type="file"
+          className="hidden"
+          accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.odp,.ods,.txt,.md,.html,.css,.js,.ts,.json,.xml,.csv"
+          onChange={handleFileSelect}
+        />
+
         {aiProcessingFailed && savedItemData && (
           <Alert variant="destructive" className="mb-4">
             <AlertCircle className="h-4 w-4" />
@@ -229,14 +333,39 @@ const AddSnippetForm = ({ onSuccess }: AddSnippetFormProps) => {
           name="description"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Content</FormLabel>
+              <div className="flex items-center justify-between">
+                <FormLabel>Content</FormLabel>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleExtractFromFile}
+                  disabled={isExtracting || isLoading}
+                  className="text-xs"
+                >
+                  {isExtracting ? (
+                    <>
+                      <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                      Extracting...
+                    </>
+                  ) : (
+                    <>
+                      <FileText className="h-3 w-3 mr-1" />
+                      Extract from File
+                    </>
+                  )}
+                </Button>
+              </div>
               <FormControl>
                 <Textarea
-                  placeholder="Enter the content of your snippet"
+                  placeholder="Enter content or use 'Extract from File' to import from a document"
                   className="min-h-[200px]"
                   {...field}
                 />
               </FormControl>
+              <FormDescription className="text-xs text-muted-foreground">
+                Supported: PDF, Word (DOC/DOCX), Excel (XLS/XLSX), PowerPoint (PPT/PPTX), OpenOffice, TXT, Markdown, HTML, CSS, JS, TS, JSON, XML, CSV (max 10MB)
+              </FormDescription>
               <FormMessage />
             </FormItem>
           )}

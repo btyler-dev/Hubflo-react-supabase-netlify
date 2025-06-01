@@ -21,9 +21,8 @@ import {
   handleCreateAgentVectorStore 
 } from "./vector-store-operations.ts";
 
-// Import text extraction libraries
-// Note: @pdf/pdftext has Deno.test issues in edge functions, so we'll use a fallback approach
-// import { pdfText } from "jsr:@pdf/pdftext@1.3.2";
+// Import PDF text extraction library - unpdf is designed for serverless environments
+import { extractText, getDocumentProxy } from "https://esm.sh/unpdf@1.0.5";
 
 /**
  * Handles unified processing of any knowledge item type for AI
@@ -410,10 +409,32 @@ async function extractTextFromFile(fileData: Blob, filename: string): Promise<st
   try {
     switch (extension) {
       case 'pdf':
-        // TEMPORARY FALLBACK: For PDFs, we'll return a placeholder until we find a better library
-        // In production, we'd use a more robust PDF extraction method
-        console.log(`[WARNING] PDF text extraction temporarily disabled due to library compatibility. File: ${filename}`);
-        return `[PDF Content from ${filename} - Full text extraction temporarily unavailable. Please use text-based formats for best AI searchability.]`;
+        try {
+          console.log(`[DEBUG] Extracting text from PDF: ${filename}`);
+          
+          // Convert Blob to Uint8Array for unpdf
+          const arrayBuffer = await fileData.arrayBuffer();
+          const uint8Array = new Uint8Array(arrayBuffer);
+          
+          // Load PDF document
+          const pdf = await getDocumentProxy(uint8Array);
+          
+          // Extract text from all pages
+          const { totalPages, text } = await extractText(pdf, { mergePages: true });
+          
+          console.log(`[DEBUG] Successfully extracted ${text.length} characters from ${totalPages} pages in ${filename}`);
+          
+          if (text.trim().length === 0) {
+            console.log(`[WARNING] No text content found in PDF: ${filename}`);
+            return `[PDF file ${filename} contains no extractable text content. This may be a scanned document or image-based PDF.]`;
+          }
+          
+          return text;
+          
+        } catch (pdfError) {
+          console.error(`[ERROR] Failed to extract text from PDF ${filename}:`, pdfError);
+          return `[PDF Content from ${filename} - Text extraction failed: ${pdfError.message || 'Unknown error'}. Please ensure this is a text-based PDF.]`;
+        }
         
       case 'txt':
       case 'md':
@@ -443,6 +464,6 @@ async function extractTextFromFile(fileData: Blob, filename: string): Promise<st
     }
   } catch (error) {
     console.error(`[ERROR] Failed to extract text from ${filename}:`, error);
-    return `[Error extracting text from ${filename}]`;
+    return `[Error extracting text from ${filename}: ${error.message || 'Unknown error'}]`;
   }
 } 
