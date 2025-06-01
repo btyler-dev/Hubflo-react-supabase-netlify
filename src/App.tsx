@@ -43,6 +43,7 @@ import TemplateManagerPage from "@/pages/super-admin/TemplateManagerPage";
 import TemplateDetailPage from "@/pages/super-admin/TemplateDetailPage";
 import UserManagementPage from "@/pages/super-admin/UserManagementPage";
 import OrganizationsPage from "@/pages/super-admin/OrganizationsPage";
+import VectorStoreDebugPage from "@/pages/super-admin/VectorStoreDebugPage";
 import SystemSettingsPage from "@/pages/super-admin/SystemSettingsPage";
 import PreviewChatBubble from "@/pages/PreviewChatBubble";
 import ContactsPage from "@/pages/Contacts";
@@ -148,6 +149,10 @@ export default function App() {
           <Route
             path="/super-admin/organizations"
             element={<OrganizationsPage />}
+          />
+          <Route
+            path="/super-admin/vector-store-debug"
+            element={<VectorStoreDebugPage />}
           />
           <Route path="/super-admin/system" element={<SystemSettingsPage />} />
 
