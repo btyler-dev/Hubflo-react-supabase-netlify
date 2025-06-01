@@ -228,7 +228,8 @@ const AddFileForm = ({
 
       const file = values.file as File;
       const fileExt = file.name.split(".").pop();
-      const filePath = `${orgId}/${Date.now()}_${file.name}`;
+      const safeName = file.name.replace(/[^a-zA-Z0-9.\-_]/g, "_");
+      const filePath = `${orgId}/${crypto.randomUUID()}_${safeName}`;
 
       // Calculate size once
       const fileSizeMB = parseFloat((file.size / 1024 / 1024).toFixed(2));
@@ -248,7 +249,7 @@ const AddFileForm = ({
       // Proceed with the upload now that we know it fits the plan
       const { error: uploadError } = await supabase.storage
         .from("knowledge_files")
-        .upload(filePath, file);
+        .upload(filePath, file, { upsert: false });
 
       if (uploadError) {
         throw uploadError;

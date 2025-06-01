@@ -585,7 +585,7 @@ export async function transferFile(
         Authorization: `Bearer ${anonKey}`,
       },
       body: JSON.stringify({
-        action: "transferFile",
+        action: "transferFileToAgent",
         file_id: fileId,
         target_agent_id: targetAgentId,
         source_agent_id: sourceAgentId,

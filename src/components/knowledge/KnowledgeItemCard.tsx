@@ -6,7 +6,6 @@ import { formatDistanceToNow } from "date-fns";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { supabase } from "@/integrations/supabase/client";
 import KnowledgeItemDetailDialog from "./KnowledgeItemDetailDialog";
-import EditSnippetDialog from "./EditSnippetDialog";
 import EditLinkDialog from "./EditLinkDialog";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -29,7 +28,6 @@ interface KnowledgeItemCardProps {
 const KnowledgeItemCard = ({ item, onDelete, onEdit }: KnowledgeItemCardProps) => {
   const [isDeleting, setIsDeleting] = useState(false);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
-  const [isEditOpen, setIsEditOpen] = useState(false);
   const [isEditLinkOpen, setIsEditLinkOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -262,16 +260,6 @@ const KnowledgeItemCard = ({ item, onDelete, onEdit }: KnowledgeItemCardProps) =
         open={isDetailOpen}
         onOpenChange={setIsDetailOpen}
         item={item}
-      />
-
-      <EditSnippetDialog
-        open={isEditOpen}
-        onOpenChange={setIsEditOpen}
-        item={item}
-        onSuccess={() => {
-          setIsEditOpen(false);
-          onEdit?.();
-        }}
       />
 
       <EditLinkDialog

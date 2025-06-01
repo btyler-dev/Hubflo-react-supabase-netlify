@@ -8,7 +8,7 @@ import { KnowledgeItem } from "@/hooks/knowledge/useKnowledgeItems";
 import { ExternalLink, Calendar, FileText, Trash2, Info, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/lib/supabase";
+import { supabase } from "@/integrations/supabase/client";
 
 type CrawlStage = 'INITIATING' | 'CRAWLING' | 'PROCESSING' | 'FINALIZING' | 'COMPLETED' | null;
 

@@ -178,12 +178,12 @@ export interface VectorStoreMappingInsert {
 }
 
 export interface KnowledgeItemUpdate {
-  ai_processed: boolean;
-  ai_file_id: string;
+  ai_processed?: boolean;
+  ai_file_id?: string;
   ai_processing_error?: string;
   vector_store_id?: string;
   vector_store_status?: string;
-  updated_at: string;
+  updated_at?: string;
 }
 
 // Utility types

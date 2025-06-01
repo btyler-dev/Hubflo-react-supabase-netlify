@@ -208,8 +208,13 @@ async function processKnowledgeItemForAI(
     });
 
     if (!uploadResponse.ok) {
-      const error = await uploadResponse.json();
-      throw new Error(`OpenAI upload failed: ${error.error?.message || "Unknown error"}`);
+      try {
+        const error = await uploadResponse.json();
+        throw new Error(`OpenAI upload failed: ${error.error?.message || "Unknown error"}`);
+      } catch (parseError) {
+        const errorText = await uploadResponse.text();
+        throw new Error(`OpenAI upload failed: ${errorText}`);
+      }
     }
 
     const fileData = await uploadResponse.json();
@@ -242,8 +247,13 @@ async function processKnowledgeItemForAI(
     }
 
     if (!vectorStoreResponse.ok) {
-      const error = await vectorStoreResponse.json();
-      throw new Error(`Vector store creation failed: ${error.error || "Unknown error"}`);
+      try {
+        const error = await vectorStoreResponse.json();
+        throw new Error(`Vector store creation failed: ${error.error || "Unknown error"}`);
+      } catch (parseError) {
+        const errorText = await vectorStoreResponse.text();
+        throw new Error(`Vector store creation failed: ${errorText}`);
+      }
     }
 
     const vectorStoreData = await vectorStoreResponse.json();
@@ -280,8 +290,13 @@ async function processKnowledgeItemForAI(
     );
 
     if (!attachResponse.ok) {
-      const error = await attachResponse.json();
-      throw new Error(`Vector store attachment failed: ${error.error?.message || "Unknown error"}`);
+      try {
+        const error = await attachResponse.json();
+        throw new Error(`Vector store attachment failed: ${error.error?.message || "Unknown error"}`);
+      } catch (parseError) {
+        const errorText = await attachResponse.text();
+        throw new Error(`Vector store attachment failed: ${errorText}`);
+      }
     }
 
     console.log(`[DEBUG] File attached to vector store successfully`);
