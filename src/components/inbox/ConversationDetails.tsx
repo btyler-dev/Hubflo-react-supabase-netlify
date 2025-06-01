@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { SendHorizontal, ChevronDown, ChevronUp, Clipboard, Check } from "lucide-react";
+import { SendHorizontal, ChevronDown, ChevronUp, Clipboard, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -16,6 +16,7 @@ import { AUTO_CLOSE_TIMEOUT_MINUTES } from "@/components/agent/chat/types";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Separator } from "@/components/ui/separator";
 import { Tables } from "@/types/database.types";
+import { inboxService } from "@/services/inboxService";
 
 // Message type
 type Message = {
@@ -47,7 +48,7 @@ interface ConversationDetailsProps {
 }
 
 const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
-  const { user } = useAuth();
+  const { user, isAdmin, isAdminLoading } = useAuth();
   const { toast } = useToast();
   const [newMessage, setNewMessage] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
@@ -57,6 +58,7 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
   const [isLoadingFields, setIsLoadingFields] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [isClosingConversation, setIsClosingConversation] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // Fetch messages when conversation changes
@@ -84,8 +86,8 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
           console.log("Raw message data:", data);
 
           const formattedMessages: Message[] = data.map(msg => {
-            const sender = msg.role === 'user' ? 'user' : msg.role === 'assistant' ? 'agent' : 'system';
-            console.log(`Message ${msg.id}: role=${msg.role}, mapped to sender=${sender}`);
+            const sender = msg.sender_type === 'user' ? 'user' : msg.sender_type === 'ai' ? 'agent' : 'system';
+            console.log(`Message ${msg.id}: sender_type=${msg.sender_type}, mapped to sender=${sender}`);
 
             return {
               id: msg.id,
@@ -203,7 +205,7 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
             return [...prev, {
               id: newMessage.id,
               content: newMessage.content,
-              sender: newMessage.role === 'user' ? 'user' : newMessage.role === 'assistant' ? 'agent' : 'system',
+              sender: newMessage.sender_type === 'user' ? 'user' : newMessage.sender_type === 'ai' ? 'agent' : 'system',
               timestamp: newMessage.created_at
             }];
           });
@@ -413,6 +415,36 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
       });
   };
 
+  // Handle manual conversation closure (for testing)
+  const handleCloseConversation = async () => {
+    if (!conversation) return;
+
+    setIsClosingConversation(true);
+    try {
+      const { data, error } = await inboxService.closeConversationManually(conversation.id);
+      
+      if (error) {
+        throw error;
+      }
+
+      toast({
+        title: "Conversation closed",
+        description: "Conversation has been closed and form extraction has been triggered.",
+      });
+
+      // The conversation state should update through the subscription
+    } catch (error) {
+      console.error("Failed to close conversation:", error);
+      toast({
+        variant: "destructive",
+        title: "Failed to close conversation",
+        description: error instanceof Error ? error.message : "An unexpected error occurred"
+      });
+    } finally {
+      setIsClosingConversation(false);
+    }
+  };
+
   if (!conversation) {
     return <InboxEmptyState />;
   }
@@ -442,10 +474,36 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
             </div>
           </div>
         </div>
-        <div>
+        <div className="flex items-center gap-2">
           {conversation.state === 'completed' && (
             <Badge variant="secondary">Completed</Badge>
           )}
+          {conversation.state === 'open' && (
+            <div className="flex items-center gap-2 bg-yellow-100 p-1 rounded">
+              <Badge variant="default">Open</Badge>
+              {/* Close Conversation Icon Button - available to all users */}
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleCloseConversation}
+                disabled={isClosingConversation}
+                className="h-8 w-8 p-0 hover:bg-red-100 hover:text-red-700 bg-red-50 border border-red-300"
+                title="Close conversation and extract data"
+              >
+                {isClosingConversation ? (
+                  <Spinner size="sm" />
+                ) : (
+                  <X className="h-5 w-5 text-red-600" />
+                )}
+              </Button>
+              <span className="text-xs text-gray-600">← Click X to close</span>
+            </div>
+          )}
+          
+          {/* Debug info to see conversation state */}
+          <div className="text-xs bg-blue-100 px-2 py-1 rounded">
+            State: {conversation.state}
+          </div>
         </div>
       </div>
 

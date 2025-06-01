@@ -3,7 +3,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Spinner } from "@/components/ui/spinner";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { SendHorizontal } from "lucide-react";
+import { SendHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
@@ -12,6 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Conversation } from "@/pages/Inbox-new";
 import ReactMarkdown from 'react-markdown';
 import { format } from "date-fns";
+import { inboxService } from "@/services/inboxService";
 
 // Define different colors for message types
 const colors = {
@@ -46,6 +47,7 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
     const [messages, setMessages] = useState<Message[]>([]);
     const [isLoading, setIsLoading] = useState(false);
     const [isSending, setIsSending] = useState(false);
+    const [isClosingConversation, setIsClosingConversation] = useState(false);
     const messagesEndRef = useRef<HTMLDivElement>(null);
 
     // Debug helper function
@@ -79,14 +81,14 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
 
                     // Map database roles to sender types with clear logging
                     const formattedMessages: Message[] = data.map(msg => {
-                        // Determine sender type from message role
-                        const sender = msg.role === 'user' ? 'user' :
-                            msg.role === 'assistant' ? 'agent' : 'system';
+                        // Determine sender type from message sender_type
+                        const sender = msg.sender_type === 'user' ? 'user' :
+                            msg.sender_type === 'ai' ? 'agent' : 'system';
 
                         logMessageInfo("Message mapping", {
                             ...msg,
                             sender,
-                            originalRole: msg.role
+                            originalSenderType: msg.sender_type
                         });
 
                         return {
@@ -143,13 +145,13 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
                     const newMessage = payload.new;
 
                     // Map the role to sender type
-                    const sender = newMessage.role === 'user' ? 'user' :
-                        newMessage.role === 'assistant' ? 'agent' : 'system';
+                    const sender = newMessage.sender_type === 'user' ? 'user' :
+                        newMessage.sender_type === 'ai' ? 'agent' : 'system';
 
                     logMessageInfo("Real-time message", {
                         ...newMessage,
                         sender,
-                        originalRole: newMessage.role
+                        originalSenderType: newMessage.sender_type
                     });
 
                     setMessages(prev => {
@@ -253,6 +255,36 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
                 });
                 setIsSending(false);
             }
+        }
+    };
+
+    // Handle manual conversation closure
+    const handleCloseConversation = async () => {
+        if (!conversation) return;
+
+        setIsClosingConversation(true);
+        try {
+            const { data, error } = await inboxService.closeConversationManually(conversation.id);
+            
+            if (error) {
+                throw error;
+            }
+
+            toast({
+                title: "Conversation closed",
+                description: "Conversation has been closed and form extraction has been triggered.",
+            });
+
+            // The conversation state should update through the subscription
+        } catch (error) {
+            console.error("Failed to close conversation:", error);
+            toast({
+                variant: "destructive",
+                title: "Failed to close conversation",
+                description: error instanceof Error ? error.message : "An unexpected error occurred"
+            });
+        } finally {
+            setIsClosingConversation(false);
         }
     };
 
@@ -394,10 +426,36 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
                         </div>
                     </div>
                 </div>
-                <div>
+                <div className="flex items-center gap-2">
                     {conversation.state === 'completed' && (
                         <Badge variant="secondary">Completed</Badge>
                     )}
+                    {conversation.state === 'open' && (
+                        <div className="flex items-center gap-2 bg-yellow-100 p-1 rounded">
+                            <Badge variant="default">Open</Badge>
+                            {/* Close Conversation Icon Button - available to all users */}
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={handleCloseConversation}
+                                disabled={isClosingConversation}
+                                className="h-8 w-8 p-0 hover:bg-red-100 hover:text-red-700 bg-red-50 border border-red-300"
+                                title="Close conversation and extract data"
+                            >
+                                {isClosingConversation ? (
+                                    <Spinner size="sm" />
+                                ) : (
+                                    <X className="h-5 w-5 text-red-600" />
+                                )}
+                            </Button>
+                            <span className="text-xs text-gray-600">← Click X to close</span>
+                        </div>
+                    )}
+                    
+                    {/* Debug info to see conversation state */}
+                    <div className="text-xs bg-blue-100 px-2 py-1 rounded">
+                        State: {conversation.state}
+                    </div>
                 </div>
             </div>
 

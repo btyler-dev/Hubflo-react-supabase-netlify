@@ -352,4 +352,69 @@ export const inboxService = {
         )
     );
   },
+
+  /**
+   * Manually close a conversation and trigger form extraction (for testing)
+   */
+  async closeConversationManually(conversationId: string): Promise<{
+    data: any | null;
+    error: Error | null;
+  }> {
+    try {
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+      if (!supabaseUrl) {
+        throw new Error("Missing Supabase URL");
+      }
+
+      // Get the session for authentication
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        throw new Error("User not authenticated");
+      }
+
+      // First, close the conversation
+      const { error: updateError } = await supabase
+        .from('conversations')
+        .update({ 
+          state: 'completed',
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', conversationId);
+
+      if (updateError) {
+        throw updateError;
+      }
+
+      // Then trigger the extract-form-fields function
+      const response = await fetch(`${supabaseUrl}/functions/v1/extract-form-fields`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({
+          conversationId: conversationId
+        }),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Failed to trigger extraction: ${errorText}`);
+      }
+
+      const result = await response.json();
+      
+      return {
+        data: result,
+        error: null
+      };
+
+    } catch (error) {
+      console.error("Failed to close conversation manually:", error);
+      return {
+        data: null,
+        error: error instanceof Error ? error : new Error("Unknown error occurred")
+      };
+    }
+  },
 };

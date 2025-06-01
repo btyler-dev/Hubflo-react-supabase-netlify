@@ -78,3 +78,32 @@ export interface OpenAIResponse {
     }>;
   }>;
 }
+
+export interface ConversationAnalytics {
+  priority: "low" | "medium" | "high" | "urgent" | null;
+  next_step: string | null;
+  intent: string | null;
+  summary: string | null;
+  tags: string[];
+  sentiment: "positive" | "neutral" | "negative" | "unknown" | null;
+  user_type: "lead" | "client" | "unknown" | null;
+  estimated_time_saved: number | null; // minutes
+}
+
+export interface ExtractionResult {
+  extractedFields: Record<string, unknown>;
+  success: boolean;
+  error?: string;
+}
+
+export interface ConversationAnalysisResult {
+  analytics: ConversationAnalytics;
+  success: boolean;
+  error?: string;
+}
+
+export interface CompleteExtractionResult {
+  formFields: ExtractionResult;
+  conversationAnalytics: ConversationAnalysisResult;
+  overallSuccess: boolean;
+}
