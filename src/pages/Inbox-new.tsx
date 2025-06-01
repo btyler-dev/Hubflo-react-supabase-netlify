@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { MessageSquare, Search, Info, User, Calendar, ClipboardList, ChevronDown, Filter, Mail, ArrowRight, Tag, Clock, FileText, AlertTriangle } from "lucide-react";
+import { MessageSquare, Search, Info, User, Calendar, ClipboardList, ChevronDown, Filter, Mail, ArrowRight, Tag, Clock, FileText, AlertTriangle, ArrowUpDown } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Spinner } from "@/components/ui/spinner";
@@ -14,7 +14,8 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import ReactMarkdown from 'react-markdown';
 import { inboxService } from "@/services/inboxService";
 import { useAuth } from "@/contexts/AuthContext";
@@ -23,6 +24,15 @@ import MainLayout from "@/components/layout/MainLayout";
 import PageHeader from "@/components/layout/PageHeader";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
+import { ContactDetailsSidebar, ContactDetailsData } from "@/components/ContactDetailsSidebar";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 // Define a set of vibrant, modern colors for UI elements
 const colors = {
@@ -322,6 +332,11 @@ const InboxNew = () => {
     const [userTypeFilter, setUserTypeFilter] = useState<"all" | "leads" | "clients">("all");
     const [sentimentFilter, setSentimentFilter] = useState<string>("all");
     const [showHighPriority, setShowHighPriority] = useState(false);
+    
+    // Sidebar state for reusable component
+    const [sidebarOpen, setSidebarOpen] = useState(false);
+    const [sidebarContactData, setSidebarContactData] = useState<ContactDetailsData | null>(null);
+    const [loadingSidebarDetails, setLoadingSidebarDetails] = useState(false);
 
     // Parse URL query parameters for agent filtering
     useEffect(() => {
@@ -451,15 +466,21 @@ const InboxNew = () => {
 
                 // Update the conversations mapping
                 if (conversationsData) {
-                    const typedConversations = conversationsData.map(conv => ({
+                    const typedConversations: Conversation[] = conversationsData.map(conv => ({
                         ...conv,
                         created_at: conv.created_at || conv.last_message_at || new Date().toISOString(),
                         // Convert the conversationData to the new flattened format
                         agent_name: conv.agent_name || "Agent",
                         avatar_url: conv.avatar_url || null,
                         user_name: conv.user_name || "User",
-                        user_email: conv.user_email || null
-                    }));
+                        user_email: conv.user_email || null,
+                        // Properly cast fields to match the expected types
+                        priority: (conv.priority as "low" | "medium" | "high" | "urgent" | null) || null,
+                        sentiment: (conv.sentiment as "positive" | "neutral" | "negative" | "unknown" | null) || null,
+                        user_type: (conv.user_type as "lead" | "client" | "unknown" | null) || null,
+                        extracted_fields_status: (conv.extracted_fields_status as "success" | "fail" | null) || null,
+                        extracted_information_status: (conv.extracted_information_status as "success" | "fail" | null) || null
+                    } as Conversation));
 
                     setConversations(typedConversations);
 
@@ -774,53 +795,77 @@ const InboxNew = () => {
                                 />
                             </div>
                         ) : (
-                            <div className="divide-y divide-slate-100">
-                                {filteredConversations.map((conversation) => (
-                                    <div
-                                        key={conversation.id}
-                                        className={`p-4 ${colors.conversationHover} cursor-pointer transition-colors ${selectedConversationId === conversation.id ? colors.selectedConversation : ""
-                                            }`}
-                                        onClick={() => handleSessionClick(conversation.id)}
-                                    >
-                                        <div className="flex items-center gap-3">
-                                            <div className={`w-8 h-8 rounded-full ${colors.agentIcon} flex items-center justify-center`}>
-                                                <User className="h-4 w-4" />
-                                            </div>
-                                            <div className="flex-1 min-w-0">
-                                                <div className="flex justify-between items-center">
-                                                    <span className="text-[14px] font-semibold truncate text-slate-800">
-                                                        {conversation.user_name || conversation.user_id || "Anonymous User"}
-                                                    </span>
-                                                    <span className="text-[10px] text-slate-500 whitespace-nowrap">
-                                                        {format(new Date(conversation.created_at), 'MMM d, h:mm a')}
-                                                    </span>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div className="pl-11">
-                                            {/* If completed, show summary or first user message */}
-                                            {conversation.state === 'completed' && (
-                                                <div className="text-[12px] text-gray-500 line-clamp-2 mb-1" 
-                                                    onClick={() => console.log("Conversation data:", conversation.id, {
-                                                        summary: conversation.summary,
-                                                        first_user_message: conversation.first_user_message,
-                                                        last_message: conversation.last_message
-                                                    })}>
-                                                    {conversation.summary || conversation.first_user_message || conversation.last_message || "No content available"}
-                                                </div>
-                                            )}
-                                            
-                                            {conversation.state !== 'completed' && (
-                                                <div className="mb-1">
-                                                    <span className="text-xs px-1.5 py-0.5 rounded-full font-medium bg-amber-100 text-amber-700">
-                                                        In progress
-                                                    </span>
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
-                                ))}
+                            {/* Table structure for conversations */}
+                            <div className="h-full flex flex-col">
+                                {/* Table Header */}
+                                <div className="flex-shrink-0 bg-gray-50 border-b">
+                                    <Table>
+                                        <TableHeader>
+                                            <TableRow>
+                                                <TableHead className="text-xs font-medium text-[#667085] py-3 px-4">Name</TableHead>
+                                                <TableHead className="text-xs font-medium text-[#667085] py-3 px-4">Created</TableHead>
+                                                <TableHead className="text-xs font-medium text-[#667085] py-3 px-4">Status</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                    </Table>
+                                </div>
+                                
+                                {/* Table Body */}
+                                <div className="flex-1 overflow-auto">
+                                    <Table>
+                                        <TableBody>
+                                            {filteredConversations.map((conversation) => (
+                                                <TableRow 
+                                                    key={conversation.id}
+                                                    className={`cursor-pointer transition-colors border-b hover:bg-gray-50 ${
+                                                        selectedConversationId === conversation.id ? 'bg-blue-50' : ''
+                                                    }`}
+                                                    onClick={() => handleSessionClick(conversation.id)}
+                                                >
+                                                    {/* Name Column */}
+                                                    <TableCell className="py-3 px-4">
+                                                        <div className="flex items-center gap-3">
+                                                            <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center">
+                                                                <User className="h-4 w-4 text-indigo-600" />
+                                                            </div>
+                                                            <div className="flex flex-col min-w-0">
+                                                                <span className="text-sm font-medium text-slate-800 truncate">
+                                                                    {conversation.user_name || conversation.user_id || "Anonymous User"}
+                                                                </span>
+                                                                {conversation.user_email && (
+                                                                    <span className="text-xs text-gray-500 truncate">
+                                                                        {conversation.user_email}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                    </TableCell>
+                                                    
+                                                    {/* Created Column */}
+                                                    <TableCell className="py-3 px-4">
+                                                        <span className="text-sm text-gray-600">
+                                                            {format(new Date(conversation.created_at), 'MMM d, h:mm a')}
+                                                        </span>
+                                                    </TableCell>
+                                                    
+                                                    {/* Status Column */}
+                                                    <TableCell className="py-3 px-4">
+                                                        <Badge 
+                                                            variant="outline" 
+                                                            className={`text-xs ${
+                                                                conversation.state === 'completed'
+                                                                    ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                                                                    : 'bg-amber-100 text-amber-800 border-amber-200'
+                                                            }`}
+                                                        >
+                                                            {conversation.state === 'completed' ? 'Completed' : 'In Progress'}
+                                                        </Badge>
+                                                    </TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                </div>
                             </div>
                         )}
                     </div>
