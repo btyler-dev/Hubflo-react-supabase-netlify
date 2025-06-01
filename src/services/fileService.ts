@@ -18,6 +18,9 @@ export type KnowledgeItem = {
   is_active?: boolean | null;
   ai_processed?: boolean | null;
   ai_file_id?: string | null;
+  ai_processing_error?: string | null;
+  vector_store_id?: string | null;
+  vector_store_status?: string | null;
   agent_id?: string | null;
 };
 
