@@ -318,8 +318,8 @@ export default function Contacts() {
       next_step: contact.next_step,
       summary: null, // Not available in contact data
       tags: contact.tags,
-      estimated_time_saved: null, // Not available in contact data
-      message_count: 0 // Not available in contact data - could be fetched separately if needed
+      estimated_time_saved: contact.estimated_time_saved, // Now properly passed from contact service
+      message_count: contact.message_count || 0 // Now properly passed from contact service
     };
     
     console.log("Setting contact data:", contactDetailsData);
