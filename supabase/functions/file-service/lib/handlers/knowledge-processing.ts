@@ -256,12 +256,12 @@ async function processKnowledgeItemForAI(
       file_id: fileData.id
     };
 
-    // Add metadata with title and description
+    // Add attributes with title and description
     if (knowledgeItem.title || knowledgeItem.description) {
-      attachBody.metadata = {};
-      if (knowledgeItem.title) attachBody.metadata.title = knowledgeItem.title;
-      if (knowledgeItem.description) attachBody.metadata.description = knowledgeItem.description;
-      if (knowledgeItem.type) attachBody.metadata.type = knowledgeItem.type;
+      attachBody.attributes = {};
+      if (knowledgeItem.title) attachBody.attributes.title = knowledgeItem.title;
+      if (knowledgeItem.description) attachBody.attributes.description = knowledgeItem.description;
+      if (knowledgeItem.type) attachBody.attributes.type = knowledgeItem.type;
     }
 
     const attachResponse = await fetch(
