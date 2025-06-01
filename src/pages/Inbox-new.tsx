@@ -671,14 +671,7 @@ const InboxNew = () => {
             {/* Fixed Filter Row */}
             <div className="flex-shrink-0 border-b bg-white px-6 py-4">
                 <div className="flex items-center justify-between">
-                    {/* Results Count - Left side */}
-                    <div className="flex items-center">
-                        <p className="text-sm text-gray-600">
-                            Showing {filteredConversations.length} of {conversations.length} conversations
-                        </p>
-                    </div>
-
-                    {/* Filters and Search - Right side */}
+                    {/* Filters and Search - Left side */}
                     <div className="flex flex-wrap items-center gap-4">
                         {/* Search */}
                         <div className="relative">
@@ -744,6 +737,13 @@ const InboxNew = () => {
                                 </SelectContent>
                             </Select>
                         </div>
+                    </div>
+
+                    {/* Results Count - Right side */}
+                    <div className="flex items-center">
+                        <p className="text-sm text-gray-600">
+                            {filteredConversations.length} conversations
+                        </p>
                     </div>
                 </div>
             </div>

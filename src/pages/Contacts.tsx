@@ -319,14 +319,7 @@ export default function Contacts() {
         {/* Filters Section - Fixed at top */}
         <div className="flex-shrink-0 p-6 pb-0">
           <div className="flex items-center justify-between">
-            {/* Results Count - Left side */}
-            <div className="flex items-center">
-              <p className="text-sm text-gray-600">
-                Showing {filteredAndSortedContacts.length} of {contacts.length} contacts
-              </p>
-            </div>
-
-            {/* Filters and Search - Right side */}
+            {/* Filters and Search - Left side */}
             <div className="flex flex-wrap items-center gap-4">
               {/* Search */}
               <div className="relative">
@@ -375,6 +368,13 @@ export default function Contacts() {
                   </SelectContent>
                 </Select>
               </div>
+            </div>
+
+            {/* Results Count - Right side */}
+            <div className="flex items-center">
+              <p className="text-sm text-gray-600">
+                {filteredAndSortedContacts.length} contacts
+              </p>
             </div>
           </div>
         </div>
