@@ -55,16 +55,15 @@ const AddSnippetForm = ({ onSuccess }: AddSnippetFormProps) => {
     try {
       setIsRetrying(true);
 
-      // Instead of processing just this snippet, update all snippets for the organization
-      // This will create a consolidated JSON file with all snippets
-      const result = await fileService.updateOrganizationSnippets(orgId, true);
+      // Use the unified knowledge processing system
+      const result = await fileService.processKnowledgeItem(itemId, orgId);
 
       if (!result.success) {
-        console.error("Failed to process organization snippets:", result.error);
+        console.error("Failed to process knowledge item:", result.error);
         throw new Error(result.error);
       }
 
-      console.log(`Successfully processed ${result.data?.snippetCount} snippets for organization`);
+      console.log(`Successfully processed knowledge item ${itemId} for AI`);
 
       // Clear error state and saved item data
       setAiProcessingFailed(false);

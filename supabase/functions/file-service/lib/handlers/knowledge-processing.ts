@@ -15,6 +15,11 @@ import {
   getVectorStoreFileEndpoint
 } from "../config.ts";
 import type { ProcessKnowledgeItemResponse } from "../types.ts";
+// Import vector store handlers directly
+import { 
+  handleCreateVectorStore, 
+  handleCreateAgentVectorStore 
+} from "./vector-store-operations.ts";
 
 /**
  * Handles unified processing of any knowledge item type for AI
@@ -65,8 +70,7 @@ export async function handleProcessKnowledgeItem(
     const result = await processKnowledgeItemForAI(
       supabase, 
       knowledgeItem, 
-      openAIApiKey, 
-      req
+      openAIApiKey
     );
 
     if (result.success) {
@@ -137,8 +141,7 @@ export async function handleProcessKnowledgeItem(
 async function processKnowledgeItemForAI(
   supabase: any,
   knowledgeItem: any,
-  openAIApiKey: string,
-  req: Request
+  openAIApiKey: string
 ): Promise<{
   success: boolean;
   fileId?: string;
@@ -215,39 +218,25 @@ async function processKnowledgeItemForAI(
     // Update with file ID
     await updateKnowledgeItemFileId(supabase, knowledgeItem.id, fileData.id);
 
-    // Step 3: Determine and create/find vector store
+    // Step 3: Determine and create/find vector store using direct function calls
     const isAgentSpecific = knowledgeItem.agent_id;
     let vectorStoreResponse;
 
     if (isAgentSpecific) {
       console.log(`[DEBUG] Creating/finding agent vector store for agent: ${knowledgeItem.agent_id}`);
       
-      vectorStoreResponse = await fetch(req.url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": req.headers.get("Authorization") || "",
-        },
-        body: JSON.stringify({
-          action: "createAgentVectorStore",
-          agentId: knowledgeItem.agent_id,
-          organizationId: knowledgeItem.organization_id
-        })
-      });
+      vectorStoreResponse = await handleCreateAgentVectorStore(
+        openAIApiKey,
+        knowledgeItem.agent_id,
+        knowledgeItem.organization_id
+      );
     } else {
       console.log(`[DEBUG] Creating/finding organization vector store`);
       
-      vectorStoreResponse = await fetch(req.url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": req.headers.get("Authorization") || "",
-        },
-        body: JSON.stringify({
-          action: "createVectorStore",
-          name: `org-files-${knowledgeItem.organization_id}`
-        })
-      });
+      vectorStoreResponse = await handleCreateVectorStore(
+        openAIApiKey,
+        `org-files-${knowledgeItem.organization_id}`
+      );
     }
 
     if (!vectorStoreResponse.ok) {
