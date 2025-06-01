@@ -394,34 +394,9 @@ export const updateConversationState = async (
       return { error };
     }
 
-    // If the conversation is being marked as completed, handle notifications directly
-    if (state === "completed") {
-      try {
-        console.log(
-          "[DEBUG-FIELD-VALUES] Manual closing: Calling handle-chat-completion"
-        );
-        const { error } = await supabase.functions.invoke(
-          "handle-chat-completion",
-          { body: { conversationId: conversationId } }
-        );
-
-        if (error) {
-          console.error(
-            "[DEBUG-FIELD-VALUES] Error calling handle-chat-completion:",
-            error
-          );
-        } else {
-          console.log(
-            "[DEBUG-FIELD-VALUES] handle-chat-completion has been called successfully by edge function"
-          );
-        }
-      } catch (err) {
-        console.error(
-          "[DEBUG-FIELD-VALUES] Error calling handle-chat-completion:",
-          err
-        );
-      }
-    }
+    // NOTE: Notifications are now handled by extract-form-fields function
+    // which calls notifications-post-chat-completion after all data is processed.
+    // This ensures emails/webhooks contain complete extracted data and summaries.
 
     return { data };
   } catch (error: unknown) {

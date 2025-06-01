@@ -135,6 +135,58 @@ serve(async (req) => {
       discoveredValues,
     };
 
+    // 🎯 NEW: Call notifications-post-chat-completion now that all extraction is complete
+    // This ensures emails/webhooks contain all extracted data and the conversation summary
+    try {
+      logger.info(
+        "Extraction completed successfully, triggering notifications",
+        "NOTIFICATION"
+      );
+
+      const supabaseUrl = Deno.env.get("SUPABASE_URL");
+      const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+
+      if (supabaseUrl && supabaseKey) {
+        const notificationResponse = await fetch(
+          `${supabaseUrl}/functions/v1/notifications-post-chat-completion`,
+          {
+            method: "POST",
+            headers: {
+              apikey: supabaseKey,
+              Authorization: `Bearer ${supabaseKey}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ conversationId }),
+          }
+        );
+
+        if (!notificationResponse.ok) {
+          const errorText = await notificationResponse.text();
+          logger.warn(
+            `Failed to send notifications for conversation ${conversationId}: ${errorText}`,
+            "NOTIFICATION"
+          );
+        } else {
+          logger.info(
+            "Notifications sent successfully",
+            "NOTIFICATION"
+          );
+        }
+      } else {
+        logger.warn(
+          "Missing Supabase credentials, skipping notifications",
+          "NOTIFICATION"
+        );
+      }
+    } catch (error) {
+      logger.error(
+        "Error calling notifications-post-chat-completion:",
+        "NOTIFICATION",
+        error
+      );
+      // Don't fail the extraction if notifications fail
+    }
+
     return new Response(JSON.stringify(response), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
