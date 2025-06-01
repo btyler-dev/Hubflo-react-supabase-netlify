@@ -41,8 +41,7 @@ import {
 } from "./lib/handlers/vector-store-operations.ts";
 
 import { 
-  handleUploadTextAsFile, 
-  handleProcessLinkForAI 
+  handleUploadTextAsFile
 } from "./lib/handlers/ai-processing.ts";
 
 import { 
@@ -157,9 +156,6 @@ serve(async (req) => {
           message: "File transfer functionality not yet implemented",
         });
       }
-
-      case "processLinkForAI":
-        return await handleProcessLinkForAI(req, openAIApiKey, body);
 
       case "processKnowledgeItem":
         validateRequiredFields(body, ["knowledgeItemId", "organizationId"]);

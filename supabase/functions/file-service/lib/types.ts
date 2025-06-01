@@ -66,13 +66,6 @@ export interface TransferFileRequest {
   organization_id: string;
 }
 
-export interface ProcessLinkRequest {
-  action: "processLinkForAI";
-  linkId: string;
-  organizationId: string;
-  agentId?: string;
-}
-
 export interface ProcessKnowledgeItemRequest {
   action: "processKnowledgeItem";
   knowledgeItemId: string;
@@ -122,13 +115,6 @@ export interface AgentFilesResponse {
   vector_store_id?: string;
   files: FileResponse[];
   message?: string;
-  error?: string;
-}
-
-export interface ProcessLinkResponse {
-  success: boolean;
-  fileId?: string;
-  stage: "PROCESSING" | "FINALIZING" | "COMPLETED" | "ERROR";
   error?: string;
 }
 
@@ -211,7 +197,6 @@ export type RequestAction =
   | "listFilesInVectorStore"
   | "listAgentFiles"
   | "transferFileToAgent"
-  | "processLinkForAI"
   | "processKnowledgeItem";
 
 export type HTTPMethod = "GET" | "POST" | "DELETE" | "PUT" | "PATCH";

@@ -174,10 +174,9 @@ serve(async (req) => {
               "Authorization": `Bearer ${serviceKey}`
             },
             body: JSON.stringify({
-              action: "processLinkForAI",
-              linkId,
-              organizationId,
-              agentId
+              action: "processKnowledgeItem",
+              knowledgeItemId: linkId,
+              organizationId
             })
           });
 
