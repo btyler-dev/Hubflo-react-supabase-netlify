@@ -62,15 +62,25 @@ Deno.serve(async (req) => {
       .eq("id", user.id)
       .single();
 
+    if (!profile?.organization_id) {
+      return new Response(
+        JSON.stringify({ error: "Access denied - no organization" }),
+        { 
+          status: 403, 
+          headers: { ...corsHeaders, "Content-Type": "application/json" } 
+        }
+      );
+    }
+
     const { data: organization } = await supabase
       .from("organizations")
-      .select("name")
-      .eq("id", profile?.organization_id || "")
+      .select("is_super_admin")
+      .eq("id", profile.organization_id)
       .single();
 
-    if (organization?.name !== "firmai") {
+    if (!organization?.is_super_admin) {
       return new Response(
-        JSON.stringify({ error: "Unauthorized - Super admin access required" }),
+        JSON.stringify({ error: "Access denied - not super admin" }),
         { 
           status: 403, 
           headers: { ...corsHeaders, "Content-Type": "application/json" } 
