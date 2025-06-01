@@ -28,11 +28,12 @@ export interface Contact {
 /**
  * Service for handling operations related to contacts derived from conversations
  * Primary data source: conversations table (not agent_chat_users)
+ * Note: Each conversation appears as a separate contact because analytics data (sentiment, priority, etc.) is conversation-specific
  */
 export const contactService = {
   /**
    * Fetches contacts from conversations (primary source) joined with agent_chat_users for user details
-   * Returns the most recent conversation per unique user within the organization
+   * Each conversation becomes a separate contact entry since analytics data is conversation-specific
    */
   async getContacts(): Promise<{
     data: Contact[] | null;
@@ -109,20 +110,9 @@ export const contactService = {
         return chatUser && chatUser.email && chatUser.email !== "No email provided";
       });
 
-      // Group by agent_chat_user_id to get the most recent conversation per user
-      const latestConversationsByUser = new Map<string, typeof validConversations[0]>();
-      
-      validConversations.forEach(conv => {
-        if (conv.agent_chat_user_id) {
-          const existingConv = latestConversationsByUser.get(conv.agent_chat_user_id);
-          if (!existingConv || new Date(conv.created_at) > new Date(existingConv.created_at)) {
-            latestConversationsByUser.set(conv.agent_chat_user_id, conv);
-          }
-        }
-      });
-
       // Transform to Contact[] using conversation data as primary source
-      const contacts: Contact[] = Array.from(latestConversationsByUser.values()).map((conv) => {
+      // Each conversation becomes a separate contact entry (since analytics data is conversation-specific)
+      const contacts: Contact[] = validConversations.map((conv) => {
         const chatUser = conv.agent_chat_users as Tables<"agent_chat_users">; // Already filtered, so we know it exists
         const agentInfo = agentMap[conv.agent_id] ?? { name: "Unknown Agent", title: "Unknown Agent Title" };
         return {
@@ -135,7 +125,7 @@ export const contactService = {
           agent_name: agentInfo.name,
           agent_title: agentInfo.title, // Use internal title
           state: conv.state as "open" | "completed",
-          // Analytics fields from conversation (PRIMARY SOURCE)
+          // Analytics fields from conversation (PRIMARY SOURCE) - these are conversation-specific
           priority: conv.priority as "low" | "medium" | "high" | "urgent" | null,
           intent: conv.intent,
           next_step: conv.next_step,
