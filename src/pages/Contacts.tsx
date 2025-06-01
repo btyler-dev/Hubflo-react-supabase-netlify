@@ -478,7 +478,7 @@ export default function Contacts() {
                         onClick={() => handleSort('date')}
                         className="h-auto p-0 text-xs font-medium text-[#667085] hover:bg-transparent hover:text-gray-900"
                       >
-                        Added on 
+                        Date 
                         <span className="ml-1 text-[#667085]">
                           {getSortIcon('date')}
                         </span>
@@ -579,7 +579,7 @@ export default function Contacts() {
                         </div>
                       </TableCell>
 
-                      {/* Added on Column */}
+                      {/* Date Column */}
                       <TableCell className="py-4">
                         <div className="text-sm text-gray-600">
                           {formatRelativeDate(contact.conversation_date)}
