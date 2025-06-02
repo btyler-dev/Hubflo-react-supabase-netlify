@@ -73,11 +73,34 @@ export function buildTools(agent: Agent, vectorStoreIds: string[]): any[] {
   */
 
   // Check if file search is enabled for this agent
+  // Default to enabled if vector stores are available, unless explicitly disabled
   const fileSearchSettings = agent.allow_file_search;
-  const isFileSearchEnabled =
-    fileSearchSettings &&
-    typeof fileSearchSettings === "object" &&
-    fileSearchSettings.enabled === true;
+  let isFileSearchEnabled = false;
+  
+  if (vectorStoreIds.length > 0) {
+    // If vector stores are available, default to enabled
+    if (!fileSearchSettings) {
+      // No setting = default to enabled when vector stores are available
+      isFileSearchEnabled = true;
+      logger.debug(`File search defaulting to enabled for agent ${agent.id} (vector stores available, no explicit setting)`, "RAG");
+    } else if (typeof fileSearchSettings === "object") {
+      // Explicit setting object
+      isFileSearchEnabled = fileSearchSettings.enabled !== false; // Default true unless explicitly false
+      logger.debug(`File search explicitly ${isFileSearchEnabled ? 'enabled' : 'disabled'} for agent ${agent.id}`, "RAG");
+    } else if (typeof fileSearchSettings === "boolean") {
+      // Direct boolean setting
+      isFileSearchEnabled = fileSearchSettings;
+      logger.debug(`File search ${isFileSearchEnabled ? 'enabled' : 'disabled'} for agent ${agent.id} (boolean setting)`, "RAG");
+    } else {
+      // Default to enabled for any other case when vector stores are available
+      isFileSearchEnabled = true;
+      logger.debug(`File search defaulting to enabled for agent ${agent.id} (vector stores available, unknown setting format)`, "RAG");
+    }
+  } else {
+    // No vector stores available, file search cannot work
+    isFileSearchEnabled = false;
+    logger.debug(`File search disabled for agent ${agent.id} (no vector stores available)`, "RAG");
+  }
 
   // Add file_search tool using new Responses API pattern if enabled and vector stores available
   if (isFileSearchEnabled && vectorStoreIds.length > 0) {
