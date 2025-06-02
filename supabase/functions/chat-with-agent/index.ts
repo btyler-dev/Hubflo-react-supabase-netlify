@@ -62,7 +62,6 @@ serve(async (req) => {
       conversationId,
       isPublic = false,
       behaviors = [],
-      knowledgeItems = [],
       previousResponseId = null,
       agentChatUser = null,
     } = requestBody;
@@ -117,7 +116,6 @@ serve(async (req) => {
       agentChatUser,
       formFields,
       behaviors,
-      knowledgeItems,
       lastUserMessage,
       messages,
       isPublic

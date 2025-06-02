@@ -79,7 +79,6 @@ export async function buildOpenAIInput(
   agentChatUser: AgentChatUser | null,
   formFields: FormField[],
   behaviors: Behavior[],
-  knowledgeItems: KnowledgeItem[],
   lastUserMessage: { content: string },
   messages: { type: string; content: string }[],
   isPublic: boolean = false
@@ -318,23 +317,7 @@ Apply these formatting naturally without explaining the formats.`,
     }
   }
 
-  // 10. KNOWLEDGE ITEMS (System) - Only if they exist
-  if (knowledgeItems && knowledgeItems.length > 0) {
-    input.push({
-      type: "message",
-      role: "system",
-      content:
-        "KNOWLEDGE CONTEXT:\n" +
-        knowledgeItems
-          .map(
-            (item, index) =>
-              `--- Knowledge Item ${index + 1}: ${item.title || "Untitled"} ---\n${item.content}`
-          )
-          .join("\n\n"),
-    });
-  }
-
-  // 11. DEFAULT SYSTEM PROMPT (Developer) - Sandwich technique end
+  // 10. DEFAULT SYSTEM PROMPT (Developer) - Sandwich technique end
   if (systemPrompts.default_system_prompt) {
     input.push({
       type: "message",
