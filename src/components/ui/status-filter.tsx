@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -29,11 +29,15 @@ export function StatusFilter({
   className
 }: StatusFilterProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const hasInitializedRef = useRef(false);
 
-  // Initialize with default statuses if none are selected
+  // Initialize with default statuses if none are selected (only once)
   useEffect(() => {
-    if (selectedStatuses.length === 0) {
+    if (selectedStatuses.length === 0 && !hasInitializedRef.current) {
+      hasInitializedRef.current = true;
       onStatusChange(defaultVisibleStatuses);
+    } else if (selectedStatuses.length > 0) {
+      hasInitializedRef.current = true;
     }
   }, [selectedStatuses.length, onStatusChange]);
 

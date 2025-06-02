@@ -260,10 +260,12 @@ export default function Contacts() {
     }
     
     // Filter by status
-    filtered = filtered.filter(contact => {
-      const contactStatus = contact.status || 'open'; // Default to 'open' if no status
-      return statusFilter.includes(contactStatus as ConversationStatus);
-    });
+    if (statusFilter.length > 0) {
+      filtered = filtered.filter(contact => {
+        const contactStatus = contact.status || 'open'; // Default to 'open' if no status
+        return statusFilter.includes(contactStatus as ConversationStatus);
+      });
+    }
     
     // Sort contacts
     if (sortField && sortDirection) {
@@ -290,8 +292,8 @@ export default function Contacts() {
             break;
           case 'priority':
             const priorityOrder = { urgent: 4, high: 3, medium: 2, low: 1 };
-            aValue = priorityOrder[a.priority as keyof typeof priorityOrder] || 0;
-            bValue = priorityOrder[b.priority as keyof typeof priorityOrder] || 0;
+            aValue = priorityOrder[a.priority as keyof typeof priorityOrder] || -1;
+            bValue = priorityOrder[b.priority as keyof typeof priorityOrder] || -1;
             break;
           case 'status':
             const statusOrder = { 
@@ -301,8 +303,8 @@ export default function Contacts() {
               closed: 2, 
               archived: 1 
             };
-            aValue = statusOrder[a.status as keyof typeof statusOrder] || 0;
-            bValue = statusOrder[b.status as keyof typeof statusOrder] || 0;
+            aValue = statusOrder[a.status as keyof typeof statusOrder] || -1;
+            bValue = statusOrder[b.status as keyof typeof statusOrder] || -1;
             break;
           default:
             return 0;

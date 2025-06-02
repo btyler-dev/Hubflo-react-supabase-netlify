@@ -19,6 +19,7 @@ interface StatusDropdownProps {
   disabled?: boolean;
   size?: "sm" | "md" | "lg";
   className?: string;
+  defaultStatus?: ConversationStatus;
 }
 
 export function StatusDropdown({
@@ -27,12 +28,23 @@ export function StatusDropdown({
   onStatusChange,
   disabled = false,
   size = "md",
-  className
+  className,
+  defaultStatus = 'open'
 }: StatusDropdownProps) {
   const [isUpdating, setIsUpdating] = useState(false);
   const { toast } = useToast();
 
   const handleStatusChange = async (newStatus: ConversationStatus) => {
+    if (!conversationId) {
+      console.error("No conversation ID provided");
+      toast({
+        title: "Error",
+        description: "Cannot update status: No conversation ID",
+        variant: "destructive",
+      });
+      return;
+    }
+
     if (newStatus === currentStatus || isUpdating) return;
 
     setIsUpdating(true);
@@ -82,7 +94,7 @@ export function StatusDropdown({
 
   return (
     <Select
-      value={currentStatus || 'open'}
+      value={currentStatus || defaultStatus}
       onValueChange={handleStatusChange}
       disabled={disabled}
     >

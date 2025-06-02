@@ -113,6 +113,14 @@ export const statusService = {
     newStatus: ConversationStatus
   ): Promise<StatusUpdateResponse> {
     try {
+      // Validate that conversationIds array is not empty
+      if (!conversationIds || conversationIds.length === 0) {
+        return {
+          success: false,
+          error: "No conversation IDs provided"
+        };
+      }
+
       if (!isValidStatus(newStatus)) {
         return {
           success: false,
