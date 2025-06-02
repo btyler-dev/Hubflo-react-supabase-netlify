@@ -87,20 +87,31 @@ export function buildTools(agent: Agent, vectorStoreIds: string[]): any[] {
       max_num_results: 8, // Optimized for cost and performance (2-10 recommended)
     };
 
-
     tools.push(fileSearchTool);
 
     logger.info(
-      `Added file_search capability for agent ${agent.id} with ${vectorStoreIds.length} vector stores: ${vectorStoreIds.join(", ")}`,
+      `Added file_search capability for agent ${agent.id} with ${vectorStoreIds.length} vector stores`,
+      "RAG"
+    );
+    logger.info(
+      `Vector store IDs: ${vectorStoreIds.join(", ")}`,
       "RAG"
     );
     logger.info(
       `File search configured with max_num_results: ${fileSearchTool.max_num_results}`,
       "RAG"
     );
+    
+    // Log the complete file search tool configuration
+    logger.debug("File search tool configuration:", "RAG", JSON.stringify(fileSearchTool, null, 2));
   } else if (isFileSearchEnabled && vectorStoreIds.length === 0) {
     logger.warn(
       `File search enabled for agent ${agent.id} but no vector stores available`,
+      "RAG"
+    );
+  } else if (!isFileSearchEnabled) {
+    logger.debug(
+      `File search disabled for agent ${agent.id}`,
       "RAG"
     );
   }
@@ -165,8 +176,16 @@ export async function callOpenAI(
     temperature,
   };
 
-  // Force file search for knowledge-heavy queries if file search is available
+  // Check if file search tool is available
   const hasFileSearch = tools.some((tool) => tool.type === "file_search");
+  
+  // Add include parameter to get search results for debugging if file search is available
+  if (hasFileSearch) {
+    openAIRequestBody.include = ["output[*].file_search_call.search_results"];
+    logger.info("Added include parameter to get file search results for debugging", "RAG");
+  }
+
+  // Force file search for knowledge-heavy queries if file search is available
   if (hasFileSearch && lastUserMessage) {
     // Check if the user message seems to be asking for specific information
     const knowledgeKeywords = [
@@ -193,6 +212,9 @@ export async function callOpenAI(
       openAIRequestBody.tool_choice = "required";
       logger.info("Forcing file search for knowledge-heavy query", "RAG");
     }
+    
+    logger.info(`User message: "${messageContent}"`, "RAG");
+    logger.info(`Seems like knowledge query: ${seemsLikeKnowledgeQuery}`, "RAG");
   }
 
   // Always add the user message if it exists
@@ -214,6 +236,22 @@ export async function callOpenAI(
     "API"
   );
   logger.debug("Tools configured:", "API", tools.map((t) => t.type).join(", "));
+  
+  // Log detailed tool configuration for debugging
+  tools.forEach((tool, index) => {
+    logger.debug(`Tool ${index + 1}:`, "API", JSON.stringify(tool, null, 2));
+  });
+  
+  // Log request body structure (without sensitive data)
+  logger.debug("Request body structure:", "API", {
+    model: openAIRequestBody.model,
+    inputLength: (openAIRequestBody.input as Array<any>).length,
+    toolsCount: (openAIRequestBody.tools as Array<any>).length,
+    toolChoice: openAIRequestBody.tool_choice,
+    temperature: openAIRequestBody.temperature,
+    hasInclude: !!openAIRequestBody.include,
+    includeParams: openAIRequestBody.include
+  });
 
   // Call OpenAI Responses API
   const response = await fetch("https://api.openai.com/v1/responses", {
@@ -278,7 +316,32 @@ export async function callOpenAI(
       );
       if (fileSearchCall) {
         logger.info("File search was used in this response", "RAG");
-        // Note: To get search results, add include=["output[*].file_search_call.search_results"] to request
+        
+        // Log search query details
+        if (fileSearchCall.query) {
+          logger.info(`File search query: "${fileSearchCall.query}"`, "RAG");
+        }
+        
+        // Log search results if available
+        if (fileSearchCall.search_results) {
+          logger.info(`File search returned ${fileSearchCall.search_results.length} results`, "RAG");
+          fileSearchCall.search_results.forEach((result: any, index: number) => {
+            logger.debug(`Search result ${index + 1}:`, "RAG", {
+              file_id: result.file_id,
+              filename: result.filename,
+              score: result.score,
+              content_preview: result.content ? result.content.substring(0, 100) + "..." : "No content"
+            });
+          });
+        } else {
+          logger.warn("File search was called but no search_results found in response", "RAG");
+        }
+      } else {
+        // Check if file search tool was available but not used
+        const hasFileSearchTool = tools.some((tool) => tool.type === "file_search");
+        if (hasFileSearchTool) {
+          logger.warn("File search tool was available but not used by the AI", "RAG");
+        }
       }
     }
 
