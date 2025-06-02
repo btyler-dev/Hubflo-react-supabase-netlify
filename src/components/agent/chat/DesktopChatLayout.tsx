@@ -76,7 +76,7 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
   const richContent = filterRichContentByCapabilities(parsedContent, agent);
 
   // Check if there's a scheduling widget
-  const hasSchedulingWidget = richContent.belowContent?.some(item => item.type === 'SCHEDULING');
+  const hasSchedulingWidget = richContent.belowContent?.some(item => item.type === 'SCHEDULING' || item.type === 'CALENDLY');
 
   // Combine all suggestions
   const followUpSuggestions = [

@@ -165,7 +165,7 @@ export const filterRichContentByCapabilities = (
 
   // Filter out scheduling widgets if scheduling is not enabled
   filteredContent.belowContent = filteredContent.belowContent.filter(
-    (content) => content.type !== "SCHEDULING"
+    (content) => content.type !== "SCHEDULING" && content.type !== "CALENDLY"
   );
 
   // Filter out "I've booked a slot" suggestions

@@ -71,7 +71,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false }
   console.log('Rich content parsed and filtered:', richContent);
 
   // Check if there's a scheduling widget
-  const hasSchedulingWidget = richContent.belowContent?.some(item => item.type === 'SCHEDULING');
+  const hasSchedulingWidget = richContent.belowContent?.some(item => item.type === 'SCHEDULING' || item.type === 'CALENDLY');
   console.log('Has scheduling widget:', hasSchedulingWidget);
   console.log('Below content items:', richContent.belowContent);
 
@@ -193,8 +193,8 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false }
             isMobile={isMobile}
             onReset={handleResetConversation}
             canReset={canResetConversation}
-            isDisabled={calendlyMeta !== null && calendlyMeta !== undefined}
-            placeholder={calendlyMeta ? "Please complete booking first..." : "Type your message..."}
+            isDisabled={false}
+            placeholder="Type your message..."
           />
         </div>
 

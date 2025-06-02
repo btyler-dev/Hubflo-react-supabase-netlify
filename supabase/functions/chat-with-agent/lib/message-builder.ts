@@ -182,20 +182,36 @@ Apply these formatting naturally without explaining the formats.`,
   const schedulingLink = (agent.skills_scheduling as any)?.scheduling_link;
   const customInstructions = (agent.skills_scheduling as any)?.instructions;
 
+  // Debug logging for scheduling configuration
+  console.log("[SCHEDULING-DEBUG] Agent scheduling config:", {
+    skills_scheduling: agent.skills_scheduling,
+    schedulingEnabled,
+    bookingType,
+    schedulingLink: schedulingLink ? "provided" : "missing",
+    schedulingLinkValue: schedulingLink
+  });
+
   let schedulingInstruction = "";
 
   if (!schedulingEnabled) {
     schedulingInstruction = "SCHEDULING CAPABILITY: You do not have the ability to book a call or event for the user.";
-  } else if (bookingType === "Calendly" && schedulingLink) {
-    schedulingInstruction = "SCHEDULING CAPABILITY: If the user wants to schedule a call or appointment, you can give them access to our calendar, just include <calendly>Button text here</calendly>.";
-    if (customInstructions) {
-      schedulingInstruction += `\n\nImportant instructions: ${customInstructions}`;
+  } else if (bookingType === "Calendly") {
+    if (schedulingLink) {
+      schedulingInstruction = "SCHEDULING CAPABILITY: If the user wants to schedule a call or appointment, you can give them access to our calendar, just include <calendly>Button text here</calendly>.";
+      if (customInstructions) {
+        schedulingInstruction += `\n\nImportant instructions: ${customInstructions}`;
+      }
+    } else {
+      schedulingInstruction = "SCHEDULING CAPABILITY: Scheduling is enabled but not properly configured. Please contact the administrator to set up the Calendly link.";
     }
   } else if (bookingType === "Manual") {
     schedulingInstruction = "SCHEDULING CAPABILITY: You can manually assist users to book an appointment or call, simply collect their availabilities, make sure to get a few slots.";
     if (customInstructions) {
       schedulingInstruction += `\n\nImportant instructions: ${customInstructions}`;
     }
+  } else {
+    // Fallback for any other cases where scheduling is enabled but type is unknown
+    schedulingInstruction = "SCHEDULING CAPABILITY: Scheduling is enabled but not properly configured. Please contact the administrator.";
   }
 
   input.push({

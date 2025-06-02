@@ -305,15 +305,26 @@ export const SchedulingWidget: React.FC<SchedulingWidgetProps> = ({
       return;
     }
 
+    // Debug: Log available user information for pre-filling
+    console.log('[CALENDLY-PREFILL] Available user data:', {
+      name: agentChatUser?.name || 'not available',
+      email: agentChatUser?.email || 'not available', 
+      phone: agentChatUser?.phone || 'not available',
+      agentChatUser: agentChatUser
+    });
+
     // Prefer Calendly popup if script is loaded, else fallback to inline iframe
     if (scriptLoaded && window?.Calendly) {
       const params: Record<string, string> = {};
       if (agentChatUser?.name) params.name = agentChatUser.name;
       if (agentChatUser?.email) params.email = agentChatUser.email;
+      if (agentChatUser?.phone) params.a1 = agentChatUser.phone; // Calendly uses 'a1' for phone
 
       const urlWithParams = Object.keys(params).length
         ? `${schedulingLink}${schedulingLink.includes('?') ? '&' : '?'}${new URLSearchParams(params).toString()}`
         : schedulingLink;
+
+      console.log('[CALENDLY-PREFILL] Final URL with params:', urlWithParams);
 
       try {
         window.Calendly.initPopupWidget({ url: urlWithParams });
@@ -337,8 +348,10 @@ export const SchedulingWidget: React.FC<SchedulingWidgetProps> = ({
     // Prefill user info if available
     if (agentChatUser?.name) params.set('name', agentChatUser.name);
     if (agentChatUser?.email) params.set('email', agentChatUser.email);
+    if (agentChatUser?.phone) params.set('a1', agentChatUser.phone); // Calendly uses 'a1' for phone
 
     embedUrl = `${schedulingLink}${schedulingLink.includes('?') ? '&' : '?'}${params.toString()}`;
+    console.log('[CALENDLY-PREFILL] Inline embed URL with params:', embedUrl);
   }
 
   if (error) {
