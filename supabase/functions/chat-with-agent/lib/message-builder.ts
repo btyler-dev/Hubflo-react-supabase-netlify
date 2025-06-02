@@ -27,14 +27,47 @@ interface SchedulingSkillConfig {
 function parseSchedulingConfig(jsonData: any): SchedulingSkillConfig | null {
   if (!jsonData) return null;
   
-  // If it's already an object, validate it
-  if (typeof jsonData === 'object' && 
-      typeof jsonData.enabled === 'boolean' &&
-      (jsonData.booking_type === 'Calendly' || jsonData.booking_type === 'Manual')) {
-    return jsonData;
+  let parsedData = jsonData;
+  
+  // If it's a string, try to parse it as JSON
+  if (typeof jsonData === 'string') {
+    try {
+      parsedData = JSON.parse(jsonData);
+    } catch (error) {
+      console.error('Failed to parse scheduling config JSON:', error);
+      return null;
+    }
   }
   
-  return null;
+  // Validate required fields
+  if (typeof parsedData !== 'object' || 
+      typeof parsedData.enabled !== 'boolean' ||
+      (parsedData.booking_type !== 'Calendly' && parsedData.booking_type !== 'Manual')) {
+    return null;
+  }
+  
+  // Validate optional fields if present
+  if (parsedData.scheduling_link !== undefined && typeof parsedData.scheduling_link !== 'string') {
+    return null;
+  }
+  
+  if (parsedData.instructions !== undefined && typeof parsedData.instructions !== 'string') {
+    return null;
+  }
+  
+  // Validate that Calendly booking type has a scheduling link if enabled
+  if (parsedData.enabled && 
+      parsedData.booking_type === 'Calendly' && 
+      (!parsedData.scheduling_link || parsedData.scheduling_link.trim() === '')) {
+    console.warn('Calendly booking type is enabled but scheduling_link is missing or empty');
+  }
+  
+  return {
+    enabled: parsedData.enabled,
+    booking_type: parsedData.booking_type,
+    scheduling_link: parsedData.scheduling_link || undefined,
+    instructions: parsedData.instructions || undefined
+  };
 }
 
 /**
@@ -197,15 +230,6 @@ Apply these formatting naturally without explaining the formats.`,
   // 5b. SCHEDULING CAPABILITY (Developer)
   const schedulingConfig = parseSchedulingConfig(agent.skills_scheduling);
   const schedulingEnabled = schedulingConfig?.enabled ?? false;
-
-  // Debug logging for scheduling configuration
-  console.log("[SCHEDULING-DEBUG] Agent scheduling config:", {
-    skills_scheduling: agent.skills_scheduling,
-    schedulingEnabled,
-    bookingType: schedulingConfig?.booking_type,
-    schedulingLink: schedulingConfig?.scheduling_link ? "provided" : "missing",
-    schedulingLinkValue: schedulingConfig?.scheduling_link
-  });
 
   let schedulingInstruction = "";
 
