@@ -15,6 +15,28 @@ import { formatUserInformation } from "./user-formatter.ts";
 import { isWebSearchEnabled } from "./openai-service.ts";
 import { getSystemPrompts } from "./system-prompts.ts";
 
+// Scheduling types for backend
+interface SchedulingSkillConfig {
+  enabled: boolean;
+  booking_type: 'Calendly' | 'Manual';
+  scheduling_link?: string;
+  instructions?: string;
+}
+
+// Helper function to safely parse skills_scheduling from Json
+function parseSchedulingConfig(jsonData: any): SchedulingSkillConfig | null {
+  if (!jsonData) return null;
+  
+  // If it's already an object, validate it
+  if (typeof jsonData === 'object' && 
+      typeof jsonData.enabled === 'boolean' &&
+      (jsonData.booking_type === 'Calendly' || jsonData.booking_type === 'Manual')) {
+    return jsonData;
+  }
+  
+  return null;
+}
+
 /**
  * Build OpenAI input with structured messages
  * This is the preferred approach for new implementations
@@ -173,45 +195,36 @@ Apply these formatting naturally without explaining the formats.`,
   });
 
   // 5b. SCHEDULING CAPABILITY (Developer)
-  const schedulingEnabled =
-    typeof agent.skills_scheduling === "object" &&
-    agent.skills_scheduling !== null &&
-    (agent.skills_scheduling as Record<string, unknown>).enabled === true;
-
-  const bookingType = (agent.skills_scheduling as any)?.booking_type || "Manual";
-  const schedulingLink = (agent.skills_scheduling as any)?.scheduling_link;
-  const customInstructions = (agent.skills_scheduling as any)?.instructions;
+  const schedulingConfig = parseSchedulingConfig(agent.skills_scheduling);
+  const schedulingEnabled = schedulingConfig?.enabled ?? false;
 
   // Debug logging for scheduling configuration
   console.log("[SCHEDULING-DEBUG] Agent scheduling config:", {
     skills_scheduling: agent.skills_scheduling,
     schedulingEnabled,
-    bookingType,
-    schedulingLink: schedulingLink ? "provided" : "missing",
-    schedulingLinkValue: schedulingLink
+    bookingType: schedulingConfig?.booking_type,
+    schedulingLink: schedulingConfig?.scheduling_link ? "provided" : "missing",
+    schedulingLinkValue: schedulingConfig?.scheduling_link
   });
 
   let schedulingInstruction = "";
 
   if (!schedulingEnabled) {
     schedulingInstruction = "SCHEDULING CAPABILITY: You do not have the ability to book a call or event for the user.";
-  } else if (bookingType === "Calendly") {
-    if (schedulingLink) {
+  } else if (schedulingConfig && schedulingConfig.booking_type === "Calendly") {
+    if (schedulingConfig.scheduling_link) {
       schedulingInstruction = "SCHEDULING CAPABILITY: If the user wants to schedule a call or appointment, you can give them access to our calendar, just include <calendly>Button text here</calendly>.";
-      if (customInstructions) {
-        schedulingInstruction += `\n\nImportant instructions: ${customInstructions}`;
+      if (schedulingConfig.instructions) {
+        schedulingInstruction += `\n\nImportant instructions: ${schedulingConfig.instructions}`;
       }
     } else {
-      schedulingInstruction = "SCHEDULING CAPABILITY: Scheduling is enabled but not properly configured. Please contact the administrator to set up the Calendly link.";
+      schedulingInstruction = "SCHEDULING CAPABILITY: Scheduling is enabled but not properly configured. Please contact the administrator.";
     }
-  } else if (bookingType === "Manual") {
+  } else if (schedulingConfig && schedulingConfig.booking_type === "Manual") {
     schedulingInstruction = "SCHEDULING CAPABILITY: You can manually assist users to book an appointment or call, simply collect their availabilities, make sure to get a few slots.";
-    if (customInstructions) {
-      schedulingInstruction += `\n\nImportant instructions: ${customInstructions}`;
+    if (schedulingConfig.instructions) {
+      schedulingInstruction += `\n\nImportant instructions: ${schedulingConfig.instructions}`;
     }
-  } else {
-    // Fallback for any other cases where scheduling is enabled but type is unknown
-    schedulingInstruction = "SCHEDULING CAPABILITY: Scheduling is enabled but not properly configured. Please contact the administrator.";
   }
 
   input.push({

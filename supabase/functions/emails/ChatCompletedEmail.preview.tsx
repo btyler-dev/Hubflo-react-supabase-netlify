@@ -12,26 +12,35 @@ const ChatCompletedEmail = ({
   formFieldValues = {},
   discoveredValues = {}
 }) => {
+  // Provide fallback values for potentially undefined props
+  const safeAgentName = agentName || "Demo Agent";
+  const safeClientName = clientName || "John Doe";
+  const safeClientEmail = clientEmail || "john.doe@example.com";
+  const safeSummary = summary || "This is a sample conversation summary showing how the email will look.";
+  const safeConversationId = conversationId || "conv_123456789";
+  const safeOrganizationName = organizationName || "Demo Organization";
+  const safeDashboardUrl = dashboardUrl || "https://app.hubflo.io/dashboard";
+
   return (
     <Html>
       <Head />
-      <Preview>Chat Completed with {agentName}</Preview>
+      <Preview>Chat Completed with {safeAgentName}</Preview>
       <Body style={main}>
         <Container style={container}>
           <Heading style={h1}>Chat Completed</Heading>
           <Section style={section}>
             <Text style={text}>
               A chat session has been completed with your agent{' '}
-              <strong>{agentName}</strong>.
+              <strong>{safeAgentName}</strong>.
             </Text>
             <Text style={text}>
               <strong>Client Details:</strong><br />
-              Name: {clientName}<br />
-              Email: {clientEmail}
+              Name: {safeClientName}<br />
+              Email: {safeClientEmail}
             </Text>
             <Text style={text}>
               <strong>Conversation Summary:</strong><br />
-              {summary}
+              {safeSummary}
             </Text>
 
             {/* Display Form Field Values */}
@@ -66,14 +75,14 @@ const ChatCompletedEmail = ({
 
             <Hr style={hr} />
             <Text style={text}>
-              <Link href={`${dashboardUrl}/conversations/${conversationId}`} style={button}>
+              <Link href={`${safeDashboardUrl}/conversations/${safeConversationId}`} style={button}>
                 View Full Conversation
               </Link>
             </Text>
           </Section>
           <Hr style={hr} />
           <Text style={footer}>
-            This is an automated message from {organizationName}. Please do not reply to this email.
+            This is an automated message from {safeOrganizationName}. Please do not reply to this email.
           </Text>
         </Container>
       </Body>

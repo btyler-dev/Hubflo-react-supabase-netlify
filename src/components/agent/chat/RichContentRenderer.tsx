@@ -6,6 +6,7 @@ import { IframeContent } from './content/IframeContent';
 import { LinkPreview } from './content/LinkPreview';
 import { InlineLink } from './content/InlineLink';
 import { useChatContext } from '@/hooks/useChatContext';
+import { parseSchedulingConfig } from '@/types/scheduling.types';
 
 interface RichContentRendererProps {
   content: ExtractedContent;
@@ -63,8 +64,11 @@ export const RichContentRenderer: React.FC<RichContentRendererProps> = ({
     case 'SCHEDULING':
       console.log('Rendering scheduling widget with content:', content.content);
 
+      // Parse scheduling configuration safely
+      const schedulingConfig = parseSchedulingConfig(chatContext?.agent?.skills_scheduling);
+
       // Check if agent has scheduling enabled before rendering the widget
-      if (!(chatContext?.agent?.skills_scheduling as any)?.enabled) {
+      if (!schedulingConfig?.enabled) {
         console.warn('Attempted to render scheduling widget for agent without scheduling enabled');
         return (
           <div className="w-full p-3 bg-yellow-50 text-yellow-700 border border-yellow-200 rounded-md my-2 text-sm">
@@ -92,8 +96,11 @@ export const RichContentRenderer: React.FC<RichContentRendererProps> = ({
     case 'CALENDLY':
       console.log('Rendering calendly widget with content:', content.content);
 
+      // Parse scheduling configuration safely
+      const calendlySchedulingConfig = parseSchedulingConfig(chatContext?.agent?.skills_scheduling);
+
       // Check if agent has scheduling enabled before rendering the widget
-      if (!(chatContext?.agent?.skills_scheduling as any)?.enabled) {
+      if (!calendlySchedulingConfig?.enabled) {
         console.warn('Attempted to render calendly widget for agent without scheduling enabled');
         return (
           <div className="w-full p-3 bg-yellow-50 text-yellow-700 border border-yellow-200 rounded-md my-2 text-sm">

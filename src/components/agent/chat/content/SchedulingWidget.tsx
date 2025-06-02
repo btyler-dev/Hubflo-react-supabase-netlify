@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useChatContext } from '@/hooks/useChatContext';
 import { inboxService } from '@/services/inboxService';
 import { supabase } from '@/integrations/supabase/client';
+import { parseSchedulingConfig } from '@/types/scheduling.types';
 
 // Add type declaration for Calendly global
 declare global {
@@ -59,8 +60,11 @@ export const SchedulingWidget: React.FC<SchedulingWidgetProps> = ({
   // Get setCalendlyMeta from context
   const setCalendlyMeta = context?.setCalendlyMeta;
 
+  // Parse scheduling configuration safely
+  const schedulingConfig = parseSchedulingConfig(agent?.skills_scheduling);
+
   // Check if agent has scheduling enabled
-  if (!agent || !(agent.skills_scheduling as any)?.enabled) {
+  if (!agent || !schedulingConfig?.enabled) {
     console.error('Scheduling widget rendered for agent without scheduling enabled');
     return (
       <div className="w-full p-3 bg-yellow-50 text-yellow-700 border border-yellow-200 rounded-md my-2 text-sm">
@@ -70,7 +74,7 @@ export const SchedulingWidget: React.FC<SchedulingWidgetProps> = ({
   }
 
   // Use provided link or agent-level link with proper null/undefined handling
-  const schedulingLink = url || ((agent?.skills_scheduling as any)?.scheduling_link || '');
+  const schedulingLink = url || schedulingConfig.scheduling_link || '';
 
   // Check if we have a valid scheduling link
   if (!schedulingLink) {
