@@ -152,15 +152,14 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
   
   const handleSchedulingConfigSave = async (config: SchedulingSkillConfig) => {
     try {
-      // Preserve the current enabled state
-      const newConfig = {
-        ...config,
-        enabled: isSchedulingEnabled
-      };
-      
+      // Use the enabled state from the config, don't override it
       const success = await updateAgent({
-        skills_scheduling: newConfig
+        skills_scheduling: config
       });
+      
+      if (success) {
+        toast.success("Scheduling settings saved successfully");
+      }
       
       return success;
     } catch (error) {
