@@ -423,7 +423,7 @@ export default function Contacts() {
       {/* Scrollable content area */}
       <div className="flex flex-col flex-1 overflow-hidden">
         {/* Filters Section - Fixed at top */}
-        <div className="flex-shrink-0 p-6 pb-0 bg-white border-b">
+        <div className="flex-shrink-0 p-6 pb-0 bg-white">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             {/* Filters and Search - Left side on desktop, stacked on mobile */}
             <div className="flex flex-col sm:flex-row flex-wrap items-start sm:items-center gap-4">
@@ -494,7 +494,7 @@ export default function Contacts() {
 
         {/* Scrollable Table Container */}
         <div className="flex-1 p-6 pt-6 overflow-hidden">
-          <div className="bg-white rounded-lg shadow-sm h-full flex flex-col">
+          <div className="bg-white rounded-lg border h-full flex flex-col">
             {/* Scrollable Table with Fixed Header */}
             <div className="flex-1 overflow-auto">
               <Table>

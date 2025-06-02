@@ -24,7 +24,7 @@ export const statusConfig: Record<ConversationStatus, StatusConfig> = {
   open: {
     label: 'Open',
     variant: 'default',
-    className: 'bg-green-100 text-green-800 border-green-200',
+    className: 'bg-blue-100 text-blue-800 border-blue-200',
     icon: 'circle'
   },
   action_required: {
@@ -36,19 +36,19 @@ export const statusConfig: Record<ConversationStatus, StatusConfig> = {
   in_progress: {
     label: 'In Progress',
     variant: 'default',
-    className: 'bg-blue-100 text-blue-800 border-blue-200',
+    className: 'bg-yellow-100 text-yellow-800 border-yellow-200',
     icon: 'clock'
   },
   closed: {
     label: 'Closed',
     variant: 'secondary',
-    className: 'bg-gray-100 text-gray-800 border-gray-200',
+    className: 'bg-green-100 text-green-800 border-green-200',
     icon: 'check-circle'
   },
   archived: {
     label: 'Archived',
     variant: 'outline',
-    className: 'bg-yellow-100 text-yellow-800 border-yellow-200',
+    className: 'bg-gray-100 text-gray-800 border-gray-200',
     icon: 'archive'
   }
 };

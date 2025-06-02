@@ -803,14 +803,6 @@ const InboxNew = () => {
                                 </div>
                             ) : (
                                 <div className="flex flex-col h-full">
-                                    {/* Simple header row */}
-                                    <div className="flex-shrink-0 bg-gray-50 border-b px-4 py-2">
-                                        <div className="flex items-center justify-between">
-                                            <span className="text-xs font-medium text-[#667085]">Name</span>
-                                            <span className="text-xs font-medium text-[#667085]">Created</span>
-                                        </div>
-                                    </div>
-                                    
                                     {/* Conversation list */}
                                     <div className="flex-1 overflow-auto divide-y divide-slate-200">
                                         {filteredConversations.map((conversation) => (
