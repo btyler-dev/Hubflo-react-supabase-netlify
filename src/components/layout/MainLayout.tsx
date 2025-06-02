@@ -5,11 +5,11 @@ import AppSidebar from "@/components/layout/AppSidebar";
 const MainLayout = ({ children }: { children: React.ReactNode }) => {
   return (
     <SidebarProvider>
-      <div className="flex min-h-screen max-h-screen h-screen w-full bg-white overflow-hidden">
+      <div className="flex min-h-screen h-full w-full bg-white">
         <AppSidebar />
         <SidebarRail />
-        <SidebarInset className="p-0 w-full flex-1 overflow-hidden">
-          <div className="w-full h-full flex flex-col max-h-screen overflow-hidden">
+        <SidebarInset className="p-0 w-full flex-1 overflow-x-hidden">
+          <div className="w-full h-full flex flex-col min-h-screen max-w-full overflow-x-hidden">
             {children}
           </div>
         </SidebarInset>
