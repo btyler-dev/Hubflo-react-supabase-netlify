@@ -200,38 +200,6 @@ export async function callOpenAI(
     logger.info("Added include parameter to get file search results for debugging", "RAG");
   }
 
-  // Force file search for knowledge-heavy queries if file search is available
-  if (hasFileSearch && lastUserMessage) {
-    // Check if the user message seems to be asking for specific information
-    const knowledgeKeywords = [
-      "what",
-      "how",
-      "explain",
-      "tell me about",
-      "information",
-      "details",
-      "policy",
-      "procedure",
-      "document",
-      "guide",
-      "manual",
-      "specification",
-    ];
-
-    const messageContent = lastUserMessage.content.toLowerCase();
-    const seemsLikeKnowledgeQuery = knowledgeKeywords.some((keyword) =>
-      messageContent.includes(keyword)
-    );
-
-    if (seemsLikeKnowledgeQuery) {
-      openAIRequestBody.tool_choice = "required";
-      logger.info("Forcing file search for knowledge-heavy query", "RAG");
-    }
-    
-    logger.info(`User message: "${messageContent}"`, "RAG");
-    logger.info(`Seems like knowledge query: ${seemsLikeKnowledgeQuery}`, "RAG");
-  }
-
   // Always add the user message if it exists
   if (lastUserMessage) {
     (openAIRequestBody.input as Array<Record<string, unknown>>).push({
