@@ -1,0 +1,9 @@
+#!/bin/sh
+
+echo "🚀 Running ultra-minimal pre-push checks..."
+
+# Only basic code quality, no database checks
+echo "🎨 Running code formatting..."
+npx lint-staged --allow-empty
+
+echo "✅ Ultra-minimal checks completed!" 
