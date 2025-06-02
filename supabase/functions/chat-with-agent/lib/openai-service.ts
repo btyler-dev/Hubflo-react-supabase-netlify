@@ -35,6 +35,10 @@ export function isWebSearchEnabled(allowWebSearch: any): boolean {
  */
 export function buildTools(agent: Agent, vectorStoreIds: string[]): any[] {
   const tools: any[] = [];
+  
+  // EXPLICIT DEBUG LOG to confirm new logic is running
+  logger.info(`🔧 buildTools called for agent ${agent.id} with ${vectorStoreIds.length} vector stores`, "RAG");
+  logger.info(`🔧 Vector store IDs: [${vectorStoreIds.join(", ")}]`, "RAG");
 
   // Check if scheduling is enabled for this agent
   const schedulingEnabled =
@@ -73,29 +77,17 @@ export function buildTools(agent: Agent, vectorStoreIds: string[]): any[] {
   */
 
   // Check if file search is enabled for this agent
-  // Default to enabled if vector stores are available, unless explicitly disabled
+  // Business Rule: File search is enabled by default if vector stores are available
   const fileSearchSettings = agent.allow_file_search;
   let isFileSearchEnabled = false;
   
+  // EXPLICIT DEBUG LOG
+  logger.info(`🔧 File search settings for agent ${agent.id}:`, "RAG", JSON.stringify(fileSearchSettings));
+  
   if (vectorStoreIds.length > 0) {
-    // If vector stores are available, default to enabled
-    if (!fileSearchSettings) {
-      // No setting = default to enabled when vector stores are available
-      isFileSearchEnabled = true;
-      logger.debug(`File search defaulting to enabled for agent ${agent.id} (vector stores available, no explicit setting)`, "RAG");
-    } else if (typeof fileSearchSettings === "object") {
-      // Explicit setting object
-      isFileSearchEnabled = fileSearchSettings.enabled !== false; // Default true unless explicitly false
-      logger.debug(`File search explicitly ${isFileSearchEnabled ? 'enabled' : 'disabled'} for agent ${agent.id}`, "RAG");
-    } else if (typeof fileSearchSettings === "boolean") {
-      // Direct boolean setting
-      isFileSearchEnabled = fileSearchSettings;
-      logger.debug(`File search ${isFileSearchEnabled ? 'enabled' : 'disabled'} for agent ${agent.id} (boolean setting)`, "RAG");
-    } else {
-      // Default to enabled for any other case when vector stores are available
-      isFileSearchEnabled = true;
-      logger.debug(`File search defaulting to enabled for agent ${agent.id} (vector stores available, unknown setting format)`, "RAG");
-    }
+    // BUSINESS RULE: Always enable file search when vector stores are available
+    isFileSearchEnabled = true;
+    logger.info(`🔧 File search ENABLED for agent ${agent.id} (vector stores available - business rule)`, "RAG");
   } else {
     // No vector stores available, file search cannot work
     isFileSearchEnabled = false;
