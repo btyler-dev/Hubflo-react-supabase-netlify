@@ -197,7 +197,7 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
                     .insert({
                         conversation_id: conversation.id,
                         content: messageContent,
-                        role: 'user'
+                        sender_type: 'user'
                     })
                     .select()
                     .single();
@@ -231,7 +231,7 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
                         .insert({
                             conversation_id: conversation.id,
                             content: agentResponse,
-                            role: 'assistant'
+                            sender_type: 'ai'
                         });
 
                     if (responseError) {

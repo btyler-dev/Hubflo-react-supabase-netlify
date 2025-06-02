@@ -660,7 +660,7 @@ const InboxNew = () => {
         return () => {
             supabase.removeChannel(channel);
         };
-    }, [conversations.length, selectedConversationId, conversations]);
+    }, [conversations.length, selectedConversationId]);
 
     // Force refresh on mount to get updated data
     useEffect(() => {
@@ -987,7 +987,7 @@ const InboxNew = () => {
                                             <div className="flex items-center gap-2">
                                                 <Phone className="h-4 w-4 text-slate-500" />
                                                 <span className="text-sm text-slate-800">
-                                                    {(conversationInfo as any)?.user_phone || <span className="text-gray-400">Not provided</span>}
+                                                    {conversationInfo?.user_phone || <span className="text-gray-400">Not provided</span>}
                                                 </span>
                                             </div>
                                         </div>

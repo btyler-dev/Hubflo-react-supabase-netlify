@@ -7,10 +7,10 @@ import ChatCompletedEmail from "../emails/ChatCompletedEmail.tsx";
 import { corsHeaders } from "../_shared/cors.ts";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
-const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY") || "";
+const supabaseServiceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 const resendApiKey = Deno.env.get("RESEND_API_KEY") || "";
 
-if (!supabaseUrl || !supabaseAnonKey || !resendApiKey) {
+if (!supabaseUrl || !supabaseServiceRoleKey || !resendApiKey) {
   throw new Error("Missing required environment variables for Supabase or Resend");
 }
 
@@ -42,7 +42,7 @@ serve(async (req) => {
     }
     
     // Create a Supabase client
-    const supabase = createClient(supabaseUrl, supabaseAnonKey);
+    const supabase = createClient(supabaseUrl, supabaseServiceRoleKey);
     
     // Fetch conversation details with agent and organization info
     const { data: conversation, error: conversationError } = await supabase
@@ -220,15 +220,19 @@ serve(async (req) => {
     }
   } catch (error) {
     console.log(error);
+    
+    // Normalize error.code to prevent undefined status codes
+    const errorCode = error.code || 500;
+    
     return new Response(
       JSON.stringify({
         error: {
-          http_code: error.code,
+          http_code: errorCode,
           message: error.message,
         },
       }),
       {
-        status: error.code || 500,
+        status: errorCode,
         headers: corsHeaders,
       }
     );
