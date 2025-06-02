@@ -61,6 +61,26 @@ export const inboxService = {
 
       let conversations = await response.json();
       
+      // Temporary debugging - log what we get from Edge Function
+      if (conversations && conversations.length > 0) {
+        console.log("🔍 InboxService Edge Function Response Debug:", {
+          firstConversation: {
+            user_email: conversations[0].user_email,
+            user_phone: conversations[0].user_phone,
+            hasUserEmail: !!conversations[0].user_email,
+            hasUserPhone: !!conversations[0].user_phone,
+            emailType: typeof conversations[0].user_email,
+            phoneType: typeof conversations[0].user_phone,
+            fullUserData: {
+              user_name: conversations[0].user_name,
+              user_email: conversations[0].user_email,
+              user_phone: conversations[0].user_phone
+            }
+          },
+          totalConversations: conversations.length
+        });
+      }
+      
       // Filter out anonymous conversations (those not linked to an agent_chat_user)
       conversations = conversations.filter(conv => 
         conv.agent_chat_user_id && conv.agent_chat_user_id.trim() !== ''
@@ -140,6 +160,26 @@ export const inboxService = {
       }
 
       let conversations = await response.json();
+      
+      // Temporary debugging - log what we get from Edge Function
+      if (conversations && conversations.length > 0) {
+        console.log("🔍 InboxService Edge Function Response Debug:", {
+          firstConversation: {
+            user_email: conversations[0].user_email,
+            user_phone: conversations[0].user_phone,
+            hasUserEmail: !!conversations[0].user_email,
+            hasUserPhone: !!conversations[0].user_phone,
+            emailType: typeof conversations[0].user_email,
+            phoneType: typeof conversations[0].user_phone,
+            fullUserData: {
+              user_name: conversations[0].user_name,
+              user_email: conversations[0].user_email,
+              user_phone: conversations[0].user_phone
+            }
+          },
+          totalConversations: conversations.length
+        });
+      }
       
       // Filter out anonymous conversations (those not linked to an agent_chat_user)
       conversations = conversations.filter(conv => 
@@ -234,6 +274,7 @@ export const inboxService = {
       userInfo?: {
         name?: string | null;
         email?: string | null;
+        phone?: string | null;
       };
     } | null;
     error: Error | null;
@@ -293,7 +334,7 @@ export const inboxService = {
       if (convData.agent_chat_user_id) {
         const { data: userInfo, error: userError } = await supabase
           .from("agent_chat_users")
-          .select("name, email")
+          .select("name, email, phone")
           .eq("id", convData.agent_chat_user_id)
           .single();
 
@@ -351,5 +392,70 @@ export const inboxService = {
             typeof value === "string" && value.toLowerCase().includes(term)
         )
     );
+  },
+
+  /**
+   * Manually close a conversation and trigger form extraction (for testing)
+   */
+  async closeConversationManually(conversationId: string): Promise<{
+    data: any | null;
+    error: Error | null;
+  }> {
+    try {
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+      if (!supabaseUrl) {
+        throw new Error("Missing Supabase URL");
+      }
+
+      // Get the session for authentication
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        throw new Error("User not authenticated");
+      }
+
+      // First, close the conversation
+      const { error: updateError } = await supabase
+        .from('conversations')
+        .update({ 
+          state: 'completed',
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', conversationId);
+
+      if (updateError) {
+        throw updateError;
+      }
+
+      // Then trigger the extract-form-fields function
+      const response = await fetch(`${supabaseUrl}/functions/v1/extract-form-fields`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({
+          conversationId: conversationId
+        }),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Failed to trigger extraction: ${errorText}`);
+      }
+
+      const result = await response.json();
+      
+      return {
+        data: result,
+        error: null
+      };
+
+    } catch (error) {
+      console.error("Failed to close conversation manually:", error);
+      return {
+        data: null,
+        error: error instanceof Error ? error : new Error("Unknown error occurred")
+      };
+    }
   },
 };

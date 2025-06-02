@@ -26,7 +26,8 @@ export async function buildOpenAIInput(
   behaviors: Behavior[],
   knowledgeItems: KnowledgeItem[],
   lastUserMessage: { content: string },
-  messages: { type: string; content: string }[]
+  messages: { type: string; content: string }[],
+  isPublic: boolean = false
 ): Promise<Array<Record<string, unknown>>> {
   const input: Array<Record<string, unknown>> = [];
 
@@ -262,15 +263,7 @@ Apply these formatting naturally without explaining the formats.`,
     });
   }
 
-  // 11. CONVERSATION CLOSING INSTRUCTIONS (System)
-  input.push({
-    type: "message",
-    role: "system",
-    content: systemPrompts.conversation_closing_instructions ||
-      "When the conversation has reached its natural conclusion, add the text '<b>Submit & Close</b>' at the end of your message. This will display a button for the user to close the conversation. Do not add follow-up suggestions in the same message where you include this closing button.",
-  });
-
-  // 12. DEFAULT SYSTEM PROMPT (Developer) - Sandwich technique end
+  // 11. DEFAULT SYSTEM PROMPT (Developer) - Sandwich technique end
   if (systemPrompts.default_system_prompt) {
     input.push({
       type: "message",

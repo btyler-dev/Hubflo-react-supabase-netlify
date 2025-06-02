@@ -63,6 +63,7 @@ export type Database = {
           is_anonymous: boolean | null
           metadata: Json | null
           name: string | null
+          organization_id: string | null
           phone: string | null
           pre_session_fields: Json | null
           updated_at: string | null
@@ -75,6 +76,7 @@ export type Database = {
           is_anonymous?: boolean | null
           metadata?: Json | null
           name?: string | null
+          organization_id?: string | null
           phone?: string | null
           pre_session_fields?: Json | null
           updated_at?: string | null
@@ -87,11 +89,20 @@ export type Database = {
           is_anonymous?: boolean | null
           metadata?: Json | null
           name?: string | null
+          organization_id?: string | null
           phone?: string | null
           pre_session_fields?: Json | null
           updated_at?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "agent_chat_users_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       agent_usage_stats: {
         Row: {
@@ -417,34 +428,61 @@ export type Database = {
           agent_chat_user_id: string | null
           agent_id: string
           created_at: string
+          estimated_time_saved: number | null
           event_scheduled: boolean | null
+          extracted_fields_status: string | null
+          extracted_information_status: string | null
           id: string
+          intent: string | null
+          next_step: string | null
+          priority: string | null
+          sentiment: string | null
           state: string
           summary: string | null
+          tags: string[] | null
           updated_at: string
           user_id: string | null
+          user_type: string | null
         }
         Insert: {
           agent_chat_user_id?: string | null
           agent_id: string
           created_at?: string
+          estimated_time_saved?: number | null
           event_scheduled?: boolean | null
+          extracted_fields_status?: string | null
+          extracted_information_status?: string | null
           id?: string
+          intent?: string | null
+          next_step?: string | null
+          priority?: string | null
+          sentiment?: string | null
           state?: string
           summary?: string | null
+          tags?: string[] | null
           updated_at?: string
           user_id?: string | null
+          user_type?: string | null
         }
         Update: {
           agent_chat_user_id?: string | null
           agent_id?: string
           created_at?: string
+          estimated_time_saved?: number | null
           event_scheduled?: boolean | null
+          extracted_fields_status?: string | null
+          extracted_information_status?: string | null
           id?: string
+          intent?: string | null
+          next_step?: string | null
+          priority?: string | null
+          sentiment?: string | null
           state?: string
           summary?: string | null
+          tags?: string[] | null
           updated_at?: string
           user_id?: string | null
+          user_type?: string | null
         }
         Relationships: [
           {
@@ -571,6 +609,8 @@ export type Database = {
           ai_processed: boolean | null
           ai_processing_error: string | null
           content: string | null
+          crawl_id: string | null
+          crawl_status: string | null
           created_at: string | null
           created_by: string | null
           description: string | null
@@ -594,6 +634,8 @@ export type Database = {
           ai_processed?: boolean | null
           ai_processing_error?: string | null
           content?: string | null
+          crawl_id?: string | null
+          crawl_status?: string | null
           created_at?: string | null
           created_by?: string | null
           description?: string | null
@@ -617,6 +659,8 @@ export type Database = {
           ai_processed?: boolean | null
           ai_processing_error?: string | null
           content?: string | null
+          crawl_id?: string | null
+          crawl_status?: string | null
           created_at?: string | null
           created_by?: string | null
           description?: string | null
@@ -1355,7 +1399,10 @@ export type Database = {
           agent_id: string | null
           ai_file_id: string | null
           ai_processed: boolean | null
+          ai_processing_error: string | null
           content: string | null
+          crawl_id: string | null
+          crawl_status: string | null
           created_at: string | null
           created_by: string | null
           description: string | null
@@ -1370,6 +1417,8 @@ export type Database = {
           type: string
           updated_at: string | null
           url: string | null
+          vector_store_id: string | null
+          vector_store_status: string | null
         }[]
       }
       get_public_rules: {
