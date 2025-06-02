@@ -13,9 +13,10 @@ import { useSearchParams } from "react-router-dom";
 
 interface ChatContainerProps {
   isMobile?: boolean;
+  constrainWidth?: boolean;
 }
 
-export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false }) => {
+export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false, constrainWidth = false }) => {
   const {
     agent,
     organization,
@@ -142,29 +143,31 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false }
       <div className="relative z-[1] flex flex-auto min-h-0 flex-col overflow-hidden"> {/* Added z-[1] and flex-col */}
         {/* messages - using flex-auto for better height responsiveness */}
         <div className="flex-auto min-h-0 overflow-y-auto bg-transparent"> {/* Ensure this layer is transparent */}
-          <ChatMessages
-            chatMessages={chatMessages}
-            isLoading={isLoading}
-            isConversationLoading={isConversationLoading}
-            agent={agent}
-            organization={organization}
-            brandColor={brandColor}
-            textColor={textColor}
-            isPublic={isPublic}
-            isMobile={isMobile}
-            onSendMessage={handleSendMessage}
-            onCloseConversation={handleCloseConversation}
-            hasMoreMessages={hasMoreMessages && !!conversationId}
-            onLoadMoreMessages={handleLoadMoreMessages}
-            isLoadingMore={isLoadingMore}
-          />
+          <div className={constrainWidth ? "max-w-[770px] mx-auto" : ""}>
+            <ChatMessages
+              chatMessages={chatMessages}
+              isLoading={isLoading}
+              isConversationLoading={isConversationLoading}
+              agent={agent}
+              organization={organization}
+              brandColor={brandColor}
+              textColor={textColor}
+              isPublic={isPublic}
+              isMobile={isMobile}
+              onSendMessage={handleSendMessage}
+              onCloseConversation={handleCloseConversation}
+              hasMoreMessages={hasMoreMessages && !!conversationId}
+              onLoadMoreMessages={handleLoadMoreMessages}
+              isLoadingMore={isLoadingMore}
+            />
+          </div>
         </div>
 
         {/* fixed elements at the bottom, ensure they are on top of the mask layer */}
         <div className="relative z-[1] flex-none"> {/* Added z-[1] */}
           {/* conversation starters (when it's first message) */}
           {showConversationStarters && (
-            <div className="px-4 py-3">
+            <div className={constrainWidth ? "max-w-[770px] mx-auto px-4 py-3" : "px-4 py-3"}>
               <div className="flex justify-end">
                 <ConversationStarters
                   starters={agent.conversation_starters}
@@ -177,7 +180,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false }
 
           {/* follow‑up suggestions strip */}
           {showFollowUps && (
-            <div className="px-4 py-3">
+            <div className={constrainWidth ? "max-w-[770px] mx-auto px-4 py-3" : "px-4 py-3"}>
               <div className="flex justify-end">
                 <FollowUpSuggestions suggestions={followUpSuggestions} onSuggestionClick={handleSendMessage} brandColor={brandColor} />
               </div>
@@ -185,17 +188,19 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false }
           )}
 
           {/* input bar */}
-          <ChatInput
-            onSendMessage={handleSendMessage}
-            isLoading={isLoading}
-            brandColor={brandColor}
-            isPublic={isPublic}
-            isMobile={isMobile}
-            onReset={handleResetConversation}
-            canReset={canResetConversation}
-            isDisabled={false}
-            placeholder="Type your message..."
-          />
+          <div className={constrainWidth ? "max-w-[770px] mx-auto" : ""}>
+            <ChatInput
+              onSendMessage={handleSendMessage}
+              isLoading={isLoading}
+              brandColor={brandColor}
+              isPublic={isPublic}
+              isMobile={isMobile}
+              onReset={handleResetConversation}
+              canReset={canResetConversation}
+              isDisabled={false}
+              placeholder="Type your message..."
+            />
+          </div>
         </div>
 
         {/* Only show floating reset button if not public and not already in input */}
