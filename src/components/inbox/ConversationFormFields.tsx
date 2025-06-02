@@ -2,7 +2,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Conversation } from "@/pages/Inbox";
 import { useState, useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
-import { ClipboardList, User, Mail, Calendar } from "lucide-react";
+import { ClipboardList, User, Mail, Calendar, Phone } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 
@@ -66,6 +66,19 @@ const ConversationFormFields = ({ conversation }: ConversationFormFieldsProps) =
     );
   }
 
+  // Temporary debugging - log the conversation data
+  console.log("🔍 ConversationFormFields Debug:", {
+    conversationId: conversation.id,
+    user_name: conversation.user_name,
+    user_email: conversation.user_email,
+    user_phone: conversation.user_phone,
+    hasUserEmail: !!conversation.user_email,
+    hasUserPhone: !!conversation.user_phone,
+    userEmailType: typeof conversation.user_email,
+    userPhoneType: typeof conversation.user_phone,
+    entireConversation: conversation
+  });
+
   return (
     <div className="flex flex-col h-full bg-[#fafbfc]">
       <div className="p-3 border-b bg-muted/20">
@@ -88,6 +101,12 @@ const ConversationFormFields = ({ conversation }: ConversationFormFieldsProps) =
                 <div className="flex items-center gap-2">
                   <Mail className="h-4 w-4 text-muted-foreground" />
                   <span className="text-sm">{conversation.user_email}</span>
+                </div>
+              )}
+              {conversation.user_phone && (
+                <div className="flex items-center gap-2">
+                  <Phone className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-sm">{conversation.user_phone}</span>
                 </div>
               )}
               <div className="flex items-center gap-2">

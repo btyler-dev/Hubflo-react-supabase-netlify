@@ -1,4 +1,3 @@
-// @ts-nocheck
 import * as React from "npm:react@18.3.1";
 import { Resend } from "npm:resend@4.0.0";
 import { renderAsync } from "npm:@react-email/components@0.0.22";
@@ -8,10 +7,10 @@ import ChatCompletedEmail from "../emails/ChatCompletedEmail.tsx";
 import { corsHeaders } from "../_shared/cors.ts";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
-const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY") || "";
+const supabaseServiceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 const resendApiKey = Deno.env.get("RESEND_API_KEY") || "";
 
-if (!supabaseUrl || !supabaseAnonKey || !resendApiKey) {
+if (!supabaseUrl || !supabaseServiceRoleKey || !resendApiKey) {
   throw new Error("Missing required environment variables for Supabase or Resend");
 }
 
@@ -25,10 +24,25 @@ serve(async (req) => {
     });
   }
   try {
-    const { conversationId } = await req.json();
+    // Parse and validate request body
+    const requestBody = await req.json();
+    if (!requestBody || typeof requestBody !== 'object') {
+      return new Response(
+        JSON.stringify({ error: "Invalid request body" }),
+        { status: 400, headers: corsHeaders }
+      );
+    }
+
+    const { conversationId } = requestBody;
+    if (!conversationId) {
+      return new Response(
+        JSON.stringify({ error: "conversationId is required" }),
+        { status: 400, headers: corsHeaders }
+      );
+    }
     
     // Create a Supabase client
-    const supabase = createClient(supabaseUrl, supabaseAnonKey);
+    const supabase = createClient(supabaseUrl, supabaseServiceRoleKey);
     
     // Fetch conversation details with agent and organization info
     const { data: conversation, error: conversationError } = await supabase
@@ -68,6 +82,23 @@ serve(async (req) => {
         }),
         {
           status: 404,
+          headers: corsHeaders,
+        }
+      );
+    }
+
+    // Validate that conversation has an agent
+    if (!conversation.agent) {
+      console.error("Conversation has no associated agent:", conversationId);
+      return new Response(
+        JSON.stringify({
+          error: {
+            message: "Conversation has no associated agent",
+            conversationId,
+          },
+        }),
+        {
+          status: 400,
           headers: corsHeaders,
         }
       );
@@ -122,17 +153,17 @@ serve(async (req) => {
       return acc;
     }, {}) : {};
     
+    // Send email notification if agent has notification email configured
     if (conversation.agent.notification_email) {
       const html = await renderAsync(
         React.createElement(ChatCompletedEmail, {
-          agentName: conversation.agent.agent_name || conversation.agent.title,
+          agentName: conversation.agent.agent_name || conversation.agent.title || "Unknown Agent",
           clientName: conversation.agent_chat_user?.name || "Anonymous",
           clientEmail: conversation.agent_chat_user?.email || "Not provided",
           summary: conversation.summary || "No summary available",
           conversationId: conversation.id,
-          organizationName: conversation.agent.organization.name,
-          dashboardUrl:
-            conversation.agent.organization.website || "https://app.hubflo.app",
+          organizationName: conversation.agent.organization?.name || "Unknown Organization",
+          dashboardUrl: conversation.agent.organization?.website || "https://app.hubflo.app",
           formFieldValues: formattedFieldValues,
           discoveredValues: formattedDiscoveredValues
         })
@@ -141,7 +172,7 @@ serve(async (req) => {
       const { error } = await resend.emails.send({
         from: "completed@chatflow-updates.hubflo-app.com",
         to: conversation.agent.notification_email,
-        subject: `Chat Completed with ${conversation.agent.agent_name || conversation.agent.title}`,
+        subject: `Chat Completed with ${conversation.agent.agent_name || conversation.agent.title || "Agent"}`,
         html,
       });
       
@@ -150,6 +181,7 @@ serve(async (req) => {
       }
     }
     
+    // Send webhook notification if agent has webhook URL configured
     if (conversation.agent.notification_webhook_url) {
       const webhookData = {
         event: "chat.completed",
@@ -160,14 +192,14 @@ serve(async (req) => {
         },
         agent: {
           id: conversation.agent.id,
-          name: conversation.agent.agent_name || conversation.agent.title,
+          name: conversation.agent.agent_name || conversation.agent.title || "Unknown Agent",
         },
         client: {
           name: conversation.agent_chat_user?.name || "Anonymous",
           email: conversation.agent_chat_user?.email || "Not provided",
         },
         organization: {
-          name: conversation.agent.organization.name,
+          name: conversation.agent.organization?.name || "Unknown Organization",
         },
         form_fields: formattedFieldValues,
         discovered_values: formattedDiscoveredValues
@@ -188,15 +220,19 @@ serve(async (req) => {
     }
   } catch (error) {
     console.log(error);
+    
+    // Normalize error.code to prevent undefined status codes
+    const errorCode = error.code || 500;
+    
     return new Response(
       JSON.stringify({
         error: {
-          http_code: error.code,
+          http_code: errorCode,
           message: error.message,
         },
       }),
       {
-        status: error.code || 500,
+        status: errorCode,
         headers: corsHeaders,
       }
     );

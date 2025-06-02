@@ -32,13 +32,13 @@ serve(async (req) => {
     }
 
     console.log(
-      "AUTO-CLOSE: Starting auto-close check for inactive conversations"
+      "AUTO-CLOSE: Starting auto-close check for inactive external conversations (excluding internal users)"
     );
 
-    // Calculate the cutoff time (10 minutes ago)
+    // Calculate the cutoff time (3 minutes ago - TEMPORARY FOR TESTING)
     const now = new Date();
-    const tenMinutesAgo = new Date(now.getTime() - 10 * 60 * 1000);
-    const cutoffTime = tenMinutesAgo.toISOString();
+    const threeMinutesAgo = new Date(now.getTime() - 3 * 60 * 1000);
+    const cutoffTime = threeMinutesAgo.toISOString();
 
     console.log(
       `AUTO-CLOSE: Looking for conversations inactive since: ${cutoffTime}`
@@ -46,11 +46,13 @@ serve(async (req) => {
     console.log(`AUTO-CLOSE: Current time is: ${now.toISOString()}`);
 
     // Find open conversations with last activity older than the cutoff time
-    const requestUrl = `${supabaseUrl}/rest/v1/conversations?select=id,updated_at,agent_id&state=eq.open&updated_at=lt.${encodeURIComponent(
+    // Only target external conversations (agent_chat_user_id IS NOT NULL)
+    // Exclude internal conversations (user_id IS NOT NULL)
+    const requestUrl = `${supabaseUrl}/rest/v1/conversations?select=id,updated_at,agent_id,user_id,agent_chat_user_id&state=eq.open&updated_at=lt.${encodeURIComponent(
       cutoffTime
-    )}`;
+    )}&agent_chat_user_id=not.is.null&user_id=is.null`;
     console.log(
-      `AUTO-CLOSE: Fetching inactive conversations with URL: ${requestUrl}`
+      `AUTO-CLOSE: Fetching inactive external conversations (excluding internal users) with URL: ${requestUrl}`
     );
 
     const fetchResponse = await fetch(requestUrl, {
@@ -74,7 +76,7 @@ serve(async (req) => {
     console.log(
       `AUTO-CLOSE: Found ${
         inactiveConversations?.length || 0
-      } inactive conversations to close`
+      } inactive external conversations to close (internal user conversations excluded)`
     );
 
     if (inactiveConversations?.length > 0) {
@@ -164,7 +166,7 @@ serve(async (req) => {
           body: JSON.stringify({
             conversation_id: conversation.id,
             content:
-              "This conversation has been automatically closed due to 10 minutes of inactivity.",
+              "This conversation has been automatically closed due to 3 minutes of inactivity.",
             role: "system",
             created_at: now.toISOString(),
           }),

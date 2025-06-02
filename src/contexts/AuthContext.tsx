@@ -1,10 +1,32 @@
-import { createContext, useContext, ReactNode } from "react";
+import { createContext, useContext, ReactNode, useEffect, useMemo, useCallback, useRef } from "react";
 import { Session, User, AuthError } from "@supabase/supabase-js";
 import { useAuthState } from "@/hooks/auth/useAuthState";
 import { useFetchUserProfile } from "@/hooks/auth/useFetchUserProfile";
 import { useAuthMethods } from "@/hooks/auth/useAuthMethods";
 import { useAdminStatus } from "@/hooks/auth/useAdminStatus";
-import { Tables } from "@/types/database.types";
+import { Tables, TablesUpdate } from "@/types/database.types";
+import { redirectService } from "@/services/redirectService";
+import { useNavigate, useLocation } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+
+// Type-safe utility to get safe organization fields for updates
+type OrganizationUpdateFields = TablesUpdate<"organizations">;
+type SensitiveOrganizationFields = 
+  | 'stripe_customer_id' 
+  | 'stripe_subscription_id' 
+  | 'subscription_status'
+  | 'is_super_admin'
+  | 'current_period_end'
+  | 'active_agents_count'
+  | 'conversations_this_month'
+  | 'conversations_reset_date'
+  | 'files_count'
+  | 'knowledge_items_count'
+  | 'storage_usage_mb'
+  | 'plan_id';
+
+type SafeOrganizationUpdateFields = Omit<OrganizationUpdateFields, SensitiveOrganizationFields>;
 
 type AuthContextType = {
   user: User | null;
@@ -36,7 +58,11 @@ type AuthContextType = {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const { user, session, isLoading: isAuthLoading, setIsLoading } = useAuthState();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { toast } = useToast();
+  
+  const { user, session, isLoading: isAuthLoading, setIsLoading, lastAuthEvent } = useAuthState();
   const {
     userProfile,
     organization,
@@ -47,7 +73,207 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { signIn, signUp, signOut, resetPassword, updatePassword } = useAuthMethods(setIsLoading);
   const { isAdmin, isLoading: isAdminLoading } = useAdminStatus();
 
-  const isLoading = isAuthLoading;
+  // Include both auth and profile loading in the main loading state
+  const isLoading = isAuthLoading || isProfileLoading;
+
+  // Implement updateOrganization function
+  const updateOrganization = useCallback(async (data: Partial<Tables<"organizations">>) => {
+    if (!organization?.id) {
+      throw new Error("No organization found to update");
+    }
+
+    try {
+      // Type-safe field filtering - only include fields that are safe to update
+      const safeData: Partial<SafeOrganizationUpdateFields> = {};
+      
+      // Define sensitive fields that should never be updated through this function
+      const sensitiveFields: Array<keyof Tables<"organizations">> = [
+        'stripe_customer_id', 'stripe_subscription_id', 'subscription_status',
+        'is_super_admin', 'current_period_end', 'active_agents_count', 
+        'conversations_this_month', 'conversations_reset_date', 'files_count',
+        'knowledge_items_count', 'storage_usage_mb', 'plan_id'
+      ];
+
+      // Filter out sensitive fields and only include safe ones
+      Object.entries(data).forEach(([key, value]) => {
+        const fieldKey = key as keyof Tables<"organizations">;
+        if (!sensitiveFields.includes(fieldKey) && value !== undefined) {
+          (safeData as any)[fieldKey] = value;
+        }
+      });
+
+      // Ensure we have some data to update
+      if (Object.keys(safeData).length === 0) {
+        throw new Error("No valid fields provided for update");
+      }
+
+      const { error } = await supabase
+        .from("organizations")
+        .update(safeData)
+        .eq("id", organization.id!); // Non-null assertion after guard check
+
+      if (error) {
+        throw error;
+      }
+
+      // Refresh the profile to get the updated organization data
+      await refreshProfile();
+      
+      toast({
+        title: "Organization updated",
+        description: "Your organization settings have been updated successfully.",
+      });
+    } catch (error) {
+      console.error("Error updating organization:", error);
+      toast({
+        variant: "destructive",
+        title: "Update failed",
+        description: error instanceof Error ? error.message : "Failed to update organization.",
+      });
+      throw error;
+    }
+  }, [organization, refreshProfile, toast]); // Include full organization object to prevent stale closures
+
+  // Debounce redirect checks to prevent race conditions
+  const redirectTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
+  
+  // Memoize path arrays to prevent recreation on every render
+  const authenticatedPaths = useMemo(() => [
+    '/', '/home', '/agents', '/inbox', '/knowledge', '/settings', '/pricing', '/user-onboarding', '/payment', '/thank-you'
+  ], []);
+  
+  // Auth-related public paths that should redirect logged-in users away
+  const authPublicPaths = useMemo(() => [
+    '/login', '/register', '/forgot-password', '/reset-password'
+  ], []);
+  
+  // Content-related public paths that should remain accessible to logged-in users
+  const contentPublicPaths = useMemo(() => [
+    '/chat/', '/auth/'
+  ], []);
+
+  // Debounced redirect function to prevent rapid successive calls
+  const debouncedRedirectCheck = useCallback(async () => {
+    // Clear any existing timeout
+    if (redirectTimeoutRef.current) {
+      clearTimeout(redirectTimeoutRef.current);
+    }
+
+    // Set new timeout for debounced execution
+    redirectTimeoutRef.current = setTimeout(async () => {
+      try {
+        // Skip if still loading or no user
+        if (isAuthLoading || isProfileLoading || !user) {
+          console.log('[AuthContext] Skipping redirect check - loading or no user');
+          return;
+        }
+        
+        // Include INITIAL_SESSION in allowed auth events to fix refresh behavior
+        if (
+          !['SIGNED_IN', 'USER_UPDATED', 'INITIAL_SESSION'].includes(
+            lastAuthEvent ?? ''
+          ) &&
+          !(lastAuthEvent === null && user)
+        ) {
+          console.log('[AuthContext] Skipping redirect - not a relevant auth event');
+          return;
+        }
+        
+        // Skip if no profile yet (still loading)
+        if (!userProfile) {
+          console.log('[AuthContext] Skipping redirect - no user profile yet');
+          return;
+        }
+        
+        console.log('[AuthContext] Checking for post-auth redirect:', {
+          lastAuthEvent,
+          pathname: location.pathname,
+          state: location.state,
+          organization: organization?.id
+        });
+        
+        // Extract pathname without query strings for proper path matching  
+        // React Router's location.pathname already excludes query parameters
+        const normalizedPathname = location.pathname;
+        
+        // Helper function to normalize paths for comparison (handle trailing slashes)
+        const normalizePathForComparison = (path: string) => path.replace(/\/+$/, '') || '/';
+        const currentPathNormalized = normalizePathForComparison(normalizedPathname);
+        
+        const isOnAuthenticatedPath = authenticatedPaths.some(path => {
+          const pathNormalized = normalizePathForComparison(path);
+          return currentPathNormalized === pathNormalized || 
+                 currentPathNormalized.startsWith(pathNormalized + '/');
+        });
+        const isOnAuthPublicPath = authPublicPaths.some(path => {
+          const pathNormalized = normalizePathForComparison(path);
+          return currentPathNormalized === pathNormalized || 
+                 currentPathNormalized.startsWith(pathNormalized + '/');
+        });
+        const isOnContentPublicPath = contentPublicPaths.some(path => {
+          const pathNormalized = normalizePathForComparison(path);
+          return currentPathNormalized === pathNormalized || 
+                 currentPathNormalized.startsWith(pathNormalized + '/');
+        });
+        
+        // Check for intended destination first (for protected routes)
+        const intendedPath = redirectService.getAndClearIntendedDestination();
+        
+        if (intendedPath && !location.state?.isNewUser) {
+          console.log('[AuthContext] Redirecting to intended destination:', intendedPath);
+          navigate(intendedPath, { replace: true });
+          return;
+        }
+        
+        // If we're on an auth-related public page or explicitly marked as coming from auth, determine redirect
+        // Content-related public paths (like /chat/) should remain accessible to logged-in users
+        if (isOnAuthPublicPath || location.state?.fromAuth || location.state?.isNewUser) {
+          // Determine redirect based on user state
+          const decision = await redirectService.getPostAuthRedirect(
+            user,
+            organization,
+            location.state?.isNewUser
+          );
+          
+          console.log('[AuthContext] Redirect decision:', decision);
+          
+          // Only redirect if we're not already on the target path (using normalized comparison)
+          const targetPathNormalized = normalizePathForComparison(decision.path);
+          if (currentPathNormalized !== targetPathNormalized) {
+            navigate(decision.path, { replace: true });
+          }
+        }
+      } catch (error) {
+        console.error('[AuthContext] Error during redirect check:', error);
+        // Don't redirect on error to prevent infinite loops
+      }
+    }, 500); // Increased debounce delay to 500ms for slower connections
+  }, [
+    isAuthLoading,
+    isProfileLoading,
+    user,
+    userProfile,
+    organization,
+    lastAuthEvent,
+    location.pathname,
+    location.state,
+    navigate,
+    authenticatedPaths,
+    authPublicPaths,
+    contentPublicPaths
+  ]);
+
+  // Handle post-auth redirects with debouncing
+  useEffect(() => {
+    debouncedRedirectCheck();
+    
+    // Cleanup timeout on unmount
+    return () => {
+      if (redirectTimeoutRef.current) {
+        clearTimeout(redirectTimeoutRef.current);
+      }
+    };
+  }, [debouncedRedirectCheck]);
 
   return (
     <AuthContext.Provider
@@ -64,6 +290,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         organization,
         isProfileLoading,
         refreshProfile,
+        updateOrganization,
         isAdmin,
         isAdminLoading,
       }}

@@ -92,7 +92,7 @@ export function useSendMessage() {
     };
 
     // Use the function we got from the hook
-    const { rules, knowledgeItems } = await fetchOrganizationData(
+    const { behaviors, knowledgeItems } = await fetchOrganizationData(
       organization?.id,
       agent?.id  // Pass the agent ID as well
     );
@@ -122,7 +122,7 @@ export function useSendMessage() {
       messages: [...chatMessages, userMessage], // Include the new user message
       conversationId: conversationId,
       isPublic: isPublic,
-      rules: rules || [],
+      behaviors: behaviors || [],
       knowledgeItems: knowledgeItems || [],
       agentChatUser: prepareAgentChatUserData(agentChatUser, null),
       previousResponseId: previousResponseId?.startsWith("resp_")

@@ -18,6 +18,9 @@ export type KnowledgeItem = {
   is_active?: boolean | null;
   ai_processed?: boolean | null;
   ai_file_id?: string | null;
+  ai_processing_error?: string | null;
+  vector_store_id?: string | null;
+  vector_store_status?: string | null;
   agent_id?: string | null;
 };
 
@@ -88,13 +91,12 @@ export interface SyncResults {
 /**
  * Uploads a file to OpenAI and gets a file_id
  */
-export async function uploadFile(
+export async function uploadFileToOpenAI(
   file: File,
-  purpose: string = "assistants",
+  purpose: string = "user_data",
   sourceType: string | null = null,
-  metadata?: Record<string, any>,
-  agentId?: string,
-  organizationId?: string
+  agentId: string | null = null,
+  organizationId: string | null = null
 ) {
   try {
     const { functionsUrl, anonKey } = getSupabaseUrls();
@@ -124,9 +126,8 @@ export async function uploadFile(
     // OpenAI Files API doesn't support it, but we can still use
     // the metadata for logging purposes
 
-    if (metadata) {
-      console.log(`[fileService] File metadata:`, metadata);
-      // Store metadata in Supabase or handle it client-side if needed
+    if (agentId) {
+      console.log(`[fileService] Uploading file for agent ${agentId}`);
     }
 
     console.log(
@@ -189,7 +190,7 @@ export async function uploadTextContent(
     // Use the Edge Function to upload to avoid exposing API keys
     const formData = new FormData();
     formData.append("file", textFile);
-    formData.append("purpose", "assistants");
+    formData.append("purpose", "user_data");
     formData.append("source_type", "snippet");
 
     if (agentId) {
@@ -228,6 +229,152 @@ export async function uploadTextContent(
     return {
       success: false,
       error: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
+/**
+ * Processes a link by crawling its content and adding it to the vector store
+ */
+export async function processLinkForAI(
+  url: string,
+  linkId: string,
+  title: string,
+  description: string | null,
+  organizationId: string,
+  agentId?: string | null,
+  onProgress?: (stage: 'INITIATING' | 'CRAWLING' | 'PROCESSING' | 'FINALIZING' | 'COMPLETED') => void,
+  pages: number = 1,
+  isRecrawl: boolean = false
+) {
+  try {
+    const { functionsUrl, anonKey } = getSupabaseUrls();
+
+    if (!functionsUrl) {
+      throw new Error("VITE_SUPABASE_URL environment variable is not set");
+    }
+
+    console.log(
+      `[fileService] ${isRecrawl ? 'Recrawling' : 'Processing'} link for AI: ${url} (${linkId}) ${agentId ? `for agent ${agentId}` : "for organization"} - ${pages} pages`
+    );
+
+    // Stage 1: Initiating
+    onProgress?.('INITIATING');
+
+    const response = await fetch(`${functionsUrl}/file-service`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${anonKey}`,
+      },
+      body: JSON.stringify({
+        action: "processLinkForAI",
+        url,
+        linkId,
+        title,
+        description,
+        organizationId,
+        agentId,
+        pages,
+        isRecrawl
+      }),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`[fileService] Edge function error:`, errorText);
+      throw new Error(`Failed to process link: ${response.status}`);
+    }
+
+    const result = await response.json();
+
+    if (!result.success) {
+      throw new Error(result.error || "Failed to process link");
+    }
+
+    // Final stage
+    onProgress?.('COMPLETED');
+
+    console.log(`[fileService] Successfully ${isRecrawl ? 'recrawled' : 'processed'} link:`, result);
+    return result;
+
+  } catch (error) {
+    console.error(`[fileService] Error ${isRecrawl ? 'recrawling' : 'processing'} link:`, error);
+    
+    // Validate response structure before returning
+    const errorMessage = error instanceof Error ? error.message : "Unknown error occurred";
+    
+    return {
+      success: false,
+      error: errorMessage
+    };
+  }
+}
+
+/**
+ * Processes any knowledge item (file/snippet/link with content) for AI by uploading to OpenAI and vector store
+ */
+export async function processKnowledgeItem(
+  knowledgeItemId: string,
+  organizationId: string,
+  onProgress?: (stage: 'PROCESSING' | 'FINALIZING' | 'COMPLETED' | 'ERROR') => void
+) {
+  try {
+    const { functionsUrl, anonKey } = getSupabaseUrls();
+
+    if (!functionsUrl) {
+      throw new Error("VITE_SUPABASE_URL environment variable is not set");
+    }
+
+    console.log(
+      `[fileService] Processing knowledge item for AI: ${knowledgeItemId} (organization: ${organizationId})`
+    );
+
+    // Stage 1: Processing
+    onProgress?.('PROCESSING');
+
+    const response = await fetch(`${functionsUrl}/file-service`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${anonKey}`,
+      },
+      body: JSON.stringify({
+        action: "processKnowledgeItem",
+        knowledgeItemId,
+        organizationId
+      }),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`[fileService] Edge function error:`, errorText);
+      throw new Error(`Failed to process knowledge item: ${response.status}`);
+    }
+
+    const result = await response.json();
+
+    if (!result.success) {
+      onProgress?.('ERROR');
+      throw new Error(result.error || "Failed to process knowledge item");
+    }
+
+    // Final stage
+    onProgress?.('COMPLETED');
+
+    console.log(`[fileService] Successfully processed knowledge item:`, result);
+    return result;
+
+  } catch (error) {
+    console.error(`[fileService] Error processing knowledge item:`, error);
+    onProgress?.('ERROR');
+    
+    // Validate response structure before returning
+    const errorMessage = error instanceof Error ? error.message : "Unknown error occurred";
+    
+    return {
+      success: false,
+      error: errorMessage
     };
   }
 }
@@ -438,7 +585,7 @@ export async function transferFile(
         Authorization: `Bearer ${anonKey}`,
       },
       body: JSON.stringify({
-        action: "transferFile",
+        action: "transferFileToAgent",
         file_id: fileId,
         target_agent_id: targetAgentId,
         source_agent_id: sourceAgentId,
@@ -1336,7 +1483,7 @@ export async function checkFilesInVectorStore(organizationId: string) {
 }
 
 export default {
-  uploadFile,
+  uploadFileToOpenAI,
   uploadTextContent,
   getOrCreateVectorStore,
   attachFileToVectorStore,
@@ -1352,4 +1499,5 @@ export default {
   getVectorStoreIdForAgent,
   transferFile,
   listAgentFiles,
+  processKnowledgeItem,
 };

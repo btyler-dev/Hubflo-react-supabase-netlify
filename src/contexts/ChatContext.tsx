@@ -41,7 +41,7 @@ export const ChatProvider = ({
 }: ChatProviderProps) => {
 
   const { user } = useAuth();
-  const { agentChatUser, setAgentChatUser } = useAgentChatUser(isPublic, userInfo);
+  const { agentChatUser, setAgentChatUser } = useAgentChatUser(isPublic, userInfo, agent);
   const { toast } = useToast();
 
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
@@ -51,6 +51,7 @@ export const ChatProvider = ({
   const [calendlyMeta, setCalendlyMeta] = useState(null);
 
   const {
+    conversation: fetchedConversation,
     conversationId: initialConversationId,
     initialMessages,
     previousResponseId: initialPrevResponseId,
@@ -161,7 +162,10 @@ export const ChatProvider = ({
       }
     }
 
-    // Prevent sending messages while Calendly booking is pending
+    // COMMENTED OUT: Prevent sending messages while Calendly booking is pending
+    // With the new simplified tag approach, we no longer need this validation
+    // as we're not relying on complex function calling flows
+    /*
     if (calendlyMeta) {
       console.warn('[CHAT] Cannot send message while Calendly booking is pending');
       toast({
@@ -171,6 +175,7 @@ export const ChatProvider = ({
       });
       return;
     }
+    */
 
     let currentConversationId = conversationId;
 
@@ -232,7 +237,8 @@ export const ChatProvider = ({
         setChatMessages(prev => [...prev, assistantMessage]);
         setPreviousResponseId(data.responseId);
 
-        // Enhanced logging for Calendly metadata
+        // COMMENTED OUT: Enhanced logging for Calendly metadata - no longer needed with simplified approach
+        /*
         console.log("[CAL-DBG] backend calendly field →", data.calendly);
         console.log("[CAL-DBG] calendly field exists?", 'calendly' in data);
         console.log("[CAL-DBG] calendly field type:", data.calendly ? typeof data.calendly : 'null');
@@ -242,6 +248,7 @@ export const ChatProvider = ({
 
         setCalendlyMeta(data.calendly ?? null);
         console.log("[CAL-DBG] calendlyMeta set to:", data.calendly ?? null);
+        */
 
         // Save assistant message to database
         try {
@@ -467,6 +474,14 @@ export const ChatProvider = ({
       chatPersistenceService.storeConversationId(agent.public_id, conversationId);
     }
   }, [conversationId, isPublic, agent?.public_id]);
+
+  // Initialize conversation state from fetched conversation
+  useEffect(() => {
+    if (fetchedConversation?.state) {
+      console.log('[CHAT CONTEXT] Setting conversation state from fetched conversation:', fetchedConversation.state);
+      setConversationState(fetchedConversation.state);
+    }
+  }, [fetchedConversation?.state, setConversationState]);
 
   return (
     <ImportedChatContext.Provider value={contextValue}>

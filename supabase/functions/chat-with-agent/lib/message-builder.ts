@@ -4,7 +4,7 @@
 import {
   Agent,
   AgentChatUser,
-  Rule,
+  Behavior,
   KnowledgeItem,
   FormField,
   WebSearchSettings,
@@ -15,6 +15,61 @@ import { formatUserInformation } from "./user-formatter.ts";
 import { isWebSearchEnabled } from "./openai-service.ts";
 import { getSystemPrompts } from "./system-prompts.ts";
 
+// Scheduling types for backend
+interface SchedulingSkillConfig {
+  enabled: boolean;
+  booking_type: 'Calendly' | 'Manual';
+  scheduling_link?: string;
+  instructions?: string;
+}
+
+// Helper function to safely parse skills_scheduling from Json
+function parseSchedulingConfig(jsonData: any): SchedulingSkillConfig | null {
+  if (!jsonData) return null;
+  
+  let parsedData = jsonData;
+  
+  // If it's a string, try to parse it as JSON
+  if (typeof jsonData === 'string') {
+    try {
+      parsedData = JSON.parse(jsonData);
+    } catch (error) {
+      console.error('Failed to parse scheduling config JSON:', error);
+      return null;
+    }
+  }
+  
+  // Validate required fields
+  if (typeof parsedData !== 'object' || 
+      typeof parsedData.enabled !== 'boolean' ||
+      (parsedData.booking_type !== 'Calendly' && parsedData.booking_type !== 'Manual')) {
+    return null;
+  }
+  
+  // Validate optional fields if present
+  if (parsedData.scheduling_link !== undefined && typeof parsedData.scheduling_link !== 'string') {
+    return null;
+  }
+  
+  if (parsedData.instructions !== undefined && typeof parsedData.instructions !== 'string') {
+    return null;
+  }
+  
+  // Validate that Calendly booking type has a scheduling link if enabled
+  if (parsedData.enabled && 
+      parsedData.booking_type === 'Calendly' && 
+      (!parsedData.scheduling_link || parsedData.scheduling_link.trim() === '')) {
+    console.warn('Calendly booking type is enabled but scheduling_link is missing or empty');
+  }
+  
+  return {
+    enabled: parsedData.enabled,
+    booking_type: parsedData.booking_type,
+    scheduling_link: parsedData.scheduling_link || undefined,
+    instructions: parsedData.instructions || undefined
+  };
+}
+
 /**
  * Build OpenAI input with structured messages
  * This is the preferred approach for new implementations
@@ -23,10 +78,10 @@ export async function buildOpenAIInput(
   agent: Agent,
   agentChatUser: AgentChatUser | null,
   formFields: FormField[],
-  rules: Rule[],
-  knowledgeItems: KnowledgeItem[],
+  behaviors: Behavior[],
   lastUserMessage: { content: string },
-  messages: { type: string; content: string }[]
+  messages: { type: string; content: string }[],
+  isPublic: boolean = false
 ): Promise<Array<Record<string, unknown>>> {
   const input: Array<Record<string, unknown>> = [];
 
@@ -171,18 +226,34 @@ Apply these formatting naturally without explaining the formats.`,
     content: `${toneOfVoice ? `TONE: ${agent.tone_of_voice_description || agent.organizations?.tone_of_voice_description || agent.organization?.tone_of_voice_description || toneOfVoice}` : ""}${responseLength ? `\n\nLENGTH: ${agent.response_length_description || agent.organizations?.response_length_description || agent.organization?.response_length_description || responseLength}` : ""}${agent.general_restrictions ? `\n\n${agent.general_restrictions}` : ""}`,
   });
 
-  // 5b. SCHEDULING AVAILABILITY (Developer)
-  const schedulingEnabled =
-    typeof agent.skills_scheduling === "object" &&
-    agent.skills_scheduling !== null &&
-    (agent.skills_scheduling as Record<string, unknown>).enabled === true;
+  // 5b. SCHEDULING CAPABILITY (Developer)
+  const schedulingConfig = parseSchedulingConfig(agent.skills_scheduling);
+  const schedulingEnabled = schedulingConfig?.enabled ?? false;
+
+  let schedulingInstruction = "";
+
+  if (!schedulingEnabled) {
+    schedulingInstruction = "SCHEDULING CAPABILITY: You do not have the ability to book a call or event for the user.";
+  } else if (schedulingConfig && schedulingConfig.booking_type === "Calendly") {
+    if (schedulingConfig.scheduling_link) {
+      schedulingInstruction = "SCHEDULING CAPABILITY: If the user wants to schedule a call or appointment, you can give them access to our calendar, just include <calendly>Button text here</calendly>.";
+      if (schedulingConfig.instructions) {
+        schedulingInstruction += `\n\nImportant instructions: ${schedulingConfig.instructions}`;
+      }
+    } else {
+      schedulingInstruction = "SCHEDULING CAPABILITY: Scheduling is enabled but not properly configured. Please contact the administrator.";
+    }
+  } else if (schedulingConfig && schedulingConfig.booking_type === "Manual") {
+    schedulingInstruction = "SCHEDULING CAPABILITY: You can manually assist users to book an appointment or call, simply collect their availabilities, make sure to get a few slots.";
+    if (schedulingConfig.instructions) {
+      schedulingInstruction += `\n\nImportant instructions: ${schedulingConfig.instructions}`;
+    }
+  }
 
   input.push({
     type: "message",
     role: "developer",
-    content: schedulingEnabled
-      ? "SCHEDULING CAPABILITY: You CAN schedule appointments for users. If a user asks to book a call, meeting, or appointment, use the scheduling function to display a booking button."
-      : "SCHEDULING CAPABILITY: You CANNOT schedule appointments for users. If a user asks to book a call, meeting, or appointment, politely explain that scheduling is not available at this time. Suggest alternative ways to help them, such as answering their questions directly in the chat or providing contact information if available.",
+    content: schedulingInstruction,
   });
 
   // 6. ORGANIZATION CONTEXT (System)
@@ -225,47 +296,28 @@ Apply these formatting naturally without explaining the formats.`,
     });
   }
 
-  // 9. RULES (System) - Only if they exist
-  if (rules && rules.length > 0) {
-    input.push({
-      type: "message",
-      role: "system",
-      content:
-        "RULES TO FOLLOW:\n" +
-        rules
-          .map(
-            (rule, index) =>
-              `--- Rule ${index + 1} ---\nWhen: ${rule.when_condition}\nThen: ${rule.then_action}`
-          )
-          .join("\n\n"),
-    });
+  // 9. BEHAVIORS (System) - Only if they exist and are active
+  if (behaviors && behaviors.length > 0) {
+    // Filter to only include active behaviors
+    const activeBehaviors = behaviors.filter(behavior => behavior.is_active !== false);
+    
+    if (activeBehaviors.length > 0) {
+      input.push({
+        type: "message",
+        role: "system",
+        content:
+          "BEHAVIORS:\n" +
+          activeBehaviors
+            .map(
+              (behavior, index) =>
+                `--- Behavior ${index + 1}: ${behavior.title} ---\n${behavior.description}${behavior.comment ? `\n(Note: ${behavior.comment})` : ''}`
+            )
+            .join("\n\n"),
+      });
+    }
   }
 
-  // 10. KNOWLEDGE ITEMS (System) - Only if they exist
-  if (knowledgeItems && knowledgeItems.length > 0) {
-    input.push({
-      type: "message",
-      role: "system",
-      content:
-        "KNOWLEDGE CONTEXT:\n" +
-        knowledgeItems
-          .map(
-            (item, index) =>
-              `--- Knowledge Item ${index + 1}: ${item.title || "Untitled"} ---\n${item.content}`
-          )
-          .join("\n\n"),
-    });
-  }
-
-  // 11. CONVERSATION CLOSING INSTRUCTIONS (System)
-  input.push({
-    type: "message",
-    role: "system",
-    content: systemPrompts.conversation_closing_instructions ||
-      "When the conversation has reached its natural conclusion, add the text '<b>Submit & Close</b>' at the end of your message. This will display a button for the user to close the conversation. Do not add follow-up suggestions in the same message where you include this closing button.",
-  });
-
-  // 12. DEFAULT SYSTEM PROMPT (Developer) - Sandwich technique end
+  // 10. DEFAULT SYSTEM PROMPT (Developer) - Sandwich technique end
   if (systemPrompts.default_system_prompt) {
     input.push({
       type: "message",
@@ -284,7 +336,7 @@ Apply these formatting naturally without explaining the formats.`,
 export function buildLegacySystemMessage(
   agent: Agent,
   agentChatUser: AgentChatUser | null,
-  rules: Rule[],
+  behaviors: Behavior[],
   knowledgeItems: KnowledgeItem[]
 ): string {
   let systemMessage = "You are a helpful assistant.";
@@ -448,14 +500,21 @@ export function buildLegacySystemMessage(
     });
   }
 
-  // Add rules if available
-  if (rules && rules.length > 0) {
-    systemMessage += "\n\nHere are some rules you must follow:\n";
-    rules.forEach((rule, index) => {
-      systemMessage += `\n--- Rule ${index + 1} ---\n`;
-      systemMessage += `When: ${rule.when_condition}\n`;
-      systemMessage += `Then: ${rule.then_action}\n`;
-    });
+  // Add behaviors if available
+  if (behaviors && behaviors.length > 0) {
+    // Filter to only include active behaviors
+    const activeBehaviors = behaviors.filter(behavior => behavior.is_active !== false);
+    
+    if (activeBehaviors.length > 0) {
+      systemMessage += "\n\nHere are some behaviors you should follow:\n";
+      activeBehaviors.forEach((behavior, index) => {
+        systemMessage += `\n--- Behavior ${index + 1}: ${behavior.title} ---\n`;
+        systemMessage += `${behavior.description}\n`;
+        if (behavior.comment) {
+          systemMessage += `(Note: ${behavior.comment})\n`;
+        }
+      });
+    }
   }
 
   // Add the database structure note
@@ -490,32 +549,26 @@ export function generateWebSearchInstructions(
   const instructions: string[] = ["Web Search Instructions:"];
   const webSearchSettings =
     typeof agent.allow_web_search === "string"
-      ? { google_search: true, company_website: false, links: [] }
-      : (agent.allow_web_search as WebSearchSettings);
+      ? { 
+          google_search: true, 
+          company_website: false, 
+          links: [], 
+          selected_links: [],
+          web_search_instructions: undefined 
+        }
+      : (agent.allow_web_search as any); // Use any to handle potential missing properties
 
-  // Base instruction
-  instructions.push(
-    "You can browse the internet to reply to the user's queries."
-  );
-
-  // Google search
+  // Google search logic
   if (webSearchSettings.google_search) {
-    instructions.push("You can search the entire web using Google.");
-  } else if (
-    webSearchSettings.company_website ||
-    (webSearchSettings.links && webSearchSettings.links.length > 0) ||
-    (webSearchSettings.selected_links &&
-      webSearchSettings.selected_links.length > 0)
-  ) {
-    instructions.push(
-      "You can only browse the specific websites listed below."
-    );
+    instructions.push("you can browse the internet to answer the user's query if necessary");
+  } else {
+    instructions.push("You should never browse the entire internet, only browse the websites provided if provided and if necessary.");
   }
 
   // Company website
   if (webSearchSettings.company_website) {
     if (organizationWebsite) {
-      instructions.push(`Company Website: ${organizationWebsite}`);
+      instructions.push(`You can browse our company website to answer the user's query: ${organizationWebsite}`);
     } else {
       instructions.push(
         "The company website URL is not configured, so skip company-site browsing."
@@ -525,8 +578,11 @@ export function generateWebSearchInstructions(
 
   // Links in new format
   if (webSearchSettings.links && webSearchSettings.links.length > 0) {
-    instructions.push("\nAdditional websites you can access:");
+    const linksList = webSearchSettings.links.map((link: AgentLink) => link.url).join(", ");
+    instructions.push(`You can browse these websites to answer the user's query: ${linksList}`);
 
+    // Add detailed link information
+    instructions.push("\nDetailed website information:");
     webSearchSettings.links.forEach((link: AgentLink, index: number) => {
       let linkInfo = `${index + 1}. ${link.title} (${link.url})`;
 
@@ -546,10 +602,18 @@ export function generateWebSearchInstructions(
     webSearchSettings.selected_links &&
     webSearchSettings.selected_links.length > 0
   ) {
+    const linksList = webSearchSettings.selected_links.join(", ");
+    instructions.push(`You can browse these websites to answer the user's query: ${linksList}`);
+    
     instructions.push("\nAdditional websites you can access:");
     webSearchSettings.selected_links.forEach((url: string, index: number) => {
       instructions.push(`${index + 1}. ${url}`);
     });
+  }
+
+  // Custom web search instructions
+  if (webSearchSettings.web_search_instructions) {
+    instructions.push(`Important instructions on how to use web search tool: ${webSearchSettings.web_search_instructions}`);
   }
 
   return instructions.join("\n\n");

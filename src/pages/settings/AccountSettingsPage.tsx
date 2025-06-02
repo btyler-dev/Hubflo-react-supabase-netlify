@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import MainLayout from "@/components/layout/MainLayout";
 
 interface Plan {
   id: string;
@@ -94,50 +93,48 @@ function AccountSettingsPage() {
   }
 
   return (
-    <MainLayout>
-      <SettingsLayout title="Account Settings">
-        <div className="max-w-2xl mx-auto space-y-8">
-          {/* Account Information Card */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Account Information</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2">
-                <div>
-                  <span className="font-medium">Email:</span> {user?.email}
-                </div>
-                {/* Add more user info here as needed (e.g., name, profile fields) */}
+    <SettingsLayout title="Account Settings">
+      <div className="max-w-2xl mx-auto space-y-8">
+        {/* Account Information Card */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Account Information</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2">
+              <div>
+                <span className="font-medium">Email:</span> {user?.email}
               </div>
-            </CardContent>
-          </Card>
+              {/* Add more user info here as needed (e.g., name, profile fields) */}
+            </div>
+          </CardContent>
+        </Card>
 
-          {/* Subscription Management Card */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Subscription</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="font-medium">Current Plan:</div>
-                  <div>{planName}</div>
-                </div>
-                {/* Button to manage subscription in Stripe customer portal */}
-                <Button
-                  variant="outline"
-                  onClick={handleManageSubscription}
-                  disabled={redirecting}
-                >
-                  {redirecting ? "Redirecting..." : "Manage Subscription"}
-                </Button>
+        {/* Subscription Management Card */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Subscription</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="font-medium">Current Plan:</div>
+                <div>{planName}</div>
               </div>
-              {/* TODO: Implement subscription management logic */}
-            </CardContent>
-          </Card>
-        </div>
-      </SettingsLayout>
-    </MainLayout>
+              {/* Button to manage subscription in Stripe customer portal */}
+              <Button
+                variant="outline"
+                onClick={handleManageSubscription}
+                disabled={redirecting}
+              >
+                {redirecting ? "Redirecting..." : "Manage Subscription"}
+              </Button>
+            </div>
+            {/* TODO: Implement subscription management logic */}
+          </CardContent>
+        </Card>
+      </div>
+    </SettingsLayout>
   );
 }
 

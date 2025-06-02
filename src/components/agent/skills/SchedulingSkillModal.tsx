@@ -33,19 +33,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { SchedulingSkillConfig } from "@/types/scheduling.types";
 
 interface SchedulingSkillModalProps {
   isOpen: boolean;
   onClose: () => void;
   initialValues: SchedulingSkillConfig | null;
   onSave: (config: SchedulingSkillConfig) => Promise<boolean>;
-}
-
-export interface SchedulingSkillConfig {
-  enabled: boolean;
-  booking_type: string;
-  scheduling_link?: string;
-  instructions?: string;
 }
 
 const schedulingSchema = z.object({

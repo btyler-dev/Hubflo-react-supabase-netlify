@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -47,7 +46,7 @@ export const useDebugKnowledge = (organizationId: string | undefined) => {
           // For public access, attempt to fetch rules via RPC
           console.log(`Debug: Fetching rules for organization ${organizationId} via RPC`);
           const { data: rulesData, error: rulesError } = await supabase
-            .rpc('get_public_rules', { org_id: organizationId });
+            .rpc('get_public_behaviors', { org_id: organizationId });
             
           if (rulesError) {
             console.error("Debug: Error fetching public rules:", rulesError);

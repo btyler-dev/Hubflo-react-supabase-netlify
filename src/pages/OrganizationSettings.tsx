@@ -62,40 +62,42 @@ const OrganizationSettings = () => {
   return (
     <MainLayout>
       <PageHeader title="Organization Settings" />
-      <div className="container mx-auto py-8">
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            <Tabs defaultValue="basic">
-              <TabsList className="mb-6">
-                <TabsTrigger value="basic">Basic Information</TabsTrigger>
-                <TabsTrigger value="appearance">Appearance</TabsTrigger>
-                <TabsTrigger value="ai-settings">AI Settings</TabsTrigger>
-                <TabsTrigger value="business">Business Information</TabsTrigger>
-                <TabsTrigger value="contact">Contact Information</TabsTrigger>
-              </TabsList>
+      <div className="flex-1 overflow-auto">
+        <div className="container mx-auto py-8">
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+              <Tabs defaultValue="basic">
+                <TabsList className="mb-6">
+                  <TabsTrigger value="basic">Basic Information</TabsTrigger>
+                  <TabsTrigger value="appearance">Appearance</TabsTrigger>
+                  <TabsTrigger value="ai-settings">AI Settings</TabsTrigger>
+                  <TabsTrigger value="business">Business Information</TabsTrigger>
+                  <TabsTrigger value="contact">Contact Information</TabsTrigger>
+                </TabsList>
+                
+                <TabsContent value="basic"> 
+                  {/* ... Basic Info Card ... */} 
+                </TabsContent>
+                <TabsContent value="appearance"> 
+                  {/* ... Appearance Card ... */} 
+                </TabsContent>
+                <TabsContent value="ai-settings"> 
+                  {/* ... AI Settings Card ... */} 
+                </TabsContent>
+                <TabsContent value="business"> 
+                  {/* ... Business Info Card ... */} 
+                </TabsContent>
+                <TabsContent value="contact"> 
+                  {/* ... Contact Info Card ... */} 
+                </TabsContent>
+              </Tabs>
               
-              <TabsContent value="basic"> 
-                {/* ... Basic Info Card ... */} 
-              </TabsContent>
-              <TabsContent value="appearance"> 
-                {/* ... Appearance Card ... */} 
-              </TabsContent>
-              <TabsContent value="ai-settings"> 
-                {/* ... AI Settings Card ... */} 
-              </TabsContent>
-              <TabsContent value="business"> 
-                {/* ... Business Info Card ... */} 
-              </TabsContent>
-              <TabsContent value="contact"> 
-                {/* ... Contact Info Card ... */} 
-              </TabsContent>
-            </Tabs>
-            
-            <Button type="submit" className="w-full" disabled={isLoading}>
-              {/* ... Save Changes button content remains the same ... */}
-            </Button>
-          </form>
-        </Form>
+              <Button type="submit" className="w-full" disabled={isLoading}>
+                {/* ... Save Changes button content remains the same ... */}
+              </Button>
+            </form>
+          </Form>
+        </div>
       </div>
     </MainLayout>
   );

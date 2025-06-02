@@ -53,6 +53,8 @@ export function processFunctionCalls(
       continue;
     }
 
+    // COMMENTED OUT: Moving from function calling to direct tag instructions
+    /*
     if (call.name === "Trigger_calendly") {
       // Skip processing Calendly calls if scheduling is disabled
       if (!schedulingEnabled) {
@@ -128,6 +130,20 @@ export function processFunctionCalls(
         }),
       });
     }
+    */
+
+    // For any function calls, add a generic success response
+    logger.debug(
+      `Adding generic tool output for function: ${call.name}`,
+      "TOOL"
+    );
+    toolOutputsToSend.push({
+      tool_call_id: callId,
+      output: JSON.stringify({
+        status: "success",
+        message: "Function processed",
+      }),
+    });
   }
 
   return { additionalContent, calendlyInfo, toolOutputs: toolOutputsToSend };

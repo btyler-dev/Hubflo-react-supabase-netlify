@@ -25,7 +25,7 @@ const supabase = createClient(supabaseUrl, supabaseServiceKey);
 async function uploadFileToOpenAI(filePath: string, metadata: any) {
   const formData = new FormData();
   formData.append("file", fs.createReadStream(filePath));
-  formData.append("purpose", "assistants");
+  formData.append("purpose", "user_data");
   formData.append("metadata", JSON.stringify(metadata));
 
   console.log(`Uploading file: ${filePath}`);

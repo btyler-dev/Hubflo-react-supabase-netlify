@@ -61,8 +61,7 @@ serve(async (req) => {
       messages,
       conversationId,
       isPublic = false,
-      rules = [],
-      knowledgeItems = [],
+      behaviors = [],
       previousResponseId = null,
       agentChatUser = null,
     } = requestBody;
@@ -116,10 +115,10 @@ serve(async (req) => {
       agent,
       agentChatUser,
       formFields,
-      rules,
-      knowledgeItems,
+      behaviors,
       lastUserMessage,
-      messages
+      messages,
+      isPublic
     );
 
     // Call OpenAI API

@@ -1,0 +1,2 @@
+[functions.notifications-post-chat-completion]
+verify_jwt = false 

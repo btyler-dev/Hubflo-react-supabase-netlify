@@ -13,15 +13,22 @@ interface AddKnowledgeItemDialogProps {
   itemType: string;
   onSuccess?: (item?: KnowledgeItem) => void;
   agentId?: string | null;
+  initialLinkValues?: {
+    title?: string;
+    url?: string;
+    description?: string;
+  };
 }
 
-const AddKnowledgeItemDialog = ({ open, onOpenChange, itemType, onSuccess, agentId }: AddKnowledgeItemDialogProps) => {
+const AddKnowledgeItemDialog = ({ open, onOpenChange, itemType, onSuccess, agentId, initialLinkValues }: AddKnowledgeItemDialogProps) => {
   const [activeTab, setActiveTab] = useState(
-    itemType === "snippets"
-      ? "snippets"
-      : itemType === "links" && !agentId
-        ? "links"
-        : "files"
+    initialLinkValues ? "links" : (
+      itemType === "snippets"
+        ? "snippets"
+        : itemType === "links"
+          ? "links"
+          : "files"
+    )
   );
 
   const handleTabChange = (value: string) => {
@@ -42,23 +49,20 @@ const AddKnowledgeItemDialog = ({ open, onOpenChange, itemType, onSuccess, agent
         <DialogHeader>
           <DialogTitle>Add to Knowledge Base</DialogTitle>
           <DialogDescription>
-            Add a new item to your organization's knowledge base
-            {agentId ? " for a specific agent" : ""}
+            Add a new item to your {agentId ? "agent's" : "organization's"} knowledge base
           </DialogDescription>
         </DialogHeader>
 
         <Tabs defaultValue={activeTab} onValueChange={handleTabChange}>
-          <TabsList className={`grid w-full ${agentId ? 'grid-cols-2' : 'grid-cols-3'} mb-6`}>
+          <TabsList className="grid w-full grid-cols-3 mb-6">
             <TabsTrigger value="snippets">
               <FileText className="mr-2 h-4 w-4" />
               Snippet
             </TabsTrigger>
-            {!agentId && (
-              <TabsTrigger value="links">
-                <LinkIcon className="mr-2 h-4 w-4" />
-                Link
-              </TabsTrigger>
-            )}
+            <TabsTrigger value="links">
+              <LinkIcon className="mr-2 h-4 w-4" />
+              Link
+            </TabsTrigger>
             <TabsTrigger value="files">
               <File className="mr-2 h-4 w-4" />
               File
@@ -69,11 +73,9 @@ const AddKnowledgeItemDialog = ({ open, onOpenChange, itemType, onSuccess, agent
             <AddSnippetForm onSuccess={handleSuccess} />
           </TabsContent>
 
-          {!agentId && (
-            <TabsContent value="links">
-              <AddLinkForm onSuccess={handleSuccess} />
-            </TabsContent>
-          )}
+          <TabsContent value="links">
+            <AddLinkForm onSuccess={handleSuccess} agentId={agentId} initialValues={initialLinkValues} />
+          </TabsContent>
 
           <TabsContent value="files">
             <AddFileForm onSuccess={handleSuccess} agentId={agentId} />

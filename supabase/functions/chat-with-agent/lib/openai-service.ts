@@ -4,7 +4,6 @@
 import * as logger from "./logger.ts";
 import {
   Agent,
-  Rule,
   KnowledgeItem,
   FormField,
   WebSearchSettings,
@@ -36,6 +35,10 @@ export function isWebSearchEnabled(allowWebSearch: any): boolean {
  */
 export function buildTools(agent: Agent, vectorStoreIds: string[]): any[] {
   const tools: any[] = [];
+  
+  // EXPLICIT DEBUG LOG to confirm new logic is running
+  logger.info(`🔧 buildTools called for agent ${agent.id} with ${vectorStoreIds.length} vector stores`, "RAG");
+  logger.info(`🔧 Vector store IDs: [${vectorStoreIds.join(", ")}]`, "RAG");
 
   // Check if scheduling is enabled for this agent
   const schedulingEnabled =
@@ -43,7 +46,9 @@ export function buildTools(agent: Agent, vectorStoreIds: string[]): any[] {
     agent.skills_scheduling !== null &&
     (agent.skills_scheduling as any).enabled === true;
 
+  // COMMENTED OUT: Moving from function calling to direct tag instructions
   // Add scheduling tool only if it's enabled
+  /*
   if (schedulingEnabled) {
     tools.push({
       type: "function",
@@ -69,13 +74,25 @@ export function buildTools(agent: Agent, vectorStoreIds: string[]): any[] {
       lastTool.description += `\n\nSpecific scheduling instructions: ${agent.skills_scheduling.instructions}`;
     }
   }
+  */
 
   // Check if file search is enabled for this agent
+  // Business Rule: File search is enabled by default if vector stores are available
   const fileSearchSettings = agent.allow_file_search;
-  const isFileSearchEnabled =
-    fileSearchSettings &&
-    typeof fileSearchSettings === "object" &&
-    fileSearchSettings.enabled === true;
+  let isFileSearchEnabled = false;
+  
+  // EXPLICIT DEBUG LOG
+  logger.info(`🔧 File search settings for agent ${agent.id}:`, "RAG", JSON.stringify(fileSearchSettings));
+  
+  if (vectorStoreIds.length > 0) {
+    // BUSINESS RULE: Always enable file search when vector stores are available
+    isFileSearchEnabled = true;
+    logger.info(`🔧 File search ENABLED for agent ${agent.id} (vector stores available - business rule)`, "RAG");
+  } else {
+    // No vector stores available, file search cannot work
+    isFileSearchEnabled = false;
+    logger.debug(`File search disabled for agent ${agent.id} (no vector stores available)`, "RAG");
+  }
 
   // Add file_search tool using new Responses API pattern if enabled and vector stores available
   if (isFileSearchEnabled && vectorStoreIds.length > 0) {
@@ -85,30 +102,31 @@ export function buildTools(agent: Agent, vectorStoreIds: string[]): any[] {
       max_num_results: 8, // Optimized for cost and performance (2-10 recommended)
     };
 
-    // Add metadata filtering for agent context if agent has specific knowledge
-    if (vectorStoreIds.length > 1) {
-      // If we have multiple vector stores (agent + org), we can use metadata to prioritize
-      fileSearchTool.filters = {
-        metadata: {
-          // This would be set when uploading files to distinguish agent vs org content
-          // For now, we rely on vector store ordering (agent first, org second)
-        },
-      };
-    }
-
     tools.push(fileSearchTool);
 
     logger.info(
-      `Added file_search capability for agent ${agent.id} with ${vectorStoreIds.length} vector stores: ${vectorStoreIds.join(", ")}`,
+      `Added file_search capability for agent ${agent.id} with ${vectorStoreIds.length} vector stores`,
+      "RAG"
+    );
+    logger.info(
+      `Vector store IDs: ${vectorStoreIds.join(", ")}`,
       "RAG"
     );
     logger.info(
       `File search configured with max_num_results: ${fileSearchTool.max_num_results}`,
       "RAG"
     );
+    
+    // Log the complete file search tool configuration
+    logger.debug("File search tool configuration:", "RAG", JSON.stringify(fileSearchTool, null, 2));
   } else if (isFileSearchEnabled && vectorStoreIds.length === 0) {
     logger.warn(
       `File search enabled for agent ${agent.id} but no vector stores available`,
+      "RAG"
+    );
+  } else if (!isFileSearchEnabled) {
+    logger.debug(
+      `File search disabled for agent ${agent.id}`,
       "RAG"
     );
   }
@@ -173,34 +191,13 @@ export async function callOpenAI(
     temperature,
   };
 
-  // Force file search for knowledge-heavy queries if file search is available
+  // Check if file search tool is available
   const hasFileSearch = tools.some((tool) => tool.type === "file_search");
-  if (hasFileSearch && lastUserMessage) {
-    // Check if the user message seems to be asking for specific information
-    const knowledgeKeywords = [
-      "what",
-      "how",
-      "explain",
-      "tell me about",
-      "information",
-      "details",
-      "policy",
-      "procedure",
-      "document",
-      "guide",
-      "manual",
-      "specification",
-    ];
-
-    const messageContent = lastUserMessage.content.toLowerCase();
-    const seemsLikeKnowledgeQuery = knowledgeKeywords.some((keyword) =>
-      messageContent.includes(keyword)
-    );
-
-    if (seemsLikeKnowledgeQuery) {
-      openAIRequestBody.tool_choice = "required";
-      logger.info("Forcing file search for knowledge-heavy query", "RAG");
-    }
+  
+  // Add include parameter to get search results for debugging if file search is available
+  if (hasFileSearch) {
+    openAIRequestBody.include = ["output[*].file_search_call.search_results"];
+    logger.info("Added include parameter to get file search results for debugging", "RAG");
   }
 
   // Always add the user message if it exists
@@ -222,6 +219,22 @@ export async function callOpenAI(
     "API"
   );
   logger.debug("Tools configured:", "API", tools.map((t) => t.type).join(", "));
+  
+  // Log detailed tool configuration for debugging
+  tools.forEach((tool, index) => {
+    logger.debug(`Tool ${index + 1}:`, "API", JSON.stringify(tool, null, 2));
+  });
+  
+  // Log request body structure (without sensitive data)
+  logger.debug("Request body structure:", "API", {
+    model: openAIRequestBody.model,
+    inputLength: (openAIRequestBody.input as Array<any>).length,
+    toolsCount: (openAIRequestBody.tools as Array<any>).length,
+    toolChoice: openAIRequestBody.tool_choice,
+    temperature: openAIRequestBody.temperature,
+    hasInclude: !!openAIRequestBody.include,
+    includeParams: openAIRequestBody.include
+  });
 
   // Call OpenAI Responses API
   const response = await fetch("https://api.openai.com/v1/responses", {
@@ -286,7 +299,32 @@ export async function callOpenAI(
       );
       if (fileSearchCall) {
         logger.info("File search was used in this response", "RAG");
-        // Note: To get search results, add include=["output[*].file_search_call.search_results"] to request
+        
+        // Log search query details
+        if (fileSearchCall.query) {
+          logger.info(`File search query: "${fileSearchCall.query}"`, "RAG");
+        }
+        
+        // Log search results if available
+        if (fileSearchCall.search_results) {
+          logger.info(`File search returned ${fileSearchCall.search_results.length} results`, "RAG");
+          fileSearchCall.search_results.forEach((result: any, index: number) => {
+            logger.debug(`Search result ${index + 1}:`, "RAG", {
+              file_id: result.file_id,
+              filename: result.filename,
+              score: result.score,
+              content_preview: result.content ? result.content.substring(0, 100) + "..." : "No content"
+            });
+          });
+        } else {
+          logger.warn("File search was called but no search_results found in response", "RAG");
+        }
+      } else {
+        // Check if file search tool was available but not used
+        const hasFileSearchTool = tools.some((tool) => tool.type === "file_search");
+        if (hasFileSearchTool) {
+          logger.warn("File search tool was available but not used by the AI", "RAG");
+        }
       }
     }
 

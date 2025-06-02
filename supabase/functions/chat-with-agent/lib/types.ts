@@ -38,6 +38,7 @@ export interface WebSearchSettings {
   company_website: boolean;
   links?: AgentLink[]; // Changed from required to optional for backward compatibility
   selected_links?: string[]; // Legacy format, deprecated
+  web_search_instructions?: string; // Custom instructions for web search usage
 }
 
 // File search settings type
@@ -85,10 +86,12 @@ export interface Agent {
   };
 }
 
-// Rule type
-export interface Rule {
-  when_condition: string;
-  then_action: string;
+// Behavior type
+export interface Behavior {
+  title: string;
+  description: string;
+  comment?: string;
+  is_active?: boolean;
 }
 
 // Knowledge item type
@@ -114,7 +117,7 @@ export interface RequestBody {
   messages: Message[];
   conversationId?: string;
   isPublic?: boolean;
-  rules?: Rule[];
+  behaviors?: Behavior[];
   knowledgeItems?: KnowledgeItem[];
   previousResponseId?: string | null;
   agentChatUser?: AgentChatUser | null;

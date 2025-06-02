@@ -1,9 +1,11 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { FileText, Link as LinkIcon, Download, ExternalLink } from "lucide-react";
+import { FileText, Link as LinkIcon, Download, ExternalLink, CheckCircle, AlertCircle, Clock, RefreshCw } from "lucide-react";
 import { KnowledgeItem } from "@/hooks/knowledge/useKnowledgeItems";
 import { formatDistanceToNow } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface KnowledgeItemDetailDialogProps {
   open: boolean;
@@ -100,22 +102,82 @@ const KnowledgeItemDetailDialog = ({ open, onOpenChange, item }: KnowledgeItemDe
       case "link":
         return (
           <div className="mt-4 space-y-4">
-            <div className="bg-muted p-4 rounded-md flex items-center justify-between">
-              <div className="truncate flex-1">
-                <p className="text-sm font-medium truncate">{item.url}</p>
+            <div className="bg-muted p-4 rounded-md">
+              <div className="flex items-center justify-between mb-2">
+                <div className="truncate flex-1">
+                  <p className="text-sm font-medium truncate">{item.url}</p>
+                </div>
+                <Button variant="outline" size="sm" asChild>
+                  <a href={item.url || "#"} target="_blank" rel="noopener noreferrer">
+                    <ExternalLink className="h-4 w-4 mr-2" />
+                    Visit
+                  </a>
+                </Button>
               </div>
-              <Button variant="outline" size="sm" asChild>
-                <a href={item.url || "#"} target="_blank" rel="noopener noreferrer">
-                  <ExternalLink className="h-4 w-4 mr-2" />
-                  Visit
-                </a>
-              </Button>
+              
+              {/* Crawl status */}
+              <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                {item.ai_processed ? (
+                  <>
+                    <Badge variant="outline" className="gap-1">
+                      <CheckCircle className="h-3 w-3" />
+                      Content Indexed
+                    </Badge>
+                    {item.updated_at && (
+                      <span className="flex items-center gap-1">
+                        <Clock className="h-3 w-3" />
+                        Last crawled {formatDate(item.updated_at)}
+                      </span>
+                    )}
+                    {/* Future recrawl button placeholder */}
+                    {/* <Button variant="ghost" size="sm" disabled>
+                      <RefreshCw className="h-3 w-3 mr-1" />
+                      Refresh Content
+                    </Button> */}
+                  </>
+                ) : (
+                  <Badge variant="outline" className="gap-1 text-muted-foreground">
+                    <AlertCircle className="h-3 w-3" />
+                    Not Indexed
+                  </Badge>
+                )}
+              </div>
             </div>
-            {item.description && (
-              <div>
-                <h3 className="text-sm font-medium mb-2">Description</h3>
-                <p className="text-sm text-muted-foreground whitespace-pre-wrap">{item.description}</p>
-              </div>
+            
+            {/* Description and crawled content */}
+            {(item.description || (item.ai_processed && item.content)) && (
+              <Tabs defaultValue={item.description ? "description" : "content"} className="w-full">
+                <TabsList className="grid w-full grid-cols-2">
+                  {item.description && (
+                    <TabsTrigger value="description">Description</TabsTrigger>
+                  )}
+                  {item.ai_processed && item.content && (
+                    <TabsTrigger value="content">Crawled Content</TabsTrigger>
+                  )}
+                </TabsList>
+                
+                {item.description && (
+                  <TabsContent value="description">
+                    <div className="mt-2">
+                      <p className="text-sm text-muted-foreground whitespace-pre-wrap">{item.description}</p>
+                    </div>
+                  </TabsContent>
+                )}
+                
+                {item.ai_processed && item.content && (
+                  <TabsContent value="content">
+                    <div className="mt-2 max-h-[400px] overflow-y-auto">
+                      <p className="text-sm text-muted-foreground whitespace-pre-wrap font-mono bg-muted p-4 rounded-md">
+                        {item.content}
+                      </p>
+                    </div>
+                  </TabsContent>
+                )}
+              </Tabs>
+            )}
+            
+            {!item.description && !(item.ai_processed && item.content) && (
+              <p className="text-sm text-muted-foreground italic">No description or content available</p>
             )}
           </div>
         );

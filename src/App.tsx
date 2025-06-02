@@ -20,7 +20,7 @@ import AgentList from "@/pages/AgentList";
 import AgentCreate from "@/pages/AgentCreate";
 import AgentEdit from "@/pages/AgentEdit";
 import AgentDetail from "@/pages/AgentDetail";
-import RulesList from "@/pages/RulesList";
+import BehaviorsList from "@/pages/BehaviorsList";
 import Onboarding from "@/pages/Onboarding";
 import OnboardingPage from "@/pages/OnboardingPage";
 import PaymentPage from "@/pages/PaymentPage";
@@ -43,6 +43,7 @@ import TemplateManagerPage from "@/pages/super-admin/TemplateManagerPage";
 import TemplateDetailPage from "@/pages/super-admin/TemplateDetailPage";
 import UserManagementPage from "@/pages/super-admin/UserManagementPage";
 import OrganizationsPage from "@/pages/super-admin/OrganizationsPage";
+import VectorStoreDebugPage from "@/pages/super-admin/VectorStoreDebugPage";
 import SystemSettingsPage from "@/pages/super-admin/SystemSettingsPage";
 import PreviewChatBubble from "@/pages/PreviewChatBubble";
 import ContactsPage from "@/pages/Contacts";
@@ -50,27 +51,15 @@ import AuthCallback from "@/pages/AuthCallback";
 import Home from "@/pages/Home";
 import PricingPage from "@/pages/pricing/PricingPage";
 import AccountSettingsPage from "@/pages/settings/AccountSettingsPage";
+import ThankYouPage from "@/pages/ThankYouPage";
 import "./App.css";
 
 export default function App() {
   const [isHydrated, setIsHydrated] = useState(false);
-  const { organization } = useAuth();
-  const location = useLocation();
-  const navigate = useNavigate();
 
   useEffect(() => {
     setIsHydrated(true);
   }, []);
-
-  useEffect(() => {
-    if (
-      organization &&
-      organization?.subscription_status !== "active" &&
-      location.pathname !== "/pricing"
-    ) {
-      navigate("/pricing", { replace: true });
-    }
-  }, [organization, location.pathname, navigate]);
 
   if (!isHydrated) {
     return null;
@@ -124,6 +113,14 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+          <Route
+            path="/thank-you"
+            element={
+              <ProtectedRoute>
+                <ThankYouPage />
+              </ProtectedRoute>
+            }
+          />
           {/* Organization setup - no longer needed since orgs are created during registration */}
           {/* <Route path="/organization-setup" element={<OrganizationSetup />} /> */}
           <Route path="/pricing" element={<PricingPage />} />
@@ -152,6 +149,10 @@ export default function App() {
           <Route
             path="/super-admin/organizations"
             element={<OrganizationsPage />}
+          />
+          <Route
+            path="/super-admin/vector-store-debug"
+            element={<VectorStoreDebugPage />}
           />
           <Route path="/super-admin/system" element={<SystemSettingsPage />} />
 

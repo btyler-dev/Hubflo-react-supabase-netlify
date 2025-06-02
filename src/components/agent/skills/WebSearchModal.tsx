@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/AuthContext";
 import { WebSearchSettings, AgentLink } from "@/types/webSearchSettings";
 import { generateWebSearchInstructions } from "@/utils/webSearchUtils";
@@ -345,6 +346,46 @@ const WebSearchModal: React.FC<WebSearchModalProps> = ({
                   </div>
                 </div>
               </div>
+              
+              {/* Web Search Instructions */}
+              <div className="flex flex-col space-y-4">
+                <div className="flex items-start space-x-3">
+                  <div className="p-2 bg-orange-100 rounded-md text-orange-600">
+                    <Info className="h-5 w-5" />
+                  </div>
+                  <div className="flex-1">
+                    <Label htmlFor="web-search-instructions" className="text-base font-medium">
+                      Web Search Instructions
+                    </Label>
+                    <p className="text-sm text-gray-500 mt-1 mb-3">
+                      Provide custom instructions for how your agent should use the web search tool (optional)
+                    </p>
+                    <Textarea
+                      id="web-search-instructions"
+                      placeholder="e.g., Focus on recent news, prioritize official sources, check multiple sources for accuracy..."
+                      value={settings.web_search_instructions || ''}
+                      onChange={(e) => 
+                        setSettings(prev => ({ ...prev, web_search_instructions: e.target.value }))
+                      }
+                      rows={3}
+                      className="resize-none"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Instructions Preview */}
+              {instructionsPreview && (
+                <div className="bg-slate-50 border rounded-md p-4">
+                  <h4 className="text-sm font-medium mb-2 flex items-center gap-2">
+                    <Info className="h-4 w-4" />
+                    Preview: Instructions sent to AI
+                  </h4>
+                  <pre className="text-xs text-gray-600 whitespace-pre-wrap font-mono bg-white p-3 rounded border">
+                    {instructionsPreview}
+                  </pre>
+                </div>
+              )}
             </div>
           </ScrollArea>
           

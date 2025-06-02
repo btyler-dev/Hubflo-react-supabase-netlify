@@ -2,41 +2,42 @@ import { supabase } from "@/integrations/supabase/client";
 
 export const useDataFetching = () => {
   const fetchOrganizationData = async (organizationId: string, agentId?: string) => {
-    let rules = [];
+    let behaviors = [];
     let knowledgeItems = [];
 
     if (!organizationId) {
       console.warn(
-        "No organization ID available, skipping rules and knowledge fetch"
+        "No organization ID available, skipping behaviors and knowledge fetch"
       );
-      return { rules, knowledgeItems };
+      return { rules: [], knowledgeItems: [] };
     }
 
     console.log(
-      `Attempting to fetch knowledge for organization: ${organizationId}${agentId ? ` and rules for agent: ${agentId}` : ''}`
+      `Attempting to fetch knowledge for organization: ${organizationId}${agentId ? ` and behaviors for agent: ${agentId}` : ''}`
     );
 
     try {
-      // Fetch rules by agent_id if provided, otherwise don't fetch rules
+      // Fetch behaviors by agent_id if provided, otherwise don't fetch behaviors
       if (agentId) {
-        const { data: rulesData, error: rulesError } = await supabase
-          .from("rules")
+        const { data: behaviorsData, error: behaviorsError } = await supabase
+          .from("behaviors")
           .select("*")
-          .eq("agent_id", agentId);
+          .eq("agent_id", agentId)
+          .eq("is_active", true);
 
-        if (rulesError) {
-          console.error("Error fetching rules:", rulesError);
-        } else if (rulesData) {
-          rules = rulesData;
-          console.log(`Fetched ${rules.length} rules for agent ${agentId}`);
+        if (behaviorsError) {
+          console.error("Error fetching behaviors:", behaviorsError);
+        } else if (behaviorsData) {
+          behaviors = behaviorsData;
+          console.log(`Fetched ${behaviors.length} active behaviors for agent ${agentId}`);
         } else {
-          console.log("No rules data returned from the query");
+          console.log("No behaviors data returned from the query");
         }
       } else {
-        console.log("No agent ID provided, skipping rules fetch");
+        console.log("No agent ID provided, skipping behaviors fetch");
       }
-    } catch (rulesFetchError) {
-      console.error("Exception during rules fetch:", rulesFetchError);
+    } catch (behaviorsFetchError) {
+      console.error("Exception during behaviors fetch:", behaviorsFetchError);
     }
 
     try {
@@ -61,7 +62,7 @@ export const useDataFetching = () => {
       console.error("Exception during knowledge fetch:", knowledgeFetchError);
     }
 
-    return { rules, knowledgeItems };
+    return { behaviors, knowledgeItems };
   };
 
   const extractFormFields = async (conversationId: string, agentId: string) => {

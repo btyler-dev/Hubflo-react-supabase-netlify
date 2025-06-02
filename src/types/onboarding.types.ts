@@ -32,6 +32,8 @@ export interface OnboardingProfile {
   website?: string;
   brand_color?: string;
   logo_file?: File | null;
+  // AI pitch message
+  ai_pitch_message?: string;
   // Future fields will be added here as we expand the flow
 }
 
@@ -41,7 +43,7 @@ export interface OnboardingMeta {
   completed_steps: number[];
   started_at?: string;
   completed_at?: string;
-  temp_data?: Record<string, any>;
+  temp_data?: Record<string, unknown>;
 }
 
 export interface OnboardingData {

@@ -25,7 +25,7 @@ import { useAuth } from '@/contexts/AuthContext';
 interface ConversationStep {
   id: string;
   message: string;
-  type: 'buttons' | 'select' | 'multi-select' | 'text' | 'branding';
+  type: 'buttons' | 'select' | 'multi-select' | 'text' | 'branding' | 'ai-pitch';
   options?: Array<{ value: string; label: string }>;
   placeholder?: string;
 }
@@ -75,6 +75,13 @@ export function ModernOnboardingFlow() {
     logo_url: null,
     logo_preview_url: null
   });
+  
+  // New state for AI pitch
+  const [aiPitchMessage, setAiPitchMessage] = useState('');
+  const [isGeneratingPitch, setIsGeneratingPitch] = useState(false);
+  
+  // Track which steps have completed their typing animation to prevent re-animation
+  const [completedAnimations, setCompletedAnimations] = useState<Set<string>>(new Set());
   
   // Store timeout IDs for cleanup
   const timeoutIds = useRef<NodeJS.Timeout[]>([]);
@@ -212,6 +219,11 @@ export function ModernOnboardingFlow() {
       message: "Let's set up your brand! Choose a color and upload your logo.",
       type: 'branding'
     },
+    {
+      id: 'ai_pitch',
+      message: aiPitchMessage || "Analyzing your business and creating your personalized plan...",
+      type: 'ai-pitch'
+    },
     // Temporarily hidden - can be restored later
     // {
     //   id: 'referral_source',
@@ -227,7 +239,7 @@ export function ModernOnboardingFlow() {
     //     { value: 'other', label: 'Other' },
     //   ]
     // }
-  ], [industries]);
+  ], [industries, aiPitchMessage]);
 
   const currentStep = CONVERSATION_STEPS[currentStepIndex];
   const isLastStep = currentStepIndex === CONVERSATION_STEPS.length - 1;
@@ -302,6 +314,12 @@ export function ModernOnboardingFlow() {
         if (profile.brand_color) {
           existingResponses.branding = { brand_color: profile.brand_color };
           setBrandingData(prev => ({ ...prev, brand_color: profile.brand_color }));
+        }
+        
+        // Load AI pitch message if exists
+        if (profile.ai_pitch_message) {
+          existingResponses.ai_pitch = profile.ai_pitch_message;
+          setAiPitchMessage(profile.ai_pitch_message);
         }
       }
       
@@ -410,18 +428,134 @@ export function ModernOnboardingFlow() {
     return id;
   };
 
+  // Function to generate AI pitch
+  const generateAIPitch = async () => {
+    if (!organization?.id || aiPitchMessage || isGeneratingPitch) {
+      return; // Already have message or currently generating
+    }
+
+    setIsGeneratingPitch(true);
+    
+    // Create AbortController for cleanup
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
+    
+    try {
+      // Get user's JWT token for authentication
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session) {
+        throw new Error('Authentication required');
+      }
+
+      const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-onboarding-pitch`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({
+          organizationId: organization.id
+        }),
+        signal: controller.signal,
+      });
+
+      clearTimeout(timeoutId);
+
+      if (!response.ok) {
+        throw new Error('Failed to generate pitch');
+      }
+
+      const data = await response.json();
+      setAiPitchMessage(data.message);
+      
+      // Use functional state update to avoid stale closures
+      setResponses(prevResponses => ({
+        ...prevResponses,
+        ai_pitch: data.message
+      }));
+      
+    } catch (error) {
+      clearTimeout(timeoutId);
+      
+      if (error.name === 'AbortError') {
+        console.log('AI pitch generation was cancelled');
+        return;
+      }
+      
+      console.error('Error generating AI pitch:', error);
+      // Set fallback message
+      const fallbackMessage = `Thank you for this context. **Hubflo AI agents can transform your business operations** 🚀
+
+**We can help capture more leads, provide instant responses to your customers, and integrate seamlessly with your current workflow.** This means more qualified prospects and more time for you to focus on growing your business.
+
+Ready to unlock the power of AI for your business? ✨`;
+      
+      setAiPitchMessage(fallbackMessage);
+      // Use functional state update here too
+      setResponses(prevResponses => ({
+        ...prevResponses,
+        ai_pitch: fallbackMessage
+      }));
+    } finally {
+      setIsGeneratingPitch(false);
+    }
+  };
+
   // Start the conversation (only after loading is complete)
   useEffect(() => {
     if (!isLoading) {
       addTimeout(() => {
         setShowMessage(true);
+        
+        // If current step animation was already completed, show options immediately
+        if (currentStep && completedAnimations.has(currentStep.id)) {
+          addTimeout(() => {
+            // For AI pitch step, only show options when message is ready
+            if (currentStep.id === 'ai_pitch') {
+              if (aiPitchMessage && !isGeneratingPitch) {
+                setShowOptions(true);
+              }
+            } else {
+              setShowOptions(true);
+            }
+          }, 300);
+        }
       }, 500);
     }
-  }, [isLoading]);
+  }, [isLoading, currentStep?.id, completedAnimations, aiPitchMessage, isGeneratingPitch]);
+
+  // Generate AI pitch when reaching the ai_pitch step
+  useEffect(() => {
+    if (currentStep?.id === 'ai_pitch' && !aiPitchMessage && !isGeneratingPitch) {
+      generateAIPitch();
+    }
+  }, [currentStep?.id, aiPitchMessage, isGeneratingPitch]);
+  
+  // Show options when AI pitch message is ready
+  useEffect(() => {
+    if (currentStep?.id === 'ai_pitch' && aiPitchMessage && showMessage && !showOptions) {
+      addTimeout(() => {
+        setShowOptions(true);
+      }, 1000); // Small delay to let users read the message
+    }
+  }, [currentStep?.id, aiPitchMessage, showMessage, showOptions]);
 
   const handleTypingComplete = () => {
+    // Mark this step's animation as completed
+    if (currentStep?.id) {
+      setCompletedAnimations(prev => new Set([...prev, currentStep.id]));
+    }
+    
     addTimeout(() => {
-      setShowOptions(true);
+      // For AI pitch step, only show options when message is ready
+      if (currentStep?.id === 'ai_pitch') {
+        if (aiPitchMessage && !isGeneratingPitch) {
+          setShowOptions(true);
+        }
+        // If still generating, we'll wait for the effect to trigger this
+      } else {
+        setShowOptions(true);
+      }
     }, 300);
   };
 
@@ -440,6 +574,13 @@ export function ModernOnboardingFlow() {
       const newMultiSelectValues = { ...multiSelectValues };
       delete newMultiSelectValues[currentStepId];
       setMultiSelectValues(newMultiSelectValues);
+      
+      // Clear completed animation for current step so it can re-animate
+      setCompletedAnimations(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(currentStepId);
+        return newSet;
+      });
       
       setCurrentStepIndex(prev => prev - 1);
       setShowMessage(false);
@@ -516,7 +657,8 @@ export function ModernOnboardingFlow() {
     if (currentStep.type === 'multi-select' && Array.isArray(value)) {
       // Check if this is the same as what we already have (meaning it's the Continue button)
       const currentValues = multiSelectValues[stepId] || [];
-      const isFromContinueButton = JSON.stringify(currentValues.sort()) === JSON.stringify(value.sort());
+      // Fix: Use slice() to create copies before sorting to avoid mutating React state
+      const isFromContinueButton = JSON.stringify([...currentValues].sort()) === JSON.stringify([...value].sort());
       
       if (!isFromContinueButton) {
         // Just updating the selection, not advancing
@@ -525,12 +667,66 @@ export function ModernOnboardingFlow() {
       }
     }
     
+    // Special-case ai-pitch: save the AI message and advance
+    if (currentStep.type === 'ai-pitch') {
+      // Guard against missing/empty aiPitchMessage
+      if (!aiPitchMessage) {
+        console.warn('AI pitch still generating – blocking advance');
+        return;
+      }
+      
+      // Make sure ai_pitch is in responses before advancing
+      if (aiPitchMessage && !responses.ai_pitch) {
+        const newResponses = { ...responses, ai_pitch: aiPitchMessage };
+        setResponses(newResponses);
+        // Save the AI pitch message to database
+        await saveStepData(stepId, aiPitchMessage, newResponses);
+      } else {
+        // AI pitch already in responses, just advance
+        await advanceToNextStep();
+      }
+      return;
+    }
+    
     // For other types (buttons, select), proceed normally
     const newResponses = { ...responses, [stepId]: value };
     setResponses(newResponses);
     
     // Save data and advance
     await saveStepData(stepId, value, newResponses);
+  };
+
+  // Helper function to advance to next step without saving data
+  const advanceToNextStep = async () => {
+    // Hide options for smooth transition
+    setShowOptions(false);
+    
+    if (isLastStep) {
+      // Process final submission
+      setIsProcessing(true);
+      
+      // Show completion message
+      addTimeout(async () => {
+        try {
+          await completeOnboarding();
+        } catch (error) {
+          console.error('Error completing onboarding:', error);
+          setIsProcessing(false);
+        }
+      }, 1000);
+    } else {
+      // Move to next step
+      addTimeout(() => {
+        setCurrentStepIndex(prev => prev + 1);
+        setShowMessage(false);
+        setShowOptions(false);
+        
+        // Show next message after a brief delay
+        addTimeout(() => {
+          setShowMessage(true);
+        }, 500);
+      }, 800);
+    }
   };
 
   // Helper function to save step data and advance
@@ -682,6 +878,11 @@ export function ModernOnboardingFlow() {
         profileData.daily_contact_volume = newResponses.daily_contact_volume as DailyContactVolume;
       }
       
+      // Handle AI pitch message
+      if (newResponses.ai_pitch && typeof newResponses.ai_pitch === 'string') {
+        profileData.ai_pitch_message = newResponses.ai_pitch;
+      }
+      
       // Only add onboarding_profile if we have profile data
       if (Object.keys(profileData).length > 0) {
         // Get existing profile data from organization and merge with new data
@@ -717,32 +918,8 @@ export function ModernOnboardingFlow() {
       // Continue anyway - we don't want to block the user
     }
     
-    if (isLastStep) {
-      // Process final submission
-      setIsProcessing(true);
-      
-      // Show completion message
-      addTimeout(async () => {
-        try {
-          await completeOnboarding();
-        } catch (error) {
-          console.error('Error completing onboarding:', error);
-          setIsProcessing(false);
-        }
-      }, 1000);
-    } else {
-      // Move to next step
-      addTimeout(() => {
-        setCurrentStepIndex(prev => prev + 1);
-        setShowMessage(false);
-        setShowOptions(false);
-        
-        // Show next message after a brief delay
-        addTimeout(() => {
-          setShowMessage(true);
-        }, 500);
-      }, 800);
-    }
+    // Use the helper function to advance
+    await advanceToNextStep();
   };
 
   if (isProcessing) {
@@ -919,7 +1096,7 @@ export function ModernOnboardingFlow() {
           {showMessage && currentStep && (
             <ChatBubble 
               message={currentStep.message}
-              isTyping={true}
+              isTyping={!completedAnimations.has(currentStep.id)}
               onTypingComplete={handleTypingComplete}
               showAvatar={true}
             />
@@ -936,6 +1113,8 @@ export function ModernOnboardingFlow() {
                 selectedValue={currentStep.type !== 'multi-select' ? responses[currentStep.id] : undefined}
                 textValue={currentStep.type === 'text' ? websiteText : undefined}
                 brandingData={currentStep.type === 'branding' ? brandingData : undefined}
+                aiPitchReady={currentStep.type === 'ai-pitch' ? !!aiPitchMessage : undefined}
+                isGeneratingPitch={currentStep.type === 'ai-pitch' ? isGeneratingPitch : undefined}
               />
             </div>
           )}

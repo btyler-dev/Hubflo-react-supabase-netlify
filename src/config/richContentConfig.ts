@@ -1,5 +1,5 @@
 // Configuration for rich content tags in AI responses
-export type RichContentTagType = 'FOLLOWUP' | 'BUTTON' | 'SCHEDULING' | 'IFRAME' | 'LINK' | 'HYPERLINK';
+export type RichContentTagType = 'FOLLOWUP' | 'BUTTON' | 'SCHEDULING' | 'CALENDLY' | 'IFRAME' | 'LINK' | 'HYPERLINK';
 
 export type RichContentLocation = 'inside' | 'below' | 'bottom';
 
@@ -42,6 +42,12 @@ export const RICH_CONTENT_TAGS: Record<RichContentTagType, RichContentTag> = {
     location: 'below',
     component: 'SchedulingWidget',
     description: 'Scheduling buttons displayed below the chat bubble'
+  },
+  CALENDLY: {
+    regex: /<calendly>([^<]+)<\/calendly>/g,
+    location: 'below',
+    component: 'SchedulingWidget',
+    description: 'Calendly scheduling buttons displayed below the chat bubble'
   },
   IFRAME: {
     regex: /<iframe(\s+[^>]*)?>(.*?)<\/iframe>/g,
