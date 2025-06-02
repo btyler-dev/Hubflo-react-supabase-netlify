@@ -1,4 +1,3 @@
-
 #Hubflo Agents
 
 <div align="center">
@@ -44,45 +43,74 @@ Our platform enables firms to create white-labeled AI agents that are trained on
 - Supabase account
 - OpenAI API key
 
-### Installation
+### Quick Setup
 
 1. Clone the repository:
+
    ```sh
    git clone https://github.com/Hubflo-AI/firmagent.git
    cd firmagent
    ```
 
-2. Install dependencies:
+2. **One-command setup** (recommended):
+
    ```sh
-   npm install
+   npm run dev:setup:complete
    ```
 
-3. Set up environment variables:
-   Create a `.env` file in the root directory and add the following variables:
+   This will:
 
-   ```
-   VITE_SUPABASE_URL=your_supabase_url
-   VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
-   VITE_OPENAI_API_KEY=your_openai_api_key
-   ```
+   - Install dependencies
+   - Set up environment variables
+   - Start local Supabase
+   - Apply migrations
+   - Seed database
+   - Launch development server
 
-4. Start the development server:
+3. **Manual setup** (if you prefer step-by-step):
+
    ```sh
-   npm run dev
+   npm install                    # Install dependencies
+   npm run env:setup             # Interactive environment setup
+   npm run db:setup              # Database setup and sync
+   npm run dev                   # Start development server
    ```
 
-5. Visit `http://localhost:3000` to view the application.
+4. Visit `http://localhost:5173` to view the application.
+
+### Environment Setup
+
+For manual environment configuration, create `.env.local`:
+
+```env
+# Local Supabase Configuration
+VITE_SUPABASE_URL="http://127.0.0.1:54321"
+VITE_SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+DATABASE_URL="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+SUPABASE_DB_PASSWORD="Y6cYLv67uvt!yFw"
+
+# Development URLs
+VITE_API_URL="http://127.0.0.1:54321"
+VITE_APP_URL="http://localhost:5173"
+
+# Optional: External services
+GOOGLE_CLIENT_ID="your-google-client-id"
+GOOGLE_SECRET="your-google-secret"
+VITE_RESEND_API_KEY="your-resend-key"
+```
 
 ### Supabase Edge Functions
 
 To develop and deploy Supabase Edge Functions:
 
 1. Install Supabase CLI:
+
    ```sh
    npm install -g supabase
    ```
 
 2. Link your project:
+
    ```sh
    supabase link --project-ref your-project-ref
    ```
@@ -96,55 +124,132 @@ To develop and deploy Supabase Edge Functions:
 
 ```
 firmagent/
-├── .cursor/               # Cursor IDE configuration files
-├── public/                # Static assets
+├── .cursor/               # Cursor IDE configuration and memory files
+│   └── memory/            # Implementation documentation and context
+├── docs/                  # Project documentation
+├── public/                # Static assets and uploads
+├── scripts/               # Development and deployment scripts
+│   ├── local-db-manager.js      # Local database lifecycle management
+│   ├── sync-remote-to-local.js  # Remote schema synchronization
+│   ├── dev-with-db.cjs          # Enhanced development startup
+│   ├── setup-env.js             # Environment configuration helper
+│   ├── seed-local-db.js         # Database seeding utilities
+│   └── [other utilities]        # Additional development tools
 ├── src/
 │   ├── components/        # React components
-│   │   ├── agent/         # Agent-related components
+│   │   ├── agent/         # Agent creation and management
 │   │   ├── auth/          # Authentication components
-│   │   ├── knowledge/     # Knowledge base components
-│   │   ├── layout/        # Layout components
-│   │   └── ui/            # UI components (shadcn/ui)
-│   ├── contexts/          # React contexts
+│   │   ├── inbox/         # Conversation management
+│   │   ├── knowledge/     # Knowledge base management
+│   │   ├── layout/        # Layout and navigation
+│   │   ├── onboarding/    # User onboarding flow
+│   │   ├── settings/      # User and organization settings
+│   │   └── ui/            # Reusable UI components (shadcn/ui)
+│   ├── contexts/          # React contexts for state management
 │   ├── hooks/             # Custom React hooks
-│   ├── integrations/      # Third-party integrations
-│   ├── lib/               # Utility libraries
-│   ├── pages/             # Page components
-│   ├── services/          # API service modules
-│   ├── styles/            # Global styles
+│   │   ├── agent/         # Agent-specific hooks
+│   │   ├── auth/          # Authentication hooks
+│   │   ├── chat/          # Chat functionality hooks
+│   │   └── knowledge/     # Knowledge base hooks
+│   ├── integrations/      # Third-party service integrations
+│   ├── lib/               # Utility libraries and helpers
+│   ├── pages/             # Page components and routing
+│   ├── services/          # API service modules (abstracted)
 │   ├── types/             # TypeScript type definitions
+│   ├── utils/             # General utility functions
 │   ├── App.tsx            # Main application component
 │   └── main.tsx           # Application entry point
 ├── supabase/
-│   └── functions/         # Supabase Edge Functions
-│       ├── chat-with-agent/
-│       └── extract-form-fields/
-├── .env                   # Environment variables (not in repo)
-├── index.html             # HTML entry point
-├── package.json           # Project dependencies
+│   ├── functions/         # Supabase Edge Functions
+│   │   ├── chat-with-agent/     # Core chat functionality
+│   │   ├── extract-form-fields/ # Form data extraction
+│   │   ├── embedding-service/   # Vector embeddings
+│   │   ├── file-service/        # File upload/management
+│   │   └── [other functions]    # Additional serverless functions
+│   └── migrations/        # Database migration files
+├── .env.local             # Local development environment
+├── .env.local.example     # Environment template
+├── QUICK_START_GUIDE.md   # Quick setup instructions
+├── package.json           # Dependencies and scripts
 ├── tsconfig.json          # TypeScript configuration
-└── vite.config.ts         # Vite configuration
+└── vite.config.ts         # Vite build configuration
 ```
+
+## Available Scripts
+
+### Development
+
+- `npm run dev` - Start development server with database checks
+- `npm run dev:quick` - Start Vite only (skip database checks)
+- `npm run build` - Build for production
+- `npm run preview` - Preview production build
+
+### Database Management
+
+- `npm run db:check` - Quick health check of local setup
+- `npm run db:setup` - Complete database setup and sync
+- `npm run db:reset` - Reset local database
+- `npm run db:start` / `npm run db:stop` - Manage Supabase services
+- `npm run db:sync` - Interactive sync with remote schema
+- `npm run db:sync:quick` - Automated sync (no prompts)
+- `npm run db:types` - Generate TypeScript types
+
+### Environment & Setup
+
+- `npm run env:setup` - Interactive environment setup
+- `npm run dev:check` - Check development environment
+- `npm run dev:setup:complete` - Complete fresh setup
+- `npm run dev:setup:quick` - Quick setup (skip seeding)
+
+### Database Seeding
+
+- `npm run db:seed` - Seed with remote data
+- `npm run db:seed:dry` - Preview seeding
+- `npm run db:seed:tables` - List available tables
+
+### Code Quality
+
+- `npm run lint` - Run ESLint
+- `npm run format` - Format code with Prettier
+- `npm run format:check` - Check code formatting
 
 ## Development Workflow
 
-1. Create a new branch for your feature:
+1. **Set up your environment:**
+
+   ```sh
+   npm run dev:setup:complete  # One-time setup
+   ```
+
+2. **Daily development:**
+
+   ```sh
+   npm run dev                 # Start with all checks
+   ```
+
+3. **When remote schema changes:**
+
+   ```sh
+   npm run db:sync            # Sync with remote
+   ```
+
+4. **Create feature branch:**
+
    ```sh
    git checkout -b feature/your-feature-name
    ```
 
-2. Make your changes and commit them:
+5. **Make changes and commit:**
+
    ```sh
    git add .
    git commit -m "feat: add your feature"
    ```
 
-3. Push to your branch:
+6. **Push and create PR:**
    ```sh
    git push origin feature/your-feature-name
    ```
-
-4. Create a pull request on GitHub.
 
 ## Deployment
 
