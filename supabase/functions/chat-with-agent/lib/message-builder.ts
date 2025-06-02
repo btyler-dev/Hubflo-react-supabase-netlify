@@ -542,32 +542,26 @@ export function generateWebSearchInstructions(
   const instructions: string[] = ["Web Search Instructions:"];
   const webSearchSettings =
     typeof agent.allow_web_search === "string"
-      ? { google_search: true, company_website: false, links: [] }
-      : (agent.allow_web_search as WebSearchSettings);
+      ? { 
+          google_search: true, 
+          company_website: false, 
+          links: [], 
+          selected_links: [],
+          web_search_instructions: undefined 
+        }
+      : (agent.allow_web_search as any); // Use any to handle potential missing properties
 
-  // Base instruction
-  instructions.push(
-    "You can browse the internet to reply to the user's queries."
-  );
-
-  // Google search
+  // Google search logic
   if (webSearchSettings.google_search) {
-    instructions.push("You can search the entire web using Google.");
-  } else if (
-    webSearchSettings.company_website ||
-    (webSearchSettings.links && webSearchSettings.links.length > 0) ||
-    (webSearchSettings.selected_links &&
-      webSearchSettings.selected_links.length > 0)
-  ) {
-    instructions.push(
-      "You can only browse the specific websites listed below."
-    );
+    instructions.push("you can browse the internet to answer the user's query if necessary");
+  } else {
+    instructions.push("You should never browse the entire internet, only browse the websites provided if provided and if necessary.");
   }
 
   // Company website
   if (webSearchSettings.company_website) {
     if (organizationWebsite) {
-      instructions.push(`Company Website: ${organizationWebsite}`);
+      instructions.push(`You can browse our company website to answer the user's query: ${organizationWebsite}`);
     } else {
       instructions.push(
         "The company website URL is not configured, so skip company-site browsing."
@@ -577,8 +571,11 @@ export function generateWebSearchInstructions(
 
   // Links in new format
   if (webSearchSettings.links && webSearchSettings.links.length > 0) {
-    instructions.push("\nAdditional websites you can access:");
+    const linksList = webSearchSettings.links.map((link: AgentLink) => link.url).join(", ");
+    instructions.push(`You can browse these websites to answer the user's query: ${linksList}`);
 
+    // Add detailed link information
+    instructions.push("\nDetailed website information:");
     webSearchSettings.links.forEach((link: AgentLink, index: number) => {
       let linkInfo = `${index + 1}. ${link.title} (${link.url})`;
 
@@ -598,10 +595,18 @@ export function generateWebSearchInstructions(
     webSearchSettings.selected_links &&
     webSearchSettings.selected_links.length > 0
   ) {
+    const linksList = webSearchSettings.selected_links.join(", ");
+    instructions.push(`You can browse these websites to answer the user's query: ${linksList}`);
+    
     instructions.push("\nAdditional websites you can access:");
     webSearchSettings.selected_links.forEach((url: string, index: number) => {
       instructions.push(`${index + 1}. ${url}`);
     });
+  }
+
+  // Custom web search instructions
+  if (webSearchSettings.web_search_instructions) {
+    instructions.push(`Important instructions on how to use web search tool: ${webSearchSettings.web_search_instructions}`);
   }
 
   return instructions.join("\n\n");
