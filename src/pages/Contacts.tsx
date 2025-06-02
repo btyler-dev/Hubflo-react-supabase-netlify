@@ -494,7 +494,7 @@ export default function Contacts() {
 
         {/* Scrollable Table Container */}
         <div className="flex-1 p-6 pt-6 overflow-hidden">
-          <div className="bg-white rounded-lg border h-full flex flex-col">
+          <div className="bg-white rounded-lg h-full flex flex-col">
             {/* Scrollable Table with Fixed Header */}
             <div className="flex-1 overflow-auto">
               <Table>
@@ -574,7 +574,7 @@ export default function Contacts() {
                         </span>
                       </Button>
                     </TableHead>
-                    <TableHead className="min-w-[150px] text-xs font-medium text-[#667085] hidden lg:table-cell">Tags</TableHead>
+                    <TableHead className="min-w-[200px] text-xs font-medium text-[#667085] hidden lg:table-cell">Tags</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>

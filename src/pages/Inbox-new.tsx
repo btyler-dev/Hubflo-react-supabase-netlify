@@ -40,7 +40,7 @@ const colors = {
     formFieldCard: "bg-white shadow-sm",
     summaryBg: "bg-emerald-50",
     summaryIcon: "bg-emerald-100 text-emerald-600",
-    selectedConversation: "border-l-2 border-indigo-500 bg-indigo-50",
+    selectedConversation: "border-l-2 border-blue-500 bg-blue-50",
     conversationHover: "hover:bg-slate-50",
     messageCount: "bg-indigo-100 text-indigo-700"
 };
@@ -894,11 +894,11 @@ const InboxNew = () => {
                                         
                                         <div>
                                             <div className="flex items-center">
-                                                <h3 className="text-xl font-bold mb-1" style={{ color: "#0a2472" }}>
+                                                <h3 className="text-xl font-bold mb-1 text-slate-900">
                                                     {conversationInfo?.user_name || "User"}
                                                 </h3>
-                                                <span className="ml-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                                                    {conversationInfo?.agent_name || "Agent"}{conversationInfo?.title ? ` - ${conversationInfo.title}` : ""}
+                                                <span className="ml-2 text-sm text-slate-600">
+                                                    with {conversationInfo?.agent_name || "Agent"}{conversationInfo?.title ? ` - ${conversationInfo.title}` : ""}
                                                 </span>
                                             </div>
                                             <div className="text-xs text-slate-500 flex items-center gap-2">
