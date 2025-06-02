@@ -465,12 +465,12 @@ export default function Contacts() {
 
         {/* Scrollable Table Container */}
         <div className="flex-1 p-6 pt-6 overflow-hidden">
-          <div className="bg-white rounded-lg border shadow-sm h-full flex flex-col">
+          <div className="bg-white rounded-lg shadow-sm h-full flex flex-col">
             {/* Scrollable Table with Fixed Header */}
             <div className="flex-1 overflow-auto">
               <Table>
                 <TableHeader className="sticky top-0 bg-gray-50 z-10">
-                  <TableRow className="border-b">
+                  <TableRow>
                     <TableHead className="min-w-[250px] text-xs font-medium text-[#667085] py-4">Name</TableHead>
                     <TableHead className="min-w-[120px] text-xs font-medium text-[#667085]">
                       <Button
@@ -539,7 +539,7 @@ export default function Contacts() {
                 <TableBody>
                   {filteredAndSortedContacts.map((contact, index) => (
                     <TableRow key={`${contact.id}-${contact.conversation_id}-${index}`} className="hover:bg-gray-50 border-b border-gray-100">
-                      {/* Name Column without Avatar */}
+                      {/* Name Column without Avatar and without phone */}
                       <TableCell className="py-4">
                         <div className="flex flex-col">
                           <button
@@ -553,11 +553,8 @@ export default function Contacts() {
                           >
                             {contact.name || "Anonymous"}
                           </button>
-                          <div className="text-sm text-gray-500 space-y-0.5">
+                          <div className="text-sm text-gray-500">
                             <div className="truncate">{contact.email}</div>
-                            {contact.user_phone && (
-                              <div className="truncate">{contact.user_phone}</div>
-                            )}
                           </div>
                         </div>
                       </TableCell>

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { MessageSquare, Search, Info, User, Calendar, ClipboardList, ChevronDown, Filter, Mail, ArrowRight, Tag, Clock, FileText, AlertTriangle, Phone } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -577,47 +577,49 @@ const InboxNew = () => {
     };
 
     // Filter conversations based on search term, agent filter, and new filters
-    const filteredConversations = conversations
-        // First filter out anonymous conversations (those without an agent_chat_user_id)
-        .filter(conv => conv.agent_chat_user_id && conv.agent_chat_user_id.trim() !== '')
-        // Then filter by agent if selected
-        .filter(conv => selectedAgentId === 'all' || conv.agent_id === selectedAgentId)
-        // Filter by user type
-        .filter(conv => {
-            if (userTypeFilter === "leads") {
-                return conv.user_type === "lead";
-            } else if (userTypeFilter === "clients") {
-                return conv.user_type === "client";
-            }
-            return true; // "all"
-        })
-        // Filter by sentiment
-        .filter(conv => {
-            if (sentimentFilter !== "all") {
-                return conv.sentiment === sentimentFilter;
-            }
-            return true;
-        })
-        // Filter by high priority
-        .filter(conv => {
-            if (showHighPriority) {
-                return conv.priority === "urgent" || conv.priority === "high";
-            }
-            return true;
-        })
-        // Then apply search term filter
-        .filter(conv => {
-            if (!searchTerm) return true;
-            
-            const summaryMatch = (conv.summary ?? "").toLowerCase().includes(searchTerm.toLowerCase());
+    const filteredConversations = useMemo(() => {
+        return conversations
+            // First filter out anonymous conversations (those without an agent_chat_user_id)
+            .filter(conv => conv.agent_chat_user_id && conv.agent_chat_user_id.trim() !== '')
+            // Then filter by agent if selected
+            .filter(conv => selectedAgentId === 'all' || conv.agent_id === selectedAgentId)
+            // Filter by user type
+            .filter(conv => {
+                if (userTypeFilter === "leads") {
+                    return conv.user_type === "lead";
+                } else if (userTypeFilter === "clients") {
+                    return conv.user_type === "client";
+                }
+                return true; // "all"
+            })
+            // Filter by sentiment
+            .filter(conv => {
+                if (sentimentFilter !== "all") {
+                    return conv.sentiment === sentimentFilter;
+                }
+                return true;
+            })
+            // Filter by high priority
+            .filter(conv => {
+                if (showHighPriority) {
+                    return conv.priority === "urgent" || conv.priority === "high";
+                }
+                return true;
+            })
+            // Then apply search term filter
+            .filter(conv => {
+                if (!searchTerm) return true;
+                
+                const summaryMatch = (conv.summary ?? "").toLowerCase().includes(searchTerm.toLowerCase());
 
-            // Check form_fields if it exists
-            const fieldMatch = conv.form_fields && Object.values(conv.form_fields).some(value =>
-                typeof value === 'string' && value.toLowerCase().includes(searchTerm.toLowerCase())
-            );
+                // Check form_fields if it exists
+                const fieldMatch = conv.form_fields && Object.values(conv.form_fields).some(value =>
+                    typeof value === 'string' && value.toLowerCase().includes(searchTerm.toLowerCase())
+                );
 
-            return summaryMatch || fieldMatch || false;
-        });
+                return summaryMatch || fieldMatch || false;
+            });
+    }, [conversations, selectedAgentId, userTypeFilter, sentimentFilter, showHighPriority, searchTerm]);
 
     // Listen for real-time updates to conversations
     useEffect(() => {
