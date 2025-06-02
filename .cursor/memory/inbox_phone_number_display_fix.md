@@ -24,6 +24,11 @@ The issue was in the data flow from the Edge Function to the UI:
 - Component didn't have UI elements to display phone numbers
 - Missing phone icon import
 
+### 4. **NEW**: Inbox-new.tsx getConversationDetails Service Issue
+- The `inboxService.getConversationDetails()` function was missing the phone field in its user data query
+- Query was only selecting `"name, email"` instead of `"name, email, phone"`
+- The TypeScript interface for `userInfo` was missing the phone property
+
 ## Solution Implementation
 
 ### 1. Fixed Edge Function (`supabase/functions/get-inbox-conversations/index.ts`)
@@ -91,33 +96,65 @@ import { ClipboardList, User, Mail, Calendar, Phone } from "lucide-react"; // Ad
 )}
 ```
 
+### 4. **NEW**: Fixed Inbox Service (`src/services/inboxService.ts`)
+
+**Updated getConversationDetails TypeScript interface:**
+```typescript
+userInfo?: {
+  name?: string | null;
+  email?: string | null;
+  phone?: string | null; // Added phone field to interface
+};
+```
+
+**Updated user data query in getConversationDetails function:**
+```typescript
+const { data: userInfo, error: userError } = await supabase
+  .from("agent_chat_users")
+  .select("name, email, phone") // Changed from "name, email" to include "phone"
+  .eq("id", convData.agent_chat_user_id)
+  .single();
+```
+
+## Two Inbox Implementations
+
+This project has two inbox implementations:
+
+1. **Regular Inbox (`/inbox`)**: Uses `inboxService.getConversations()` calling the Edge Function
+2. **New Inbox (`/inbox-new`)**: Uses `inboxService.getConversationDetails()` with direct database queries
+
+Both implementations now properly support phone number display.
+
 ## Data Flow
 
 1. **Database**: `agent_chat_users.phone` contains phone number
-2. **Edge Function**: Fetches phone from database and includes in response
-3. **Frontend Type**: `Conversation.user_phone` receives the data
-4. **UI Component**: `ConversationFormFields` displays phone with icon
+2. **Edge Function** (regular inbox): Fetches phone from database and includes in response
+3. **Service Function** (new inbox): getConversationDetails fetches phone data directly
+4. **Frontend Type**: `Conversation.user_phone` receives the data
+5. **UI Component**: Both `ConversationFormFields` and `Inbox-new.tsx` display phone with icon
 
 ## Benefits
 
-1. **Complete User Information**: Phone numbers now display in inbox sidebar
+1. **Complete User Information**: Phone numbers now display in both inbox versions
 2. **Data Consistency**: Inbox and contacts pages both show phone numbers consistently
 3. **Better User Experience**: Users can see full contact information at a glance
-4. **Proper Data Flow**: Phone data flows properly from database to UI
+4. **Proper Data Flow**: Phone data flows properly from database to UI in both implementations
 
 ## Files Modified
 
 - `supabase/functions/get-inbox-conversations/index.ts` - Enhanced to fetch and return phone data
 - `src/pages/Inbox.tsx` - Added user_phone to Conversation type
 - `src/components/inbox/ConversationFormFields.tsx` - Added phone number display with icon
+- **NEW**: `src/services/inboxService.ts` - Fixed getConversationDetails to include phone field
 
 ## Testing
 
 After this fix:
-- Inbox conversation sidebar should display phone numbers when available
-- Phone numbers should appear with a phone icon in the User Information section
+- Both `/inbox` and `/inbox-new` should display phone numbers when available
+- Phone numbers should appear with a phone icon in the User Information sections
 - Data should be consistent with contacts page phone number display
+- The new inbox page directly displays phone numbers in the right sidebar
 
 ## Related Issues
 
-This fix complements the earlier contacts/inbox data consistency fix, ensuring both pages properly display all available user contact information including phone numbers. 
+This fix complements the earlier contacts/inbox data consistency fix, ensuring both pages properly display all available user contact information including phone numbers. The fix addresses both the regular inbox (via Edge Function) and the new inbox implementation (via direct service calls). 

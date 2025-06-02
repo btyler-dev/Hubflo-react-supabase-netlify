@@ -274,6 +274,7 @@ export const inboxService = {
       userInfo?: {
         name?: string | null;
         email?: string | null;
+        phone?: string | null;
       };
     } | null;
     error: Error | null;
@@ -333,7 +334,7 @@ export const inboxService = {
       if (convData.agent_chat_user_id) {
         const { data: userInfo, error: userError } = await supabase
           .from("agent_chat_users")
-          .select("name, email")
+          .select("name, email, phone")
           .eq("id", convData.agent_chat_user_id)
           .single();
 
