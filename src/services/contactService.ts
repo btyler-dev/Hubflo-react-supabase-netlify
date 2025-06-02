@@ -20,6 +20,7 @@ export interface Contact {
   tags?: string[] | null;
   user_type?: "lead" | "client" | "unknown" | null;
   user_phone?: string | null;
+  status?: "open" | "action_required" | "in_progress" | "closed" | "archived" | null;
   // Extraction status fields (using correct column names)
   extracted_fields_status?: boolean | null;
   extracted_information_status?: boolean | null;
@@ -97,7 +98,7 @@ export const contactService = {
         .from("conversations")
         .select(
           `id, created_at, state, agent_id, agent_chat_user_id,
-           priority, intent, next_step, sentiment, tags, user_type,
+           priority, intent, next_step, sentiment, tags, user_type, status,
            extracted_fields_status, extracted_information_status,
            estimated_time_saved,
            agent_chat_users ( id, name, email, phone )`
@@ -164,9 +165,10 @@ export const contactService = {
           tags: conv.tags,
           user_type: conv.user_type as "lead" | "client" | "unknown" | null,
           user_phone: chatUser.phone,
+          status: conv.status as "open" | "action_required" | "in_progress" | "closed" | "archived" | null,
           // Extraction status fields from conversation (PRIMARY SOURCE)
-          extracted_fields_status: conv.extracted_fields_status,
-          extracted_information_status: conv.extracted_information_status,
+          extracted_fields_status: conv.extracted_fields_status === "success" ? true : conv.extracted_fields_status === "fail" ? false : null,
+          extracted_information_status: conv.extracted_information_status === "success" ? true : conv.extracted_information_status === "fail" ? false : null,
           // Message count and time saved - now properly fetched
           message_count: messageCount,
           estimated_time_saved: conv.estimated_time_saved,

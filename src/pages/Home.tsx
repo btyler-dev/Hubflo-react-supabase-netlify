@@ -282,334 +282,338 @@ const Home = () => {
 
   return (
     <MainLayout>
+      {/* Fixed PageHeader */}
       <PageHeader title="Home" />
       
-      {/* Full width banner without any margins - moved outside container */}
-      <div className="w-full">
-        <div className="bg-gradient-to-t from-amber-100 via-amber-50 to-white p-12 flex flex-col justify-center items-center overflow-hidden relative">
-          <div className="absolute -left-16 -top-16 w-32 h-32 bg-gradient-to-t from-yellow-400 to-amber-300 rounded-full opacity-20 blur-2xl"></div>
-          <div className="absolute -right-16 -bottom-16 w-32 h-32 bg-gradient-to-t from-amber-400 to-yellow-300 rounded-full opacity-20 blur-2xl"></div>
-          
-          {/* WhatsApp-style Background Pattern Overlay */}
-          <div
-            style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              backgroundImage: `url(https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/chat_backgrounds/Whatsapp-Style-Background.svg)`,
-              backgroundSize: 'cover',
-              backgroundPosition: 'center center',
-              backgroundRepeat: 'no-repeat',
-              opacity: 0.06, // Much more subtle
-              zIndex: 1,
-              pointerEvents: 'none',
-              filter: 'sepia(0.3) saturate(0.8) hue-rotate(20deg)', // More subtle tinting
-            }}
-          />
-          
-          <div className="text-center relative z-10">
-            <h1 className="text-[32px] font-bold mb-4 sm:mb-8 tracking-tight">
-              Welcome to your{' '}
-              <span className="bg-clip-text text-transparent bg-gradient-to-r from-yellow-500 to-amber-500">
-                team's HQ
-              </span>
-            </h1>
+      {/* Scrollable content area */}
+      <div className="flex-1 overflow-auto">
+        {/* Full width banner without any margins - moved outside container */}
+        <div className="w-full">
+          <div className="bg-gradient-to-t from-amber-100 via-amber-50 to-white p-12 flex flex-col justify-center items-center overflow-hidden relative">
+            <div className="absolute -left-16 -top-16 w-32 h-32 bg-gradient-to-t from-yellow-400 to-amber-300 rounded-full opacity-20 blur-2xl"></div>
+            <div className="absolute -right-16 -bottom-16 w-32 h-32 bg-gradient-to-t from-amber-400 to-yellow-300 rounded-full opacity-20 blur-2xl"></div>
             
-            <Button 
-              onClick={openAgentCreationModal}
-              size="lg" 
-              className="bg-[rgb(6,5,32)] hover:bg-[rgb(6,5,32)]/90 text-white border-0"
-            >
-              <span className="text-base">
-                Hire a new AI employee
-              </span>
-            </Button>
+            {/* WhatsApp-style Background Pattern Overlay */}
+            <div
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                backgroundImage: `url(https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/chat_backgrounds/Whatsapp-Style-Background.svg)`,
+                backgroundSize: 'cover',
+                backgroundPosition: 'center center',
+                backgroundRepeat: 'no-repeat',
+                opacity: 0.06, // Much more subtle
+                zIndex: 1,
+                pointerEvents: 'none',
+                filter: 'sepia(0.3) saturate(0.8) hue-rotate(20deg)', // More subtle tinting
+              }}
+            />
+            
+            <div className="text-center relative z-10">
+              <h1 className="text-[32px] font-bold mb-4 sm:mb-8 tracking-tight">
+                Welcome to your{' '}
+                <span className="bg-clip-text text-transparent bg-gradient-to-r from-yellow-500 to-amber-500">
+                  team's HQ
+                </span>
+              </h1>
+              
+              <Button 
+                onClick={openAgentCreationModal}
+                size="lg" 
+                className="bg-[rgb(6,5,32)] hover:bg-[rgb(6,5,32)]/90 text-white border-0"
+              >
+                <span className="text-base">
+                  Hire a new AI employee
+                </span>
+              </Button>
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Content container for the rest of the page */}
-      <div className="container mx-auto py-4 sm:py-8 px-2 sm:px-4 w-full max-w-[56rem]">
-        {/* Stat Cards - Outside of welcome box */}
-        <div className="mb-8 sm:mb-16">
-          <Tabs defaultValue="30d" onValueChange={setTimeFrame}>
+        {/* Content container for the rest of the page */}
+        <div className="container mx-auto py-4 sm:py-8 px-2 sm:px-4 w-full max-w-[56rem]">
+          {/* Stat Cards - Outside of welcome box */}
+          <div className="mb-8 sm:mb-16">
+            <Tabs defaultValue="30d" onValueChange={setTimeFrame}>
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-xl font-bold">Performance</h2>
+                <TabsList className="bg-white bg-opacity-60">
+                  <TabsTrigger value="30d">Last 30D</TabsTrigger>
+                  <TabsTrigger value="all">All</TabsTrigger>
+                </TabsList>
+              </div>
+            
+              <div className="w-full">
+                <TabsContent value="30d" className="space-y-0">
+                  <div className="grid grid-cols-1 xs:grid-cols-2 md:grid-cols-4 gap-4">
+                    {/* Leads collected */}
+                    <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
+                      <CardContent className="p-4">
+                        <div className="flex items-center gap-2 mb-2">
+                          <Users className="h-4 w-4 text-blue-500" />
+                          <p className="text-sm font-medium text-gray-600">Leads collected</p>
+                        </div>
+                        <p className="text-2xl font-bold text-blue-500">{analytics.leadsCollected}</p>
+                      </CardContent>
+                    </Card>
+
+                    {/* Assisted Customers */}
+                    <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
+                      <CardContent className="p-4">
+                        <div className="flex items-center gap-2 mb-2">
+                          <Users className="h-4 w-4 text-green-500" />
+                          <p className="text-sm font-medium text-gray-600">Assisted Customers</p>
+                        </div>
+                        <p className="text-2xl font-bold text-green-500">{analytics.assistedCustomers}</p>
+                      </CardContent>
+                    </Card>
+
+                    {/* Time Saved */}
+                    <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
+                      <CardContent className="p-4">
+                        <div className="flex items-center gap-2 mb-2">
+                          <Clock className="h-4 w-4 text-amber-500" />
+                          <p className="text-sm font-medium text-gray-600">Time Saved</p>
+                        </div>
+                        <p className="text-2xl font-bold text-amber-500">{analytics.timeSaved}h</p>
+                      </CardContent>
+                    </Card>
+
+                    {/* Messages */}
+                    <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
+                      <CardContent className="p-4">
+                        <div className="flex items-center gap-2 mb-2">
+                          <MessageSquare className="h-4 w-4 text-purple-500" />
+                          <p className="text-sm font-medium text-gray-600">Messages</p>
+                        </div>
+                        <p className="text-2xl font-bold text-purple-500">{analytics.messages}</p>
+                      </CardContent>
+                    </Card>
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="all" className="space-y-0">
+                  <div className="grid grid-cols-1 xs:grid-cols-2 md:grid-cols-4 gap-4">
+                    {/* Leads collected */}
+                    <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
+                      <CardContent className="p-4">
+                        <div className="flex items-center gap-2 mb-2">
+                          <Users className="h-4 w-4 text-blue-500" />
+                          <p className="text-sm font-medium text-gray-600">Leads collected</p>
+                        </div>
+                        <p className="text-2xl font-bold text-blue-500">{analytics.leadsCollected}</p>
+                      </CardContent>
+                    </Card>
+
+                    {/* Assisted Customers */}
+                    <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
+                      <CardContent className="p-4">
+                        <div className="flex items-center gap-2 mb-2">
+                          <Users className="h-4 w-4 text-green-500" />
+                          <p className="text-sm font-medium text-gray-600">Assisted Customers</p>
+                        </div>
+                        <p className="text-2xl font-bold text-green-500">{analytics.assistedCustomers}</p>
+                      </CardContent>
+                    </Card>
+
+                    {/* Time Saved */}
+                    <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
+                      <CardContent className="p-4">
+                        <div className="flex items-center gap-2 mb-2">
+                          <Clock className="h-4 w-4 text-amber-500" />
+                          <p className="text-sm font-medium text-gray-600">Time Saved</p>
+                        </div>
+                        <p className="text-2xl font-bold text-amber-500">{analytics.timeSaved}h</p>
+                      </CardContent>
+                    </Card>
+
+                    {/* Messages */}
+                    <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
+                      <CardContent className="p-4">
+                        <div className="flex items-center gap-2 mb-2">
+                          <MessageSquare className="h-4 w-4 text-purple-500" />
+                          <p className="text-sm font-medium text-gray-600">Messages</p>
+                        </div>
+                        <p className="text-2xl font-bold text-purple-500">{analytics.messages}</p>
+                      </CardContent>
+                    </Card>
+                  </div>
+                </TabsContent>
+              </div>
+            </Tabs>
+          </div>
+
+          {/* My Agents Section - Using new LinkedIn-style layout */}
+          <div className="mb-8 sm:mb-16">
             <div className="flex justify-between items-center mb-4">
-              <h2 className="text-xl font-bold">Performance</h2>
-              <TabsList className="bg-white bg-opacity-60">
-                <TabsTrigger value="30d">Last 30D</TabsTrigger>
-                <TabsTrigger value="all">All</TabsTrigger>
-              </TabsList>
+              <h2 className="text-lg sm:text-xl font-bold">My active agents</h2>
+              {activeAgents.length > 0 && (
+                <Button 
+                  variant="outline" 
+                  onClick={() => navigate("/agents")}
+                  className="text-xs sm:text-sm"
+                >
+                  View all
+                </Button>
+              )}
             </div>
-          
-            <div className="w-full">
-              <TabsContent value="30d" className="space-y-0">
-                <div className="grid grid-cols-1 xs:grid-cols-2 md:grid-cols-4 gap-4">
-                  {/* Leads collected */}
-                  <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
-                    <CardContent className="p-4">
-                      <div className="flex items-center gap-2 mb-2">
-                        <Users className="h-4 w-4 text-blue-500" />
-                        <p className="text-sm font-medium text-gray-600">Leads collected</p>
+            
+            {isLoadingAgents ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {[1, 2, 3, 4].map((i) => (
+                  <Card key={i} className="h-64 border border-gray-200">
+                    <div className="h-20 w-full bg-gray-100"></div>
+                    <CardContent className="p-5">
+                      <div className="flex items-center gap-6">
+                        <div className="h-20 w-20 bg-gray-100 rounded-full"></div>
+                        <div className="flex-1 space-y-3">
+                          <div className="h-6 bg-gray-100 rounded w-48"></div>
+                          <div className="h-4 bg-gray-100 rounded w-32"></div>
+                          <div className="flex gap-4">
+                            <div className="h-4 bg-gray-100 rounded w-20"></div>
+                            <div className="h-4 bg-gray-100 rounded w-20"></div>
+                            <div className="h-4 bg-gray-100 rounded w-20"></div>
+                          </div>
+                        </div>
                       </div>
-                      <p className="text-2xl font-bold text-blue-500">{analytics.leadsCollected}</p>
                     </CardContent>
                   </Card>
+                ))}
+              </div>
+            ) : activeAgents.length === 0 ? (
+              <Card>
+                <CardContent className="py-8 sm:py-12">
+                  <EmptyState
+                    icon={Users}
+                    title="No active agents yet"
+                    description="Create your first AI agent to automate customer interactions and provide valuable assistance."
+                    action={
+                      <Button onClick={openAgentCreationModal}>
+                        <Plus className="mr-2 h-4 w-4" />
+                        Create Agent
+                      </Button>
+                    }
+                  />
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {activeAgents.map((agent) => {
+                  const stats = agentStats[agent.id] || { total: 0, last30Days: 0, last24Hours: 0 };
+                  const gradientClass = getAgentGradient(agent.id);
 
-                  {/* Assisted Customers */}
-                  <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
-                    <CardContent className="p-4">
-                      <div className="flex items-center gap-2 mb-2">
-                        <Users className="h-4 w-4 text-green-500" />
-                        <p className="text-sm font-medium text-gray-600">Assisted Customers</p>
-                      </div>
-                      <p className="text-2xl font-bold text-green-500">{analytics.assistedCustomers}</p>
-                    </CardContent>
-                  </Card>
+                  return (
+                    <Card 
+                      key={agent.id} 
+                      className="group hover:shadow-md transition-all duration-300 cursor-pointer border border-gray-200 hover:border-gray-300 overflow-hidden"
+                      onClick={() => handleNavigateToDetail(agent.id)}
+                    >
+                      {/* Colored banner */}
+                      <div className={`h-20 w-full ${gradientClass.replace('bg-gradient-to-br', 'bg-gradient-to-r')}`}></div>
+                      
+                      <CardContent className="p-5 relative">
+                        {/* Avatar overlapping banner */}
+                        <div className="absolute -top-12 left-5">
+                          <div className={`relative p-0.5 rounded-full ${gradientClass}`}>
+                            <Avatar className="h-32 w-32 border-2 border-white">
+                              <AvatarImage src={agent.avatar_url || ""} />
+                              <AvatarFallback 
+                                className="text-xl font-bold text-white"
+                                style={{ backgroundColor: `${getConsistentColor(agent.id)}80` }}
+                              >
+                                {getInitials(agent.agent_name || agent.title)}
+                              </AvatarFallback>
+                            </Avatar>
+                          </div>
+                        </div>
 
-                  {/* Time Saved */}
-                  <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
-                    <CardContent className="p-4">
-                      <div className="flex items-center gap-2 mb-2">
-                        <Clock className="h-4 w-4 text-amber-500" />
-                        <p className="text-sm font-medium text-gray-600">Time Saved</p>
-                      </div>
-                      <p className="text-2xl font-bold text-amber-500">{analytics.timeSaved}h</p>
-                    </CardContent>
-                  </Card>
+                        {/* Content - left aligned */}
+                        <div className="text-left">
+                          {/* Avatar and Agent Info Row */}
+                          <div className="flex items-center gap-6 mb-8">
+                            {/* Space for avatar (since it's positioned absolute) */}
+                            <div className="w-32 flex-shrink-0"></div>
+                            
+                            {/* Agent Info Column */}
+                            <div className="flex-1 min-w-0">
+                              {/* Main Title (Agent Name) */}
+                              <h3 className="text-2xl font-bold text-gray-900 truncate">
+                                {agent.agent_name || "Set a name"}
+                              </h3>
+                              
+                              {/* Subtitle (Title/Description) */}
+                              <p className="text-base text-gray-600 truncate">
+                                {agent.title || "Set a title"}
+                              </p>
+                            </div>
+                          </div>
 
-                  {/* Messages */}
-                  <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
-                    <CardContent className="p-4">
-                      <div className="flex items-center gap-2 mb-2">
-                        <MessageSquare className="h-4 w-4 text-purple-500" />
-                        <p className="text-sm font-medium text-gray-600">Messages</p>
-                      </div>
-                      <p className="text-2xl font-bold text-purple-500">{analytics.messages}</p>
-                    </CardContent>
-                  </Card>
-                </div>
-              </TabsContent>
+                          {/* Stats without header */}
+                          <div className="mb-8">
+                            <div className="grid grid-cols-3 gap-3">
+                              <div>
+                                <div className="text-sm text-gray-500 mb-1">Total conv.</div>
+                                <div className="text-base font-medium text-gray-900">{stats.total}</div>
+                              </div>
+                              <div>
+                                <div className="text-sm text-gray-500 mb-1">Last 30 days</div>
+                                <div className="text-base font-medium text-gray-900">{stats.last30Days}</div>
+                              </div>
+                              <div>
+                                <div className="text-sm text-gray-500 mb-1">Last 24h</div>
+                                <div className="text-base font-medium text-gray-900">{stats.last24Hours}</div>
+                              </div>
+                            </div>
+                          </div>
 
-              <TabsContent value="all" className="space-y-0">
-                <div className="grid grid-cols-1 xs:grid-cols-2 md:grid-cols-4 gap-4">
-                  {/* Leads collected */}
-                  <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
-                    <CardContent className="p-4">
-                      <div className="flex items-center gap-2 mb-2">
-                        <Users className="h-4 w-4 text-blue-500" />
-                        <p className="text-sm font-medium text-gray-600">Leads collected</p>
-                      </div>
-                      <p className="text-2xl font-bold text-blue-500">{analytics.leadsCollected}</p>
-                    </CardContent>
-                  </Card>
+                          {/* Action Buttons */}
+                          <div className="flex gap-2">
+                            <Button
+                              onClick={(e) => handleViewConversations(e, agent.id)}
+                              variant="outline"
+                              size="sm"
+                            >
+                              View Conversations
+                            </Button>
+                            
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={(e) => copyAgentLink(e, agent.id)}
+                              className="text-gray-600 hover:text-gray-800"
+                              title="Copy agent link"
+                            >
+                              <Copy className="h-4 w-4" />
+                            </Button>
 
-                  {/* Assisted Customers */}
-                  <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
-                    <CardContent className="p-4">
-                      <div className="flex items-center gap-2 mb-2">
-                        <Users className="h-4 w-4 text-green-500" />
-                        <p className="text-sm font-medium text-gray-600">Assisted Customers</p>
-                      </div>
-                      <p className="text-2xl font-bold text-green-500">{analytics.assistedCustomers}</p>
-                    </CardContent>
-                  </Card>
-
-                  {/* Time Saved */}
-                  <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
-                    <CardContent className="p-4">
-                      <div className="flex items-center gap-2 mb-2">
-                        <Clock className="h-4 w-4 text-amber-500" />
-                        <p className="text-sm font-medium text-gray-600">Time Saved</p>
-                      </div>
-                      <p className="text-2xl font-bold text-amber-500">{analytics.timeSaved}h</p>
-                    </CardContent>
-                  </Card>
-
-                  {/* Messages */}
-                  <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
-                    <CardContent className="p-4">
-                      <div className="flex items-center gap-2 mb-2">
-                        <MessageSquare className="h-4 w-4 text-purple-500" />
-                        <p className="text-sm font-medium text-gray-600">Messages</p>
-                      </div>
-                      <p className="text-2xl font-bold text-purple-500">{analytics.messages}</p>
-                    </CardContent>
-                  </Card>
-                </div>
-              </TabsContent>
-            </div>
-          </Tabs>
-        </div>
-
-        {/* My Agents Section - Using new LinkedIn-style layout */}
-        <div className="mb-8 sm:mb-16">
-          <div className="flex justify-between items-center mb-4">
-            <h2 className="text-lg sm:text-xl font-bold">My active agents</h2>
-            {activeAgents.length > 0 && (
-              <Button 
-                variant="outline" 
-                onClick={() => navigate("/agents")}
-                className="text-xs sm:text-sm"
-              >
-                View all
-              </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={(e) => openAgentChat(e, agent.id)}
+                              className="text-gray-600 hover:text-gray-800"
+                              title="Preview agent"
+                            >
+                              <ExternalLink className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
             )}
           </div>
-          
-          {isLoadingAgents ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {[1, 2, 3, 4].map((i) => (
-                <Card key={i} className="h-64 border border-gray-200">
-                  <div className="h-20 w-full bg-gray-100"></div>
-                  <CardContent className="p-5">
-                    <div className="flex items-center gap-6">
-                      <div className="h-20 w-20 bg-gray-100 rounded-full"></div>
-                      <div className="flex-1 space-y-3">
-                        <div className="h-6 bg-gray-100 rounded w-48"></div>
-                        <div className="h-4 bg-gray-100 rounded w-32"></div>
-                        <div className="flex gap-4">
-                          <div className="h-4 bg-gray-100 rounded w-20"></div>
-                          <div className="h-4 bg-gray-100 rounded w-20"></div>
-                          <div className="h-4 bg-gray-100 rounded w-20"></div>
-                        </div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          ) : activeAgents.length === 0 ? (
-            <Card>
-              <CardContent className="py-8 sm:py-12">
-                <EmptyState
-                  icon={Users}
-                  title="No active agents yet"
-                  description="Create your first AI agent to automate customer interactions and provide valuable assistance."
-                  action={
-                    <Button onClick={openAgentCreationModal}>
-                      <Plus className="mr-2 h-4 w-4" />
-                      Create Agent
-                    </Button>
-                  }
-                />
-              </CardContent>
-            </Card>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {activeAgents.map((agent) => {
-                const stats = agentStats[agent.id] || { total: 0, last30Days: 0, last24Hours: 0 };
-                const gradientClass = getAgentGradient(agent.id);
 
-                return (
-                  <Card 
-                    key={agent.id} 
-                    className="group hover:shadow-md transition-all duration-300 cursor-pointer border border-gray-200 hover:border-gray-300 overflow-hidden"
-                    onClick={() => handleNavigateToDetail(agent.id)}
-                  >
-                    {/* Colored banner */}
-                    <div className={`h-20 w-full ${gradientClass.replace('bg-gradient-to-br', 'bg-gradient-to-r')}`}></div>
-                    
-                    <CardContent className="p-5 relative">
-                      {/* Avatar overlapping banner */}
-                      <div className="absolute -top-12 left-5">
-                        <div className={`relative p-0.5 rounded-full ${gradientClass}`}>
-                          <Avatar className="h-32 w-32 border-2 border-white">
-                            <AvatarImage src={agent.avatar_url || ""} />
-                            <AvatarFallback 
-                              className="text-xl font-bold text-white"
-                              style={{ backgroundColor: `${getConsistentColor(agent.id)}80` }}
-                            >
-                              {getInitials(agent.agent_name || agent.title)}
-                            </AvatarFallback>
-                          </Avatar>
-                        </div>
-                      </div>
-
-                      {/* Content - left aligned */}
-                      <div className="text-left">
-                        {/* Avatar and Agent Info Row */}
-                        <div className="flex items-center gap-6 mb-8">
-                          {/* Space for avatar (since it's positioned absolute) */}
-                          <div className="w-32 flex-shrink-0"></div>
-                          
-                          {/* Agent Info Column */}
-                          <div className="flex-1 min-w-0">
-                            {/* Main Title (Agent Name) */}
-                            <h3 className="text-2xl font-bold text-gray-900 truncate">
-                              {agent.agent_name || "Set a name"}
-                            </h3>
-                            
-                            {/* Subtitle (Title/Description) */}
-                            <p className="text-base text-gray-600 truncate">
-                              {agent.title || "Set a title"}
-                            </p>
-                          </div>
-                        </div>
-
-                        {/* Stats without header */}
-                        <div className="mb-8">
-                          <div className="grid grid-cols-3 gap-3">
-                            <div>
-                              <div className="text-sm text-gray-500 mb-1">Total conv.</div>
-                              <div className="text-base font-medium text-gray-900">{stats.total}</div>
-                            </div>
-                            <div>
-                              <div className="text-sm text-gray-500 mb-1">Last 30 days</div>
-                              <div className="text-base font-medium text-gray-900">{stats.last30Days}</div>
-                            </div>
-                            <div>
-                              <div className="text-sm text-gray-500 mb-1">Last 24h</div>
-                              <div className="text-base font-medium text-gray-900">{stats.last24Hours}</div>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Action Buttons */}
-                        <div className="flex gap-2">
-                          <Button
-                            onClick={(e) => handleViewConversations(e, agent.id)}
-                            variant="outline"
-                            size="sm"
-                          >
-                            View Conversations
-                          </Button>
-                          
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={(e) => copyAgentLink(e, agent.id)}
-                            className="text-gray-600 hover:text-gray-800"
-                            title="Copy agent link"
-                          >
-                            <Copy className="h-4 w-4" />
-                          </Button>
-
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={(e) => openAgentChat(e, agent.id)}
-                            className="text-gray-600 hover:text-gray-800"
-                            title="Preview agent"
-                          >
-                            <ExternalLink className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          )}
+          {/* Agent Creation Modal */}
+          <AgentCreationModal 
+            isOpen={isAgentCreationModalOpen} 
+            onClose={() => setIsAgentCreationModalOpen(false)} 
+          />
         </div>
-
-        {/* Agent Creation Modal */}
-        <AgentCreationModal 
-          isOpen={isAgentCreationModalOpen} 
-          onClose={() => setIsAgentCreationModalOpen(false)} 
-        />
       </div>
     </MainLayout>
   );

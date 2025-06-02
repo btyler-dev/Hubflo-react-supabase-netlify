@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from "react";
-import { MessageSquare, Search, Info, User, Calendar, ClipboardList, ChevronDown, Filter, Mail, ArrowRight, Tag, Clock, FileText, AlertTriangle, Phone } from "lucide-react";
+import { MessageSquare, Search, Info, User, Calendar, ClipboardList, ChevronDown, Filter, Mail, ArrowRight, Tag, Clock, FileText, AlertTriangle, Phone, Bot } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Spinner } from "@/components/ui/spinner";
@@ -19,6 +19,9 @@ import ReactMarkdown from 'react-markdown';
 import { inboxService } from "@/services/inboxService";
 import { useAuth } from "@/contexts/AuthContext";
 import { Tables } from "@/types/database.types";
+import { ConversationStatus, defaultVisibleStatuses } from "@/types/conversation";
+import { StatusFilter } from "@/components/ui/status-filter";
+import { StatusDropdown } from "@/components/ui/status-dropdown";
 import MainLayout from "@/components/layout/MainLayout";
 import PageHeader from "@/components/layout/PageHeader";
 import { supabase } from "@/integrations/supabase/client";
@@ -37,7 +40,7 @@ const colors = {
     formFieldCard: "bg-white shadow-sm",
     summaryBg: "bg-emerald-50",
     summaryIcon: "bg-emerald-100 text-emerald-600",
-    selectedConversation: "border-l-2 border-indigo-500 bg-indigo-50",
+    selectedConversation: "border-l-2 border-blue-500 bg-blue-50",
     conversationHover: "hover:bg-slate-50",
     messageCount: "bg-indigo-100 text-indigo-700"
 };
@@ -66,6 +69,7 @@ export type Conversation = Partial<Tables<"conversations">> & {
     sentiment?: "positive" | "neutral" | "negative" | "unknown" | null;
     user_type?: "lead" | "client" | "unknown" | null;
     estimated_time_saved?: number | null;
+    status?: ConversationStatus | null; // Add status field
     // Extraction status fields
     extracted_fields_status?: "success" | "fail" | null;
     extracted_information_status?: "success" | "fail" | null;
@@ -324,6 +328,7 @@ const InboxNew = () => {
     const [userTypeFilter, setUserTypeFilter] = useState<"all" | "leads" | "clients">("all");
     const [sentimentFilter, setSentimentFilter] = useState<string>("all");
     const [showHighPriority, setShowHighPriority] = useState(false);
+    const [statusFilter, setStatusFilter] = useState<ConversationStatus[]>(defaultVisibleStatuses);
 
     // Parse URL query parameters for agent filtering
     useEffect(() => {
@@ -606,6 +611,11 @@ const InboxNew = () => {
                 }
                 return true;
             })
+            // Filter by status
+            .filter(conv => {
+                const convStatus = conv.status || 'open'; // Default to 'open' if no status
+                return statusFilter.includes(convStatus as ConversationStatus);
+            })
             // Then apply search term filter
             .filter(conv => {
                 if (!searchTerm) return true;
@@ -619,7 +629,7 @@ const InboxNew = () => {
 
                 return summaryMatch || fieldMatch || false;
             });
-    }, [conversations, selectedAgentId, userTypeFilter, sentimentFilter, showHighPriority, searchTerm]);
+    }, [conversations, selectedAgentId, userTypeFilter, sentimentFilter, showHighPriority, searchTerm, statusFilter]);
 
     // Listen for real-time updates to conversations
     useEffect(() => {
@@ -672,14 +682,13 @@ const InboxNew = () => {
 
     return (
         <MainLayout>
-            <div className="flex flex-col h-full">
-                {/* Fixed PageHeader */}
-                <div className="flex-shrink-0 sticky top-0 z-10 bg-white border-b">
-                    <PageHeader title="Inbox" />
-                </div>
-                
+            {/* Fixed PageHeader */}
+            <PageHeader title="Inbox" />
+            
+            {/* Scrollable content area */}
+            <div className="flex flex-col flex-1 overflow-hidden">
                 {/* Fixed Filter Row */}
-                <div className="flex-shrink-0 sticky top-[73px] z-10 bg-white border-b">
+                <div className="flex-shrink-0 bg-white border-b">
                     <div className="px-6 py-4">
                         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                             {/* Filters and Search - Left side on desktop, stacked on mobile */}
@@ -722,6 +731,12 @@ const InboxNew = () => {
                                     </TabsList>
                                 </Tabs>
 
+                                {/* Status Filter */}
+                                <StatusFilter
+                                    selectedStatuses={statusFilter}
+                                    onStatusChange={setStatusFilter}
+                                />
+
                                 {/* High Priority Filter */}
                                 <Button
                                     variant={showHighPriority ? "default" : "outline"}
@@ -761,7 +776,8 @@ const InboxNew = () => {
                     </div>
                 </div>
 
-                <div className="flex w-full flex-1" style={{ height: 'calc(100vh - 73px - 72px - 73px)' }}>
+                {/* Main content area with proper flex structure */}
+                <div className="flex flex-1 overflow-hidden">
                     {/* Left column - Conversation list (25% on desktop, full width on mobile if no conversation selected) */}
                     <div className={`${
                         selectedConversationId 
@@ -787,16 +803,8 @@ const InboxNew = () => {
                                 </div>
                             ) : (
                                 <div className="flex flex-col h-full">
-                                    {/* Simple header row */}
-                                    <div className="flex-shrink-0 bg-gray-50 border-b px-4 py-2">
-                                        <div className="flex items-center justify-between">
-                                            <span className="text-xs font-medium text-[#667085]">Name</span>
-                                            <span className="text-xs font-medium text-[#667085]">Created</span>
-                                        </div>
-                                    </div>
-                                    
                                     {/* Conversation list */}
-                                    <div className="flex-1 overflow-auto divide-y divide-slate-100">
+                                    <div className="flex-1 overflow-auto divide-y divide-slate-200">
                                         {filteredConversations.map((conversation) => (
                                             <div
                                                 key={conversation.id}
@@ -886,23 +894,43 @@ const InboxNew = () => {
                                         
                                         <div>
                                             <div className="flex items-center">
-                                                <h3 className="text-xl font-bold mb-1" style={{ color: "#0a2472" }}>
+                                                <h3 className="text-xl font-bold mb-1 text-slate-900">
                                                     {conversationInfo?.user_name || "User"}
                                                 </h3>
-                                                <span className="ml-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                                                    {conversationInfo?.agent_name || "Agent"}{conversationInfo?.title ? ` - ${conversationInfo.title}` : ""}
-                                                </span>
                                             </div>
-                                            <div className="text-xs text-slate-500 flex items-center gap-2">
+                                            <div className="text-xs text-slate-500 flex items-center gap-4">
                                                 <span className="flex items-center gap-1">
                                                     <Calendar className="h-3 w-3" />
                                                     {format(new Date(conversationInfo?.created_at || new Date()), 'MMM d, yyyy')}
+                                                </span>
+                                                <span className="flex items-center gap-1">
+                                                    <Bot className="h-3 w-3" />
+                                                    {conversationInfo?.agent_name || "Agent"}
                                                 </span>
                                             </div>
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-2">
-                                        {/* Only show status if conversation is not completed */}
+                                        {/* Status Dropdown */}
+                                        {conversationInfo?.id && (
+                                            <StatusDropdown
+                                                conversationId={conversationInfo.id}
+                                                currentStatus={conversationInfo.status}
+                                                onStatusChange={(newStatus) => {
+                                                    // Update local state
+                                                    setConversationInfo(prev => prev ? { ...prev, status: newStatus } : null);
+                                                    // Update conversations list
+                                                    setConversations(prev => prev.map(conv => 
+                                                        conv.id === conversationInfo.id 
+                                                            ? { ...conv, status: newStatus }
+                                                            : conv
+                                                    ));
+                                                }}
+                                                size="sm"
+                                            />
+                                        )}
+                                        
+                                        {/* Only show state if conversation is not completed */}
                                         {conversationInfo?.state !== 'completed' && (
                                             <span className="inline-block px-2 py-0.5 rounded-full text-xs font-medium capitalize bg-amber-100 text-amber-800">
                                                 in progress

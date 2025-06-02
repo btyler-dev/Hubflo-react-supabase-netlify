@@ -372,238 +372,242 @@ const AgentList = () => {
 
   return (
     <MainLayout>
+      {/* Fixed PageHeader */}
       <PageHeader title="Agents" />
       
-      <div className="container mx-auto py-6 max-w-[56rem]">
-        <div className="flex justify-between items-center mb-6">
-          <div className="flex items-center gap-4">
-            <h1 className="text-2xl font-semibold">My Agents</h1>
+      {/* Scrollable content area */}
+      <div className="flex-1 overflow-auto">
+        <div className="container mx-auto py-6 max-w-[56rem]">
+          <div className="flex justify-between items-center mb-6">
+            <div className="flex items-center gap-4">
+              <h1 className="text-2xl font-semibold">My Agents</h1>
+            </div>
+            
+            <Button
+              onClick={() => setIsCreateModalOpen(true)}
+              disabled={!organization}
+              size="sm"
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              Create New Agent
+            </Button>
           </div>
-          
-          <Button
-            onClick={() => setIsCreateModalOpen(true)}
-            disabled={!organization}
-            size="sm"
-          >
-            <Plus className="mr-2 h-4 w-4" />
-            Create New Agent
-          </Button>
-        </div>
 
-        {/* Organization Error Alert */}
-        {organizationError && (
-          <Alert className="mb-6">
-            <AlertCircle className="h-4 w-4" />
-            <AlertTitle>Organization Setup Required</AlertTitle>
-            <AlertDescription className="flex flex-col gap-2">
-              <span>{organizationError}</span>
-              <Button onClick={handleSetupOrganization} size="sm" className="w-fit">
-                Set up organization
-              </Button>
-            </AlertDescription>
-          </Alert>
-        )}
+          {/* Organization Error Alert */}
+          {organizationError && (
+            <Alert className="mb-6">
+              <AlertCircle className="h-4 w-4" />
+              <AlertTitle>Organization Setup Required</AlertTitle>
+              <AlertDescription className="flex flex-col gap-2">
+                <span>{organizationError}</span>
+                <Button onClick={handleSetupOrganization} size="sm" className="w-fit">
+                  Set up organization
+                </Button>
+              </AlertDescription>
+            </Alert>
+          )}
 
-        {/* Main Content */}
-        {isLoading ? (
-          <div className="space-y-4">
-            {[...Array(6)].map((_, i) => (
-              <Card key={i} className="h-32 border border-gray-200">
-                <CardContent className="p-5">
-                  <div className="flex items-center gap-6">
-                    <div className="h-20 w-20 bg-gray-100 rounded-full"></div>
-                    <div className="flex-1 space-y-3">
-                      <div className="h-6 bg-gray-100 rounded w-48"></div>
-                      <div className="h-4 bg-gray-100 rounded w-32"></div>
-                      <div className="flex gap-4">
-                        <div className="h-4 bg-gray-100 rounded w-20"></div>
-                        <div className="h-4 bg-gray-100 rounded w-20"></div>
-                        <div className="h-4 bg-gray-100 rounded w-20"></div>
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        ) : organizationError ? null : agents.length === 0 ? (
-          <Card className="bg-muted/50">
-            <CardContent className="py-12 flex flex-col items-center justify-center">
-              <Building className="h-12 w-12 text-muted-foreground mb-4" />
-              <h3 className="text-xl font-semibold mb-2">No agents yet</h3>
-              <p className="text-muted-foreground mb-6 text-center max-w-md">
-                Create your first AI agent to help automate customer interactions and provide valuable assistance.
-              </p>
-              <Button onClick={() => setIsCreateModalOpen(true)} disabled={!organization}>
-                <Plus className="mr-2 h-4 w-4" />
-                Create New Agent
-              </Button>
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {agents.map((agent) => {
-              const stats = agentStats[agent.id] || { total: 0, last30Days: 0, last24Hours: 0 };
-              const isActive = agent.is_active;
-              const gradientClass = getAgentGradient(agent.id);
-
-              return (
-                <Card 
-                  key={agent.id} 
-                  className="group hover:shadow-md transition-all duration-300 cursor-pointer border border-gray-200 hover:border-gray-300 overflow-hidden"
-                  onClick={() => handleNavigateToDetail(agent.id)}
-                >
-                  {/* Colored banner */}
-                  <div className={`h-20 w-full ${gradientClass.replace('bg-gradient-to-br', 'bg-gradient-to-r')}`}></div>
-                  
-                  <CardContent className="p-5 relative">
-                    {/* Avatar overlapping banner */}
-                    <div className="absolute -top-12 left-5">
-                      <div className={`relative p-0.5 rounded-full ${gradientClass}`}>
-                        <Avatar className="h-32 w-32 border-2 border-white">
-                          <AvatarImage src={agent.avatar_url || ""} />
-                          <AvatarFallback 
-                            className="text-xl font-bold text-white"
-                            style={{ backgroundColor: `${getConsistentColor(agent.id)}80` }}
-                          >
-                            {getInitials(agent.agent_name || agent.title)}
-                          </AvatarFallback>
-                        </Avatar>
-                      </div>
-                    </div>
-
-                    {/* Content - left aligned */}
-                    <div className="text-left">
-                      {/* Avatar and Agent Info Row */}
-                      <div className="flex items-center gap-6 mb-8">
-                        {/* Space for avatar (since it's positioned absolute) */}
-                        <div className="w-32 flex-shrink-0"></div>
-                        
-                        {/* Agent Info Column */}
-                        <div className="flex-1 min-w-0">
-                          {/* Main Title (Agent Name) */}
-                          <h3 className="text-2xl font-bold text-gray-900 truncate">
-                            {agent.agent_name || "Set a name"}
-                          </h3>
-                          
-                          {/* Subtitle (Title/Description) */}
-                          <p className="text-base text-gray-600 truncate">
-                            {agent.title || "Set a title"}
-                          </p>
+          {/* Main Content */}
+          {isLoading ? (
+            <div className="space-y-4">
+              {[...Array(6)].map((_, i) => (
+                <Card key={i} className="h-32 border border-gray-200">
+                  <CardContent className="p-5">
+                    <div className="flex items-center gap-6">
+                      <div className="h-20 w-20 bg-gray-100 rounded-full"></div>
+                      <div className="flex-1 space-y-3">
+                        <div className="h-6 bg-gray-100 rounded w-48"></div>
+                        <div className="h-4 bg-gray-100 rounded w-32"></div>
+                        <div className="flex gap-4">
+                          <div className="h-4 bg-gray-100 rounded w-20"></div>
+                          <div className="h-4 bg-gray-100 rounded w-20"></div>
+                          <div className="h-4 bg-gray-100 rounded w-20"></div>
                         </div>
-                      </div>
-
-                      {/* Stats without header */}
-                      <div className="mb-8">
-                        <div className="grid grid-cols-3 gap-3">
-                          <div>
-                            <div className="text-sm text-gray-500 mb-1">Total conv.</div>
-                            <div className="text-base font-medium text-gray-900">{stats.total}</div>
-                          </div>
-                          <div>
-                            <div className="text-sm text-gray-500 mb-1">Last 30 days</div>
-                            <div className="text-base font-medium text-gray-900">{stats.last30Days}</div>
-                          </div>
-                          <div>
-                            <div className="text-sm text-gray-500 mb-1">Last 24h</div>
-                            <div className="text-base font-medium text-gray-900">{stats.last24Hours}</div>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Action Buttons */}
-                      <div className="flex gap-2">
-                        <Button
-                          onClick={(e) => handleViewConversations(e, agent.id)}
-                          variant="outline"
-                          size="sm"
-                        >
-                          View Conversations
-                        </Button>
-                        
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={(e) => copyAgentLink(e, agent.id)}
-                          className="text-gray-600 hover:text-gray-800"
-                          title="Copy agent link"
-                        >
-                          <Copy className="h-4 w-4" />
-                        </Button>
-
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={(e) => openAgentChat(e, agent.id)}
-                          className="text-gray-600 hover:text-gray-800"
-                          title="Preview agent"
-                        >
-                          <ExternalLink className="h-4 w-4" />
-                        </Button>
                       </div>
                     </div>
                   </CardContent>
                 </Card>
-              );
-            })}
-          </div>
-        )}
-
-        {/* Delete Dialog */}
-        <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Delete Agent</DialogTitle>
-              <DialogDescription>
-                This action cannot be undone. This will permanently delete the agent and all its conversations.
-                <br /><br />
-                Please type <strong>delete</strong> to confirm.
-              </DialogDescription>
-            </DialogHeader>
-            
-            <div className="py-4">
-              <Label htmlFor="deleteConfirm" className="text-sm font-medium">
-                Type "delete" to confirm:
-              </Label>
-              <Input
-                id="deleteConfirm"
-                value={deleteConfirmText}
-                onChange={handleDeleteConfirmChange}
-                placeholder="delete"
-                className="mt-2"
-                disabled={isDeleting}
-              />
+              ))}
             </div>
+          ) : organizationError ? null : agents.length === 0 ? (
+            <Card className="bg-muted/50">
+              <CardContent className="py-12 flex flex-col items-center justify-center">
+                <Building className="h-12 w-12 text-muted-foreground mb-4" />
+                <h3 className="text-xl font-semibold mb-2">No agents yet</h3>
+                <p className="text-muted-foreground mb-6 text-center max-w-md">
+                  Create your first AI agent to help automate customer interactions and provide valuable assistance.
+                </p>
+                <Button onClick={() => setIsCreateModalOpen(true)} disabled={!organization}>
+                  <Plus className="mr-2 h-4 w-4" />
+                  Create New Agent
+                </Button>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {agents.map((agent) => {
+                const stats = agentStats[agent.id] || { total: 0, last30Days: 0, last24Hours: 0 };
+                const isActive = agent.is_active;
+                const gradientClass = getAgentGradient(agent.id);
 
-            <DialogFooter>
-              <Button
-                variant="outline"
-                onClick={() => setIsDeleteDialogOpen(false)}
-                disabled={isDeleting}
-              >
-                Cancel
-              </Button>
-              <Button
-                variant="destructive"
-                onClick={handleDelete}
-                disabled={isDeleteButtonDisabled || isDeleting}
-                className="bg-red-600 hover:bg-red-700 text-white"
-              >
-                {isDeleting ? (
-                  <>
-                    <div className="h-4 w-4 mr-2 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
-                    Deleting...
-                  </>
-                ) : "Delete Agent"}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+                return (
+                  <Card 
+                    key={agent.id} 
+                    className="group hover:shadow-md transition-all duration-300 cursor-pointer border border-gray-200 hover:border-gray-300 overflow-hidden"
+                    onClick={() => handleNavigateToDetail(agent.id)}
+                  >
+                    {/* Colored banner */}
+                    <div className={`h-20 w-full ${gradientClass.replace('bg-gradient-to-br', 'bg-gradient-to-r')}`}></div>
+                    
+                    <CardContent className="p-5 relative">
+                      {/* Avatar overlapping banner */}
+                      <div className="absolute -top-12 left-5">
+                        <div className={`relative p-0.5 rounded-full ${gradientClass}`}>
+                          <Avatar className="h-32 w-32 border-2 border-white">
+                            <AvatarImage src={agent.avatar_url || ""} />
+                            <AvatarFallback 
+                              className="text-xl font-bold text-white"
+                              style={{ backgroundColor: `${getConsistentColor(agent.id)}80` }}
+                            >
+                              {getInitials(agent.agent_name || agent.title)}
+                            </AvatarFallback>
+                          </Avatar>
+                        </div>
+                      </div>
 
-        <AgentCreationModal 
-          isOpen={isCreateModalOpen} 
-          onClose={() => setIsCreateModalOpen(false)} 
-        />
+                      {/* Content - left aligned */}
+                      <div className="text-left">
+                        {/* Avatar and Agent Info Row */}
+                        <div className="flex items-center gap-6 mb-8">
+                          {/* Space for avatar (since it's positioned absolute) */}
+                          <div className="w-32 flex-shrink-0"></div>
+                          
+                          {/* Agent Info Column */}
+                          <div className="flex-1 min-w-0">
+                            {/* Main Title (Agent Name) */}
+                            <h3 className="text-2xl font-bold text-gray-900 truncate">
+                              {agent.agent_name || "Set a name"}
+                            </h3>
+                            
+                            {/* Subtitle (Title/Description) */}
+                            <p className="text-base text-gray-600 truncate">
+                              {agent.title || "Set a title"}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Stats without header */}
+                        <div className="mb-8">
+                          <div className="grid grid-cols-3 gap-3">
+                            <div>
+                              <div className="text-sm text-gray-500 mb-1">Total conv.</div>
+                              <div className="text-base font-medium text-gray-900">{stats.total}</div>
+                            </div>
+                            <div>
+                              <div className="text-sm text-gray-500 mb-1">Last 30 days</div>
+                              <div className="text-base font-medium text-gray-900">{stats.last30Days}</div>
+                            </div>
+                            <div>
+                              <div className="text-sm text-gray-500 mb-1">Last 24h</div>
+                              <div className="text-base font-medium text-gray-900">{stats.last24Hours}</div>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Action Buttons */}
+                        <div className="flex gap-2">
+                          <Button
+                            onClick={(e) => handleViewConversations(e, agent.id)}
+                            variant="outline"
+                            size="sm"
+                          >
+                            View Conversations
+                          </Button>
+                          
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={(e) => copyAgentLink(e, agent.id)}
+                            className="text-gray-600 hover:text-gray-800"
+                            title="Copy agent link"
+                          >
+                            <Copy className="h-4 w-4" />
+                          </Button>
+
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={(e) => openAgentChat(e, agent.id)}
+                            className="text-gray-600 hover:text-gray-800"
+                            title="Preview agent"
+                          >
+                            <ExternalLink className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Delete Dialog */}
+          <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Delete Agent</DialogTitle>
+                <DialogDescription>
+                  This action cannot be undone. This will permanently delete the agent and all its conversations.
+                  <br /><br />
+                  Please type <strong>delete</strong> to confirm.
+                </DialogDescription>
+              </DialogHeader>
+              
+              <div className="py-4">
+                <Label htmlFor="deleteConfirm" className="text-sm font-medium">
+                  Type "delete" to confirm:
+                </Label>
+                <Input
+                  id="deleteConfirm"
+                  value={deleteConfirmText}
+                  onChange={handleDeleteConfirmChange}
+                  placeholder="delete"
+                  className="mt-2"
+                  disabled={isDeleting}
+                />
+              </div>
+
+              <DialogFooter>
+                <Button
+                  variant="outline"
+                  onClick={() => setIsDeleteDialogOpen(false)}
+                  disabled={isDeleting}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  variant="destructive"
+                  onClick={handleDelete}
+                  disabled={isDeleteButtonDisabled || isDeleting}
+                  className="bg-red-600 hover:bg-red-700 text-white"
+                >
+                  {isDeleting ? (
+                    <>
+                      <div className="h-4 w-4 mr-2 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
+                      Deleting...
+                    </>
+                  ) : "Delete Agent"}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+
+          <AgentCreationModal 
+            isOpen={isCreateModalOpen} 
+            onClose={() => setIsCreateModalOpen(false)} 
+          />
+        </div>
       </div>
     </MainLayout>
   );

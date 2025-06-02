@@ -438,6 +438,7 @@ export type Database = {
           priority: string | null
           sentiment: string | null
           state: string
+          status: string | null
           summary: string | null
           tags: string[] | null
           updated_at: string
@@ -458,6 +459,7 @@ export type Database = {
           priority?: string | null
           sentiment?: string | null
           state?: string
+          status?: string | null
           summary?: string | null
           tags?: string[] | null
           updated_at?: string
@@ -478,6 +480,7 @@ export type Database = {
           priority?: string | null
           sentiment?: string | null
           state?: string
+          status?: string | null
           summary?: string | null
           tags?: string[] | null
           updated_at?: string

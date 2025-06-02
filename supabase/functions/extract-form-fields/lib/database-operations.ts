@@ -50,6 +50,7 @@ export async function updateConversationData(
       updateData.sentiment = analytics.sentiment;
       updateData.user_type = analytics.user_type;
       updateData.estimated_time_saved = analytics.estimated_time_saved;
+      updateData.status = analytics.status;
     }
 
     logger.info("Preparing database update", "DATABASE", {
