@@ -16,14 +16,14 @@ if [ -n "$MIGRATION_FILES" ]; then
   fi
   
   echo "✅ Migration commit detected and processed!"
-fi
-
+  fi
+  
 # Basic sanity check - only block extremely long commit messages
 VERY_LONG_REGEX='^.{1,200}$'
 if ! grep -qE "$VERY_LONG_REGEX" "$1"; then
   echo "⚠️  Commit message is very long (200+ characters)."
   echo "💡 Consider keeping it concise for better readability."
   echo "✅ Proceeding anyway..."
-fi
+  fi
 
 echo "✅ Commit message validation completed!"
