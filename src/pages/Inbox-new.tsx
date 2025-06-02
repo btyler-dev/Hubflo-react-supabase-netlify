@@ -19,6 +19,9 @@ import ReactMarkdown from 'react-markdown';
 import { inboxService } from "@/services/inboxService";
 import { useAuth } from "@/contexts/AuthContext";
 import { Tables } from "@/types/database.types";
+import { ConversationStatus, defaultVisibleStatuses } from "@/types/conversation";
+import { StatusFilter } from "@/components/ui/status-filter";
+import { StatusDropdown } from "@/components/ui/status-dropdown";
 import MainLayout from "@/components/layout/MainLayout";
 import PageHeader from "@/components/layout/PageHeader";
 import { supabase } from "@/integrations/supabase/client";
@@ -66,6 +69,7 @@ export type Conversation = Partial<Tables<"conversations">> & {
     sentiment?: "positive" | "neutral" | "negative" | "unknown" | null;
     user_type?: "lead" | "client" | "unknown" | null;
     estimated_time_saved?: number | null;
+    status?: ConversationStatus | null; // Add status field
     // Extraction status fields
     extracted_fields_status?: "success" | "fail" | null;
     extracted_information_status?: "success" | "fail" | null;
@@ -324,6 +328,7 @@ const InboxNew = () => {
     const [userTypeFilter, setUserTypeFilter] = useState<"all" | "leads" | "clients">("all");
     const [sentimentFilter, setSentimentFilter] = useState<string>("all");
     const [showHighPriority, setShowHighPriority] = useState(false);
+    const [statusFilter, setStatusFilter] = useState<ConversationStatus[]>(defaultVisibleStatuses);
 
     // Parse URL query parameters for agent filtering
     useEffect(() => {
@@ -606,6 +611,11 @@ const InboxNew = () => {
                 }
                 return true;
             })
+            // Filter by status
+            .filter(conv => {
+                const convStatus = conv.status || 'open'; // Default to 'open' if no status
+                return statusFilter.includes(convStatus as ConversationStatus);
+            })
             // Then apply search term filter
             .filter(conv => {
                 if (!searchTerm) return true;
@@ -619,7 +629,7 @@ const InboxNew = () => {
 
                 return summaryMatch || fieldMatch || false;
             });
-    }, [conversations, selectedAgentId, userTypeFilter, sentimentFilter, showHighPriority, searchTerm]);
+    }, [conversations, selectedAgentId, userTypeFilter, sentimentFilter, showHighPriority, searchTerm, statusFilter]);
 
     // Listen for real-time updates to conversations
     useEffect(() => {
@@ -722,6 +732,12 @@ const InboxNew = () => {
                                     </TabsList>
                                 </Tabs>
 
+                                {/* Status Filter */}
+                                <StatusFilter
+                                    selectedStatuses={statusFilter}
+                                    onStatusChange={setStatusFilter}
+                                />
+
                                 {/* High Priority Filter */}
                                 <Button
                                     variant={showHighPriority ? "default" : "outline"}
@@ -796,7 +812,7 @@ const InboxNew = () => {
                                     </div>
                                     
                                     {/* Conversation list */}
-                                    <div className="flex-1 overflow-auto divide-y divide-slate-100">
+                                    <div className="flex-1 overflow-auto divide-y divide-slate-200">
                                         {filteredConversations.map((conversation) => (
                                             <div
                                                 key={conversation.id}
@@ -902,7 +918,26 @@ const InboxNew = () => {
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-2">
-                                        {/* Only show status if conversation is not completed */}
+                                        {/* Status Dropdown */}
+                                        {conversationInfo?.id && (
+                                            <StatusDropdown
+                                                conversationId={conversationInfo.id}
+                                                currentStatus={conversationInfo.status}
+                                                onStatusChange={(newStatus) => {
+                                                    // Update local state
+                                                    setConversationInfo(prev => prev ? { ...prev, status: newStatus } : null);
+                                                    // Update conversations list
+                                                    setConversations(prev => prev.map(conv => 
+                                                        conv.id === conversationInfo.id 
+                                                            ? { ...conv, status: newStatus }
+                                                            : conv
+                                                    ));
+                                                }}
+                                                size="sm"
+                                            />
+                                        )}
+                                        
+                                        {/* Only show state if conversation is not completed */}
                                         {conversationInfo?.state !== 'completed' && (
                                             <span className="inline-block px-2 py-0.5 rounded-full text-xs font-medium capitalize bg-amber-100 text-amber-800">
                                                 in progress

@@ -12,7 +12,8 @@ const conversationAnalysisSchema = z.object({
   tags: z.array(z.string()).default([]),
   sentiment: z.enum(["positive", "neutral", "negative", "unknown"]).default("unknown"),
   user_type: z.enum(["lead", "client", "unknown"]).default("unknown"),
-  estimated_time_saved: z.number().int().min(0).nullable()
+  estimated_time_saved: z.number().int().min(0).nullable(),
+  status: z.enum(["open", "action_required", "in_progress", "closed", "archived"]).nullable()
 });
 
 /**
@@ -59,9 +60,14 @@ const conversationAnalysisOpenAISchema = {
       type: ["integer", "null"],
       minimum: 0,
       description: "Estimated time saved for the user in minutes. Can be null if not applicable."
+    },
+    status: {
+      type: ["string", "null"],
+      enum: ["open", "action_required", "in_progress", "closed", "archived", null],
+      description: "Business workflow status. Use 'action_required' for urgent follow-ups, 'archived' for irrelevant/test conversations, or null for normal conversations (defaults to 'open')."
     }
   },
-  required: ["priority", "next_step", "intent", "summary", "tags", "sentiment", "user_type", "estimated_time_saved"],
+  required: ["priority", "next_step", "intent", "summary", "tags", "sentiment", "user_type", "estimated_time_saved", "status"],
   additionalProperties: false
 };
 
@@ -78,6 +84,16 @@ function buildAnalysisPrompt(): string {
 - high: Sales opportunities, important requests, escalations
 - medium: Standard support requests, feature questions
 - low: General inquiries, casual conversations, pleasantries
+
+**STATUS CLASSIFICATION:**
+- "action_required": The user needs immediate follow-up action or assistance (e.g., urgent support request, sales opportunity that needs immediate response, customer waiting for callback, escalated issue)
+- "archived": Conversation is clearly irrelevant, spam, test, or off-topic with no business value
+- null: Normal conversation that doesn't require immediate action and has business relevance (defaults to "open" in the system)
+
+**STATUS GUIDELINES:**
+- Be CONSERVATIVE with "action_required" - only use for truly urgent situations that need immediate human attention
+- Use "archived" only for obvious spam, tests, or completely irrelevant conversations
+- Use null for most conversations - this is the default and appropriate for normal business interactions
 
 **NEXT STEP IDENTIFICATION:**
 - Be specific and actionable (e.g., "Schedule demo call", "Send pricing proposal")
@@ -143,7 +159,8 @@ export async function analyzeConversation(
           tags: [],
           sentiment: null,
           user_type: null,
-          estimated_time_saved: null
+          estimated_time_saved: null,
+          status: null
         },
         success: true
       };
@@ -241,7 +258,8 @@ export async function analyzeConversation(
         tags: [],
         sentiment: null,
         user_type: null,
-        estimated_time_saved: null
+        estimated_time_saved: null,
+        status: null
       },
       success: false,
       error: error instanceof Error ? error.message : "Unknown error"

@@ -31,6 +31,9 @@ import {
   ArrowUp,
   ArrowDown,
 } from "lucide-react";
+import { ConversationStatus, defaultVisibleStatuses } from "@/types/conversation";
+import { StatusFilter } from "@/components/ui/status-filter";
+import { StatusDropdown } from "@/components/ui/status-dropdown";
 
 // Helper function to generate avatar background colors
 const getAvatarColor = (name: string) => {
@@ -162,7 +165,7 @@ const getUserTypeBadgeProps = (userType: string | null | undefined) => {
   }
 };
 
-type SortField = 'date' | 'type' | 'intent' | 'sentiment' | 'priority';
+type SortField = 'date' | 'type' | 'intent' | 'sentiment' | 'priority' | 'status';
 type SortDirection = 'asc' | 'desc' | null;
 
 export default function Contacts() {
@@ -172,6 +175,7 @@ export default function Contacts() {
   const [userTypeFilter, setUserTypeFilter] = useState<"all" | "leads" | "clients">("all");
   const [sentimentFilter, setSentimentFilter] = useState<string>("all");
   const [showHighPriority, setShowHighPriority] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<ConversationStatus[]>(defaultVisibleStatuses);
   const [sortField, setSortField] = useState<SortField | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>(null);
   
@@ -255,6 +259,12 @@ export default function Contacts() {
       );
     }
     
+    // Filter by status
+    filtered = filtered.filter(contact => {
+      const contactStatus = contact.status || 'open'; // Default to 'open' if no status
+      return statusFilter.includes(contactStatus as ConversationStatus);
+    });
+    
     // Sort contacts
     if (sortField && sortDirection) {
       filtered.sort((a, b) => {
@@ -283,6 +293,17 @@ export default function Contacts() {
             aValue = priorityOrder[a.priority as keyof typeof priorityOrder] || 0;
             bValue = priorityOrder[b.priority as keyof typeof priorityOrder] || 0;
             break;
+          case 'status':
+            const statusOrder = { 
+              action_required: 5, 
+              in_progress: 4, 
+              open: 3, 
+              closed: 2, 
+              archived: 1 
+            };
+            aValue = statusOrder[a.status as keyof typeof statusOrder] || 0;
+            bValue = statusOrder[b.status as keyof typeof statusOrder] || 0;
+            break;
           default:
             return 0;
         }
@@ -296,7 +317,7 @@ export default function Contacts() {
     }
     
     return filtered;
-  }, [contacts, searchTerm, userTypeFilter, sentimentFilter, showHighPriority, sortField, sortDirection]);
+  }, [contacts, searchTerm, userTypeFilter, sentimentFilter, showHighPriority, statusFilter, sortField, sortDirection]);
 
   // Handle contact selection for sidebar
   const handleContactClick = async (contact: Contact) => {
@@ -424,6 +445,12 @@ export default function Contacts() {
                 </TabsList>
               </Tabs>
 
+              {/* Status Filter */}
+              <StatusFilter
+                selectedStatuses={statusFilter}
+                onStatusChange={setStatusFilter}
+              />
+
               {/* High Priority Filter */}
               <Button
                 variant={showHighPriority ? "default" : "outline"}
@@ -520,6 +547,18 @@ export default function Contacts() {
                         </span>
                       </Button>
                     </TableHead>
+                    <TableHead className="min-w-[120px] text-xs font-medium text-[#667085] hidden lg:table-cell">
+                      <Button
+                        variant="ghost"
+                        onClick={() => handleSort('status')}
+                        className="h-auto p-0 text-xs font-medium text-[#667085] hover:bg-transparent hover:text-gray-900"
+                      >
+                        Status 
+                        <span className="ml-1 text-[#667085]">
+                          {getSortIcon('status')}
+                        </span>
+                      </Button>
+                    </TableHead>
                     <TableHead className="min-w-[200px] text-xs font-medium text-[#667085] hidden lg:table-cell">Next Steps</TableHead>
                     <TableHead className="min-w-[100px] text-xs font-medium text-[#667085] hidden md:table-cell">
                       <Button
@@ -538,7 +577,7 @@ export default function Contacts() {
                 </TableHeader>
                 <TableBody>
                   {filteredAndSortedContacts.map((contact, index) => (
-                    <TableRow key={`${contact.id}-${contact.conversation_id}-${index}`} className="hover:bg-gray-50 border-b border-gray-100">
+                    <TableRow key={`${contact.id}-${contact.conversation_id}-${index}`} className="hover:bg-gray-50 border-b border-gray-200">
                       {/* Name Column without Avatar and without phone */}
                       <TableCell className="py-4">
                         <div className="flex flex-col">
@@ -594,6 +633,23 @@ export default function Contacts() {
                         </div>
                       </TableCell>
 
+                      {/* Status Column - Hidden on mobile */}
+                      <TableCell className="py-4 hidden lg:table-cell">
+                        <StatusDropdown
+                          conversationId={contact.conversation_id}
+                          currentStatus={contact.status}
+                          onStatusChange={(newStatus) => {
+                            // Update the contacts state
+                            setContacts(prev => prev.map(c => 
+                              c.conversation_id === contact.conversation_id 
+                                ? { ...c, status: newStatus }
+                                : c
+                            ));
+                          }}
+                          size="sm"
+                        />
+                      </TableCell>
+
                       {/* Next Steps Column - Hidden on mobile */}
                       <TableCell className="py-4 hidden lg:table-cell">
                         <div className="text-sm text-gray-700 max-w-[200px] truncate" title={contact.next_step || ""}>
@@ -636,7 +692,7 @@ export default function Contacts() {
 
                   {filteredAndSortedContacts.length === 0 && !isLoading && (
                     <TableRow>
-                      <TableCell colSpan={8} className="text-center py-12">
+                      <TableCell colSpan={9} className="text-center py-12">
                         <p className="text-gray-500 text-lg">No contacts found</p>
                         <p className="text-gray-400 text-sm mt-2">
                           Try adjusting your search or filter criteria

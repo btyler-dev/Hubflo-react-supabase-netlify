@@ -90,6 +90,7 @@ export interface ConversationAnalytics {
   sentiment: "positive" | "neutral" | "negative" | "unknown" | null;
   user_type: "lead" | "client" | "unknown" | null;
   estimated_time_saved: number | null; // minutes
+  status: "open" | "action_required" | "in_progress" | "closed" | "archived" | null;
 }
 
 export interface ExtractionResult {
