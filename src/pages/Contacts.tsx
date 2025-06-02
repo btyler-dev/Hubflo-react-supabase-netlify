@@ -466,11 +466,11 @@ export default function Contacts() {
         {/* Scrollable Table Container */}
         <div className="flex-1 p-6 pt-6 overflow-hidden">
           <div className="bg-white rounded-lg border shadow-sm h-full flex flex-col">
-            {/* Table Header - Fixed */}
-            <div className="flex-shrink-0 overflow-x-auto">
+            {/* Scrollable Table with Fixed Header */}
+            <div className="flex-1 overflow-auto">
               <Table>
-                <TableHeader>
-                  <TableRow className="bg-gray-50 border-b">
+                <TableHeader className="sticky top-0 bg-gray-50 z-10">
+                  <TableRow className="border-b">
                     <TableHead className="min-w-[250px] text-xs font-medium text-[#667085] py-4">Name</TableHead>
                     <TableHead className="min-w-[120px] text-xs font-medium text-[#667085]">
                       <Button
@@ -536,45 +536,28 @@ export default function Contacts() {
                     <TableHead className="min-w-[150px] text-xs font-medium text-[#667085] hidden lg:table-cell">Tags</TableHead>
                   </TableRow>
                 </TableHeader>
-              </Table>
-            </div>
-
-            {/* Scrollable Table Body */}
-            <div className="flex-1 overflow-auto">
-              <Table>
                 <TableBody>
                   {filteredAndSortedContacts.map((contact, index) => (
                     <TableRow key={`${contact.id}-${contact.conversation_id}-${index}`} className="hover:bg-gray-50 border-b border-gray-100">
-                      {/* Name Column with Avatar */}
+                      {/* Name Column without Avatar */}
                       <TableCell className="py-4">
-                        <div className="flex items-center gap-3">
-                          {/* Circular Avatar */}
-                          <div className={`
-                            w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold text-sm
-                            ${getAvatarColor(contact.name || "Anonymous")}
-                          `}>
-                            {getInitials(contact.name || "Anonymous")}
-                          </div>
-                          
-                          {/* Name and Details */}
-                          <div className="flex flex-col">
-                            <button
-                              onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                handleContactClick(contact);
-                              }}
-                              className="font-medium text-gray-900 hover:underline hover:text-blue-600 transition-colors text-left"
-                              style={{ fontWeight: 500 }}
-                            >
-                              {contact.name || "Anonymous"}
-                            </button>
-                            <div className="text-sm text-gray-500 space-y-0.5">
-                              <div className="truncate">{contact.email}</div>
-                              {contact.user_phone && (
-                                <div className="truncate">{contact.user_phone}</div>
-                              )}
-                            </div>
+                        <div className="flex flex-col">
+                          <button
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              handleContactClick(contact);
+                            }}
+                            className="font-medium text-gray-900 hover:underline hover:text-blue-600 transition-colors text-left"
+                            style={{ fontWeight: 500 }}
+                          >
+                            {contact.name || "Anonymous"}
+                          </button>
+                          <div className="text-sm text-gray-500 space-y-0.5">
+                            <div className="truncate">{contact.email}</div>
+                            {contact.user_phone && (
+                              <div className="truncate">{contact.user_phone}</div>
+                            )}
                           </div>
                         </div>
                       </TableCell>
@@ -653,17 +636,19 @@ export default function Contacts() {
                       </TableCell>
                     </TableRow>
                   ))}
+
+                  {filteredAndSortedContacts.length === 0 && !isLoading && (
+                    <TableRow>
+                      <TableCell colSpan={8} className="text-center py-12">
+                        <p className="text-gray-500 text-lg">No contacts found</p>
+                        <p className="text-gray-400 text-sm mt-2">
+                          Try adjusting your search or filter criteria
+                        </p>
+                      </TableCell>
+                    </TableRow>
+                  )}
                 </TableBody>
               </Table>
-
-              {filteredAndSortedContacts.length === 0 && !isLoading && (
-                <div className="text-center py-12">
-                  <p className="text-gray-500 text-lg">No contacts found</p>
-                  <p className="text-gray-400 text-sm mt-2">
-                    Try adjusting your search or filter criteria
-                  </p>
-                </div>
-              )}
             </div>
           </div>
         </div>

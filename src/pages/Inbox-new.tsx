@@ -458,10 +458,11 @@ const InboxNew = () => {
                         created_at: conv.created_at || conv.last_message_at || new Date().toISOString(),
                         // Convert the conversationData to the new flattened format
                         agent_name: conv.agent_name || "Agent",
-                        avatar_url: conv.avatar_url || null,
                         user_name: conv.user_name || "User",
-                        user_email: conv.user_email || null
-                    }));
+                        user_email: conv.user_email || null,
+                        // Cast priority to the correct type
+                        priority: conv.priority as "low" | "medium" | "high" | "urgent" | null
+                    } as Conversation));
 
                     setConversations(typedConversations);
 
@@ -881,15 +882,6 @@ const InboxNew = () => {
                                             <ArrowRight className="h-4 w-4 rotate-180" />
                                         </Button>
                                         
-                                        <Avatar className="h-12 w-12 border-2 border-blue-100">
-                                            {conversationInfo?.avatar_url ? (
-                                                <AvatarImage src={conversationInfo.avatar_url} alt={conversationInfo.agent_name || "Agent"} />
-                                            ) : (
-                                                <AvatarFallback className={`${colors.agentIcon}`}>
-                                                    {conversationInfo?.agent_name?.substring(0, 2) || "AI"}
-                                                </AvatarFallback>
-                                            )}
-                                        </Avatar>
                                         <div>
                                             <div className="flex items-center">
                                                 <h3 className="text-xl font-bold mb-1" style={{ color: "#0a2472" }}>
@@ -908,12 +900,12 @@ const InboxNew = () => {
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-2">
-                                        <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium capitalize ${conversationInfo?.state === 'completed'
-                                            ? 'bg-emerald-100 text-emerald-800'
-                                            : 'bg-amber-100 text-amber-800'
-                                            }`}>
-                                            {conversationInfo?.state || 'open'}
-                                        </span>
+                                        {/* Only show status if conversation is not completed */}
+                                        {conversationInfo?.state !== 'completed' && (
+                                            <span className="inline-block px-2 py-0.5 rounded-full text-xs font-medium capitalize bg-amber-100 text-amber-800">
+                                                in progress
+                                            </span>
+                                        )}
                                         
                                         {/* Details toggle for mobile */}
                                         <Button
