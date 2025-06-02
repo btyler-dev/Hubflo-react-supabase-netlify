@@ -1,7 +1,6 @@
-
 import React from "react";
-import { ScrollArea } from "../ui/scroll-area";
-import ModernPageHeader from "../layout/ModernPageHeader";
+import MainLayout from "../layout/MainLayout";
+import PageHeader from "../layout/PageHeader";
 
 interface SettingsLayoutProps {
   children: React.ReactNode;
@@ -28,25 +27,23 @@ const SettingsLayout = ({
   onTabChange
 }: SettingsLayoutProps) => {
   return (
-    <div className="container mx-auto max-w-4xl mt-8 bg-white h-full flex flex-col rounded-[9px]">
-      <ModernPageHeader
-        title={title}
-        tabs={tabs}
-        activeTab={activeTab}
-        onTabChange={onTabChange}
-        actions={actions}
-      />
+    <MainLayout>
+      {/* Fixed PageHeader */}
+      <PageHeader title={title} />
       
-      {description && (
-        <div className="px-8 pt-2 pb-4">
-          <p className="text-sm text-muted-foreground">{description}</p>
+      {/* Scrollable content area */}
+      <div className="flex-1 overflow-auto">
+        <div className="container mx-auto max-w-4xl py-8">
+          {description && (
+            <div className="mb-6">
+              <p className="text-sm text-muted-foreground">{description}</p>
+            </div>
+          )}
+          
+          {children}
         </div>
-      )}
-      
-      <div className="px-8 pb-8 flex-1 overflow-auto">
-        {children}
       </div>
-    </div>
+    </MainLayout>
   );
 };
 

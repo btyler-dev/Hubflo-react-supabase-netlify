@@ -1,9 +1,7 @@
-
 import { useState, useEffect } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import MainLayout from "@/components/layout/MainLayout";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -91,86 +89,84 @@ const AIInstructions = () => {
   }, [form, setDirty]);
 
   return (
-    <MainLayout>
-      <SettingsLayout title="AI Agent Instructions">
-        <div className="max-w-4xl mx-auto">
-          <Card>
-            <CardContent className="p-3 md:p-4 lg:p-5 space-y-4">
-              <Form {...form}>
-                <form className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="general_instructions"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-base font-medium text-gray-700">General Instructions</FormLabel>
-                        <FormControl>
-                          <Textarea 
-                            placeholder="Enter general instructions for all agents" 
-                            className="min-h-32"
-                            {...field}
-                            value={field.value || ''}
-                            disabled={isLoading || isSaving} 
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  
-                  <FormField
-                    control={form.control}
-                    name="general_restrictions"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-base font-medium text-gray-700">General Restrictions</FormLabel>
-                        <FormControl>
-                          <Textarea 
-                            placeholder="Enter general restrictions for all agents" 
-                            className="min-h-32"
-                            {...field}
-                            value={field.value || ''}
-                            disabled={isLoading || isSaving} 
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="tone_of_voice"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-base font-medium text-gray-700">Tone of Voice</FormLabel>
-                        <FormControl>
-                          <Input 
-                            placeholder="e.g., Professional, Friendly, Casual"
-                            {...field}
-                            value={field.value || ''}
-                            disabled={isLoading || isSaving} 
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  {isSaving && (
-                    <div className="flex justify-end">
-                      <span className="text-sm text-muted-foreground">
-                        Auto-saving...
-                      </span>
-                    </div>
+    <SettingsLayout title="AI Agent Instructions">
+      <div className="max-w-4xl mx-auto">
+        <Card>
+          <CardContent className="p-3 md:p-4 lg:p-5 space-y-4">
+            <Form {...form}>
+              <form className="space-y-4">
+                <FormField
+                  control={form.control}
+                  name="general_instructions"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-base font-medium text-gray-700">General Instructions</FormLabel>
+                      <FormControl>
+                        <Textarea 
+                          placeholder="Enter general instructions for all agents" 
+                          className="min-h-32"
+                          {...field}
+                          value={field.value || ''}
+                          disabled={isLoading || isSaving} 
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
                   )}
-                </form>
-              </Form>
-            </CardContent>
-          </Card>
-        </div>
-      </SettingsLayout>
-    </MainLayout>
+                />
+                
+                <FormField
+                  control={form.control}
+                  name="general_restrictions"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-base font-medium text-gray-700">General Restrictions</FormLabel>
+                      <FormControl>
+                        <Textarea 
+                          placeholder="Enter general restrictions for all agents" 
+                          className="min-h-32"
+                          {...field}
+                          value={field.value || ''}
+                          disabled={isLoading || isSaving} 
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="tone_of_voice"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-base font-medium text-gray-700">Tone of Voice</FormLabel>
+                      <FormControl>
+                        <Input 
+                          placeholder="e.g., Professional, Friendly, Casual"
+                          {...field}
+                          value={field.value || ''}
+                          disabled={isLoading || isSaving} 
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                {isSaving && (
+                  <div className="flex justify-end">
+                    <span className="text-sm text-muted-foreground">
+                      Auto-saving...
+                    </span>
+                  </div>
+                )}
+              </form>
+            </Form>
+          </CardContent>
+        </Card>
+      </div>
+    </SettingsLayout>
   );
 };
 
