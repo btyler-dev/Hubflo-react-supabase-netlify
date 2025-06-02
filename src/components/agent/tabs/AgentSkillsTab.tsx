@@ -4,11 +4,12 @@ import SkillCard from "../skills/SkillCard";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import SchedulingSkillModal, { SchedulingSkillConfig } from "../skills/SchedulingSkillModal";
+import SchedulingSkillModal from "../skills/SchedulingSkillModal";
 import WebSearchModal from "../skills/WebSearchModal";
 import { WebSearchSettings, isWebSearchEnabled, convertLegacyWebSearchSetting } from "@/types/webSearchSettings";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
+import { SchedulingSkillConfig, parseSchedulingConfig } from "@/types/scheduling.types";
 
 interface AgentSkillsTabProps {
   agent: any;
@@ -65,9 +66,9 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
 
   const isWebSearchActive = isWebSearchEnabled(webSearchSettings);
   
-  // Scheduling skill state
-  const schedulingConfig = agent.skills_scheduling || null;
-  const isSchedulingEnabled = !!schedulingConfig?.enabled;
+  // Scheduling skill state - use proper type parsing
+  const schedulingConfig = parseSchedulingConfig(agent.skills_scheduling);
+  const isSchedulingEnabled = schedulingConfig?.enabled ?? false;
   
   // Web search toggle handler
   const handleWebSearchToggle = async (enabled: boolean) => {
@@ -152,15 +153,14 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
   
   const handleSchedulingConfigSave = async (config: SchedulingSkillConfig) => {
     try {
-      // Preserve the current enabled state
-      const newConfig = {
-        ...config,
-        enabled: isSchedulingEnabled
-      };
-      
+      // Use the enabled state from the config, don't override it
       const success = await updateAgent({
-        skills_scheduling: newConfig
+        skills_scheduling: config
       });
+      
+      if (success) {
+        toast.success("Scheduling settings saved successfully");
+      }
       
       return success;
     } catch (error) {

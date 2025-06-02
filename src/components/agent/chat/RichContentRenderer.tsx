@@ -6,6 +6,7 @@ import { IframeContent } from './content/IframeContent';
 import { LinkPreview } from './content/LinkPreview';
 import { InlineLink } from './content/InlineLink';
 import { useChatContext } from '@/hooks/useChatContext';
+import { parseSchedulingConfig } from '@/types/scheduling.types';
 
 interface RichContentRendererProps {
   content: ExtractedContent;
@@ -63,8 +64,11 @@ export const RichContentRenderer: React.FC<RichContentRendererProps> = ({
     case 'SCHEDULING':
       console.log('Rendering scheduling widget with content:', content.content);
 
+      // Parse scheduling configuration safely
+      const schedulingConfig = parseSchedulingConfig(chatContext?.agent?.skills_scheduling);
+
       // Check if agent has scheduling enabled before rendering the widget
-      if (!chatContext?.agent?.skills_scheduling?.enabled) {
+      if (!schedulingConfig?.enabled) {
         console.warn('Attempted to render scheduling widget for agent without scheduling enabled');
         return (
           <div className="w-full p-3 bg-yellow-50 text-yellow-700 border border-yellow-200 rounded-md my-2 text-sm">
@@ -85,6 +89,38 @@ export const RichContentRenderer: React.FC<RichContentRendererProps> = ({
         return (
           <div className="w-full p-3 bg-red-50 text-red-600 border border-red-200 rounded-md my-2 text-sm">
             Unable to display scheduling widget. Please try again later.
+          </div>
+        );
+      }
+
+    case 'CALENDLY':
+      console.log('Rendering calendly widget with content:', content.content);
+
+      // Parse scheduling configuration safely
+      const calendlySchedulingConfig = parseSchedulingConfig(chatContext?.agent?.skills_scheduling);
+
+      // Check if agent has scheduling enabled before rendering the widget
+      if (!calendlySchedulingConfig?.enabled) {
+        console.warn('Attempted to render calendly widget for agent without scheduling enabled');
+        return (
+          <div className="w-full p-3 bg-yellow-50 text-yellow-700 border border-yellow-200 rounded-md my-2 text-sm">
+            Scheduling is not available for this agent. The administrator needs to enable this feature.
+          </div>
+        );
+      }
+
+      try {
+        return (
+          <SchedulingWidget
+            buttonText={content.content}
+            provider="calendly"
+          />
+        );
+      } catch (error) {
+        console.error('Error rendering calendly widget:', error);
+        return (
+          <div className="w-full p-3 bg-red-50 text-red-600 border border-red-200 rounded-md my-2 text-sm">
+            Unable to display calendly widget. Please try again later.
           </div>
         );
       }

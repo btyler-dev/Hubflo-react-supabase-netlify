@@ -57,6 +57,11 @@ export interface WebSearchSettings {
    * Array of link objects the agent can search on
    */
   links: AgentLink[];
+  
+  /**
+   * Custom instructions for how the AI should use the web search tool
+   */
+  web_search_instructions?: string;
 }
 
 /**

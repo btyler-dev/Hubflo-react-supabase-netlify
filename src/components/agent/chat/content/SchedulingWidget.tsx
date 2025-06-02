@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useChatContext } from '@/hooks/useChatContext';
 import { inboxService } from '@/services/inboxService';
 import { supabase } from '@/integrations/supabase/client';
+import { parseSchedulingConfig } from '@/types/scheduling.types';
 
 // Add type declaration for Calendly global
 declare global {
@@ -59,8 +60,11 @@ export const SchedulingWidget: React.FC<SchedulingWidgetProps> = ({
   // Get setCalendlyMeta from context
   const setCalendlyMeta = context?.setCalendlyMeta;
 
+  // Parse scheduling configuration safely
+  const schedulingConfig = parseSchedulingConfig(agent?.skills_scheduling);
+
   // Check if agent has scheduling enabled
-  if (!agent || !agent.skills_scheduling || !agent.skills_scheduling.enabled) {
+  if (!agent || !schedulingConfig?.enabled) {
     console.error('Scheduling widget rendered for agent without scheduling enabled');
     return (
       <div className="w-full p-3 bg-yellow-50 text-yellow-700 border border-yellow-200 rounded-md my-2 text-sm">
@@ -70,7 +74,7 @@ export const SchedulingWidget: React.FC<SchedulingWidgetProps> = ({
   }
 
   // Use provided link or agent-level link with proper null/undefined handling
-  const schedulingLink = url || (agent?.skills_scheduling?.scheduling_link || '');
+  const schedulingLink = url || schedulingConfig.scheduling_link || '';
 
   // Check if we have a valid scheduling link
   if (!schedulingLink) {
@@ -130,6 +134,8 @@ export const SchedulingWidget: React.FC<SchedulingWidgetProps> = ({
 
       console.log('[CALENDLY-FLOW] 📋 Extracted booking data:', { eventUri, inviteeUri, startTime, endTime });
 
+      // COMMENTED OUT: Complex tool output relay logic - moving to direct tag approach
+      /*
       // Two-path approach for robustness:
       if (!calendlyMeta?.tool_call_id || !calendlyMeta?.response_id) {
         console.warn("[CAL-DBG] No calendlyMeta – relay will NOT fire");
@@ -209,6 +215,19 @@ export const SchedulingWidget: React.FC<SchedulingWidgetProps> = ({
       } else {
         console.log('[CALENDLY-FLOW] ❌ setCalendlyMeta not available, could not clear state');
       }
+      */
+
+      // Simplified approach: Just send a manual continuation message
+      if (handleSendMessage) {
+        console.log('[CALENDLY-FLOW] ⏱️ Setting timeout for manual message');
+        setTimeout(() => {
+          console.log('[CALENDLY-FLOW] 💬 Sending manual continuation message');
+          handleSendMessage("I've completed my booking. The confirmation details have been sent to my email.");
+        }, 1500);
+      } else {
+        console.log('[CALENDLY-FLOW] ❌ handleSendMessage not available, cannot continue manually');
+      }
+
     } catch (err) {
       console.error('Error during booking completion handling:', err);
       console.error('[CALENDLY-FLOW] ❌ Uncaught exception in processBookingCompletion:', err);
@@ -290,15 +309,26 @@ export const SchedulingWidget: React.FC<SchedulingWidgetProps> = ({
       return;
     }
 
+    // Debug: Log available user information for pre-filling
+    console.log('[CALENDLY-PREFILL] Available user data:', {
+      name: agentChatUser?.name || 'not available',
+      email: agentChatUser?.email || 'not available', 
+      phone: agentChatUser?.phone || 'not available',
+      agentChatUser: agentChatUser
+    });
+
     // Prefer Calendly popup if script is loaded, else fallback to inline iframe
     if (scriptLoaded && window?.Calendly) {
       const params: Record<string, string> = {};
       if (agentChatUser?.name) params.name = agentChatUser.name;
       if (agentChatUser?.email) params.email = agentChatUser.email;
+      if (agentChatUser?.phone) params.a1 = agentChatUser.phone; // Calendly uses 'a1' for phone
 
       const urlWithParams = Object.keys(params).length
         ? `${schedulingLink}${schedulingLink.includes('?') ? '&' : '?'}${new URLSearchParams(params).toString()}`
         : schedulingLink;
+
+      console.log('[CALENDLY-PREFILL] Final URL with params:', urlWithParams);
 
       try {
         window.Calendly.initPopupWidget({ url: urlWithParams });
@@ -322,8 +352,10 @@ export const SchedulingWidget: React.FC<SchedulingWidgetProps> = ({
     // Prefill user info if available
     if (agentChatUser?.name) params.set('name', agentChatUser.name);
     if (agentChatUser?.email) params.set('email', agentChatUser.email);
+    if (agentChatUser?.phone) params.set('a1', agentChatUser.phone); // Calendly uses 'a1' for phone
 
     embedUrl = `${schedulingLink}${schedulingLink.includes('?') ? '&' : '?'}${params.toString()}`;
+    console.log('[CALENDLY-PREFILL] Inline embed URL with params:', embedUrl);
   }
 
   if (error) {
