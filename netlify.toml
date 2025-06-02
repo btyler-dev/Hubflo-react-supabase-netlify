@@ -1,11 +1,9 @@
 [build]
-  command = "NODE_ENV=production npm run build"
+  command = "npm run build"
   publish = "dist"
 
 [build.environment]
-  NODE_VERSION = "18"
-  # Ensure production environment is set
-  NODE_ENV = "production"
+  NODE_VERSION = "18"  # Using a more widely supported Node.js version
 
 # This ensures that all routes are handled by the SPA
 [[redirects]]
@@ -13,20 +11,10 @@
   to = "/index.html"
   status = 200
 
-# Production context - explicitly set NODE_ENV
+# Specify production settings
 [context.production]
-  command = "NODE_ENV=production npm run build"
-  [context.production.environment]
-    NODE_ENV = "production"
+  command = "npm run build"
 
-# Preview/branch deploys use development mode
+# Specify preview settings for branches
 [context.branch-deploy]
-  command = "NODE_ENV=development npm run build:dev"
-  [context.branch-deploy.environment]
-    NODE_ENV = "development"
-
-# Deploy previews use development mode
-[context.deploy-preview]
-  command = "NODE_ENV=development npm run build:dev"
-  [context.deploy-preview.environment]
-    NODE_ENV = "development" 
+  command = "npm run build:dev" 
