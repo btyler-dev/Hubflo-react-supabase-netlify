@@ -569,6 +569,7 @@ export type Database = {
           agent_id: string | null
           ai_file_id: string | null
           ai_processed: boolean | null
+          ai_processing_error: string | null
           content: string | null
           created_at: string | null
           created_by: string | null
@@ -584,11 +585,14 @@ export type Database = {
           type: string
           updated_at: string | null
           url: string | null
+          vector_store_id: string | null
+          vector_store_status: string | null
         }
         Insert: {
           agent_id?: string | null
           ai_file_id?: string | null
           ai_processed?: boolean | null
+          ai_processing_error?: string | null
           content?: string | null
           created_at?: string | null
           created_by?: string | null
@@ -604,11 +608,14 @@ export type Database = {
           type: string
           updated_at?: string | null
           url?: string | null
+          vector_store_id?: string | null
+          vector_store_status?: string | null
         }
         Update: {
           agent_id?: string | null
           ai_file_id?: string | null
           ai_processed?: boolean | null
+          ai_processing_error?: string | null
           content?: string | null
           created_at?: string | null
           created_by?: string | null
@@ -624,6 +631,8 @@ export type Database = {
           type?: string
           updated_at?: string | null
           url?: string | null
+          vector_store_id?: string | null
+          vector_store_status?: string | null
         }
         Relationships: [
           {

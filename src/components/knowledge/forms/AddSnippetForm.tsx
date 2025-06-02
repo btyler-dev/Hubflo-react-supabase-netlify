@@ -3,7 +3,7 @@ import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useCreateKnowledgeItem } from "@/hooks/knowledge/useKnowledgeItems";
@@ -12,12 +12,10 @@ import { AlertCircle, RefreshCw } from "lucide-react";
 import fileService, { KnowledgeItem } from "@/services/fileService";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
-import { Switch } from "@/components/ui/switch";
 
 const snippetSchema = z.object({
   title: z.string().min(1, "Title is required"),
   description: z.string().min(1, "Content is required"),
-  makeSearchable: z.boolean().default(true),
 });
 
 interface AddSnippetFormProps {
@@ -45,7 +43,6 @@ const AddSnippetForm = ({ onSuccess }: AddSnippetFormProps) => {
     defaultValues: {
       title: "",
       description: "",
-      makeSearchable: true,
     },
   });
 
@@ -55,16 +52,15 @@ const AddSnippetForm = ({ onSuccess }: AddSnippetFormProps) => {
     try {
       setIsRetrying(true);
 
-      // Instead of processing just this snippet, update all snippets for the organization
-      // This will create a consolidated JSON file with all snippets
-      const result = await fileService.updateOrganizationSnippets(orgId, true);
+      // Use the unified knowledge processing system
+      const result = await fileService.processKnowledgeItem(itemId, orgId);
 
       if (!result.success) {
-        console.error("Failed to process organization snippets:", result.error);
+        console.error("Failed to process knowledge item:", result.error);
         throw new Error(result.error);
       }
 
-      console.log(`Successfully processed ${result.data?.snippetCount} snippets for organization`);
+      console.log(`Successfully processed knowledge item ${itemId} for AI`);
 
       // Clear error state and saved item data
       setAiProcessingFailed(false);
@@ -132,8 +128,8 @@ const AddSnippetForm = ({ onSuccess }: AddSnippetFormProps) => {
         content: values.description,
       });
 
-      // If AI searchability is enabled, process the snippet for AI search
-      if (values.makeSearchable && orgId) {
+      // Always process for AI searchability (default enabled)
+      if (orgId) {
         setIsAiProcessing(true);
 
         try {
@@ -233,34 +229,12 @@ const AddSnippetForm = ({ onSuccess }: AddSnippetFormProps) => {
               <FormLabel>Content</FormLabel>
               <FormControl>
                 <Textarea
-                  placeholder="Enter the content of your snippet"
+                  placeholder="Enter the content for this snippet"
                   className="min-h-[200px]"
                   {...field}
                 />
               </FormControl>
               <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="makeSearchable"
-          render={({ field }) => (
-            <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
-              <div className="space-y-0.5">
-                <FormLabel>Make searchable by AI</FormLabel>
-                <FormDescription className="text-xs text-muted-foreground">
-                  Enable AI agents to search and retrieve this snippet when answering questions
-                </FormDescription>
-              </div>
-              <FormControl>
-                <Switch
-                  checked={field.value}
-                  onCheckedChange={field.onChange}
-                  disabled={!orgId}
-                />
-              </FormControl>
             </FormItem>
           )}
         />

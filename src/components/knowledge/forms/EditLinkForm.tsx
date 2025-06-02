@@ -8,7 +8,7 @@ import { KnowledgeItem } from "@/hooks/knowledge/useKnowledgeItems";
 import { ExternalLink, Calendar, FileText, Trash2, Info, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import fileService from "@/services/fileService";
+import { supabase } from "@/integrations/supabase/client";
 
 type CrawlStage = 'INITIATING' | 'CRAWLING' | 'PROCESSING' | 'FINALIZING' | 'COMPLETED' | null;
 
@@ -75,26 +75,77 @@ const EditLinkForm = ({ item, onSuccess }: EditLinkFormProps) => {
         setCrawlStage('INITIATING');
 
         try {
-            const result = await fileService.processLinkForAI(
-                item.url,
-                item.id,
-                item.title,
-                item.description,
-                organization.id,
-                item.agent_id,
-                (stage) => setCrawlStage(stage),
-                1, // pages
-                true // isRecrawl
-            );
+            setCrawlStage('CRAWLING');
 
-            if (result.success) {
+            // Get the user session for authentication
+            const { data: { session } } = await supabase.auth.getSession();
+            if (!session?.access_token) {
+                throw new Error("Authentication required");
+            }
+
+            const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/firecrawl-crawl`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${session.access_token}`
+                },
+                body: JSON.stringify({
+                    url: item.url,
+                    linkId: item.id,
+                    title: item.title,
+                    description: item.description,
+                    organizationId: organization.id,
+                    agentId: item.agent_id,
+                    limit: 1,
+                    scrapeOptions: {
+                        timeout: 30000,
+                        formats: ["markdown"],
+                        removeBase64Images: true,
+                        onlyMainContent: true,
+                        blockAds: true,
+                        waitFor: 2000,
+                        mobile: false
+                    }
+                })
+            });
+
+            if (!response.ok) {
+                const errorText = await response.text();
+                throw new Error(`Failed to initiate recrawl: ${response.status} ${errorText}`);
+            }
+
+            const result = await response.json();
+            
+            if (result.id) {
+                // Recrawl initiated successfully - update database with crawl_id
+                const { error: updateError } = await supabase
+                    .from("knowledge_items")
+                    .update({
+                        crawl_id: result.id,
+                        crawl_status: "crawling",
+                        updated_at: new Date().toISOString()
+                    })
+                    .eq("id", item.id);
+
+                if (updateError) {
+                    console.error("Failed to update crawl status:", updateError);
+                    throw new Error("Failed to update crawl status");
+                }
+
+                console.log(`Recrawl initiated successfully with ID: ${result.id}`);
+                setCrawlStage('COMPLETED');
+
                 toast({
-                    title: "Website recrawled",
-                    description: "The website content has been successfully updated.",
+                    title: "Recrawl initiated",
+                    description: "The website is being recrawled. Content will be updated when complete.",
                 });
-                onSuccess(item); // Refresh the parent component
+                
+                // Refresh the parent component after showing completion
+                setTimeout(() => {
+                    onSuccess(item);
+                }, 1500);
             } else {
-                throw new Error(result.error || "Recrawl failed");
+                throw new Error("No crawl ID returned from Firecrawl");
             }
         } catch (error) {
             console.error("Recrawl error:", error);

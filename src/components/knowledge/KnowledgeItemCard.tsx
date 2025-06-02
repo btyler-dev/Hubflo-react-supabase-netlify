@@ -1,16 +1,23 @@
 import { useState } from "react";
-import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { FileText, Link as LinkIcon, Trash, ExternalLink, Download, Eye, Edit, CheckCircle, AlertCircle, Clock } from "lucide-react";
+import { FileText, Link as LinkIcon, File, Trash, ExternalLink, Download, Edit, CheckCircle, AlertCircle, Clock, MoreHorizontal } from "lucide-react";
 import { KnowledgeItem } from "@/hooks/knowledge/useKnowledgeItems";
 import { formatDistanceToNow } from "date-fns";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { supabase } from "@/integrations/supabase/client";
 import KnowledgeItemDetailDialog from "./KnowledgeItemDetailDialog";
-import EditSnippetDialog from "./EditSnippetDialog";
 import EditLinkDialog from "./EditLinkDialog";
 import { Badge } from "@/components/ui/badge";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
 
 interface KnowledgeItemCardProps {
   item: KnowledgeItem;
@@ -21,8 +28,10 @@ interface KnowledgeItemCardProps {
 const KnowledgeItemCard = ({ item, onDelete, onEdit }: KnowledgeItemCardProps) => {
   const [isDeleting, setIsDeleting] = useState(false);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
-  const [isEditOpen, setIsEditOpen] = useState(false);
   const [isEditLinkOpen, setIsEditLinkOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
+  const { toast } = useToast();
 
   const formatDate = (dateString: string | null) => {
     if (!dateString) return "Unknown date";
@@ -41,13 +50,15 @@ const KnowledgeItemCard = ({ item, onDelete, onEdit }: KnowledgeItemCardProps) =
 
   const handleDelete = async () => {
     setIsDeleting(true);
-    await onDelete();
+    const success = await onDelete();
     setIsDeleting(false);
+    setIsDeleteDialogOpen(false);
   };
 
   const downloadFile = async () => {
     if (item.type !== "file" || !item.file_path) return;
 
+    setIsDownloading(true);
     try {
       const { data, error } = await supabase.storage
         .from("knowledge_files")
@@ -57,7 +68,6 @@ const KnowledgeItemCard = ({ item, onDelete, onEdit }: KnowledgeItemCardProps) =
         throw error;
       }
 
-      // Create a download link
       const url = URL.createObjectURL(data);
       const a = document.createElement("a");
       a.href = url;
@@ -66,21 +76,33 @@ const KnowledgeItemCard = ({ item, onDelete, onEdit }: KnowledgeItemCardProps) =
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
+
+      toast({
+        title: "Download started",
+        description: `Downloading ${item.file_name}`,
+      });
     } catch (error) {
       console.error("Error downloading file:", error);
+      toast({
+        variant: "destructive",
+        title: "Download failed",
+        description: "The file could not be downloaded.",
+      });
+    } finally {
+      setIsDownloading(false);
     }
   };
 
   const renderIcon = () => {
     switch (item.type) {
       case "snippet":
-        return <FileText className="h-5 w-5 text-[#3a3e5d]" />;
+        return <FileText className="h-5 w-5 text-green-500 flex-shrink-0" />;
       case "file":
-        return <FileText className="h-5 w-5 text-green-500" />;
+        return <File className="h-5 w-5 text-blue-500 flex-shrink-0" />;
       case "link":
-        return <LinkIcon className="h-5 w-5 text-purple-500" />;
+        return <LinkIcon className="h-5 w-5 text-purple-500 flex-shrink-0" />;
       default:
-        return <FileText className="h-5 w-5" />;
+        return <FileText className="h-5 w-5 flex-shrink-0" />;
     }
   };
 
@@ -92,248 +114,192 @@ const KnowledgeItemCard = ({ item, onDelete, onEdit }: KnowledgeItemCardProps) =
     }
   };
 
-  const renderCardContent = () => {
+  const getSubtitle = () => {
     switch (item.type) {
-      case "snippet":
-        return (
-          <p className="text-sm text-muted-foreground line-clamp-3">
-            {item.description || "No description provided"}
-          </p>
-        );
       case "file":
-        return (
-          <div className="text-sm text-muted-foreground">
-            <p>{item.file_name}</p>
-            <p>{item.file_type} • {getFileSize(item.file_size)}</p>
-          </div>
-        );
+        return `${item.file_type || "File"} • ${getFileSize(item.file_size)}`;
       case "link":
-        return (
-          <div className="flex items-center gap-2">
-            <p className="text-sm text-muted-foreground line-clamp-1 flex-1">{item.url}</p>
-            {/* Green "Content extracted" tag when processed */}
-            {item.ai_processed && item.content && (
-              <Badge variant="outline" className="gap-1 text-xs bg-green-50 text-green-700 border-green-200">
-                <CheckCircle className="h-3 w-3" />
-                Content extracted
-              </Badge>
-            )}
-          </div>
-        );
+        return item.url || "No URL";
+      case "snippet":
+        const content = item.content || item.description || "";
+        return content.length > 100 ? content.substring(0, 100) + "..." : content;
       default:
-        return null;
+        return "";
     }
   };
 
-  const renderCardActions = () => {
-    if (item.type === "file") {
+  const getAIStatus = () => {
+    if (item.ai_processed) {
       return (
-        <div className="flex space-x-2">
-          <Button variant="outline" size="sm" onClick={() => setIsDetailOpen(true)}>
-            <Eye className="h-4 w-4 mr-1" />
-            View
-          </Button>
-          <Button variant="outline" size="sm" onClick={downloadFile}>
-            <Download className="h-4 w-4 mr-1" />
-            Download
-          </Button>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="destructive" size="sm">
-                <Trash className="h-4 w-4 mr-1" />
-                Delete
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  This action cannot be undone. This will permanently delete the
-                  knowledge item.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={handleDelete} disabled={isDeleting}>
-                  {isDeleting ? (
-                    <>
-                      <span className="h-4 w-4 mr-1 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                      Deleting...
-                    </>
-                  ) : (
-                    "Delete"
-                  )}
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        </div>
+        <Badge variant="outline" className="gap-1 text-xs bg-green-50 text-green-700 border-green-200">
+          <CheckCircle className="h-3 w-3" />
+          AI Ready
+        </Badge>
+      );
+    } else if (item.ai_processing_error) {
+      return (
+        <Badge variant="outline" className="gap-1 text-xs bg-red-50 text-red-700 border-red-200">
+          <AlertCircle className="h-3 w-3" />
+          Processing Error
+        </Badge>
+      );
+    } else {
+      return (
+        <Badge variant="outline" className="gap-1 text-xs bg-yellow-50 text-yellow-700 border-yellow-200">
+          <Clock className="h-3 w-3" />
+          Processing
+        </Badge>
       );
     }
-
-    return (
-      <div className="flex">
-        {item.type === "snippet" && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="text-muted-foreground hover:text-primary shrink-0 ml-2"
-            onClick={(e) => {
-              e.stopPropagation();
-              setIsEditOpen(true);
-            }}
-          >
-            <Edit className="h-4 w-4" />
-          </Button>
-        )}
-        {item.type === "link" && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="text-muted-foreground hover:text-primary shrink-0 ml-2"
-            onClick={(e) => {
-              e.stopPropagation();
-              setIsEditLinkOpen(true);
-            }}
-          >
-            <Edit className="h-4 w-4" />
-          </Button>
-        )}
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="text-muted-foreground hover:text-destructive shrink-0 ml-2"
-              onClick={(e) => {
-                e.stopPropagation();
-              }}
-            >
-              <Trash className="h-4 w-4" />
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-              <AlertDialogDescription>
-                This action cannot be undone. This will permanently delete the
-                knowledge item.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={handleDelete} disabled={isDeleting}>
-                {isDeleting ? (
-                  <>
-                    <span className="h-4 w-4 mr-1 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                    Deleting...
-                  </>
-                ) : (
-                  "Delete"
-                )}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      </div>
-    );
   };
 
   return (
     <>
-      {item.type === "file" && (
-        <Card>
-          <CardHeader className="pb-2">
-            <div className="flex items-center">
-              {renderIcon()}
-              <h4 className="ml-2 text-lg truncate font-medium">{item.title}</h4>
-            </div>
-          </CardHeader>
-          <CardContent>{renderCardContent()}</CardContent>
-          <CardFooter className="flex justify-between pt-1">
-            <div className="text-xs text-muted-foreground">
-              Added {formatDate(item.created_at)}
-            </div>
-            <div className="flex space-x-2">
-              {renderCardActions()}
-            </div>
-          </CardFooter>
-        </Card>
-      )}
+      <div
+        className={cn(
+          "flex items-center justify-between p-4 border rounded-lg transition-colors min-h-[72px]",
+          item.type === "link" || item.type === "snippet" 
+            ? "hover:bg-accent/50 cursor-pointer" 
+            : "hover:bg-accent/50"
+        )}
+        onClick={item.type === "link" || item.type === "snippet" ? handleCardClick : undefined}
+      >
+        {/* Left section - Icon and content */}
+        <div className="flex items-center gap-3 flex-1 min-w-0">
+          {renderIcon()}
+          
+          <div className="flex-1 min-w-0">
+            <h3 className="text-sm font-medium truncate leading-5">{item.title}</h3>
+            <p className="text-xs text-muted-foreground mt-1 line-clamp-1">
+              {getSubtitle()}
+            </p>
+          </div>
+        </div>
 
-      {(item.type === "snippet" || item.type === "link") && (
-        <Card
-          className="shadow-sm hover:bg-white transition-all hover:shadow-md cursor-pointer w-full max-w-full"
-          onClick={handleCardClick}
-        >
-          <CardContent className="p-4 flex items-center justify-between">
-            <div className="flex-1 min-w-0 mr-2 overflow-hidden">
-              <div className="mb-1 flex items-center">
-                {renderIcon()}
-                <h4 className="font-medium text-ellipsis overflow-hidden whitespace-nowrap block ml-2">
-                  {item.title}
-                </h4>
-              </div>
-              <div>
-                {item.type === "link" ? (
-                  renderCardContent()
-                ) : (
-                  <p className="text-sm text-muted-foreground text-ellipsis overflow-hidden whitespace-nowrap block">
-                    {item.description || "No description"}
-                  </p>
-                )}
-              </div>
-              <div className="text-xs text-muted-foreground mt-1 flex items-center gap-3">
-                <span>Added {formatDate(item.created_at)}</span>
-                {item.type === "link" && item.ai_processed && item.updated_at && (
-                  <>
-                    <span className="text-muted-foreground">•</span>
-                    <span className="flex items-center gap-1">
-                      <Clock className="h-3 w-3" />
-                      Last crawled {formatDate(item.updated_at)}
-                    </span>
-                  </>
-                )}
-              </div>
-            </div>
-            {renderCardActions()}
-          </CardContent>
-        </Card>
-      )}
+        {/* Right section - Status, date, and menu */}
+        <div className="flex items-center gap-3 flex-shrink-0">
+          {/* AI Status */}
+          {getAIStatus()}
+          
+          {/* Date */}
+          <span className="text-xs text-muted-foreground whitespace-nowrap">
+            {formatDate(item.created_at)}
+          </span>
 
+          {/* Actions Menu */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button 
+                variant="ghost" 
+                className="h-8 w-8 p-0"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <span className="sr-only">Open menu</span>
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuLabel>Actions</DropdownMenuLabel>
+              
+              {/* View/Edit actions */}
+              {item.type === "snippet" && (
+                <DropdownMenuItem onClick={() => setIsDetailOpen(true)}>
+                  <Edit className="mr-2 h-4 w-4" />
+                  View/Edit
+                </DropdownMenuItem>
+              )}
+              
+              {item.type === "link" && (
+                <>
+                  <DropdownMenuItem onClick={() => setIsEditLinkOpen(true)}>
+                    <Edit className="mr-2 h-4 w-4" />
+                    Edit Link
+                  </DropdownMenuItem>
+                  {item.url && (
+                    <DropdownMenuItem asChild>
+                      <a href={item.url} target="_blank" rel="noopener noreferrer">
+                        <ExternalLink className="mr-2 h-4 w-4" />
+                        Visit Link
+                      </a>
+                    </DropdownMenuItem>
+                  )}
+                </>
+              )}
+              
+              {item.type === "file" && (
+                <>
+                  <DropdownMenuItem onClick={() => setIsDetailOpen(true)}>
+                    <Edit className="mr-2 h-4 w-4" />
+                    View Details
+                  </DropdownMenuItem>
+                  <DropdownMenuItem 
+                    onClick={downloadFile}
+                    disabled={isDownloading}
+                  >
+                    <Download className="mr-2 h-4 w-4" />
+                    Download
+                  </DropdownMenuItem>
+                </>
+              )}
+              
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onClick={() => setIsDeleteDialogOpen(true)}
+                className="text-destructive focus:text-destructive"
+              >
+                <Trash className="mr-2 h-4 w-4" />
+                Delete
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
+
+      {/* Dialogs */}
       <KnowledgeItemDetailDialog
         open={isDetailOpen}
         onOpenChange={setIsDetailOpen}
         item={item}
       />
 
-      {item.type === "snippet" && (
-        <EditSnippetDialog
-          open={isEditOpen}
-          onOpenChange={setIsEditOpen}
-          item={item}
-          onSuccess={() => {
-            setIsEditOpen(false);
-            if (onEdit) {
-              onEdit();
-            }
-          }}
-        />
-      )}
+      <EditLinkDialog
+        open={isEditLinkOpen}
+        onOpenChange={setIsEditLinkOpen}
+        item={item}
+        onSuccess={() => {
+          setIsEditLinkOpen(false);
+          onEdit?.();
+        }}
+      />
 
-      {item.type === "link" && (
-        <EditLinkDialog
-          open={isEditLinkOpen}
-          onOpenChange={setIsEditLinkOpen}
-          item={item}
-          onSuccess={() => {
-            setIsEditLinkOpen(false);
-            if (onEdit) {
-              onEdit();
-            }
-          }}
-        />
-      )}
+      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the
+              knowledge item "{item.title}".
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={handleDelete} 
+              disabled={isDeleting}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {isDeleting ? (
+                <>
+                  <span className="h-4 w-4 mr-1 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  Deleting...
+                </>
+              ) : (
+                "Delete"
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 };

@@ -339,6 +339,7 @@ export async function handleProcessLinkForAI(
   } catch (error) {
     console.error("[ERROR] Error processing link for AI:", error);
     const errorMessage = formatUnknownError(error);
+    
     return createErrorResponse(errorMessage, 500, "ERROR");
   }
 } 

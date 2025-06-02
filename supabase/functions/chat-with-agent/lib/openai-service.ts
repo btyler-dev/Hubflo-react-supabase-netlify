@@ -85,16 +85,6 @@ export function buildTools(agent: Agent, vectorStoreIds: string[]): any[] {
       max_num_results: 8, // Optimized for cost and performance (2-10 recommended)
     };
 
-    // Add metadata filtering for agent context if agent has specific knowledge
-    if (vectorStoreIds.length > 1) {
-      // If we have multiple vector stores (agent + org), we can use metadata to prioritize
-      fileSearchTool.filters = {
-        metadata: {
-          // This would be set when uploading files to distinguish agent vs org content
-          // For now, we rely on vector store ordering (agent first, org second)
-        },
-      };
-    }
 
     tools.push(fileSearchTool);
 
