@@ -682,14 +682,13 @@ const InboxNew = () => {
 
     return (
         <MainLayout>
-            <div className="flex flex-col h-full">
-                {/* Fixed PageHeader */}
-                <div className="flex-shrink-0 sticky top-0 z-10 bg-white border-b">
-                    <PageHeader title="Inbox" />
-                </div>
-                
+            {/* Fixed PageHeader */}
+            <PageHeader title="Inbox" />
+            
+            {/* Scrollable content area */}
+            <div className="flex flex-col flex-1 overflow-hidden">
                 {/* Fixed Filter Row */}
-                <div className="flex-shrink-0 sticky top-[73px] z-10 bg-white border-b">
+                <div className="flex-shrink-0 bg-white border-b">
                     <div className="px-6 py-4">
                         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                             {/* Filters and Search - Left side on desktop, stacked on mobile */}
@@ -777,7 +776,8 @@ const InboxNew = () => {
                     </div>
                 </div>
 
-                <div className="flex w-full flex-1" style={{ height: 'calc(100vh - 73px - 72px - 73px)' }}>
+                {/* Main content area with proper flex structure */}
+                <div className="flex flex-1 overflow-hidden">
                     {/* Left column - Conversation list (25% on desktop, full width on mobile if no conversation selected) */}
                     <div className={`${
                         selectedConversationId 
