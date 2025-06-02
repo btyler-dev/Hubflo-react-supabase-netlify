@@ -12,8 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Upload, Building, Image, Settings, Brain, Info, Phone, Link as LinkIcon, Palette, Wand2, Globe, CheckCircle2, ChevronDown, ChevronUp, Sparkles } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
-import MainLayout from "@/components/layout/MainLayout";
-import PageHeader from "@/components/layout/PageHeader";
+import SettingsLayout from "@/components/settings/SettingsLayout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -515,27 +514,26 @@ const GeneralSetupPage = () => {
 
   if (isLoading) {
     return (
-      <MainLayout>
-        <PageHeader title="General Setup" />
+      <SettingsLayout 
+        title="General Setup"
+        description="Configure your organization's general settings, business information, and AI behavior"
+      >
         <div className="container mx-auto py-8 space-y-6 max-w-4xl">
           <Skeleton className="h-6 w-3/4 mb-6" />
           <Skeleton className="h-20 w-full" />
           <Skeleton className="h-40 w-full" />
           <Skeleton className="h-60 w-full" />
         </div>
-      </MainLayout>
+      </SettingsLayout>
     );
   }
 
   return (
-    <MainLayout>
-      <PageHeader title="General Setup" />
-      <div className="container mx-auto py-6 max-w-4xl">
-        <p className="text-muted-foreground text-sm mb-6">
-          Configure your organization's general settings, business information,
-          and AI behavior
-        </p>
-
+    <SettingsLayout 
+      title="General Setup"
+      description="Configure your organization's general settings, business information, and AI behavior"
+    >
+      <div className="max-w-4xl mx-auto">
         <Form {...form}>
           <div className="space-y-6">
             <Card>
@@ -921,7 +919,7 @@ const GeneralSetupPage = () => {
           }}
         />
       </div>
-    </MainLayout>
+    </SettingsLayout>
   );
 };
 

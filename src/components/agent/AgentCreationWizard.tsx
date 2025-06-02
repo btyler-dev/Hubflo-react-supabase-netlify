@@ -186,7 +186,7 @@ const PersonaSelectionStep = ({
       <div className="mb-12 text-center">
         <h2 className="text-3xl font-bold mb-3">Select a Persona</h2>
         <p className="text-gray-600 mb-4">
-          Choose a persona that fits your agent’s role, or build one from scratch.
+          Choose a persona that fits your agent's role, or build one from scratch.
         </p>
         <p className="text-xs italic text-gray-500 sm:hidden">
           Swipe left/right to view more options
@@ -210,7 +210,7 @@ const PersonaSelectionStep = ({
 
           <div
             ref={scrollRef}
-            className="flex overflow-x-auto pb-6 pt-2 snap-x snap-mandatory space-x-5 no-scrollbar px-3 sm:px-10"
+            className="flex overflow-x-auto pb-6 pt-2 snap-x snap-mandatory space-x-5 no-scrollbar px-3 sm:px-10 justify-center sm:justify-start"
           >
             {personas.map((persona) => (
               <div
