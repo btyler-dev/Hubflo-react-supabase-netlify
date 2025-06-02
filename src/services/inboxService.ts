@@ -61,6 +61,26 @@ export const inboxService = {
 
       let conversations = await response.json();
       
+      // Temporary debugging - log what we get from Edge Function
+      if (conversations && conversations.length > 0) {
+        console.log("🔍 InboxService Edge Function Response Debug:", {
+          firstConversation: {
+            user_email: conversations[0].user_email,
+            user_phone: conversations[0].user_phone,
+            hasUserEmail: !!conversations[0].user_email,
+            hasUserPhone: !!conversations[0].user_phone,
+            emailType: typeof conversations[0].user_email,
+            phoneType: typeof conversations[0].user_phone,
+            fullUserData: {
+              user_name: conversations[0].user_name,
+              user_email: conversations[0].user_email,
+              user_phone: conversations[0].user_phone
+            }
+          },
+          totalConversations: conversations.length
+        });
+      }
+      
       // Filter out anonymous conversations (those not linked to an agent_chat_user)
       conversations = conversations.filter(conv => 
         conv.agent_chat_user_id && conv.agent_chat_user_id.trim() !== ''
@@ -140,6 +160,26 @@ export const inboxService = {
       }
 
       let conversations = await response.json();
+      
+      // Temporary debugging - log what we get from Edge Function
+      if (conversations && conversations.length > 0) {
+        console.log("🔍 InboxService Edge Function Response Debug:", {
+          firstConversation: {
+            user_email: conversations[0].user_email,
+            user_phone: conversations[0].user_phone,
+            hasUserEmail: !!conversations[0].user_email,
+            hasUserPhone: !!conversations[0].user_phone,
+            emailType: typeof conversations[0].user_email,
+            phoneType: typeof conversations[0].user_phone,
+            fullUserData: {
+              user_name: conversations[0].user_name,
+              user_email: conversations[0].user_email,
+              user_phone: conversations[0].user_phone
+            }
+          },
+          totalConversations: conversations.length
+        });
+      }
       
       // Filter out anonymous conversations (those not linked to an agent_chat_user)
       conversations = conversations.filter(conv => 

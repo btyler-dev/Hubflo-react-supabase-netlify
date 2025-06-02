@@ -66,6 +66,19 @@ const ConversationFormFields = ({ conversation }: ConversationFormFieldsProps) =
     );
   }
 
+  // Temporary debugging - log the conversation data
+  console.log("🔍 ConversationFormFields Debug:", {
+    conversationId: conversation.id,
+    user_name: conversation.user_name,
+    user_email: conversation.user_email,
+    user_phone: conversation.user_phone,
+    hasUserEmail: !!conversation.user_email,
+    hasUserPhone: !!conversation.user_phone,
+    userEmailType: typeof conversation.user_email,
+    userPhoneType: typeof conversation.user_phone,
+    entireConversation: conversation
+  });
+
   return (
     <div className="flex flex-col h-full bg-[#fafbfc]">
       <div className="p-3 border-b bg-muted/20">
