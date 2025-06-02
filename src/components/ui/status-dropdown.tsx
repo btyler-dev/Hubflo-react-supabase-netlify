@@ -97,7 +97,11 @@ export function StatusDropdown({
         {allStatuses.map((status) => {
           const config = getStatusConfig(status);
           return (
-            <SelectItem key={status} value={status}>
+            <SelectItem 
+              key={status} 
+              value={status}
+              className="hover:bg-slate-50 focus:bg-slate-50 data-[highlighted]:bg-slate-50"
+            >
               <div className="flex items-center gap-2">
                 <StatusBadge 
                   status={status} 

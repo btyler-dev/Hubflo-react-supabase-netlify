@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from "react";
-import { MessageSquare, Search, Info, User, Calendar, ClipboardList, ChevronDown, Filter, Mail, ArrowRight, Tag, Clock, FileText, AlertTriangle, Phone } from "lucide-react";
+import { MessageSquare, Search, Info, User, Calendar, ClipboardList, ChevronDown, Filter, Mail, ArrowRight, Tag, Clock, FileText, AlertTriangle, Phone, Bot } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Spinner } from "@/components/ui/spinner";
@@ -897,14 +897,15 @@ const InboxNew = () => {
                                                 <h3 className="text-xl font-bold mb-1 text-slate-900">
                                                     {conversationInfo?.user_name || "User"}
                                                 </h3>
-                                                <span className="ml-2 text-sm text-slate-600">
-                                                    with {conversationInfo?.agent_name || "Agent"}{conversationInfo?.title ? ` - ${conversationInfo.title}` : ""}
-                                                </span>
                                             </div>
-                                            <div className="text-xs text-slate-500 flex items-center gap-2">
+                                            <div className="text-xs text-slate-500 flex items-center gap-4">
                                                 <span className="flex items-center gap-1">
                                                     <Calendar className="h-3 w-3" />
                                                     {format(new Date(conversationInfo?.created_at || new Date()), 'MMM d, yyyy')}
+                                                </span>
+                                                <span className="flex items-center gap-1">
+                                                    <Bot className="h-3 w-3" />
+                                                    {conversationInfo?.agent_name || "Agent"}
                                                 </span>
                                             </div>
                                         </div>
