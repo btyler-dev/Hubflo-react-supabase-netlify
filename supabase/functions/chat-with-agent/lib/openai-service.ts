@@ -4,7 +4,6 @@
 import * as logger from "./logger.ts";
 import {
   Agent,
-  Rule,
   KnowledgeItem,
   FormField,
   WebSearchSettings,
@@ -43,7 +42,9 @@ export function buildTools(agent: Agent, vectorStoreIds: string[]): any[] {
     agent.skills_scheduling !== null &&
     (agent.skills_scheduling as any).enabled === true;
 
+  // COMMENTED OUT: Moving from function calling to direct tag instructions
   // Add scheduling tool only if it's enabled
+  /*
   if (schedulingEnabled) {
     tools.push({
       type: "function",
@@ -69,6 +70,7 @@ export function buildTools(agent: Agent, vectorStoreIds: string[]): any[] {
       lastTool.description += `\n\nSpecific scheduling instructions: ${agent.skills_scheduling.instructions}`;
     }
   }
+  */
 
   // Check if file search is enabled for this agent
   const fileSearchSettings = agent.allow_file_search;

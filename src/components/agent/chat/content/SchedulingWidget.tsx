@@ -60,7 +60,7 @@ export const SchedulingWidget: React.FC<SchedulingWidgetProps> = ({
   const setCalendlyMeta = context?.setCalendlyMeta;
 
   // Check if agent has scheduling enabled
-  if (!agent || !agent.skills_scheduling || !agent.skills_scheduling.enabled) {
+  if (!agent || !(agent.skills_scheduling as any)?.enabled) {
     console.error('Scheduling widget rendered for agent without scheduling enabled');
     return (
       <div className="w-full p-3 bg-yellow-50 text-yellow-700 border border-yellow-200 rounded-md my-2 text-sm">
@@ -70,7 +70,7 @@ export const SchedulingWidget: React.FC<SchedulingWidgetProps> = ({
   }
 
   // Use provided link or agent-level link with proper null/undefined handling
-  const schedulingLink = url || (agent?.skills_scheduling?.scheduling_link || '');
+  const schedulingLink = url || ((agent?.skills_scheduling as any)?.scheduling_link || '');
 
   // Check if we have a valid scheduling link
   if (!schedulingLink) {
@@ -130,6 +130,8 @@ export const SchedulingWidget: React.FC<SchedulingWidgetProps> = ({
 
       console.log('[CALENDLY-FLOW] 📋 Extracted booking data:', { eventUri, inviteeUri, startTime, endTime });
 
+      // COMMENTED OUT: Complex tool output relay logic - moving to direct tag approach
+      /*
       // Two-path approach for robustness:
       if (!calendlyMeta?.tool_call_id || !calendlyMeta?.response_id) {
         console.warn("[CAL-DBG] No calendlyMeta – relay will NOT fire");
@@ -209,6 +211,19 @@ export const SchedulingWidget: React.FC<SchedulingWidgetProps> = ({
       } else {
         console.log('[CALENDLY-FLOW] ❌ setCalendlyMeta not available, could not clear state');
       }
+      */
+
+      // Simplified approach: Just send a manual continuation message
+      if (handleSendMessage) {
+        console.log('[CALENDLY-FLOW] ⏱️ Setting timeout for manual message');
+        setTimeout(() => {
+          console.log('[CALENDLY-FLOW] 💬 Sending manual continuation message');
+          handleSendMessage("I've completed my booking. The confirmation details have been sent to my email.");
+        }, 1500);
+      } else {
+        console.log('[CALENDLY-FLOW] ❌ handleSendMessage not available, cannot continue manually');
+      }
+
     } catch (err) {
       console.error('Error during booking completion handling:', err);
       console.error('[CALENDLY-FLOW] ❌ Uncaught exception in processBookingCompletion:', err);

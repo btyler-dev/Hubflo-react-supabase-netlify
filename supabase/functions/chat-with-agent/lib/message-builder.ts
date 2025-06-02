@@ -172,18 +172,36 @@ Apply these formatting naturally without explaining the formats.`,
     content: `${toneOfVoice ? `TONE: ${agent.tone_of_voice_description || agent.organizations?.tone_of_voice_description || agent.organization?.tone_of_voice_description || toneOfVoice}` : ""}${responseLength ? `\n\nLENGTH: ${agent.response_length_description || agent.organizations?.response_length_description || agent.organization?.response_length_description || responseLength}` : ""}${agent.general_restrictions ? `\n\n${agent.general_restrictions}` : ""}`,
   });
 
-  // 5b. SCHEDULING AVAILABILITY (Developer)
+  // 5b. SCHEDULING CAPABILITY (Developer)
   const schedulingEnabled =
     typeof agent.skills_scheduling === "object" &&
     agent.skills_scheduling !== null &&
     (agent.skills_scheduling as Record<string, unknown>).enabled === true;
 
+  const bookingType = (agent.skills_scheduling as any)?.booking_type || "Manual";
+  const schedulingLink = (agent.skills_scheduling as any)?.scheduling_link;
+  const customInstructions = (agent.skills_scheduling as any)?.instructions;
+
+  let schedulingInstruction = "";
+
+  if (!schedulingEnabled) {
+    schedulingInstruction = "SCHEDULING CAPABILITY: You do not have the ability to book a call or event for the user.";
+  } else if (bookingType === "Calendly" && schedulingLink) {
+    schedulingInstruction = "SCHEDULING CAPABILITY: If the user wants to schedule a call or appointment, you can give them access to our calendar, just include <calendly>Button text here</calendly>.";
+    if (customInstructions) {
+      schedulingInstruction += `\n\nImportant instructions: ${customInstructions}`;
+    }
+  } else if (bookingType === "Manual") {
+    schedulingInstruction = "SCHEDULING CAPABILITY: You can manually assist users to book an appointment or call, simply collect their availabilities, make sure to get a few slots.";
+    if (customInstructions) {
+      schedulingInstruction += `\n\nImportant instructions: ${customInstructions}`;
+    }
+  }
+
   input.push({
     type: "message",
     role: "developer",
-    content: schedulingEnabled
-      ? "SCHEDULING CAPABILITY: You CAN schedule appointments for users. If a user asks to book a call, meeting, or appointment, use the scheduling function to display a booking button."
-      : "SCHEDULING CAPABILITY: You CANNOT schedule appointments for users. If a user asks to book a call, meeting, or appointment, politely explain that scheduling is not available at this time. Suggest alternative ways to help them, such as answering their questions directly in the chat or providing contact information if available.",
+    content: schedulingInstruction,
   });
 
   // 6. ORGANIZATION CONTEXT (System)
