@@ -287,7 +287,7 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
     return (
       <div className="flex flex-col">
         <div
-          className="text-white p-4 flex items-center justify-between"
+          className="text-white px-5 py-4 flex items-center justify-between"
           style={{ backgroundColor: brandColor }}
         >
           <div className="flex items-center gap-4">
@@ -395,7 +395,7 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
         {/* Colored header with logo / company name */}
         {!actuallyEmbedded && (
           <div
-            className="flex items-center gap-3 px-4 py-3"
+            className="flex items-center gap-3 px-5 py-3"
             style={{ backgroundColor: brandColor }}
           >
             {avatarUrl ? (

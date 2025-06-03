@@ -36,7 +36,7 @@ export const PublicAgentNavBar: React.FC<PublicAgentNavBarProps> = ({
 
   return (
     <nav 
-      className="w-full flex items-center justify-between px-4 py-2 shadow-sm"
+      className="w-full flex items-center justify-between px-5 py-2 shadow-sm"
       style={{ backgroundColor: brandColor, color: "#FFFFFF", height: "64px" }}
     >
       {/* Organization Logo and Name */}

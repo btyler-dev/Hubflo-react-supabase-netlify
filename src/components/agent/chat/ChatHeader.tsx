@@ -95,7 +95,7 @@ export const ChatHeader = ({
   return (
     <div className={`flex flex-col ${isPublic ? '' : 'dark:bg-background'}`}>
       <div
-        className={`text-white p-4 flex items-center justify-between`}
+        className={`text-white px-5 py-4 flex items-center justify-between`}
         style={{ backgroundColor: brandColor }}
       >
         <div className="flex items-center gap-4">

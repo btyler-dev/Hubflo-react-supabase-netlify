@@ -85,8 +85,8 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({
   const [searchParams] = useSearchParams();
   const isEmbeddedWidget = searchParams.get('embedBubble') === 'true';
 
-  // Apply 1rem padding for embedded widgets, otherwise use default padding
-  const padding = isEmbeddedWidget ? "p-4" : (isMobile ? "p-3" : "p-4");
+  // Apply 1.25rem padding (p-5) for all views
+  const padding = "p-5";
 
   /* ------------------------------------------------------------------ */
   /* render                                                              */

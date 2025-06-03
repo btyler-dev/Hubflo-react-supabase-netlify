@@ -173,7 +173,7 @@
     }
     
     .ai-chat-widget-header {
-      padding: 16px;
+      padding: 16px 20px;
       background-color: #060520;
       color: white;
       display: flex;

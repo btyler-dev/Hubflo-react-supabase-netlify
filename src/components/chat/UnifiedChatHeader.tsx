@@ -52,7 +52,7 @@ export const UnifiedChatHeader: React.FC<UnifiedChatHeaderProps> = ({
 
   return (
     <div
-      className="flex items-center justify-between p-4 text-white min-h-[60px]"
+      className="flex items-center justify-between px-5 py-4 text-white min-h-[60px]"
       style={{ backgroundColor: brandColor }}
     >
       {/* Left side - Avatar and name */}
