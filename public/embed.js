@@ -134,16 +134,16 @@
       background: white;
       border-radius: 16px;
       box-shadow: rgba(0, 0, 0, 0.16) 0px 5px 40px;
-      margin-bottom: 1rem;
+      margin-bottom: 0;
       display: flex;
       flex-direction: column;
       overflow: hidden;
       animation: ai-chat-widget-scale-in 0.2s ease-out;
       transform-origin: right bottom;
       transition: width 200ms, height 200ms, max-height 200ms, transform 300ms cubic-bezier(0, 1.2, 1, 1), opacity 83ms ease-out;
-      z-index: 2147483000;
+      z-index: 2147483001;
       position: fixed;
-      bottom: 84px;
+      bottom: 20px;
       right: 20px;
     }
     
@@ -184,6 +184,7 @@
     .ai-chat-widget-header-title {
       display: flex;
       align-items: center;
+      font-weight: 600;
     }
     
     .ai-chat-widget-header-avatar {

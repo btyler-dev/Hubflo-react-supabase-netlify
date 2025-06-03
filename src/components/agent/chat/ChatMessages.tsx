@@ -5,6 +5,7 @@ import { processMessageContent } from "@/utils/followUpSuggestions";
 import ChatMessageBubble from "./ChatMessageBubble";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { Tables } from "@/types/database.types";
+import { useSearchParams } from "react-router-dom";
 
 
 type ChatMessagesProps = {
@@ -80,7 +81,12 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({
   // Now we'll use our rich content parser in the ChatMessageBubble component directly
   const messages = chatMessages;
 
-  const padding = isMobile ? "p-3" : "p-4";
+  // Check for embedded widget mode
+  const [searchParams] = useSearchParams();
+  const isEmbeddedWidget = searchParams.get('embedBubble') === 'true';
+
+  // Apply 1rem padding for embedded widgets, otherwise use default padding
+  const padding = isEmbeddedWidget ? "p-4" : (isMobile ? "p-3" : "p-4");
 
   /* ------------------------------------------------------------------ */
   /* render                                                              */
