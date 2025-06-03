@@ -119,7 +119,7 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
         style={containerStyle}
       >
         {/* Custom Background Overlay */}
-        {hasCustomBackground && customBackgroundUrl && !isEmbedded && (
+        {hasCustomBackground && customBackgroundUrl && (
           <div
             style={{
               position: 'absolute',

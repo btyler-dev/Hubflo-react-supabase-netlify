@@ -82,7 +82,7 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
       {/* Chat Window */}
       {isOpen && (
         <div
-          className={`chat-bubble-modal bg-white shadow-lg mb-4 flex flex-col transition-all duration-300 animate-scale-in overflow-hidden ${
+          className={`chat-bubble-modal bg-white shadow-lg mb-6 flex flex-col transition-all duration-300 animate-scale-in overflow-hidden ${
             isMobile ? 'fixed inset-0 w-full h-full' : 'fixed'
           }`}
           style={{
@@ -92,7 +92,7 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
             maxWidth: previewWidth,
             zIndex: 9999,
             borderRadius: isMobile ? '0' : '16px',
-            bottom: isMobile ? '0' : '100px',
+            bottom: isMobile ? '0' : '120px',
             right: isMobile ? '0' : '20px',
             top: isMobile ? '0' : 'auto',
             left: isMobile ? '0' : 'auto'

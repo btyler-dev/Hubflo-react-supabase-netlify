@@ -113,7 +113,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false, 
       style={containerStyle} // Always apply the linear gradient background
     >
       {/* Custom Background Overlay */}
-      {hasCustomBackground && customBackgroundUrl && !isEmbedded && (
+      {hasCustomBackground && customBackgroundUrl && (
         <div
           style={{
             position: 'absolute',

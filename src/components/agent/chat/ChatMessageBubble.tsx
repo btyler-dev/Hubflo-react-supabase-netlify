@@ -88,7 +88,7 @@ const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
       <div className="flex items-start gap-2">
         <Avatar className="h-[60px] w-[60px]">
           {avatarUrl ? (
-            <AvatarImage src={avatarUrl} alt={agent?.agent_name || agent?.title || 'AI'} />
+            <AvatarImage src={avatarUrl} alt={agent?.agent_name || agent?.title || 'AI'} className="object-contain" />
           ) : (
             <AvatarFallback>
               {(agent?.agent_name || agent?.title || 'AI').substring(0, 2)}
