@@ -1,6 +1,5 @@
 
 
-
 SET statement_timeout = 0;
 SET lock_timeout = 0;
 SET idle_in_transaction_session_timeout = 0;
@@ -27,7 +26,7 @@ CREATE EXTENSION IF NOT EXISTS "pg_net" WITH SCHEMA "extensions";
 
 
 
-CREATE EXTENSION IF NOT EXISTS "pgsodium" WITH SCHEMA "pgsodium";
+CREATE EXTENSION IF NOT EXISTS "pgsodium";
 
 
 
@@ -315,11 +314,29 @@ CREATE TABLE IF NOT EXISTS "public"."knowledge_items" (
     "is_active" boolean DEFAULT true,
     "ai_processed" boolean DEFAULT false,
     "ai_file_id" "text",
-    "agent_id" "uuid"
+    "agent_id" "uuid",
+    "crawl_id" "text",
+    "crawl_status" "text" DEFAULT 'pending'::"text",
+    "vector_store_id" "text",
+    "vector_store_status" "text",
+    "ai_processing_error" "text",
+    CONSTRAINT "knowledge_items_vector_store_status_check" CHECK (("vector_store_status" = ANY (ARRAY['pending'::"text", 'processing'::"text", 'completed'::"text", 'failed'::"text"])))
 );
 
 
 ALTER TABLE "public"."knowledge_items" OWNER TO "postgres";
+
+
+COMMENT ON COLUMN "public"."knowledge_items"."vector_store_id" IS 'The OpenAI vector store ID where the file was attached';
+
+
+
+COMMENT ON COLUMN "public"."knowledge_items"."vector_store_status" IS 'Status of vector store attachment: pending, processing, completed, failed';
+
+
+
+COMMENT ON COLUMN "public"."knowledge_items"."ai_processing_error" IS 'Any errors encountered during AI processing for debugging';
+
 
 
 CREATE OR REPLACE FUNCTION "public"."get_public_knowledge"("org_id" "uuid") RETURNS SETOF "public"."knowledge_items"
@@ -335,25 +352,35 @@ $$;
 ALTER FUNCTION "public"."get_public_knowledge"("org_id" "uuid") OWNER TO "postgres";
 
 
-CREATE TABLE IF NOT EXISTS "public"."rules" (
+CREATE TABLE IF NOT EXISTS "public"."behaviors" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
-    "when_condition" "text" NOT NULL,
-    "then_action" "text" NOT NULL,
+    "title" "text" NOT NULL,
+    "description" "text" NOT NULL,
     "organization_id" "uuid" NOT NULL,
     "created_at" timestamp with time zone DEFAULT "now"(),
     "updated_at" timestamp with time zone DEFAULT "now"(),
-    "agent_id" "uuid" NOT NULL
+    "agent_id" "uuid" NOT NULL,
+    "comment" "text",
+    "is_active" boolean DEFAULT true
 );
 
 
-ALTER TABLE "public"."rules" OWNER TO "postgres";
+ALTER TABLE "public"."behaviors" OWNER TO "postgres";
 
 
-COMMENT ON TABLE "public"."rules" IS 'Stores rules that define AI behavior for organizational agents';
+COMMENT ON TABLE "public"."behaviors" IS 'Custom behaviors configured for specific agents';
 
 
 
-CREATE OR REPLACE FUNCTION "public"."get_public_rules"("org_id" "uuid") RETURNS SETOF "public"."rules"
+COMMENT ON COLUMN "public"."behaviors"."comment" IS 'Internal notes about this agent behavior';
+
+
+
+COMMENT ON COLUMN "public"."behaviors"."is_active" IS 'Whether this behavior is active and should be used by the agent';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."get_public_rules"("org_id" "uuid") RETURNS SETOF "public"."behaviors"
     LANGUAGE "sql" SECURITY DEFINER
     SET "search_path" TO 'public'
     AS $$
@@ -564,7 +591,8 @@ CREATE TABLE IF NOT EXISTS "public"."agent_chat_users" (
     "metadata" "jsonb" DEFAULT '{}'::"jsonb",
     "phone" "text",
     "pre_session_fields" "jsonb" DEFAULT '{}'::"jsonb",
-    "created_by_email" "text"
+    "created_by_email" "text",
+    "organization_id" "uuid"
 );
 
 
@@ -728,7 +756,24 @@ CREATE TABLE IF NOT EXISTS "public"."conversations" (
     "agent_chat_user_id" "uuid",
     "state" "text" DEFAULT 'open'::"text" NOT NULL,
     "summary" "text",
-    "event_scheduled" boolean DEFAULT false
+    "event_scheduled" boolean DEFAULT false,
+    "priority" "text",
+    "next_step" "text",
+    "intent" "text",
+    "tags" "text"[],
+    "sentiment" "text",
+    "user_type" "text",
+    "estimated_time_saved" integer,
+    "extracted_fields_status" "text",
+    "extracted_information_status" "text",
+    "status" "text" DEFAULT 'open'::"text",
+    CONSTRAINT "conversations_estimated_time_saved_check" CHECK (((("estimated_time_saved" >= 0) AND ("estimated_time_saved" <= 1440)) OR ("estimated_time_saved" IS NULL))),
+    CONSTRAINT "conversations_extracted_fields_status_check" CHECK ((("extracted_fields_status" = ANY (ARRAY['success'::"text", 'fail'::"text"])) OR ("extracted_fields_status" IS NULL))),
+    CONSTRAINT "conversations_extracted_information_status_check" CHECK ((("extracted_information_status" = ANY (ARRAY['success'::"text", 'fail'::"text"])) OR ("extracted_information_status" IS NULL))),
+    CONSTRAINT "conversations_priority_check" CHECK ((("priority" = ANY (ARRAY['low'::"text", 'medium'::"text", 'high'::"text", 'urgent'::"text"])) OR ("priority" IS NULL))),
+    CONSTRAINT "conversations_sentiment_check" CHECK ((("sentiment" = ANY (ARRAY['positive'::"text", 'neutral'::"text", 'negative'::"text", 'unknown'::"text"])) OR ("sentiment" IS NULL))),
+    CONSTRAINT "conversations_status_check" CHECK (("status" = ANY (ARRAY['open'::"text", 'action_required'::"text", 'in_progress'::"text", 'closed'::"text", 'archived'::"text"]))),
+    CONSTRAINT "conversations_user_type_check" CHECK ((("user_type" = ANY (ARRAY['lead'::"text", 'client'::"text", 'unknown'::"text"])) OR ("user_type" IS NULL)))
 );
 
 
@@ -916,20 +961,6 @@ CREATE TABLE IF NOT EXISTS "public"."profiles" (
 ALTER TABLE "public"."profiles" OWNER TO "postgres";
 
 
-CREATE TABLE IF NOT EXISTS "public"."seed_rules" (
-    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
-    "when_condition" "text" NOT NULL,
-    "then_action" "text" NOT NULL,
-    "category" "text",
-    "is_active" boolean DEFAULT true,
-    "created_at" timestamp with time zone DEFAULT "now"(),
-    "updated_at" timestamp with time zone DEFAULT "now"()
-);
-
-
-ALTER TABLE "public"."seed_rules" OWNER TO "postgres";
-
-
 CREATE TABLE IF NOT EXISTS "public"."system_prompts" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     "key" "text" NOT NULL,
@@ -943,6 +974,34 @@ CREATE TABLE IF NOT EXISTS "public"."system_prompts" (
 
 
 ALTER TABLE "public"."system_prompts" OWNER TO "postgres";
+
+
+CREATE TABLE IF NOT EXISTS "public"."template_behaviors" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "title" "text" NOT NULL,
+    "description" "text" NOT NULL,
+    "category" "text",
+    "is_active" boolean DEFAULT true,
+    "created_at" timestamp with time zone DEFAULT "now"(),
+    "updated_at" timestamp with time zone DEFAULT "now"(),
+    "comment" "text",
+    "emoji" character varying(10)
+);
+
+
+ALTER TABLE "public"."template_behaviors" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."template_behaviors" IS 'Template behaviors that can be added to agents from the behavior gallery';
+
+
+
+COMMENT ON COLUMN "public"."template_behaviors"."comment" IS 'Internal notes about this template behavior';
+
+
+
+COMMENT ON COLUMN "public"."template_behaviors"."emoji" IS 'Emoji icon for template behavior display';
+
 
 
 CREATE TABLE IF NOT EXISTS "public"."vector_store_mappings" (
@@ -1048,12 +1107,12 @@ ALTER TABLE ONLY "public"."profiles"
 
 
 
-ALTER TABLE ONLY "public"."rules"
+ALTER TABLE ONLY "public"."behaviors"
     ADD CONSTRAINT "rules_pkey" PRIMARY KEY ("id");
 
 
 
-ALTER TABLE ONLY "public"."seed_rules"
+ALTER TABLE ONLY "public"."template_behaviors"
     ADD CONSTRAINT "seed_rules_pkey" PRIMARY KEY ("id");
 
 
@@ -1099,7 +1158,15 @@ CREATE INDEX "embeddings_embedding_idx" ON "public"."embeddings" USING "ivfflat"
 
 
 
+CREATE INDEX "idx_agent_chat_users_email_org" ON "public"."agent_chat_users" USING "btree" ("email", "organization_id") WHERE ("email" IS NOT NULL);
+
+
+
 CREATE INDEX "idx_agents_industry_id" ON "public"."agents" USING "btree" ("industry_id");
+
+
+
+CREATE INDEX "idx_behaviors_is_active" ON "public"."behaviors" USING "btree" ("is_active");
 
 
 
@@ -1108,6 +1175,26 @@ CREATE INDEX "idx_conversation_discovered_values_conversation_id" ON "public"."c
 
 
 CREATE INDEX "idx_conversation_field_values_conversation_id" ON "public"."conversation_field_values" USING "btree" ("conversation_id");
+
+
+
+CREATE INDEX "idx_conversations_priority" ON "public"."conversations" USING "btree" ("priority") WHERE ("priority" IS NOT NULL);
+
+
+
+CREATE INDEX "idx_conversations_sentiment" ON "public"."conversations" USING "btree" ("sentiment") WHERE ("sentiment" IS NOT NULL);
+
+
+
+CREATE INDEX "idx_conversations_status" ON "public"."conversations" USING "btree" ("status");
+
+
+
+CREATE INDEX "idx_conversations_tags" ON "public"."conversations" USING "gin" ("tags") WHERE ("array_length"("tags", 1) > 0);
+
+
+
+CREATE INDEX "idx_conversations_user_type" ON "public"."conversations" USING "btree" ("user_type") WHERE ("user_type" IS NOT NULL);
 
 
 
@@ -1127,6 +1214,14 @@ CREATE INDEX "idx_knowledge_items_agent_org" ON "public"."knowledge_items" USING
 
 
 
+CREATE INDEX "idx_knowledge_items_vector_store_id" ON "public"."knowledge_items" USING "btree" ("vector_store_id");
+
+
+
+CREATE INDEX "idx_knowledge_items_vector_store_status" ON "public"."knowledge_items" USING "btree" ("vector_store_status");
+
+
+
 CREATE INDEX "idx_messages_conversation_id" ON "public"."messages" USING "btree" ("conversation_id");
 
 
@@ -1139,7 +1234,7 @@ CREATE INDEX "idx_organizations_industry_id" ON "public"."organizations" USING "
 
 
 
-CREATE INDEX "idx_rules_agent_id" ON "public"."rules" USING "btree" ("agent_id");
+CREATE INDEX "idx_rules_agent_id" ON "public"."behaviors" USING "btree" ("agent_id");
 
 
 
@@ -1181,6 +1276,11 @@ CREATE OR REPLACE TRIGGER "update_template_category_updated_at" BEFORE UPDATE ON
 
 ALTER TABLE ONLY "public"."agent_chat_history"
     ADD CONSTRAINT "agent_chat_history_agent_id_fkey" FOREIGN KEY ("agent_id") REFERENCES "public"."agents"("id") ON DELETE CASCADE;
+
+
+
+ALTER TABLE ONLY "public"."agent_chat_users"
+    ADD CONSTRAINT "agent_chat_users_organization_id_fkey" FOREIGN KEY ("organization_id") REFERENCES "public"."organizations"("id");
 
 
 
@@ -1314,12 +1414,12 @@ ALTER TABLE ONLY "public"."profiles"
 
 
 
-ALTER TABLE ONLY "public"."rules"
+ALTER TABLE ONLY "public"."behaviors"
     ADD CONSTRAINT "rules_agent_id_fkey" FOREIGN KEY ("agent_id") REFERENCES "public"."agents"("id") ON DELETE CASCADE;
 
 
 
-ALTER TABLE ONLY "public"."rules"
+ALTER TABLE ONLY "public"."behaviors"
     ADD CONSTRAINT "rules_organization_id_fkey" FOREIGN KEY ("organization_id") REFERENCES "public"."organizations"("id") ON DELETE CASCADE;
 
 
@@ -1334,7 +1434,7 @@ ALTER TABLE ONLY "public"."vector_store_mappings"
 
 
 
-CREATE POLICY "Allow all access to seed_rules during development" ON "public"."seed_rules" USING (true);
+CREATE POLICY "Allow all access to seed_rules during development" ON "public"."template_behaviors" USING (true);
 
 
 
@@ -1687,13 +1787,16 @@ CREATE POLICY "agents_update_policy" ON "public"."agents" FOR UPDATE USING (((EX
 
 
 
+ALTER TABLE "public"."behaviors" ENABLE ROW LEVEL SECURITY;
+
+
 ALTER TABLE "public"."conversation_discovered_values" ENABLE ROW LEVEL SECURITY;
 
 
 ALTER TABLE "public"."conversation_field_values" ENABLE ROW LEVEL SECURITY;
 
 
-CREATE POLICY "delete_rules" ON "public"."rules" FOR DELETE USING (("organization_id" IN ( SELECT "profiles"."organization_id"
+CREATE POLICY "delete_rules" ON "public"."behaviors" FOR DELETE USING (("organization_id" IN ( SELECT "profiles"."organization_id"
    FROM "public"."profiles"
   WHERE ("profiles"."id" = "auth"."uid"()))));
 
@@ -1702,7 +1805,7 @@ CREATE POLICY "delete_rules" ON "public"."rules" FOR DELETE USING (("organizatio
 ALTER TABLE "public"."form_fields" ENABLE ROW LEVEL SECURITY;
 
 
-CREATE POLICY "insert_rules" ON "public"."rules" FOR INSERT WITH CHECK (("organization_id" IN ( SELECT "profiles"."organization_id"
+CREATE POLICY "insert_rules" ON "public"."behaviors" FOR INSERT WITH CHECK (("organization_id" IN ( SELECT "profiles"."organization_id"
    FROM "public"."profiles"
   WHERE ("profiles"."id" = "auth"."uid"()))));
 
@@ -1726,22 +1829,19 @@ CREATE POLICY "public read of form_fields for public agents" ON "public"."form_f
 
 
 
-CREATE POLICY "read_rules" ON "public"."rules" FOR SELECT USING (("organization_id" IN ( SELECT "profiles"."organization_id"
+CREATE POLICY "read_rules" ON "public"."behaviors" FOR SELECT USING (("organization_id" IN ( SELECT "profiles"."organization_id"
    FROM "public"."profiles"
   WHERE ("profiles"."id" = "auth"."uid"()))));
 
 
 
-ALTER TABLE "public"."rules" ENABLE ROW LEVEL SECURITY;
-
-
-ALTER TABLE "public"."seed_rules" ENABLE ROW LEVEL SECURITY;
-
-
 ALTER TABLE "public"."system_prompts" ENABLE ROW LEVEL SECURITY;
 
 
-CREATE POLICY "update_rules" ON "public"."rules" FOR UPDATE USING (("organization_id" IN ( SELECT "profiles"."organization_id"
+ALTER TABLE "public"."template_behaviors" ENABLE ROW LEVEL SECURITY;
+
+
+CREATE POLICY "update_rules" ON "public"."behaviors" FOR UPDATE USING (("organization_id" IN ( SELECT "profiles"."organization_id"
    FROM "public"."profiles"
   WHERE ("profiles"."id" = "auth"."uid"()))));
 
@@ -1752,10 +1852,8 @@ CREATE POLICY "update_rules" ON "public"."rules" FOR UPDATE USING (("organizatio
 ALTER PUBLICATION "supabase_realtime" OWNER TO "postgres";
 
 
-CREATE PUBLICATION "supabase_realtime_messages_publication" WITH (publish = 'insert, update, delete, truncate');
 
 
--- ALTER PUBLICATION "supabase_realtime_messages_publication" OWNER TO "supabase_admin";
 
 
 
@@ -2485,9 +2583,9 @@ GRANT ALL ON FUNCTION "public"."get_public_knowledge"("org_id" "uuid") TO "servi
 
 
 
-GRANT ALL ON TABLE "public"."rules" TO "anon";
-GRANT ALL ON TABLE "public"."rules" TO "authenticated";
-GRANT ALL ON TABLE "public"."rules" TO "service_role";
+GRANT ALL ON TABLE "public"."behaviors" TO "anon";
+GRANT ALL ON TABLE "public"."behaviors" TO "authenticated";
+GRANT ALL ON TABLE "public"."behaviors" TO "service_role";
 
 
 
@@ -2830,15 +2928,15 @@ GRANT ALL ON TABLE "public"."profiles" TO "service_role";
 
 
 
-GRANT ALL ON TABLE "public"."seed_rules" TO "anon";
-GRANT ALL ON TABLE "public"."seed_rules" TO "authenticated";
-GRANT ALL ON TABLE "public"."seed_rules" TO "service_role";
-
-
-
 GRANT ALL ON TABLE "public"."system_prompts" TO "anon";
 GRANT ALL ON TABLE "public"."system_prompts" TO "authenticated";
 GRANT ALL ON TABLE "public"."system_prompts" TO "service_role";
+
+
+
+GRANT ALL ON TABLE "public"."template_behaviors" TO "anon";
+GRANT ALL ON TABLE "public"."template_behaviors" TO "authenticated";
+GRANT ALL ON TABLE "public"."template_behaviors" TO "service_role";
 
 
 
