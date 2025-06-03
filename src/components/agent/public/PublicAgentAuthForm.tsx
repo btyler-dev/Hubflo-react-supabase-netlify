@@ -682,6 +682,7 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
       </div>
 
       {/* Floating ChatInput component (disabled) at bottom - same position as real chat */}
+      {/* 
       <div className="absolute bottom-0 left-0 right-0 bg-transparent p-4 z-30">
         <div className="max-w-[770px] mx-auto">
           <ChatInput
@@ -695,6 +696,7 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
           />
         </div>
       </div>
+      */}
     </div>
   );
 };
