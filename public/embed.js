@@ -127,10 +127,10 @@
     }
     
     .ai-chat-widget-window {
-      width: 33.33vw;
-      max-width: 33.33vw;
-      height: 80vh;
-      max-height: 80vh;
+      width: 45vw;
+      max-width: 45vw;
+      height: 90vh;
+      max-height: 90vh;
       background: white;
       border-radius: 16px;
       box-shadow: rgba(0, 0, 0, 0.16) 0px 5px 40px;
