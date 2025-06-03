@@ -48,8 +48,7 @@ const navItems = [
 const settingsItems = [
   { to: "/settings/general", label: "General", icon: Cog },
   { to: "/settings/appearance", label: "Appearance", icon: Palette },
-  { to: "/pricing", label: "Pricing & Plans", icon: CreditCard },
-  { to: "/settings/account", label: "Account Settings", icon: UserCog },
+  { to: "/pricing", label: "Subscription", icon: CreditCard },
 ];
 
 // Super Admin navigation items
@@ -154,10 +153,10 @@ const AppSidebar = () => {
           </SidebarMenuItem>
 
           {settingsOpen && (
-            <SidebarMenuSub className="space-y-2 mt-3">
+            <SidebarMenuSub className="mx-0 px-0 space-y-2 mt-3 border-l-0">
               {settingsItems.map((item) => (
                 <SidebarMenuSubItem key={item.to}>
-                  <SidebarMenuSubButton asChild isActive={isActive(item.to)} className="h-16 w-full">
+                  <SidebarMenuSubButton asChild isActive={isActive(item.to)} className="h-16 w-full translate-x-0">
                     <Link
                       to={item.to}
                       className="flex flex-col items-center justify-center w-full h-full py-2"
