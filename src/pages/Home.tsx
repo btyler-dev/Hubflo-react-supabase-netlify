@@ -8,13 +8,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Plus, Clock, MessageSquare, Users, Copy, ExternalLink, User } from "lucide-react";
+import { Plus, Clock, MessageSquare, Users, Copy, ExternalLink, User, Edit, PhoneCall, Mail, MoreVertical, Trash2, TrendingUp, Calendar, Target, Star, BookOpen, Bot, Settings, Eye, BarChart3, TrendingDown } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Tables } from "@/types/database.types";
 import AgentCreationModal from "@/components/agent/AgentCreationModal";
 import { fetchAgents } from "@/services/templateService";
-import { getConsistentColor } from "@/lib/utils";
+import { getConsistentColor, copyToClipboard } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 // Types for our analytics and agents
 interface Agent {
@@ -249,14 +250,10 @@ const Home = () => {
     navigate(`/inbox?agent=${agentId}`);
   };
 
-  const copyAgentLink = (e: React.MouseEvent, agentId: string) => {
-    e.stopPropagation();
-    const url = `${window.location.origin}/chat/${agentId}`;
-    navigator.clipboard.writeText(url);
-    toast({
-      title: "Link copied!",
-      description: "Agent link has been copied to clipboard."
-    });
+  const handleCopyLink = (agentId: string) => {
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const url = `${origin}/chat/${agentId}`;
+    copyToClipboard(url, "Chat link copied to clipboard!");
   };
 
   const openAgentChat = (e: React.MouseEvent, agentId: string) => {
@@ -582,7 +579,7 @@ const Home = () => {
                             <Button
                               variant="ghost"
                               size="sm"
-                              onClick={(e) => copyAgentLink(e, agent.id)}
+                              onClick={(e) => handleCopyLink(agent.id)}
                               className="text-gray-600 hover:text-gray-800"
                               title="Copy agent link"
                             >

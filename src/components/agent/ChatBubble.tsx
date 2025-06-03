@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { MessageCircle } from 'lucide-react';
 import { Tables } from '@/types/database.types';
+import { sanitizeBrandColor } from '@/lib/utils';
 
 interface ChatBubbleProps {
   agentId: string;
@@ -25,12 +26,37 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const [isGreetingVisible, setIsGreetingVisible] = useState(true);
   const [avatarLoaded, setAvatarLoaded] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+  const [origin, setOrigin] = useState('');
+
+  // Sanitize brand color to prevent CSS injection
+  const safeBrandColor = sanitizeBrandColor(brandColor);
 
   // Bubble image priority: agent avatar -> org logo -> icon fallback (current logic is correct)
   const displayAvatar = avatarUrl || organization?.logo_url;
   
   // Title should always be organization name (following header rules)
   const displayName = organization?.name || agentName;
+
+  // Set up mobile detection with resize listener
+  useEffect(() => {
+    const checkIsMobile = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+
+    // Initial check (client-side only)
+    if (typeof window !== 'undefined') {
+      checkIsMobile();
+      setOrigin(window.location.origin);
+      
+      // Add resize listener
+      window.addEventListener('resize', checkIsMobile);
+      
+      return () => {
+        window.removeEventListener('resize', checkIsMobile);
+      };
+    }
+  }, []);
 
   useEffect(() => {
     // Hide greeting after user opens chat once
@@ -52,19 +78,9 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
     setAvatarLoaded(false);
   };
 
-  // Calculate height for mobile vs desktop views - ensure full height when opened
-  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
-  
-  // Desktop: 80% height, 1/3 width (33.33vw) | Mobile: Full height and width
-  const previewHeight = isPreview 
-    ? (isMobile ? '100vh' : '80vh')
-    : (isMobile ? '100vh' : '80vh');
-  const maxPreviewHeight = isPreview 
-    ? (isMobile ? '100vh' : '80vh') 
-    : (isMobile ? '100vh' : '80vh');
-  const previewWidth = isPreview 
-    ? (isMobile ? '100vw' : '33.33vw') 
-    : (isMobile ? '100vw' : '33.33vw');
+  // Consolidate sizing logic - mobile vs desktop
+  const modalHeight = isMobile ? '100vh' : '80vh';
+  const modalWidth = isMobile ? '100vw' : '33.33vw';
 
   // Determine container styles based on whether this is a preview or real bubble
   const containerStyles = isPreview
@@ -73,8 +89,8 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
 
   // Generate gradient border color based on brand color
   const cssVarStyle = {
-    "--brand-color": brandColor,
-    "--brand-color-light": `${brandColor}33`, // Adding 33 for 20% opacity
+    "--brand-color": safeBrandColor,
+    "--brand-color-light": `${safeBrandColor}33`, // Adding 33 for 20% opacity
   } as React.CSSProperties;
 
   return (
@@ -86,10 +102,10 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
             isMobile ? 'fixed inset-0 w-full h-full' : 'fixed'
           }`}
           style={{
-            height: previewHeight,
-            maxHeight: maxPreviewHeight,
-            width: previewWidth,
-            maxWidth: previewWidth,
+            height: modalHeight,
+            maxHeight: modalHeight,
+            width: modalWidth,
+            maxWidth: modalWidth,
             zIndex: 9999,
             borderRadius: isMobile ? '0' : '16px',
             bottom: isMobile ? '0' : '120px',
@@ -101,7 +117,7 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
           {/* Chat Content - iFrame */}
           <div className="w-full h-full overflow-hidden bg-white">
             <iframe
-              src={`${window.location.origin}/chat/${agentId}?embed=true&embedBubble=true&hideNavBar=true`}
+              src={`${origin}/chat/${agentId}?embed=true&embedBubble=true&hideNavBar=true`}
               className="w-full h-full border-none"
               title={`Chat with ${displayName}`}
               style={{ backgroundColor: 'white' }}
@@ -137,8 +153,8 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
               )}
               <AvatarFallback
                 style={{
-                  backgroundColor: brandColor,
-                  color: (brandColor === "#ffffff" || brandColor === "#fff") ? "#000000" : "#ffffff",
+                  backgroundColor: safeBrandColor,
+                  color: (safeBrandColor === "#ffffff" || safeBrandColor === "#fff") ? "#000000" : "#ffffff",
                   position: 'relative',
                   zIndex: 10
                 }}
@@ -151,7 +167,7 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
             <span
               className="absolute inset-[-6px] rounded-full z-0"
               style={{
-                backgroundColor: `${brandColor}66`, // Using hex alpha for 40% opacity
+                backgroundColor: `${safeBrandColor}66`, // Using hex alpha for 40% opacity
                 animation: 'avatar-pulse 2s infinite'
               }}
             ></span>

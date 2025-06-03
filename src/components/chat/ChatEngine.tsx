@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useCallback, useEffect, useMemo } from "react";
 import { Tables } from "@/types/database.types";
 import { ChatProvider } from "@/contexts/ChatContext";
 import { useChatContext } from "@/hooks/useChatContext";
@@ -10,7 +10,7 @@ import { FollowUpSuggestions } from "@/components/agent/chat/FollowUpSuggestions
 import { parseRichContent, filterRichContentByCapabilities } from "@/utils/richContentParser";
 import { supabase } from "@/integrations/supabase/client";
 import { useSearchParams } from "react-router-dom";
-import { useState } from "react";
+import { sanitizeBrandColor } from "@/lib/utils";
 
 // Types
 interface UnifiedChatEngineProps {
@@ -308,7 +308,7 @@ const ChatEngineContent: React.FC<{
   const isEmbeddedParam = searchParams.get('embed') === 'true' || searchParams.get('embedBubble') === 'true';
   const actualIsEmbedded = props.isEmbedded || isEmbeddedParam;
 
-  // Safely create transparent brand color - handle 3-digit hex codes properly
+  // Create a more transparent version of the brand color - handle 3-digit hex codes properly and fix opacity
   const getTransparentBrandColor = (color: string) => {
     // Remove # if present
     const cleanColor = color.replace('#', '');
@@ -317,20 +317,24 @@ const ChatEngineContent: React.FC<{
     if (cleanColor.length === 3) {
       // Convert 3-digit to 6-digit hex
       const expandedColor = cleanColor.split('').map(char => char + char).join('');
-      return `#${expandedColor}15`; // 15% opacity
+      return `#${expandedColor}26`; // 26 = 15% opacity in hex (not 15)
     }
     
     // Check if it's a 6-digit hex code
     if (cleanColor.length === 6) {
-      return `#${cleanColor}15`; // 15% opacity
+      return `#${cleanColor}26`; // 26 = 15% opacity in hex (not 15)
     }
     
     // For other formats (rgb, rgba, named colors), use CSS rgba
-    return `rgba(59, 130, 246, 0.15)`; // Fallback to blue with opacity
+    return `rgba(0, 0, 0, 0.15)`; // Fallback to black with opacity
   };
 
+  // Sanitize brand color to prevent CSS injection
+  const safeBrandColor = sanitizeBrandColor(props.brandColor);
+  const transparentBrandColor = getTransparentBrandColor(safeBrandColor);
+
   const containerStyle: React.CSSProperties = {
-    background: `linear-gradient(to bottom, ${getTransparentBrandColor(organization?.brand_color || '#3b82f6')} 0%, #ffffff 100%)`,
+    background: `linear-gradient(to bottom, ${transparentBrandColor} 0%, #ffffff 100%)`,
     height: actualIsEmbedded ? '100%' : '100dvh',
     width: actualIsEmbedded ? '100%' : 'auto',
     display: 'flex',
@@ -359,7 +363,7 @@ const ChatEngineContent: React.FC<{
             left: 0,
             right: 0,
             bottom: 0,
-            backgroundColor: organization?.brand_color || '#3b82f6',
+            backgroundColor: safeBrandColor,
             maskImage: `url(${customBackgroundUrl})`,
             WebkitMaskImage: `url(${customBackgroundUrl})`,
             maskSize: 'cover',

@@ -421,6 +421,17 @@
   let isChatWindowOpen = false;
   let agentDisplayName = "Assistant"; // Default value that will be updated when agent data is loaded
 
+  // Sanitize brand color to prevent CSS injection
+  function sanitizeBrandColor(raw, fallback = "#060520") {
+    if (!raw || typeof raw !== 'string') {
+      return fallback;
+    }
+    
+    // Test for valid hex color (3 or 6 digits)
+    const isValidHex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(raw);
+    return isValidHex ? raw : fallback;
+  }
+
   // Setup event handlers
   bubble.addEventListener("click", function () {
     if (isChatWindowOpen) {
@@ -585,7 +596,7 @@
         // Header text: always organization name
         const headerDisplayName = data.organization?.name || "Assistant";
         
-        const brandColor = data.organization?.brand_color || "#060520";
+        const brandColor = sanitizeBrandColor(data.organization?.brand_color);
         const agentGreeting = data.agent.welcome_message || welcomeMessage;
 
         // Update the global variable for use in the iframe title

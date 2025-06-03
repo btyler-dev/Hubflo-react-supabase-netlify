@@ -1,6 +1,7 @@
-import React from "react";
+import React, { useState } from "react";
 import { Phone, Mail } from "lucide-react";
 import { Tables } from "@/types/database.types";
+import { sanitizeBrandColor } from "@/lib/utils";
 
 // Define custom organization type for UI-specific properties
 type OrganizationWithUI = Tables<"organizations"> & {
@@ -18,6 +19,11 @@ export const PublicAgentNavBar: React.FC<PublicAgentNavBarProps> = ({
   agent,
   brandColor
 }) => {
+  const [imageError, setImageError] = useState(false);
+
+  // Sanitize brand color to prevent CSS injection
+  const safeBrandColor = sanitizeBrandColor(brandColor);
+
   // Header text: always organization name
   const displayName = organization?.name || "Assistant";
 
@@ -34,18 +40,24 @@ export const PublicAgentNavBar: React.FC<PublicAgentNavBarProps> = ({
   const agentContactInfo = agent?.contact_info as { requirePhoneNumber?: boolean } | undefined;
   const shouldShowPhoneNumber = agentContactInfo?.requirePhoneNumber !== false;
 
+  const handleImageError = () => {
+    console.warn('Failed to load organization logo');
+    setImageError(true);
+  };
+
   return (
     <nav 
       className="w-full flex items-center justify-between px-5 py-2 shadow-sm"
-      style={{ backgroundColor: brandColor, color: "#FFFFFF", height: "64px" }}
+      style={{ backgroundColor: safeBrandColor, color: "#FFFFFF", height: "64px" }}
     >
       {/* Organization Logo and Name */}
       <div className="flex items-center">
-        {avatarUrl ? (
+        {avatarUrl && !imageError ? (
           <img
             src={avatarUrl}
             alt={displayName}
             className="h-10 w-10 mr-3 rounded-full bg-white/20 p-0.5 object-contain"
+            onError={handleImageError}
           />
         ) : (
           <div className="h-10 w-10 mr-3 rounded-full bg-white/20 flex items-center justify-center">
@@ -65,7 +77,7 @@ export const PublicAgentNavBar: React.FC<PublicAgentNavBarProps> = ({
             className="flex items-center justify-center w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 transition-colors"
             title={`Call ${displayName}`}
           >
-            <Phone size={18} style={{ color: brandColor }} />
+            <Phone size={18} style={{ color: safeBrandColor }} />
           </a>
         )}
       </div>

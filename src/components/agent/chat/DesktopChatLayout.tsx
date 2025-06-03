@@ -12,6 +12,7 @@ import { parseRichContent } from '@/utils/richContentParser';
 import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { filterRichContentByCapabilities } from '@/utils/richContentParser';
+import { sanitizeBrandColor } from "@/lib/utils";
 
 // Define custom organization type for UI-specific properties
 type OrganizationWithUI = Tables<"organizations"> & {
@@ -87,9 +88,11 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
   // Only show follow-ups if they exist and we're not showing conversation starters
   const showFollowUps = followUpSuggestions.length > 0 && !showConversationStarters;
 
-  // Always apply the same background system as public chat page (2-layer system)
-  const containerStyle = {
-    background: `linear-gradient(to bottom, ${organization?.brand_color || '#3b82f6'}15 0%, #ffffff 100%)`,
+  // Always apply the same background system as public chat page (2-layer system) - fix hex opacity and sanitize brand color
+  const containerStyle: React.CSSProperties = {
+    background: `linear-gradient(to bottom, ${sanitizeBrandColor(organization?.brand_color || '#3b82f6')}26 0%, #ffffff 100%)`,
+    minHeight: '100dvh',
+    height: 'auto',
   };
 
   const hasCustomBackground = organization?.chat_background &&

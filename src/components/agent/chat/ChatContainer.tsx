@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useChatContext } from "@/hooks/useChatContext";
 import { ChatMessages } from "@/components/agent/chat/ChatMessages";
 import { ChatInput } from "@/components/agent/chat/ChatInput";
@@ -10,6 +10,7 @@ import { useChatState } from "@/hooks/use-chat-state";
 import { ChatContextType } from "@/hooks/useChatContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useSearchParams } from "react-router-dom";
+import { sanitizeBrandColor } from "@/lib/utils";
 
 interface ChatContainerProps {
   isMobile?: boolean;
@@ -91,13 +92,11 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false, 
   const [searchParams] = useSearchParams();
   const isEmbedded = searchParams.get('embed') === 'true' || searchParams.get('embedBubble') === 'true';
 
-  // Always apply the same background system as public chat page (2-layer system)
+  // Always apply the same background system as public chat page (2-layer system) - fix hex opacity and sanitize brand color
   const containerStyle: React.CSSProperties = {
-    background: `linear-gradient(to bottom, ${organization?.brand_color || '#3b82f6'}15 0%, #ffffff 100%)`,
+    background: `linear-gradient(to bottom, ${sanitizeBrandColor(organization?.brand_color || '#3b82f6')}26 0%, #ffffff 100%)`,
     height: isEmbedded ? '100%' : '100dvh',
     width: isEmbedded ? '100%' : 'auto',
-    display: 'flex',
-    flexDirection: 'column'
   };
 
   const hasCustomBackground = organization?.chat_background &&

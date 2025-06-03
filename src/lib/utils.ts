@@ -1,4 +1,4 @@
-import { clsx, type ClassValue } from "clsx"
+import { type ClassValue, clsx } from "clsx"
 import { twMerge } from "tailwind-merge"
 import { toast } from "@/hooks/use-toast"
 
@@ -37,4 +37,19 @@ export const getConsistentColor = (id: string) => {
   }, 0);
   return colors[Math.abs(hash) % colors.length];
 };
+
+/**
+ * Sanitizes a brand color string to prevent CSS injection
+ * Only allows valid hex colors (#abc or #abcdef format)
+ * Returns fallback color if invalid
+ */
+export function sanitizeBrandColor(raw: string | null | undefined, fallback: string = "#060520"): string {
+  if (!raw || typeof raw !== 'string') {
+    return fallback;
+  }
+  
+  // Test for valid hex color (3 or 6 digits)
+  const isValidHex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(raw);
+  return isValidHex ? raw : fallback;
+}
 

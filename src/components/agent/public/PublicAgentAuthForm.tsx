@@ -13,6 +13,7 @@ import { ChatInput } from "../chat/ChatInput";
 import { LucideIconByName, IconMap } from "@/components/ui/lucide-icons";
 import { supabase } from "@/integrations/supabase/client";
 import { Tables } from "@/types/database.types";
+import { sanitizeBrandColor } from "@/lib/utils";
 
 // Add to top of file, before any imports
 declare global {
@@ -176,18 +177,15 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
     return defaults;
   }, [preSessionFields]);
   
-  // Set up form with dynamic schema
+  // Set up form with dynamic schema - recreate when schema changes to ensure resolver updates
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: getDefaultValues(),
   });
 
-  // If the requirement changes or pre-session fields change, reset the validation and form
+  // Reset form when schema or default values change
   useEffect(() => {
-    // Update form resolver with new schema and reset with new default values
     form.reset(getDefaultValues());
-    // Note: In react-hook-form v7+, we would use form.setResolver(zodResolver(formSchema))
-    // For now, the form will be recreated when formSchema changes due to memoization
   }, [form, getDefaultValues]);
 
   const handleSubmit = async (data: z.infer<typeof formSchema>) => {
@@ -251,8 +249,9 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
     }
   };
 
-  // Get branding elements
-  const brandColor = organization?.brand_color || agent?.organization?.brand_color || "#060520";
+  // Get branding elements with sanitization
+  const rawBrandColor = organization?.brand_color || agent?.organization?.brand_color || "#060520";
+  const brandColor = sanitizeBrandColor(rawBrandColor);
   const bannerUrl = organization?.banner_url || agent?.organization?.banner_url;
 
   // Get organization name for display or fallback to agent name
@@ -264,7 +263,7 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
   // Chat bubble avatar: agent avatar (this represents who is sending the message)
   const chatBubbleAvatarUrl = agent?.avatar_url;
 
-  // Create a more transparent version of the brand color - handle 3-digit hex codes properly
+  // Create a proper transparent version of the brand color - fix hex opacity from 15 to 26 for 15%
   const getTransparentBrandColor = (color: string) => {
     // Remove # if present
     const cleanColor = color.replace('#', '');
@@ -273,12 +272,12 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
     if (cleanColor.length === 3) {
       // Convert 3-digit to 6-digit hex
       const expandedColor = cleanColor.split('').map(char => char + char).join('');
-      return `#${expandedColor}15`; // 15% opacity
+      return `#${expandedColor}26`; // 26 = 15% opacity in hex
     }
     
     // Check if it's a 6-digit hex code
     if (cleanColor.length === 6) {
-      return `#${cleanColor}15`; // 15% opacity
+      return `#${cleanColor}26`; // 26 = 15% opacity in hex
     }
     
     // For other formats (rgb, rgba, named colors), use CSS rgba
@@ -363,9 +362,9 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
     );
   };
 
-  // Always apply the same background system as public chat page (2-layer system)
+  // Always apply the same background system as public chat page (2-layer system) - fix brand color usage
   const containerStyle = {
-    background: `linear-gradient(to bottom, ${organization?.brand_color || '#3b82f6'}15 0%, #ffffff 100%)`,
+    background: `linear-gradient(to bottom, ${sanitizeBrandColor(organization?.brand_color || '#3b82f6')}26 0%, #ffffff 100%)`,
     minHeight: (actuallyEmbedded || isInBubbleWidget) ? '100%' : '100dvh',
     height: (actuallyEmbedded || isInBubbleWidget) ? '100%' : 'auto',
   };

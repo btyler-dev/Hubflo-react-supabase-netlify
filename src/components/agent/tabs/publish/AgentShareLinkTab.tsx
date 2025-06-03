@@ -1,13 +1,26 @@
+import React, { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
+import { Input } from '@/components/ui/input';
 import { Copy, ExternalLink } from "lucide-react";
 import { copyToClipboard } from "@/lib/utils";
+import { useToast } from '@/hooks/use-toast';
+
 type AgentShareLinkTabProps = {
   agentPublicId: string;
 };
-const AgentShareLinkTab = ({
+
+const AgentShareLinkTab: React.FC<AgentShareLinkTabProps> = ({
   agentPublicId
-}: AgentShareLinkTabProps) => {
-  const shareableLink = `${window.location.origin}/chat/${agentPublicId}`;
+}) => {
+  const { toast } = useToast();
+  const [shareableLink, setShareableLink] = useState('');
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setShareableLink(`${window.location.origin}/chat/${agentPublicId}`);
+    }
+  }, [agentPublicId]);
+
   const handleCopyLink = () => {
     copyToClipboard(shareableLink, "The shareable link has been copied to your clipboard.");
   };
