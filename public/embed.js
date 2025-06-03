@@ -134,6 +134,7 @@
     .ai-chat-widget-window {
       width: 45vw;
       max-width: 45vw;
+      min-width: 650px;
       height: 90vh;
       max-height: 90vh;
       background: white;
@@ -152,10 +153,22 @@
       right: 20px;
     }
     
+    @media (max-width: 1024px) and (min-width: 768px) {
+      /* Tablet/iPad: ensure widget doesn't get too narrow, but handle edge cases */
+      .ai-chat-widget-window {
+        width: 650px;
+        max-width: calc(100vw - 40px);
+        min-width: 650px;
+        right: 20px;
+      }
+    }
+    
     @media (max-width: 767px) {
+      /* Mobile: full screen */
       .ai-chat-widget-window {
         width: 100vw;
         max-width: 100vw;
+        min-width: unset;
         height: 100vh;
         max-height: 100vh;
         border-radius: 0;
