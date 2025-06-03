@@ -37,7 +37,7 @@ import { useState } from "react";
 
 // Main navigation items
 const navItems = [
-  { to: "/", label: "Home", icon: Home, showLabel: false },
+  { to: "/", label: "Home", icon: Home },
   { to: "/agents", label: "Agents", icon: Bot },
   { to: "/inbox", label: "Inbox", icon: Inbox },
   { to: "/contacts", label: "Contacts", icon: Users },
@@ -122,20 +122,14 @@ const AppSidebar = () => {
               <SidebarMenuButton 
                 asChild 
                 isActive={isActive(item.to)} 
-                className={item.showLabel === false ? "h-12 w-12 mx-auto" : "h-16 w-full"}
+                className="h-16 w-full"
               >
                 <Link 
                   to={item.to} 
-                  className={
-                    item.showLabel === false 
-                      ? "flex items-center justify-center w-full h-full rounded-lg" 
-                      : "flex flex-col items-center justify-center w-full h-full py-2"
-                  }
+                  className="flex flex-col items-center justify-center w-full h-full py-2"
                 >
                   <item.icon style={{width: '1.2rem', height: '1.2rem'}} />
-                  {item.showLabel !== false && (
-                    <span className="text-[10px] mt-0.5 text-center leading-tight">{item.label}</span>
-                  )}
+                  <span className="text-[10px] mt-0.5 text-center leading-tight">{item.label}</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
