@@ -32,8 +32,8 @@
     .ai-chat-widget-container {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       position: fixed;
-      bottom: 20px;
-      right: 20px;
+      bottom: 24px;
+      right: 24px;
       z-index: 2147483000;
       display: flex;
       flex-direction: column;
