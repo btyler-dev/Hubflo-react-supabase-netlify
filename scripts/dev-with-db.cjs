@@ -151,6 +151,22 @@ async function runDatabaseSetup() {
   }
 }
 
+async function syncRemoteDatabase() {
+  log("Syncing with remote database...", "step");
+  try {
+    execSync("node scripts/sync-remote-schema-and-data.js --yes", {
+      stdio: "inherit",
+      timeout: 600000, // 10 minute timeout for full sync
+      env: { ...process.env, AUTO_CONFIRM: "yes" },
+    });
+    log("Remote database sync completed", "success");
+    return true;
+  } catch (error) {
+    log(`Remote sync failed: ${error.message}`, "warning");
+    return false;
+  }
+}
+
 async function startDevelopmentServer() {
   log("Starting Vite development server...", "step");
 
@@ -198,7 +214,23 @@ async function startDevelopmentServer() {
 }
 
 async function main() {
+  const args = process.argv.slice(2);
+  const syncRemote = args.includes("--sync") || args.includes("--remote-sync");
+  const schemaOnly = args.includes("--schema-only");
+
   try {
+    // Step 0: Remote sync if requested
+    if (syncRemote) {
+      log("🔄 Remote sync requested...", "info");
+      const syncSuccess = await syncRemoteDatabase();
+      if (!syncSuccess) {
+        log(
+          "Remote sync failed, but continuing with local database...",
+          "warning"
+        );
+      }
+    }
+
     // Step 1: Check environment
     if (!(await checkEnvironment())) {
       log("Environment check failed. Please fix .env.local file.", "error");
@@ -240,9 +272,13 @@ async function main() {
     console.log(`  📡 API: ${CONFIG.LOCAL_API_URL}`);
     console.log(`  🎨 Studio: http://127.0.0.1:54323`);
     console.log("\n💡 Quick commands:");
-    console.log("  npm run db:check    - Check database connections");
-    console.log("  npm run db:sync     - Sync with remote schema");
-    console.log("  npm run db:studio   - Open Supabase Studio");
+    console.log("  npm run dev --sync           - Start with remote sync");
+    console.log("  npm run dev --schema-only    - Start with schema sync only");
+    console.log("  npm run db:check             - Check database connections");
+    console.log(
+      "  npm run db:sync:full         - Full remote sync (schema + data)"
+    );
+    console.log("  npm run db:studio            - Open Supabase Studio");
     console.log("\n" + "=".repeat(50));
 
     await startDevelopmentServer();
