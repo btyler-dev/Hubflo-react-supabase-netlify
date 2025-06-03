@@ -359,16 +359,6 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
             )}
           </div>
         </div>
-
-        {/* Legal disclaimer - show if available */}
-        {organization?.legal_disclaimer && (
-          <div 
-            className="bg-[#fafafa] text-xs text-center py-2 px-4 border-t border-gray-200"
-            style={{ borderColor: `${brandColor}33` }}
-          >
-            {organization.legal_disclaimer}
-          </div>
-        )}
       </div>
     );
   };
@@ -651,13 +641,6 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
                     </div>
                   )}
 
-                  {/* Organization Legal Notice */}
-                  {organization?.legal_disclaimer && (
-                    <div className="text-xs text-gray-500 mt-3 mb-4" style={{ fontSize: "11px" }}>
-                      {organization.legal_disclaimer}
-                    </div>
-                  )}
-
                   {/* Start button inside the message bubble */}
                   <div className="mt-4 pt-2">
                     <Button
@@ -683,6 +666,13 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
                         agent?.start_button_text || 'Start Chat'
                       )}
                     </Button>
+                    
+                    {/* Legal disclaimer - moved below the start button */}
+                    {organization?.legal_disclaimer && (
+                      <div className="text-xs text-gray-500 mt-3 text-center" style={{ fontSize: "11px" }}>
+                        {organization.legal_disclaimer}
+                      </div>
+                    )}
                   </div>
                 </form>
               </Form>

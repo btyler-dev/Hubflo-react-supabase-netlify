@@ -1,5 +1,4 @@
 import { Phone, Mail, ListChecks } from "lucide-react";
-import { LegalDisclaimer } from "./LegalDisclaimer";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from '@/integrations/supabase/client';
 import { useState } from "react";
@@ -148,14 +147,6 @@ export const ChatHeader = ({
           )}
         </div>
       </div>
-
-      {/* Legal disclaimer - show if available */}
-      {organization?.legal_disclaimer && (
-        <LegalDisclaimer
-          disclaimer={organization.legal_disclaimer}
-          brandColor={brandColor}
-        />
-      )}
     </div>
   );
 };

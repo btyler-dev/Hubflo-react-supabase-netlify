@@ -107,16 +107,6 @@ export const UnifiedChatHeader: React.FC<UnifiedChatHeaderProps> = ({
           </button>
         )}
       </div>
-
-      {/* Legal disclaimer - show if available (like in current PublicAgentNavBar) */}
-      {organization?.legal_disclaimer && (
-        <div 
-          className="absolute top-full left-0 right-0 bg-[#fafafa] text-xs text-center py-2 px-4 border-t border-gray-200 text-gray-600"
-          style={{ borderColor: `${brandColor}33` }}
-        >
-          {organization.legal_disclaimer}
-        </div>
-      )}
     </div>
   );
 }; 
