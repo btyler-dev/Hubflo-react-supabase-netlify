@@ -162,19 +162,42 @@ const ChatContent: React.FC<{
 
   return (
     <div className="relative z-[1] flex flex-auto min-h-0 flex-col overflow-hidden">
-      {/* Messages area */}
+      {/* Messages area - main scrollable container */}
       <div className="flex-auto min-h-0 overflow-y-auto bg-transparent">
-        {/* Splash section - only shown for external views */}
-        {showSplash && (
-          <SplashSection 
-            organization={organization}
-            userInfo={userInfo}
-            brandColor={brandColor}
-          />
-        )}
-        
-        {/* Chat messages */}
-        <div className={showSplash ? "p-4" : ""}>
+        {showSplash ? (
+          // External view: splash + messages together (like DesktopChatLayout)
+          <div>
+            {/* Splash section */}
+            <SplashSection 
+              organization={organization}
+              userInfo={userInfo}
+              brandColor={brandColor}
+            />
+            
+            {/* Chat messages */}
+            <div className="p-4">
+              <div className={constrainWidth ? "max-w-[770px] mx-auto" : ""}>
+                <ChatMessages
+                  chatMessages={chatMessages}
+                  isLoading={isLoading}
+                  isConversationLoading={isConversationLoading}
+                  agent={agent}
+                  organization={organization}
+                  brandColor={brandColor}
+                  textColor={textColor}
+                  isPublic={isPublic}
+                  isMobile={isMobile}
+                  onSendMessage={handleSendMessage}
+                  onCloseConversation={handleCloseConversation}
+                  hasMoreMessages={hasMoreMessages && !!conversationId}
+                  onLoadMoreMessages={handleLoadMoreMessages}
+                  isLoadingMore={isLoadingMore}
+                />
+              </div>
+            </div>
+          </div>
+        ) : (
+          // Internal view: just messages directly (like ChatContainer)
           <div className={constrainWidth ? "max-w-[770px] mx-auto" : ""}>
             <ChatMessages
               chatMessages={chatMessages}
@@ -193,11 +216,11 @@ const ChatContent: React.FC<{
               isLoadingMore={isLoadingMore}
             />
           </div>
-        </div>
+        )}
       </div>
 
       {/* Fixed elements at the bottom */}
-      <div className="relative z-[1] flex-none">
+      <div className="relative z-[1] flex-none bg-transparent">
         {/* Conversation starters */}
         {showConversationStarters && (
           <div className={constrainWidth ? "max-w-[770px] mx-auto px-4 py-3" : "px-4 py-3"}>
