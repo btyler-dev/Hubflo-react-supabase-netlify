@@ -31,11 +31,18 @@ const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
   if (isLoading) {
     return (
       <div className="flex items-start gap-2 animate-pulse">
-        <Avatar className="h-[50px] w-[50px]">
-          <AvatarFallback>
-            {agent?.agent_name?.substring(0, 2) || agent?.title?.substring(0, 2) || 'AI'}
-          </AvatarFallback>
-        </Avatar>
+        <div className="relative">
+          <Avatar className="h-[50px] w-[50px]">
+            <AvatarFallback>
+              {agent?.agent_name?.substring(0, 2) || agent?.title?.substring(0, 2) || 'AI'}
+            </AvatarFallback>
+          </Avatar>
+          {/* Green online status dot */}
+          <div 
+            className="absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white"
+            style={{ backgroundColor: '#059669' }}
+          />
+        </div>
         <div className="bg-muted h-6 w-24 rounded-md"></div>
       </div>
     );
@@ -86,15 +93,22 @@ const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
     <div className="mb-6">
       {/* Message bubble with avatar */}
       <div className="flex items-start gap-2">
-        <Avatar className="h-[50px] w-[50px]">
-          {avatarUrl ? (
-            <AvatarImage src={avatarUrl} alt={agent?.agent_name || agent?.title || 'AI'} className="object-contain" />
-          ) : (
-            <AvatarFallback>
-              {(agent?.agent_name || agent?.title || 'AI').substring(0, 2)}
-            </AvatarFallback>
-          )}
-        </Avatar>
+        <div className="relative">
+          <Avatar className="h-[50px] w-[50px]">
+            {avatarUrl ? (
+              <AvatarImage src={avatarUrl} alt={agent?.agent_name || agent?.title || 'AI'} className="object-contain" />
+            ) : (
+              <AvatarFallback>
+                {(agent?.agent_name || agent?.title || 'AI').substring(0, 2)}
+              </AvatarFallback>
+            )}
+          </Avatar>
+          {/* Green online status dot */}
+          <div 
+            className="absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white"
+            style={{ backgroundColor: '#059669' }}
+          />
+        </div>
         <div className="bg-white p-3 max-w-[80%] text-black prose prose-sm border-none"
           style={{
             borderRadius: "14px",
