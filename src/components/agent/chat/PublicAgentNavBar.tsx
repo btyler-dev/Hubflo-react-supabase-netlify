@@ -44,7 +44,7 @@ export const PublicAgentNavBar: React.FC<PublicAgentNavBarProps> = ({
       <div className="flex items-center">
         <Avatar className="h-10 w-10 mr-3 bg-white/20">
           {avatarUrl ? (
-            <AvatarImage src={avatarUrl} alt={displayName} className="p-0.5 bg-white" />
+            <AvatarImage src={avatarUrl} alt={displayName} className="p-0.5 bg-white object-contain" />
           ) : (
             <AvatarFallback className="text-white">
               {displayName.substring(0, 2).toUpperCase()}

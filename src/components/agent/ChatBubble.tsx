@@ -132,7 +132,7 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
                   alt={displayName}
                   onLoad={handleAvatarLoad}
                   onError={handleAvatarError}
-                  className="z-10"
+                  className="z-10 object-contain"
                 />
               )}
               <AvatarFallback

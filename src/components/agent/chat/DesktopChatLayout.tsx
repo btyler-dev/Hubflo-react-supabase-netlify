@@ -262,24 +262,26 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
       {/* Footer */}
       {/* Legal disclaimer removed as requested */}
 
-      {/* Powered by Hubflo */}
-      <div className="px-4 py-2 text-center bg-gray-100 border-t">
-        <a
-          href="https://hubflo.com/agents"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center justify-center text-gray-400 text-xs hover:underline transition-all"
-        >
-          <div className="w-4 h-4 rounded-full overflow-hidden mr-1.5 flex-shrink-0">
-            <img
-              src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20squared%20hubflo.webp"
-              alt="Hubflo Logo"
-              className="w-full h-full object-cover"
-            />
-          </div>
-          Powered by Hubflo
-        </a>
-      </div>
+      {/* Powered by Hubflo - only show if branding is enabled */}
+      {organization?.display_hubflo_branding !== false && (
+        <div className="px-4 py-2 text-center bg-gray-100 border-t">
+          <a
+            href="https://hubflo.com/agents"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center text-gray-400 text-xs hover:underline transition-all"
+          >
+            <div className="w-4 h-4 rounded-full overflow-hidden mr-1.5 flex-shrink-0">
+              <img
+                src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20squared%20hubflo.webp"
+                alt="Hubflo Logo"
+                className="w-full h-full object-cover"
+              />
+            </div>
+            Powered by Hubflo
+          </a>
+        </div>
+      )}
     </div>
   );
 };

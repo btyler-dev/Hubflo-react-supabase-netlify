@@ -208,8 +208,8 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false, 
           <ResetButton onReset={handleResetConversation} isLoading={isLoading} canReset={true} brandColor={brandColor} />
         )}
 
-        {/* Powered by Hubflo - only show for public chats, ensure it's on top */}
-        {isPublic && (
+        {/* Powered by Hubflo - only show for public chats and if branding is enabled, ensure it's on top */}
+        {isPublic && organization?.display_hubflo_branding !== false && (
           <div className="relative z-[1] px-4 py-2 text-center bg-gray-100 border-t"> {/* Added z-[1] */}
             <a
               href="https://hubflo.com/agents"

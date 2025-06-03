@@ -57,7 +57,7 @@
     .ai-chat-widget-bubble img {
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
       position: relative;
       z-index: 2;
     }
@@ -202,7 +202,7 @@
     .ai-chat-widget-header-avatar img {
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
     }
     
     .ai-chat-widget-close {
