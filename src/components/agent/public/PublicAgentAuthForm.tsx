@@ -360,7 +360,7 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
 
   return (
     <div 
-      className={`relative flex ${actuallyEmbedded ? 'h-full min-h-0' : 'min-h-[100dvh]'} flex-col items-center justify-center md:py-12`}
+      className={`relative flex ${actuallyEmbedded ? 'h-full min-h-0' : 'min-h-[100dvh]'} flex-col`}
       style={containerStyle}
     >
       {/* Custom Background Overlay */}
@@ -391,50 +391,68 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
         />
       )}
       
-      <div className={`${actuallyEmbedded ? 'w-full shadow-none' : 'w-full max-w-md shadow-xl'} bg-white rounded-lg overflow-hidden relative z-[1]`}>
-        {/* Colored header with logo / company name */}
-        {!actuallyEmbedded && (
-          <div
-            className="flex items-center gap-3 px-5 py-3"
-            style={{ backgroundColor: brandColor }}
-          >
-            {avatarUrl ? (
-              typeof avatarUrl === 'string' && IconMap[avatarUrl] ? (
-                <div className="h-10 w-10 rounded-full bg-white flex items-center justify-center">
-                  <LucideIconByName name={avatarUrl} size={20} className="text-gray-700" />
-                </div>
-              ) : (
-                <img
-                  src={avatarUrl}
-                  alt={displayName}
-                  className="h-10 w-10 object-contain rounded-full bg-white p-1"
-                />
-              )
-            ) : null}
-            <h2 className="text-white text-lg font-semibold truncate">
-              {displayName}
-            </h2>
+      {/* Chat-like header (only when not embedded) */}
+      {!actuallyEmbedded && (
+        <div
+          className="flex items-center gap-3 px-5 py-3"
+          style={{ backgroundColor: brandColor }}
+        >
+          {avatarUrl ? (
+            typeof avatarUrl === 'string' && IconMap[avatarUrl] ? (
+              <div className="h-10 w-10 rounded-full bg-white flex items-center justify-center">
+                <LucideIconByName name={avatarUrl} size={20} className="text-gray-700" />
+              </div>
+            ) : (
+              <img
+                src={avatarUrl}
+                alt={displayName}
+                className="h-10 w-10 object-contain rounded-full bg-white p-1"
+              />
+            )
+          ) : null}
+          <h2 className="text-white text-sm font-semibold truncate">
+            {displayName}
+          </h2>
+        </div>
+      )}
+
+      {/* Chat-like content area */}
+      <div className="flex-1 flex flex-col p-5">
+        {/* Agent message bubble containing the form */}
+        <div className="flex items-start gap-2 mb-6">
+          {/* Agent avatar with green online dot */}
+          <div className="relative flex-shrink-0">
+            <Avatar className="h-[50px] w-[50px]">
+              {avatarUrl ? (
+                typeof avatarUrl === 'string' && IconMap[avatarUrl] ? (
+                  <div className="h-full w-full rounded-full bg-white flex items-center justify-center">
+                    <LucideIconByName name={avatarUrl} size={20} className="text-gray-700" />
+                  </div>
+                ) : (
+                  <AvatarImage src={avatarUrl} alt={displayName} className="object-contain" />
+                )
+              ) : null}
+              <AvatarFallback style={{ backgroundColor: brandColor, color: "#ffffff" }}>
+                {displayName.substring(0, 2).toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+            {/* Green online status dot */}
+            <div 
+              className="absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white"
+              style={{ backgroundColor: '#059669' }}
+            />
           </div>
-        )}
 
-        {/* Optional banner image */}
-        {bannerUrl && !actuallyEmbedded && (
-          <img
-            src={bannerUrl}
-            alt={`${displayName} banner`}
-            className="w-full h-auto object-cover max-h-[140px]"
-          />
-        )}
-
-        {/* Welcome text */}
-        <div className={`${actuallyEmbedded ? 'pt-3' : 'pt-6'} px-4 pb-6`}>
-          <div className="max-w-[380px] mx-auto mt-6 space-y-6">
+          {/* Chat bubble containing form */}
+          <div className="bg-white p-4 max-w-[80%] text-black rounded-2xl border-none flex-1"
+            style={{
+              borderRadius: "14px",
+              boxShadow: "1px 1px 3px rgba(0, 0, 0, 0.08)"
+            }}
+          >
             {/* Welcome message */}
-            <div>
-              <h1 
-                className="text-xl font-semibold mb-2" 
-                style={{ color: brandColor }}
-              >
+            <div className="mb-4">
+              <h1 className="text-lg font-semibold mb-2" style={{ color: brandColor }}>
                 {agent?.splash_page_title || "Hi there!"}
               </h1>
               <p className="text-sm text-gray-700">
@@ -444,7 +462,7 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
 
             {/* Form */}
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
+              <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-3">
                 {/* Only show name field if required */}
                 {requireName && (
                   <FormField
@@ -452,9 +470,9 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
                     name="name"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-gray-700 font-medium">Your Name</FormLabel>
+                        <FormLabel className="text-gray-700 font-medium text-sm">Your Name</FormLabel>
                         <FormControl>
-                          <Input placeholder="Enter your name" {...field} className="text-black bg-white" />
+                          <Input placeholder="Enter your name" {...field} className="text-black bg-white text-sm" />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -469,13 +487,13 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
                     name="email"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-gray-700 font-medium">Your Email</FormLabel>
+                        <FormLabel className="text-gray-700 font-medium text-sm">Your Email</FormLabel>
                         <FormControl>
                           <Input
                             type="email"
                             placeholder="Enter your email"
                             {...field}
-                            className="text-black bg-white"
+                            className="text-black bg-white text-sm"
                           />
                         </FormControl>
                         <FormMessage />
@@ -491,7 +509,7 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
                     name="phone"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-gray-700 font-medium">
+                        <FormLabel className="text-gray-700 font-medium text-sm">
                           Your Phone Number <span className="text-red-500">*</span>
                         </FormLabel>
                         <FormControl>
@@ -499,7 +517,7 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
                             type="tel"
                             placeholder="Enter your phone number (required)"
                             {...field}
-                            className="text-black bg-white"
+                            className="text-black bg-white text-sm"
                           />
                         </FormControl>
                         <FormMessage />
@@ -510,7 +528,7 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
                 
                 {/* Pre-session fields - dynamically generated based on fetched fields */}
                 {preSessionFields.length > 0 && (
-                  <div className="space-y-4">
+                  <div className="space-y-3">
                     {preSessionFields.map((field: any) => {
                       const answerType = field.answer_type || 'text';
                       const fieldKey = `pre_session_${field.id}`;
@@ -521,7 +539,7 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
                           name={fieldKey as any}
                           render={({ field: formField }) => (
                             <FormItem>
-                              <FormLabel className="text-gray-700 font-medium">
+                              <FormLabel className="text-gray-700 font-medium text-sm">
                                 {field.title}
                                 {field.is_required && <span className="text-red-500 ml-1">*</span>}
                               </FormLabel>
@@ -529,7 +547,7 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
                                 {answerType === 'select' && Array.isArray(field.options) ? (
                                   <select
                                     {...formField}
-                                    className="text-black bg-white border rounded px-3 py-2 w-full"
+                                    className="text-black bg-white border rounded px-3 py-2 w-full text-sm"
                                   >
                                     <option value="">Select {field.title.toLowerCase()}</option>
                                     {field.options.map((opt: string) => (
@@ -540,40 +558,40 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
                                   <textarea
                                     {...formField}
                                     rows={3}
-                                    className="text-black bg-white border rounded px-3 py-2 w-full"
+                                    className="text-black bg-white border rounded px-3 py-2 w-full text-sm"
                                     placeholder={`Enter ${field.title.toLowerCase()}`}
                                   />
                                 ) : answerType === 'date' ? (
                                   <Input
                                     type="date"
                                     {...formField}
-                                    className="text-black bg-white"
+                                    className="text-black bg-white text-sm"
                                   />
                                 ) : answerType === 'number' ? (
                                   <Input
                                     type="number"
                                     {...formField}
-                                    className="text-black bg-white"
+                                    className="text-black bg-white text-sm"
                                   />
                                 ) : answerType === 'email' ? (
                                   <Input
                                     type="email"
                                     {...formField}
-                                    className="text-black bg-white"
+                                    className="text-black bg-white text-sm"
                                     placeholder={`Enter ${field.title.toLowerCase()}`}
                                   />
                                 ) : answerType === 'phone' ? (
                                   <Input
                                     type="tel"
                                     {...formField}
-                                    className="text-black bg-white"
+                                    className="text-black bg-white text-sm"
                                     placeholder={`Enter ${field.title.toLowerCase()}`}
                                   />
                                 ) : (
                                   <Input
                                     placeholder={`Enter ${field.title.toLowerCase()}`}
                                     {...formField}
-                                    className="text-black bg-white"
+                                    className="text-black bg-white text-sm"
                                   />
                                 )}
                               </FormControl>
@@ -588,56 +606,68 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
 
                 {/* Organization Legal Notice */}
                 {organization?.legal_disclaimer && (
-                  <div className="text-xs text-gray-500 mt-2" style={{ fontSize: "12px" }}>
+                  <div className="text-xs text-gray-500 mt-3" style={{ fontSize: "11px" }}>
                     {organization.legal_disclaimer}
                   </div>
-                )}
-
-                <Button
-                  type="submit"
-                  className="w-full mt-4"
-                  disabled={isSubmitting || isLoadingFields}
-                  style={{
-                    backgroundColor: brandColor,
-                    color: brandColor === "#ffffff" ? "#000000" : "#ffffff"
-                  }}
-                >
-                  {isSubmitting ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Please wait...
-                    </>
-                  ) : isLoadingFields ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Loading...
-                    </>
-                  ) : (
-                    agent?.start_button_text || 'Start'
-                  )}
-                </Button>
-
-                {/* Powered by Hubflo - only shown if display_hubflo_branding is true or undefined */}
-                {(organization?.display_hubflo_branding !== false) && (
-                  <a 
-                    href="https://hubflo.com/agents" 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="mt-16 flex items-center justify-center text-gray-400 text-xs hover:underline transition-all"
-                  >
-                    <div className="w-5 h-5 rounded-full overflow-hidden mr-1.5 flex-shrink-0">
-                      <img 
-                        src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20squared%20hubflo.webp" 
-                        alt="Hubflo Logo" 
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                    Powered by Hubflo
-                  </a>
                 )}
               </form>
             </Form>
           </div>
+        </div>
+
+        {/* Chat input area styled submit button */}
+        <div className="mt-auto">
+          <div className="bg-white rounded-xl p-3 shadow-sm border">
+            <div className="flex items-center gap-3">
+              <div className="flex-1">
+                <div className="text-sm text-gray-500 px-3 py-2">
+                  {isSubmitting ? "Processing..." : isLoadingFields ? "Loading..." : "Ready to start our conversation?"}
+                </div>
+              </div>
+              <Button
+                onClick={form.handleSubmit(handleSubmit)}
+                disabled={isSubmitting || isLoadingFields}
+                className="rounded-lg px-6 flex items-center gap-2"
+                style={{
+                  backgroundColor: brandColor,
+                  color: brandColor === "#ffffff" ? "#000000" : "#ffffff"
+                }}
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Please wait...
+                  </>
+                ) : isLoadingFields ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Loading...
+                  </>
+                ) : (
+                  agent?.start_button_text || 'Start Chat'
+                )}
+              </Button>
+            </div>
+          </div>
+
+          {/* Powered by Hubflo - only shown if display_hubflo_branding is true or undefined */}
+          {(organization?.display_hubflo_branding !== false) && (
+            <a 
+              href="https://hubflo.com/agents" 
+              target="_blank" 
+              rel="noopener noreferrer"
+              className="mt-4 flex items-center justify-center text-gray-400 text-xs hover:underline transition-all"
+            >
+              <div className="w-5 h-5 rounded-full overflow-hidden mr-1.5 flex-shrink-0">
+                <img 
+                  src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20squared%20hubflo.webp" 
+                  alt="Hubflo Logo" 
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              Powered by Hubflo
+            </a>
+          )}
         </div>
       </div>
     </div>
