@@ -1,6 +1,5 @@
 import React from "react";
 import { Phone, Mail } from "lucide-react";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tables } from "@/types/database.types";
 
 // Define custom organization type for UI-specific properties
@@ -42,15 +41,19 @@ export const PublicAgentNavBar: React.FC<PublicAgentNavBarProps> = ({
     >
       {/* Organization Logo and Name */}
       <div className="flex items-center">
-        <Avatar className="h-10 w-10 mr-3 bg-white/20">
-          {avatarUrl ? (
-            <AvatarImage src={avatarUrl} alt={displayName} className="p-0.5 bg-white object-contain" />
-          ) : (
-            <AvatarFallback className="text-white">
+        {avatarUrl ? (
+          <img
+            src={avatarUrl}
+            alt={displayName}
+            className="h-10 w-10 mr-3 rounded-full bg-white/20 p-0.5 object-contain"
+          />
+        ) : (
+          <div className="h-10 w-10 mr-3 rounded-full bg-white/20 flex items-center justify-center">
+            <span className="text-white text-xs font-medium">
               {displayName.substring(0, 2).toUpperCase()}
-            </AvatarFallback>
-          )}
-        </Avatar>
+            </span>
+          </div>
+        )}
         <h1 className="text-white font-semibold text-sm">{displayName}</h1>
       </div>
 
