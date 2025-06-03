@@ -51,7 +51,7 @@ export const PublicAgentNavBar: React.FC<PublicAgentNavBarProps> = ({
             </AvatarFallback>
           )}
         </Avatar>
-        <h1 className="text-white font-medium text-lg">{displayName}</h1>
+        <h1 className="text-white font-semibold text-sm">{displayName}</h1>
       </div>
 
       {/* Contact Icons */}

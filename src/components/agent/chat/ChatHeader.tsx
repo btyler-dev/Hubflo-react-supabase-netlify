@@ -115,7 +115,7 @@ export const ChatHeader = ({
             )
           ) : null}
           <div>
-            <h2 className="font-bold text-lg text-white">{displayName}</h2>
+            <h2 className="font-semibold text-sm text-white">{displayName}</h2>
           </div>
         </div>
 

@@ -75,7 +75,7 @@ export const UnifiedChatHeader: React.FC<UnifiedChatHeaderProps> = ({
 
         {/* Name */}
         <div className="flex-1 min-w-0">
-          <h1 className="text-lg font-semibold truncate">{displayName}</h1>
+          <h1 className="text-sm font-semibold truncate">{displayName}</h1>
         </div>
       </div>
 
