@@ -65,7 +65,7 @@ const StyleGuide = () => {
 
         {/* Colors Section - Pass CSS Variable Names */} 
         <section>
-          <h2 className="text-2xl font-semibold mb-4 border-b pb-2">Colors</h2>
+          <h2 className="text-2xl font-semibold mb-4 border-b pb-2">System Colors</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <ColorSwatch cssVarName="--background" bgColorClass="bg-background" textColorClass="text-foreground" name="Background" />
             <ColorSwatch cssVarName="--foreground" bgColorClass="bg-foreground" textColorClass="text-background" name="Foreground" />
@@ -86,6 +86,79 @@ const StyleGuide = () => {
             <ColorSwatch cssVarName="--border" bgColorClass="border" textColorClass="text-foreground" name="Border" />
             <ColorSwatch cssVarName="--input" bgColorClass="bg-input" textColorClass="text-foreground" name="Input" />
             <ColorSwatch cssVarName="--ring" bgColorClass="bg-ring" textColorClass="text-primary-foreground" name="Ring" />
+          </div>
+        </section>
+
+        {/* Official Brand Colors Section */}
+        <section>
+          <h2 className="text-2xl font-semibold mb-4 border-b pb-2">Official Brand Colors</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <ColorSwatch cssVarName="--brand-yellow" bgColorClass="bg-yellow-400" textColorClass="text-yellow-900" name="Brand Yellow" />
+            <ColorSwatch cssVarName="--brand-blue" bgColorClass="bg-blue-300" textColorClass="text-blue-900" name="Brand Light Blue" />
+            <ColorSwatch cssVarName="--brand-green" bgColorClass="bg-green-600" textColorClass="text-green-50" name="Brand Green" />
+            <ColorSwatch cssVarName="--brand-purple" bgColorClass="bg-purple-500" textColorClass="text-purple-50" name="Brand Purple" />
+            <ColorSwatch cssVarName="--brand-red" bgColorClass="bg-red-500" textColorClass="text-red-50" name="Brand Red" />
+          </div>
+          <div className="mt-4 p-4 bg-muted rounded-lg">
+            <h3 className="font-semibold mb-2">Usage Guidelines:</h3>
+            <ul className="text-sm text-muted-foreground space-y-1">
+              <li><strong>Yellow (#eab308):</strong> Attention, highlights, warnings</li>
+              <li><strong>Light Blue (#9eacd3):</strong> Information, calm states, professional tone</li>
+              <li><strong>Green (#059669):</strong> Success states, positive actions, confirmations</li>
+              <li><strong>Purple (#8b5cf6):</strong> Premium features, creative elements, special content</li>
+              <li><strong>Red (#ef4444):</strong> Errors, alerts, destructive actions</li>
+            </ul>
+          </div>
+        </section>
+
+        {/* Brand Color Usage Examples */}
+        <section>
+          <h2 className="text-2xl font-semibold mb-4 border-b pb-2">Brand Color Usage Examples</h2>
+          <div className="space-y-6">
+            {/* Tailwind Utility Classes */}
+            <div>
+              <h3 className="text-lg font-medium mb-3">Tailwind Utility Classes</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <Button className="bg-brand-yellow text-black hover:bg-yellow-400">Yellow Button</Button>
+                <Button className="bg-brand-blue text-white hover:bg-blue-400">Blue Button</Button>
+                <Button className="bg-brand-green text-white hover:bg-green-700">Green Button</Button>
+                <Button className="bg-brand-purple text-white hover:bg-purple-600">Purple Button</Button>
+                <Button className="bg-brand-red text-white hover:bg-red-600">Red Button</Button>
+              </div>
+            </div>
+            
+            {/* Semantic Usage */}
+            <div>
+              <h3 className="text-lg font-medium mb-3">Semantic Usage</h3>
+              <div className="space-y-2">
+                <div className="p-3 bg-success/10 border border-success/20 rounded-lg">
+                  <p className="text-success font-medium">✅ Success: Operation completed successfully!</p>
+                </div>
+                <div className="p-3 bg-warning/10 border border-warning/20 rounded-lg">
+                  <p className="text-warning font-medium">⚠️ Warning: Please review this information.</p>
+                </div>
+                <div className="p-3 bg-info/10 border border-info/20 rounded-lg">
+                  <p className="text-info font-medium">ℹ️ Info: Here's some helpful information.</p>
+                </div>
+              </div>
+            </div>
+
+            {/* CSS Variable Usage */}
+            <div>
+              <h3 className="text-lg font-medium mb-3">CSS Variable Usage</h3>
+              <div className="bg-muted p-4 rounded-lg">
+                <pre className="text-sm">
+{`/* In your CSS/Tailwind */
+.custom-element {
+  background-color: hsl(var(--brand-yellow));
+  color: hsl(var(--brand-green));
+}
+
+/* Tailwind utilities */
+className="bg-brand-yellow text-brand-green"`}
+                </pre>
+              </div>
+            </div>
           </div>
         </section>
 
