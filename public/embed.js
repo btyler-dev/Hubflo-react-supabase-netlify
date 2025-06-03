@@ -52,6 +52,11 @@
       position: relative;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
       overflow: hidden;
+      transition: transform 0.2s ease-out;
+    }
+    
+    .ai-chat-widget-bubble:hover {
+      transform: scale(1.1);
     }
     
     .ai-chat-widget-bubble img {

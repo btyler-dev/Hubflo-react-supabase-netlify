@@ -121,7 +121,7 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
 
         <button
           onClick={toggleChat}
-          className="avatar-container relative rounded-full shadow-lg p-0 overflow-visible"
+          className="avatar-container relative rounded-full shadow-lg p-0 overflow-visible transition-transform duration-200 ease-out hover:scale-110"
           style={{ width: '80px', height: '80px' }}
         >
           <div className="relative h-full w-full">
