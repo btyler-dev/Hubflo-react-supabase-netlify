@@ -448,8 +448,8 @@
     iframe.src = `${origin}/auth/${agentId}?embed=true&hideNavBar=true`;
     iframe.title = "Authentication";
 
-    // Listen for messages from the iframe
-    window.addEventListener("message", function (event) {
+    // Define the message handler function to avoid accumulation
+    const handleAuthMessage = (event) => {
       if (event.origin !== origin) return;
 
       // Check if the message is from our auth form
@@ -460,9 +460,14 @@
       ) {
         // Auth is complete, show chat
         authDone = true;
+        // Remove the listener to prevent accumulation
+        window.removeEventListener("message", handleAuthMessage);
         createChatIframe();
       }
-    });
+    };
+
+    // Listen for messages from the iframe
+    window.addEventListener("message", handleAuthMessage);
 
     contentContainer.appendChild(iframe);
   }

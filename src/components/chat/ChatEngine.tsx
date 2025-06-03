@@ -116,21 +116,18 @@ const ChatContent: React.FC<{
     handleCloseConversation,
     textColor,
     conversationId,
+    hasMoreMessages,
+    loadMoreMessages,
   } = useChatContext();
 
   // State for message pagination
   const [isLoadingMore, setIsLoadingMore] = useState(false);
 
-  // Get hasMoreMessages and loadMoreMessages from the context
-  const context = useChatContext() as any;
-  const hasMoreMessages = context.hasMoreMessages || false;
-  const loadMoreMessagesFromContext = context.loadMoreMessages;
-
   const handleLoadMoreMessages = async () => {
-    if (loadMoreMessagesFromContext && !isLoadingMore) {
+    if (loadMoreMessages && !isLoadingMore) {
       setIsLoadingMore(true);
       try {
-        await loadMoreMessagesFromContext();
+        await loadMoreMessages();
       } catch (error) {
         console.error("Error loading more messages:", error);
       } finally {
@@ -311,8 +308,29 @@ const ChatEngineContent: React.FC<{
   const isEmbeddedParam = searchParams.get('embed') === 'true' || searchParams.get('embedBubble') === 'true';
   const actualIsEmbedded = props.isEmbedded || isEmbeddedParam;
 
+  // Safely create transparent brand color - handle 3-digit hex codes properly
+  const getTransparentBrandColor = (color: string) => {
+    // Remove # if present
+    const cleanColor = color.replace('#', '');
+    
+    // Check if it's a 3-digit hex code (like #fff or #abc)
+    if (cleanColor.length === 3) {
+      // Convert 3-digit to 6-digit hex
+      const expandedColor = cleanColor.split('').map(char => char + char).join('');
+      return `#${expandedColor}15`; // 15% opacity
+    }
+    
+    // Check if it's a 6-digit hex code
+    if (cleanColor.length === 6) {
+      return `#${cleanColor}15`; // 15% opacity
+    }
+    
+    // For other formats (rgb, rgba, named colors), use CSS rgba
+    return `rgba(59, 130, 246, 0.15)`; // Fallback to blue with opacity
+  };
+
   const containerStyle: React.CSSProperties = {
-    background: `linear-gradient(to bottom, ${organization?.brand_color || '#3b82f6'}15 0%, #ffffff 100%)`,
+    background: `linear-gradient(to bottom, ${getTransparentBrandColor(organization?.brand_color || '#3b82f6')} 0%, #ffffff 100%)`,
     height: actualIsEmbedded ? '100%' : '100dvh',
     width: actualIsEmbedded ? '100%' : 'auto',
     display: 'flex',

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -154,11 +154,14 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
     fetchPreSessionFields();
   }, [agent?.id]);
   
-  // Create the appropriate form schema based on field requirements
-  const formSchema = createFormSchema(requireName, requireEmail, requirePhoneNumber, preSessionFields);
+  // Create the appropriate form schema based on field requirements - memoized to prevent recreation on every render
+  const formSchema = useMemo(
+    () => createFormSchema(requireName, requireEmail, requirePhoneNumber, preSessionFields),
+    [requireName, requireEmail, requirePhoneNumber, preSessionFields]
+  );
   
-  // Prepare default values for all fields including dynamic pre-session fields
-  const getDefaultValues = () => {
+  // Prepare default values for all fields including dynamic pre-session fields - memoized
+  const getDefaultValues = useCallback(() => {
     const defaults = {
       name: "",
       email: "",
@@ -171,7 +174,7 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
     });
     
     return defaults;
-  };
+  }, [preSessionFields]);
   
   // Set up form with dynamic schema
   const form = useForm<z.infer<typeof formSchema>>({
@@ -181,8 +184,11 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
 
   // If the requirement changes or pre-session fields change, reset the validation and form
   useEffect(() => {
+    // Update form resolver with new schema and reset with new default values
     form.reset(getDefaultValues());
-  }, [requireName, requireEmail, requirePhoneNumber, preSessionFields]);
+    // Note: In react-hook-form v7+, we would use form.setResolver(zodResolver(formSchema))
+    // For now, the form will be recreated when formSchema changes due to memoization
+  }, [form, getDefaultValues]);
 
   const handleSubmit = async (data: z.infer<typeof formSchema>) => {
     try {
@@ -258,8 +264,28 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
   // Chat bubble avatar: agent avatar (this represents who is sending the message)
   const chatBubbleAvatarUrl = agent?.avatar_url;
 
-  // Create a more transparent version of the brand color
-  const transparentBrandColor = `${brandColor}15`; // 15% opacity
+  // Create a more transparent version of the brand color - handle 3-digit hex codes properly
+  const getTransparentBrandColor = (color: string) => {
+    // Remove # if present
+    const cleanColor = color.replace('#', '');
+    
+    // Check if it's a 3-digit hex code (like #fff or #abc)
+    if (cleanColor.length === 3) {
+      // Convert 3-digit to 6-digit hex
+      const expandedColor = cleanColor.split('').map(char => char + char).join('');
+      return `#${expandedColor}15`; // 15% opacity
+    }
+    
+    // Check if it's a 6-digit hex code
+    if (cleanColor.length === 6) {
+      return `#${cleanColor}15`; // 15% opacity
+    }
+    
+    // For other formats (rgb, rgba, named colors), use CSS rgba
+    return `rgba(0, 0, 0, 0.15)`; // Fallback to black with opacity
+  };
+  
+  const transparentBrandColor = getTransparentBrandColor(brandColor);
 
   // Add resize listener to detect small screens
   useEffect(() => {
