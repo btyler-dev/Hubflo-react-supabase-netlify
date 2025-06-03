@@ -87,12 +87,10 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
   // Only show follow-ups if they exist and we're not showing conversation starters
   const showFollowUps = followUpSuggestions.length > 0 && !showConversationStarters;
 
-  // Update the background style to handle embedded mode
-  const containerStyle = isEmbedded
-    ? { background: 'transparent' }
-    : {
-      background: `linear-gradient(to bottom, ${organization?.brand_color || '#3b82f6'}15 0%, #ffffff 100%)`,
-    };
+  // Always apply the same background system as public chat page (2-layer system)
+  const containerStyle = {
+    background: `linear-gradient(to bottom, ${organization?.brand_color || '#3b82f6'}15 0%, #ffffff 100%)`,
+  };
 
   const hasCustomBackground = organization?.chat_background &&
     organization.chat_background !== 'default' &&

@@ -343,13 +343,12 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
     );
   };
 
-  // Update the background style to handle embedded mode
-  const containerStyle = (actuallyEmbedded || isInBubbleWidget)
-    ? { background: 'transparent', minHeight: '100%', height: '100%' }
-    : {
-        background: `linear-gradient(to bottom, ${organization?.brand_color || '#3b82f6'}15 0%, #ffffff 100%)`,
-        minHeight: '100dvh',
-      };
+  // Always apply the same background system as public chat page (2-layer system)
+  const containerStyle = {
+    background: `linear-gradient(to bottom, ${organization?.brand_color || '#3b82f6'}15 0%, #ffffff 100%)`,
+    minHeight: (actuallyEmbedded || isInBubbleWidget) ? '100%' : '100dvh',
+    height: (actuallyEmbedded || isInBubbleWidget) ? '100%' : 'auto',
+  };
 
   const hasCustomBackground = organization?.chat_background &&
                               organization.chat_background !== 'default' &&
@@ -365,7 +364,7 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
       style={containerStyle}
     >
       {/* Custom Background Overlay */}
-      {hasCustomBackground && customBackgroundUrl && !(actuallyEmbedded || isInBubbleWidget) && (
+      {hasCustomBackground && customBackgroundUrl && (
         <div
           style={{
             position: 'absolute',

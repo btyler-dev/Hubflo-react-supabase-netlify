@@ -91,13 +91,14 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false, 
   const [searchParams] = useSearchParams();
   const isEmbedded = searchParams.get('embed') === 'true' || searchParams.get('embedBubble') === 'true';
 
-  // Always set the linear gradient background
-  const containerStyle: React.CSSProperties = isEmbedded
-    ? { background: 'transparent', height: '100%', width: '100%', display: 'flex', flexDirection: 'column' }
-    : {
-      background: `linear-gradient(to bottom, ${organization?.brand_color || '#3b82f6'}15 0%, #ffffff 100%)`,
-      height: '100dvh',
-    };
+  // Always apply the same background system as public chat page (2-layer system)
+  const containerStyle: React.CSSProperties = {
+    background: `linear-gradient(to bottom, ${organization?.brand_color || '#3b82f6'}15 0%, #ffffff 100%)`,
+    height: isEmbedded ? '100%' : '100dvh',
+    width: isEmbedded ? '100%' : 'auto',
+    display: 'flex',
+    flexDirection: 'column'
+  };
 
   const hasCustomBackground = organization?.chat_background &&
     organization.chat_background !== 'default' &&
