@@ -2,8 +2,7 @@ import React from "react";
 import { X, Phone } from "lucide-react";
 import { Tables } from "@/types/database.types";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { LucideIconByName } from "@/components/ui/lucide-icon";
-import { IconMap } from "@/components/ui/icon-map";
+import { LucideIconByName, IconMap } from "@/components/ui/lucide-icons";
 
 interface UnifiedChatHeaderProps {
   // Header type determines what to show
