@@ -50,15 +50,24 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
     setAvatarLoaded(false);
   };
 
+  // Calculate height for mobile vs desktop views - ensure full height when opened
+  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+  
+  // Desktop: 80% height, 1/3 width (33.33vw) | Mobile: Full height and width
+  const previewHeight = isPreview 
+    ? (isMobile ? '100vh' : '80vh')
+    : (isMobile ? '100vh' : '80vh');
+  const maxPreviewHeight = isPreview 
+    ? (isMobile ? '100vh' : '80vh') 
+    : (isMobile ? '100vh' : '80vh');
+  const previewWidth = isPreview 
+    ? (isMobile ? '100vw' : '33.33vw') 
+    : (isMobile ? '100vw' : '33.33vw');
+
   // Determine container styles based on whether this is a preview or real bubble
   const containerStyles = isPreview
     ? "relative w-full" // For preview: full width within container
     : "fixed bottom-5 right-5 z-50"; // For actual bubble: fixed position
-
-  // Calculate height for mobile vs desktop views - ensure full height when opened
-  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
-  const previewHeight = isPreview ? '588px' : (isMobile ? '100vh' : '70vh');
-  const maxPreviewHeight = isPreview ? '588px' : (isMobile ? '100vh' : '70vh');
 
   // Generate gradient border color based on brand color
   const cssVarStyle = {
@@ -71,12 +80,20 @@ const ChatBubble: React.FC<ChatBubbleProps> = ({
       {/* Chat Window */}
       {isOpen && (
         <div
-          className="chat-bubble-modal bg-white shadow-lg mb-4 w-full flex flex-col transition-all duration-300 animate-scale-in overflow-hidden"
+          className={`chat-bubble-modal bg-white shadow-lg mb-4 flex flex-col transition-all duration-300 animate-scale-in overflow-hidden ${
+            isMobile ? 'fixed inset-0 w-full h-full' : 'fixed'
+          }`}
           style={{
             height: previewHeight,
             maxHeight: maxPreviewHeight,
+            width: previewWidth,
+            maxWidth: previewWidth,
             zIndex: 9999,
-            borderRadius: '16px'
+            borderRadius: isMobile ? '0' : '16px',
+            bottom: isMobile ? '0' : '100px',
+            right: isMobile ? '0' : '20px',
+            top: isMobile ? '0' : 'auto',
+            left: isMobile ? '0' : 'auto'
           }}
         >
           {/* Chat Content - iFrame */}

@@ -877,7 +877,7 @@ const AgentDetail = () => {
         {activeTab !== "chat" && (
           <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end">
             {previewExpanded ? (
-              <div className="w-[400px] h-[600px] mb-4 bg-white rounded-2xl shadow-xl overflow-hidden transition-all duration-300">
+              <div className="mb-4 bg-white rounded-2xl shadow-xl overflow-hidden transition-all duration-300 md:w-[33.33vw] md:h-[80vh] w-[100vw] h-[100vh] md:rounded-2xl rounded-none md:fixed md:bottom-5 md:right-5 fixed inset-0 md:inset-auto">
                 <div className="relative w-full h-full bg-white">
                   <button
                     className="absolute top-4 right-4 z-10 bg-white rounded-2xl p-1 shadow-md hover:bg-gray-100"
