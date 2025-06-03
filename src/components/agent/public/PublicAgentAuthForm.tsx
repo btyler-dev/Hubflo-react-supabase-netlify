@@ -275,10 +275,10 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
 
   // Create a modified version of the ChatHeader component that doesn't show the tagline
   const CustomChatHeader = () => {
-    // Always prioritize organization name over agent name
-    const displayName = organization?.name || agent?.agent_name || agent?.title;
-    // Always prioritize organization logo over agent avatar
-    const headerAvatarUrl = organization?.logo_url || agent?.avatar_url;
+    // Header text: always organization name
+    const displayName = organization?.name || "Assistant";
+    // Header image: organization logo only (no fallback to agent avatar)
+    const headerAvatarUrl = organization?.logo_url;
 
     // Agent specific setting for phone number display
     const agentContactInfo = agent?.contact_info as { requirePhoneNumber?: boolean } | undefined;

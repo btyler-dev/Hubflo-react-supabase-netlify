@@ -19,11 +19,11 @@ export const PublicAgentNavBar: React.FC<PublicAgentNavBarProps> = ({
   agent,
   brandColor
 }) => {
-  // Determine display name - prioritize organization name over agent name
-  const displayName = organization?.name || agent?.agent_name || agent?.title || "Assistant";
+  // Header text: always organization name
+  const displayName = organization?.name || "Assistant";
 
-  // Determine avatar - prioritize organization logo over agent avatar
-  const avatarUrl = organization?.logo_url || agent?.avatar_url;
+  // Header image: organization logo only (no fallback to agent avatar)
+  const avatarUrl = organization?.logo_url;
 
   // Safely access contact info from organization's JSON
   const contactInfo = organization?.contact_info as Record<string, unknown> || {};

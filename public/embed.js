@@ -552,18 +552,23 @@
         agentData = data.agent;
         organizationData = data.organization;
 
-        // Use organization name for display, but agent avatar for visual identity
-        const displayName = data.organization?.name || data.agent.title || "Assistant";
-        // Prioritize agent avatar over organization logo for the chat bubble
-        const displayLogo = data.agent.avatar_url || data.organization?.logo_url || "";
+        // Bubble image priority: agent avatar -> org logo -> icon fallback
+        const bubbleImage = data.agent.avatar_url || data.organization?.logo_url || "";
+        
+        // Header image: organization logo only (no fallback)
+        const headerImage = data.organization?.logo_url || "";
+        
+        // Header text: always organization name
+        const headerDisplayName = data.organization?.name || "Assistant";
+        
         const brandColor = data.organization?.brand_color || "#060520";
         const agentGreeting = data.agent.welcome_message || welcomeMessage;
 
         // Update the global variable for use in the iframe title
-        agentDisplayName = displayName;
+        agentDisplayName = headerDisplayName;
 
         // Update UI with agent/organization details
-        agentNameSpan.textContent = displayName;
+        agentNameSpan.textContent = headerDisplayName;
         greetingEl.textContent = agentGreeting;
 
         // Update colors
@@ -597,23 +602,37 @@
         `;
         document.head.appendChild(haloStyle);
 
-        // Handle the avatar image
-        if (displayLogo) {
-          avatarImg.src = displayLogo;
+        // Handle header avatar (organization logo only, no fallback)
+        if (headerImage) {
+          avatarImg.src = headerImage;
           avatarImg.onload = function () {
             avatarImg.style.display = "block";
-            bubbleImg.src = displayLogo;
+          };
+          avatarImg.onerror = function () {
+            console.warn("Failed to load organization logo");
+            avatarImg.style.display = "none";
+          };
+        } else {
+          // No organization logo, hide header avatar
+          avatarImg.style.display = "none";
+        }
+
+        // Handle bubble image (agent avatar -> org logo -> icon fallback)
+        if (bubbleImage) {
+          bubbleImg.src = bubbleImage;
+          bubbleImg.onload = function () {
             bubbleImg.style.display = "block";
             bubbleFallback.style.display = "none";
           };
-          avatarImg.onerror = function () {
-            // If avatar fails to load, keep using the fallback
-            console.warn("Failed to load logo/avatar image");
+          bubbleImg.onerror = function () {
+            console.warn("Failed to load bubble image, using icon fallback");
+            bubbleImg.style.display = "none";
+            bubbleFallback.style.display = "flex";
           };
         } else {
-          // Keep chat icon visible when no logo/avatar
-          bubbleFallback.style.display = "flex";
+          // No bubble image available, use icon fallback
           bubbleImg.style.display = "none";
+          bubbleFallback.style.display = "flex";
         }
 
         // If the brand color is white, adjust text color
