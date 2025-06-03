@@ -102,9 +102,8 @@ body {
 }
 
 /* Input descriptions and subtitles */
-.text-muted-foreground,
 .form-description,
-.text-sm[class*="text-muted-foreground"] {
+.text-sm.text-muted-foreground {
   color: #666;
   font-size: 14px;
 }
