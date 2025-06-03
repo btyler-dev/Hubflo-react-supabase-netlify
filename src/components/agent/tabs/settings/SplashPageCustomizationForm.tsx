@@ -9,16 +9,17 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-  FormDescription
+  FormDescription,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { useAutoSave } from "@/hooks/useAutoSave";
 
 /* ───────────────────────────────────────── schema ───────────────────────────────────────── */
 const splashPageSchema = z.object({
-  splash_page_title: z.string().optional(),
-  splash_page_subtitle: z.string().optional(),
-  start_button_text: z.string().optional(),
+  splash_title: z.string().optional(),
+  splash_subtitle: z.string().optional(),
+  splash_button_text: z.string().optional(),
 });
 
 type SplashPageFormValues = z.infer<typeof splashPageSchema>;
@@ -35,19 +36,19 @@ const SplashPageCustomizationForm = ({
   updateAgent,
 }: SplashPageCustomizationFormProps) => {
   /* ---------- form ---------- */
-  const splashPageForm = useForm<SplashPageFormValues>({
+  const form = useForm<SplashPageFormValues>({
     resolver: zodResolver(splashPageSchema),
     defaultValues: {
-      splash_page_title: agent.splash_page_title || "",
-      splash_page_subtitle: agent.splash_page_subtitle || "",
-      start_button_text: agent.start_button_text || "",
+      splash_title: agent.splash_title || "",
+      splash_subtitle: agent.splash_subtitle || "",
+      splash_button_text: agent.splash_button_text || "Start Chat",
     },
   });
 
   /* ---------- autosave ---------- */
   const { isSaving, setDirty } = useAutoSave({
     onSave: async () => {
-      const data = splashPageForm.getValues();
+      const data = form.getValues();
       return await updateAgent(data);
     },
     successMessage: "Splash page settings saved automatically",
@@ -56,87 +57,95 @@ const SplashPageCustomizationForm = ({
 
   /* ---------- watch for changes ---------- */
   useEffect(() => {
-    const subscription = splashPageForm.watch(() => setDirty());
+    const subscription = form.watch(() => {
+      setDirty();
+    });
+
     return () => subscription.unsubscribe();
-  }, [splashPageForm, setDirty]);
+  }, [form, setDirty]);
 
   /* ──────────────────────────────── render ──────────────────────────────── */
   return (
-    <Form {...splashPageForm}>
-      <form className="space-y-4">
-        {/* Splash Page Title */}
+    <Form {...form}>
+      <form className="space-y-6">
         <FormField
-          control={splashPageForm.control}
-          name="splash_page_title"
+          control={form.control}
+          name="splash_title"
           render={({ field }) => (
             <FormItem>
               <FormLabel className="text-sm font-medium text-gray-700">
-                Splash Page Title
-              </FormLabel>
-              <FormControl>
-                <Input 
-                  placeholder="Hi there" 
-                  {...field} 
-                />
-              </FormControl>
-              <FormDescription className="text-xs">
-                Default: "Hi there"
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        {/* Splash Page Subtitle */}
-        <FormField
-          control={splashPageForm.control}
-          name="splash_page_subtitle"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="text-sm font-medium text-gray-700">
-                Splash Page Subtitle
+                Title
               </FormLabel>
               <FormControl>
                 <Input
-                  placeholder="We just need a few details from you before we start our conversation."
+                  placeholder="Enter splash page title"
+                  className="focus:border-[#060520] focus:ring-1 focus:ring-[#060520]"
                   {...field}
+                  value={field.value || ""}
                 />
               </FormControl>
-              <FormDescription className="text-xs">
-                Default: "We just need a few details from you before we start our conversation."
-              </FormDescription>
+              <p className="text-xs text-gray-500 mt-2">
+                The main title displayed on the splash page.
+              </p>
               <FormMessage />
             </FormItem>
           )}
         />
 
-        {/* Start Button Text */}
         <FormField
-          control={splashPageForm.control}
-          name="start_button_text"
+          control={form.control}
+          name="splash_subtitle"
           render={({ field }) => (
             <FormItem>
               <FormLabel className="text-sm font-medium text-gray-700">
-                Start Button Text
+                Subtitle
               </FormLabel>
               <FormControl>
-                <Input
-                  placeholder="Start"
+                <Textarea
+                  placeholder="Enter splash page subtitle"
+                  className="min-h-20 focus:border-[#060520] focus:ring-1 focus:ring-[#060520]"
                   {...field}
+                  value={field.value || ""}
                 />
               </FormControl>
-              <FormDescription className="text-xs">
-                Default: "Start"
-              </FormDescription>
+              <p className="text-xs text-gray-500 mt-2">
+                A brief description or subtitle for the splash page.
+              </p>
               <FormMessage />
             </FormItem>
           )}
         />
 
-        {/* Auto‑save indicator */}
+        <FormField
+          control={form.control}
+          name="splash_button_text"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className="text-sm font-medium text-gray-700">
+                Button Text
+              </FormLabel>
+              <FormControl>
+                <Input
+                  placeholder="Start Chat"
+                  className="focus:border-[#060520] focus:ring-1 focus:ring-[#060520]"
+                  {...field}
+                  value={field.value || ""}
+                />
+              </FormControl>
+              <p className="text-xs text-gray-500 mt-2">
+                The text displayed on the button that starts the chat.
+              </p>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
         {isSaving && (
-          <div className="flex justify-end">
-            <span className="text-sm text-muted-foreground">Auto‑saving…</span>
+          <div className="flex items-center justify-end">
+            <span className="text-sm text-[#666] flex items-center">
+              <div className="h-3 w-3 mr-2 animate-spin rounded-full border-2 border-current border-t-transparent" />
+              Auto-saving...
+            </span>
           </div>
         )}
       </form>
@@ -144,4 +153,4 @@ const SplashPageCustomizationForm = ({
   );
 };
 
-export default SplashPageCustomizationForm; 
+export default SplashPageCustomizationForm;

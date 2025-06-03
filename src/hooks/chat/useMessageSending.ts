@@ -11,7 +11,7 @@ export const useMessageSending = (
   setConversationId: (id: string | null) => void,
   agentChatUser: AgentChatUser | null,
   setAgentChatUser: (user: AgentChatUser | null) => void,
-  isPublic: boolean
+  isPublic: boolean,
 ) => {
   const createConversationIfNeeded = async () => {
     if (conversationId) return conversationId;
@@ -29,7 +29,7 @@ export const useMessageSending = (
           try {
             // Get stored ID from localStorage if exists
             const storedUserId = localStorage.getItem(
-              `agent_chat_user_id_${agent.public_id}`
+              `agent_chat_user_id_${agent.public_id}`,
             );
 
             if (storedUserId) {
@@ -43,7 +43,7 @@ export const useMessageSending = (
               if (fetchError || !existingUser) {
                 console.error(
                   "Couldn't find stored user, creating new one:",
-                  fetchError
+                  fetchError,
                 );
               } else {
                 console.log("Found existing agent chat user:", existingUser);
@@ -64,13 +64,13 @@ export const useMessageSending = (
                 if (error) {
                   console.error("Error creating public conversation:", error);
                   throw new Error(
-                    error.message || "Failed to create conversation"
+                    error.message || "Failed to create conversation",
                   );
                 }
 
                 console.log(
                   "Created public conversation with existing user:",
-                  newConversation
+                  newConversation,
                 );
                 currentConversationId = newConversation.id;
                 setConversationId(newConversation.id);
@@ -78,7 +78,7 @@ export const useMessageSending = (
                 if (agent.public_id) {
                   localStorage.setItem(
                     `public_chat_${agent.public_id}`,
-                    newConversation.id
+                    newConversation.id,
                   );
                 }
 
@@ -108,13 +108,13 @@ export const useMessageSending = (
             if (agent.public_id) {
               localStorage.setItem(
                 `agent_chat_user_id_${agent.public_id}`,
-                newChatUser.id
+                newChatUser.id,
               );
             }
           } catch (userErr) {
             console.error("Failed to create fallback user:", userErr);
             throw new Error(
-              "Please provide your contact information before starting the chat."
+              "Please provide your contact information before starting the chat.",
             );
           }
         }
@@ -143,7 +143,7 @@ export const useMessageSending = (
         if (agent.public_id) {
           localStorage.setItem(
             `public_chat_${agent.public_id}`,
-            newConversation.id
+            newConversation.id,
           );
         }
       } else {
@@ -157,6 +157,7 @@ export const useMessageSending = (
           .insert({
             agent_id: agent.id,
             user_id: userId,
+            agent_chat_user_id: null,
             state: "open", // Set initial state to open
           })
           .select()
@@ -177,12 +178,12 @@ export const useMessageSending = (
 
   const saveUserMessage = async (
     conversationId: string,
-    messageText: string
+    messageText: string,
   ): Promise<void> => {
     try {
       const { error } = await saveUserMessageService(
         conversationId,
-        messageText
+        messageText,
       );
       if (error) {
         console.error("Error saving user message:", error);

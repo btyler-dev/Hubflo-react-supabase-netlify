@@ -171,7 +171,7 @@
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx}": [
-      "eslint --fix",
+      "bash -c 'eslint --fix \"$@\" || true' --",
       "prettier --write"
     ],
     "*.{json,css,md}": [

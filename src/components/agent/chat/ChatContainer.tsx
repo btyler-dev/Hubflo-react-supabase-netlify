@@ -5,7 +5,10 @@ import { ChatInput } from "@/components/agent/chat/ChatInput";
 import { ResetButton } from "@/components/agent/chat/ResetButton";
 import { ConversationStarters } from "@/components/agent/chat/ConversationStarters";
 import { FollowUpSuggestions } from "@/components/agent/chat/FollowUpSuggestions";
-import { parseRichContent, filterRichContentByCapabilities } from "@/utils/richContentParser";
+import {
+  parseRichContent,
+  filterRichContentByCapabilities,
+} from "@/utils/richContentParser";
 import { useChatState } from "@/hooks/use-chat-state";
 import { ChatContextType } from "@/hooks/useChatContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -13,9 +16,13 @@ import { useSearchParams } from "react-router-dom";
 
 interface ChatContainerProps {
   isMobile?: boolean;
+  constrainWidth?: boolean;
 }
 
-export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false }) => {
+export const ChatContainer: React.FC<ChatContainerProps> = ({
+  isMobile = false,
+  constrainWidth = false,
+}) => {
   const {
     agent,
     organization,
@@ -58,52 +65,82 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false }
     }
   };
 
-  const showConversationStarters = chatMessages.length === 1 && agent?.conversation_starters?.length > 0;
+  const showConversationStarters =
+    chatMessages.length === 1 && agent?.conversation_starters?.length > 0;
 
-  const lastAgentMessage = [...chatMessages].reverse().find(m => m.type === "agent");
+  const lastAgentMessage = [...chatMessages]
+    .reverse()
+    .find((m) => m.type === "agent");
 
   // Parse rich content and filter based on agent capabilities
   const parsedContent = lastAgentMessage
     ? parseRichContent(lastAgentMessage.content)
-    : { cleanContent: '', insideContent: [], bottomContent: [], belowContent: [] };
+    : {
+        cleanContent: "",
+        insideContent: [],
+        bottomContent: [],
+        belowContent: [],
+      };
   const richContent = filterRichContentByCapabilities(parsedContent, agent);
 
-  console.log('Rich content parsed and filtered:', richContent);
+  console.log("Rich content parsed and filtered:", richContent);
 
   // Check if there's a scheduling widget
-  const hasSchedulingWidget = richContent.belowContent?.some(item => item.type === 'SCHEDULING' || item.type === 'CALENDLY');
-  console.log('Has scheduling widget:', hasSchedulingWidget);
-  console.log('Below content items:', richContent.belowContent);
+  const hasSchedulingWidget = richContent.belowContent?.some(
+    (item) => item.type === "SCHEDULING" || item.type === "CALENDLY",
+  );
+  console.log("Has scheduling widget:", hasSchedulingWidget);
+  console.log("Below content items:", richContent.belowContent);
 
   // Add "I've booked a slot" suggestion only if there's a scheduling widget
   // This is now handled by filterRichContentByCapabilities
   const followUpSuggestions = [
-    ...richContent.bottomContent.filter(item => item.type === 'FOLLOWUP').map(item => item.content),
-    ...(hasSchedulingWidget ? ["I've booked a slot"] : [])
+    ...richContent.bottomContent
+      .filter((item) => item.type === "FOLLOWUP")
+      .map((item) => item.content),
+    ...(hasSchedulingWidget ? ["I've booked a slot"] : []),
   ];
-  console.log('Follow-up suggestions:', followUpSuggestions);
+  console.log("Follow-up suggestions:", followUpSuggestions);
 
-  const showFollowUps = followUpSuggestions.length > 0 && !showConversationStarters;
-  console.log('Should show follow-ups:', showFollowUps, 'showConversationStarters:', showConversationStarters);
+  const showFollowUps =
+    followUpSuggestions.length > 0 && !showConversationStarters;
+  console.log(
+    "Should show follow-ups:",
+    showFollowUps,
+    "showConversationStarters:",
+    showConversationStarters,
+  );
 
   // Check for embed mode
   const [searchParams] = useSearchParams();
-  const isEmbedded = searchParams.get('embed') === 'true' || searchParams.get('embedBubble') === 'true';
+  const isEmbedded =
+    searchParams.get("embed") === "true" ||
+    searchParams.get("embedBubble") === "true";
 
   // Always set the linear gradient background
   const containerStyle: React.CSSProperties = isEmbedded
-    ? { background: 'transparent', height: '100%', width: '100%', display: 'flex', flexDirection: 'column' }
+    ? {
+        background: "transparent",
+        height: "100%",
+        width: "100%",
+        display: "flex",
+        flexDirection: "column",
+      }
     : {
-      background: `linear-gradient(to bottom, ${organization?.brand_color || '#3b82f6'}15 0%, #ffffff 100%)`,
-      height: '100dvh',
-    };
+        background: `linear-gradient(to bottom, ${organization?.brand_color || "#3b82f6"}15 0%, #ffffff 100%)`,
+        height: "100dvh",
+      };
 
-  const hasCustomBackground = organization?.chat_background &&
-    organization.chat_background !== 'default' &&
-    organization.chat_background !== 'Default - Linear Background';
+  const hasCustomBackground =
+    organization?.chat_background &&
+    organization.chat_background !== "default" &&
+    organization.chat_background !== "Default - Linear Background";
 
   const customBackgroundUrl = hasCustomBackground
-    ? supabase.storage.from('image_library').getPublicUrl(`chat_backgrounds/${organization.chat_background}`).data.publicUrl
+    ? supabase.storage
+        .from("image_library")
+        .getPublicUrl(`chat_backgrounds/${organization.chat_background}`).data
+        .publicUrl
     : null;
 
   return (
@@ -115,56 +152,67 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false }
       {hasCustomBackground && customBackgroundUrl && !isEmbedded && (
         <div
           style={{
-            position: 'absolute',
+            position: "absolute",
             top: 0,
             left: 0,
             right: 0,
             bottom: 0,
-            backgroundColor: organization?.brand_color || '#3b82f6',
+            backgroundColor: organization?.brand_color || "#3b82f6",
             maskImage: `url(${customBackgroundUrl})`,
             WebkitMaskImage: `url(${customBackgroundUrl})`,
-            maskSize: 'cover',
-            WebkitMaskSize: 'cover',
-            maskPosition: 'center center',
-            WebkitMaskPosition: 'center center',
-            maskRepeat: 'no-repeat',
-            WebkitMaskRepeat: 'no-repeat',
-            backgroundPosition: 'center center',
-            backgroundRepeat: 'no-repeat',
-            backgroundSize: 'cover',
+            maskSize: "cover",
+            WebkitMaskSize: "cover",
+            maskPosition: "center center",
+            WebkitMaskPosition: "center center",
+            maskRepeat: "no-repeat",
+            WebkitMaskRepeat: "no-repeat",
+            backgroundPosition: "center center",
+            backgroundRepeat: "no-repeat",
+            backgroundSize: "cover",
             opacity: 0.06,
             zIndex: 0,
-            pointerEvents: 'none',
+            pointerEvents: "none",
           }}
         />
       )}
       {/* Content needs to be on a higher z-index or a child of the mask if the mask is not self-closing */}
-      <div className="relative z-[1] flex flex-auto min-h-0 flex-col overflow-hidden"> {/* Added z-[1] and flex-col */}
+      <div className="relative z-[1] flex flex-auto min-h-0 flex-col overflow-hidden">
+        {" "}
+        {/* Added z-[1] and flex-col */}
         {/* messages - using flex-auto for better height responsiveness */}
-        <div className="flex-auto min-h-0 overflow-y-auto bg-transparent"> {/* Ensure this layer is transparent */}
-          <ChatMessages
-            chatMessages={chatMessages}
-            isLoading={isLoading}
-            isConversationLoading={isConversationLoading}
-            agent={agent}
-            organization={organization}
-            brandColor={brandColor}
-            textColor={textColor}
-            isPublic={isPublic}
-            isMobile={isMobile}
-            onSendMessage={handleSendMessage}
-            onCloseConversation={handleCloseConversation}
-            hasMoreMessages={hasMoreMessages && !!conversationId}
-            onLoadMoreMessages={handleLoadMoreMessages}
-            isLoadingMore={isLoadingMore}
-          />
+        <div className="flex-auto min-h-0 overflow-y-auto bg-transparent">
+          {" "}
+          {/* Ensure this layer is transparent */}
+          <div className={constrainWidth ? "max-w-[770px] mx-auto" : ""}>
+            <ChatMessages
+              chatMessages={chatMessages}
+              isLoading={isLoading}
+              isConversationLoading={isConversationLoading}
+              agent={agent}
+              organization={organization}
+              brandColor={brandColor}
+              textColor={textColor}
+              isPublic={isPublic}
+              isMobile={isMobile}
+              onSendMessage={handleSendMessage}
+              onCloseConversation={handleCloseConversation}
+              hasMoreMessages={hasMoreMessages && !!conversationId}
+              onLoadMoreMessages={handleLoadMoreMessages}
+              isLoadingMore={isLoadingMore}
+            />
+          </div>
         </div>
-
         {/* fixed elements at the bottom, ensure they are on top of the mask layer */}
-        <div className="relative z-[1] flex-none"> {/* Added z-[1] */}
+        <div className="relative z-[1] flex-none">
+          {" "}
+          {/* Added z-[1] */}
           {/* conversation starters (when it's first message) */}
           {showConversationStarters && (
-            <div className="px-4 py-3">
+            <div
+              className={
+                constrainWidth ? "max-w-[770px] mx-auto px-4 py-3" : "px-4 py-3"
+              }
+            >
               <div className="flex justify-end">
                 <ConversationStarters
                   starters={agent.conversation_starters}
@@ -174,38 +222,51 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({ isMobile = false }
               </div>
             </div>
           )}
-
           {/* follow‑up suggestions strip */}
           {showFollowUps && (
-            <div className="px-4 py-3">
+            <div
+              className={
+                constrainWidth ? "max-w-[770px] mx-auto px-4 py-3" : "px-4 py-3"
+              }
+            >
               <div className="flex justify-end">
-                <FollowUpSuggestions suggestions={followUpSuggestions} onSuggestionClick={handleSendMessage} brandColor={brandColor} />
+                <FollowUpSuggestions
+                  suggestions={followUpSuggestions}
+                  onSuggestionClick={handleSendMessage}
+                  brandColor={brandColor}
+                />
               </div>
             </div>
           )}
-
           {/* input bar */}
-          <ChatInput
-            onSendMessage={handleSendMessage}
-            isLoading={isLoading}
-            brandColor={brandColor}
-            isPublic={isPublic}
-            isMobile={isMobile}
-            onReset={handleResetConversation}
-            canReset={canResetConversation}
-            isDisabled={false}
-            placeholder="Type your message..."
-          />
+          <div className={constrainWidth ? "max-w-[770px] mx-auto" : ""}>
+            <ChatInput
+              onSendMessage={handleSendMessage}
+              isLoading={isLoading}
+              brandColor={brandColor}
+              isPublic={isPublic}
+              isMobile={isMobile}
+              onReset={handleResetConversation}
+              canReset={canResetConversation}
+              isDisabled={false}
+              placeholder="Type your message..."
+            />
+          </div>
         </div>
-
         {/* Only show floating reset button if not public and not already in input */}
         {chatMessages.length > 1 && !isPublic && !canResetConversation && (
-          <ResetButton onReset={handleResetConversation} isLoading={isLoading} canReset={true} brandColor={brandColor} />
+          <ResetButton
+            onReset={handleResetConversation}
+            isLoading={isLoading}
+            canReset={true}
+            brandColor={brandColor}
+          />
         )}
-
         {/* Powered by Hubflo - only show for public chats, ensure it's on top */}
         {isPublic && (
-          <div className="relative z-[1] px-4 py-2 text-center bg-gray-100 border-t"> {/* Added z-[1] */}
+          <div className="relative z-[1] px-4 py-2 text-center bg-gray-100 border-t">
+            {" "}
+            {/* Added z-[1] */}
             <a
               href="https://hubflo.com/agents"
               target="_blank"

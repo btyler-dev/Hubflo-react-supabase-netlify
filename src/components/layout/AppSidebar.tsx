@@ -18,6 +18,7 @@ import {
   ChevronDown,
   ChevronRight,
   SearchIcon,
+  Bot,
 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
@@ -36,11 +37,11 @@ import { useState } from "react";
 
 // Main navigation items
 const navItems = [
-  { to: "/", label: "Home", icon: Home },
-  { to: "/agents", label: "Agents", icon: Users },
+  { to: "/", label: "Home", icon: Home, showLabel: false },
+  { to: "/agents", label: "Agents", icon: Bot },
   { to: "/inbox", label: "Inbox", icon: Inbox },
   { to: "/contacts", label: "Contacts", icon: Users },
-  { to: "/knowledge", label: "Knowledge base", icon: BookOpen },
+  { to: "/knowledge", label: "Knowledge", icon: BookOpen },
 ];
 
 // Settings navigation items
@@ -62,7 +63,11 @@ const superAdminItems = [
 const superAdminSecondaryItems = [
   { to: "/super-admin/users", label: "User Management", icon: UserCog },
   { to: "/super-admin/organizations", label: "Organizations", icon: Database },
-  { to: "/super-admin/vector-store-debug", label: "Vector Store Debug", icon: SearchIcon },
+  {
+    to: "/super-admin/vector-store-debug",
+    label: "Vector Store Debug",
+    icon: SearchIcon,
+  },
   { to: "/super-admin/system", label: "System Settings", icon: Server },
 ];
 
@@ -116,13 +121,30 @@ const AppSidebar = () => {
   const renderRegularNavigation = () => (
     <>
       <SidebarGroup>
-        <SidebarMenu>
+        <SidebarMenu className="space-y-3">
           {navItems.map((item) => (
             <SidebarMenuItem key={item.to}>
-              <SidebarMenuButton asChild isActive={isActive(item.to)}>
-                <Link to={item.to} className="flex items-center gap-3 w-full">
-                  <item.icon className="h-5 w-5" />
-                  <span>{item.label}</span>
+              <SidebarMenuButton
+                asChild
+                isActive={isActive(item.to)}
+                className={
+                  item.showLabel === false ? "h-12 w-12 mx-auto" : "h-16 w-full"
+                }
+              >
+                <Link
+                  to={item.to}
+                  className={
+                    item.showLabel === false
+                      ? "flex items-center justify-center w-full h-full rounded-lg"
+                      : "flex flex-col items-center justify-center w-full h-full py-2"
+                  }
+                >
+                  <item.icon style={{ width: "1.2rem", height: "1.2rem" }} />
+                  {item.showLabel !== false && (
+                    <span className="text-[10px] mt-0.5 text-center leading-tight">
+                      {item.label}
+                    </span>
+                  )}
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -132,31 +154,34 @@ const AppSidebar = () => {
           <SidebarMenuItem>
             <SidebarMenuButton
               onClick={() => setSettingsOpen(!settingsOpen)}
-              className="flex items-center justify-between w-full"
+              className="flex flex-col items-center justify-center w-full h-16 py-2"
             >
-              <div className="flex items-center gap-3">
-                <Cog className="h-5 w-5" />
-                <span>Settings</span>
-              </div>
-              {settingsOpen ? (
-                <ChevronDown className="h-4 w-4" />
-              ) : (
-                <ChevronRight className="h-4 w-4" />
-              )}
+              <Cog style={{ width: "1.2rem", height: "1.2rem" }} />
+              <span className="text-[10px] mt-0.5 text-center leading-tight">
+                Settings
+              </span>
             </SidebarMenuButton>
           </SidebarMenuItem>
 
           {settingsOpen && (
-            <SidebarMenuSub>
+            <SidebarMenuSub className="space-y-2 mt-3">
               {settingsItems.map((item) => (
                 <SidebarMenuSubItem key={item.to}>
-                  <SidebarMenuSubButton asChild isActive={isActive(item.to)}>
+                  <SidebarMenuSubButton
+                    asChild
+                    isActive={isActive(item.to)}
+                    className="h-16 w-full"
+                  >
                     <Link
                       to={item.to}
-                      className="flex items-center gap-3 w-full"
+                      className="flex flex-col items-center justify-center w-full h-full py-2"
                     >
-                      <item.icon className="h-4 w-4" />
-                      <span>{item.label}</span>
+                      <item.icon
+                        style={{ width: "1.2rem", height: "1.2rem" }}
+                      />
+                      <span className="text-[9px] mt-0.5 text-center leading-tight">
+                        {item.label}
+                      </span>
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
@@ -168,19 +193,21 @@ const AppSidebar = () => {
 
       {isAdmin && (
         <SidebarGroup className="mt-6">
-          <div className="px-4 mb-2 text-xs font-medium text-sidebar-foreground/70 flex items-center gap-1">
-            <Shield className="h-3 w-3 text-primary" />
-            <span>Super Admin</span>
-          </div>
           <SidebarMenu>
             <SidebarMenuItem key="/super-admin">
-              <SidebarMenuButton asChild isActive={false}>
+              <SidebarMenuButton
+                asChild
+                isActive={false}
+                className="h-16 w-full"
+              >
                 <Link
                   to="/super-admin"
-                  className="flex items-center gap-3 w-full"
+                  className="flex flex-col items-center justify-center w-full h-full py-2"
                 >
-                  <Shield className="h-5 w-5" />
-                  <span>Access Super Admin</span>
+                  <Shield style={{ width: "1.2rem", height: "1.2rem" }} />
+                  <span className="text-[10px] mt-0.5 text-center leading-tight">
+                    Super Admin
+                  </span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -193,17 +220,22 @@ const AppSidebar = () => {
   const renderSuperAdminNavigation = () => (
     <>
       <SidebarGroup>
-        <div className="px-4 mb-2 text-xs font-medium text-sidebar-foreground/70 flex items-center gap-1">
-          <Shield className="h-3 w-3 text-primary" />
-          <span>Super Admin</span>
-        </div>
-        <SidebarMenu>
+        <SidebarMenu className="space-y-3">
           {superAdminItems.map((item) => (
             <SidebarMenuItem key={item.to}>
-              <SidebarMenuButton asChild isActive={isActive(item.to)}>
-                <Link to={item.to} className="flex items-center gap-3 w-full">
-                  <item.icon className="h-5 w-5" />
-                  <span>{item.label}</span>
+              <SidebarMenuButton
+                asChild
+                isActive={isActive(item.to)}
+                className="h-16 w-full"
+              >
+                <Link
+                  to={item.to}
+                  className="flex flex-col items-center justify-center w-full h-full py-2"
+                >
+                  <item.icon style={{ width: "1.2rem", height: "1.2rem" }} />
+                  <span className="text-[10px] mt-0.5 text-center leading-tight">
+                    {item.label}
+                  </span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -212,16 +244,22 @@ const AppSidebar = () => {
       </SidebarGroup>
 
       <SidebarGroup className="mt-6">
-        <div className="px-4 mb-2 text-xs font-medium text-sidebar-foreground/70">
-          Administration
-        </div>
-        <SidebarMenu>
+        <SidebarMenu className="space-y-3">
           {superAdminSecondaryItems.map((item) => (
             <SidebarMenuItem key={item.to}>
-              <SidebarMenuButton asChild isActive={isActive(item.to)}>
-                <Link to={item.to} className="flex items-center gap-3 w-full">
-                  <item.icon className="h-5 w-5" />
-                  <span>{item.label}</span>
+              <SidebarMenuButton
+                asChild
+                isActive={isActive(item.to)}
+                className="h-16 w-full"
+              >
+                <Link
+                  to={item.to}
+                  className="flex flex-col items-center justify-center w-full h-full py-2"
+                >
+                  <item.icon style={{ width: "1.2rem", height: "1.2rem" }} />
+                  <span className="text-[10px] mt-0.5 text-center leading-tight">
+                    {item.label}
+                  </span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -232,10 +270,15 @@ const AppSidebar = () => {
       <SidebarGroup className="mt-6">
         <SidebarMenu>
           <SidebarMenuItem key="back-to-app">
-            <SidebarMenuButton asChild isActive={false}>
-              <Link to="/" className="flex items-center gap-3 w-full">
-                <Compass className="h-5 w-5" />
-                <span>Back to Main App</span>
+            <SidebarMenuButton asChild isActive={false} className="h-16 w-full">
+              <Link
+                to="/"
+                className="flex flex-col items-center justify-center w-full h-full py-2"
+              >
+                <Compass style={{ width: "1.2rem", height: "1.2rem" }} />
+                <span className="text-[10px] mt-0.5 text-center leading-tight">
+                  Back to App
+                </span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -245,42 +288,45 @@ const AppSidebar = () => {
   );
 
   return (
-    <Sidebar>
-      <SidebarContent>
-        <div className="px-3 py-5 pb-2 md:py-7 md:pb-2 flex justify-center">
-          <img
-            src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20horizontal%20white%20agents.svg"
-            alt="FirmAgent Logo"
-            className="h-[50px] w-auto pr-5"
-          />
-        </div>
-        <ScrollArea className="h-[calc(100vh-200px)]">
-          {isSuperAdminSection
-            ? renderSuperAdminNavigation()
-            : renderRegularNavigation()}
-        </ScrollArea>
-      </SidebarContent>
+    <div className="sidebar-tooltips">
+      <Sidebar className="w-[95px] min-w-[95px] max-w-[95px]">
+        <SidebarContent>
+          <div className="px-2 py-4 flex justify-center">
+            <img
+              src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20horizontal%20white%20agents.svg"
+              alt="FirmAgent Logo"
+              className="h-8 w-auto max-w-[80px] object-contain"
+            />
+          </div>
+          <ScrollArea className="h-[calc(100vh-200px)]">
+            {isSuperAdminSection
+              ? renderSuperAdminNavigation()
+              : renderRegularNavigation()}
+          </ScrollArea>
+        </SidebarContent>
 
-      <SidebarFooter>
-        <div className="px-4 py-3 flex items-center justify-between">
-          <div className="truncate">
-            <div className="text-sm font-medium truncate">
-              {user?.email || ""}
+        <SidebarFooter>
+          <div className="px-2 py-3 flex flex-col items-center justify-center space-y-3">
+            <div className="flex flex-col items-center">
+              <div className="w-10 h-10 bg-gray-700 rounded-full flex items-center justify-center text-white text-sm font-medium cursor-pointer">
+                {getOrgInitials(organization?.name || "")}
+              </div>
+              <span className="text-[9px] mt-1 text-center leading-tight text-gray-400 max-w-[80px]">
+                {organization?.name || ""}
+              </span>
             </div>
-            <div className="text-xs text-sidebar-foreground/70 truncate">
-              {organization?.name || ""}
+            <div className="flex flex-col items-center">
+              <button
+                onClick={handleSignOut}
+                className="text-sidebar-foreground/70 hover:text-sidebar-foreground p-2"
+              >
+                <LogOut style={{ width: "1.2rem", height: "1.2rem" }} />
+              </button>
             </div>
           </div>
-          <button
-            onClick={handleSignOut}
-            className="text-sidebar-foreground/70 hover:text-sidebar-foreground"
-            title="Sign out"
-          >
-            <LogOut className="h-5 w-5" />
-          </button>
-        </div>
-      </SidebarFooter>
-    </Sidebar>
+        </SidebarFooter>
+      </Sidebar>
+    </div>
   );
 };
 
