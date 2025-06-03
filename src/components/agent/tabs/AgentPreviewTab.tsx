@@ -26,7 +26,7 @@ type AgentPreviewTabProps = {
 };
 
 // Check if we should use the new unified system (feature flag for safe testing)
-const USE_UNIFIED_CHAT = true; // Set to true to test new system
+const USE_UNIFIED_CHAT = false; // Set to true to test new system
 
 // Inner component using the context
 const AgentPreviewContent = ({
