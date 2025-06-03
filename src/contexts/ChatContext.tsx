@@ -1,6 +1,8 @@
 import React, { ReactNode, useState, useEffect, useCallback } from "react";
 import { ChatMessage, AgentChatUser, ConversationState } from "@/components/agent/chat/types";
 import useFetchConversation from "@/hooks/chat/useFetchConversation";
+import useFetchInternalConversation from "@/hooks/chat/useFetchInternalConversation";
+import { useFetchSpecificInternalConversation } from "@/hooks/chat/useFetchSpecificInternalConversation";
 import { useSendMessage } from "@/hooks/chat/useSendMessage";
 import { useAgentChatUser } from "@/hooks/chat/useAgentChatUser";
 import { useAuth } from "@/contexts/AuthContext";
@@ -26,6 +28,7 @@ interface ChatProviderProps {
   brandColor?: string;
   textColor?: string;
   userInfo?: { name?: string; email?: string } | null;
+  selectedConversationId?: string | null;
   children: ReactNode;
 }
 
@@ -37,6 +40,7 @@ export const ChatProvider = ({
   brandColor = "#060520",
   textColor = "#ffffff",
   userInfo = null,
+  selectedConversationId,
   children,
 }: ChatProviderProps) => {
 
@@ -50,6 +54,15 @@ export const ChatProvider = ({
   const [hasDisplayedWelcome, setHasDisplayedWelcome] = useState(false);
   const [calendlyMeta, setCalendlyMeta] = useState(null);
 
+  // Use different hooks based on whether this is public or internal
+  const externalConversationData = useFetchConversation(null, agent?.id);
+  const internalConversationData = useFetchInternalConversation(agent?.id);
+  const specificInternalConversationData = useFetchSpecificInternalConversation(
+    selectedConversationId,
+    agent?.id
+  );
+
+  // Choose the appropriate data source
   const {
     conversation: fetchedConversation,
     conversationId: initialConversationId,
@@ -57,9 +70,25 @@ export const ChatProvider = ({
     previousResponseId: initialPrevResponseId,
     isLoading: isFetchLoading,
     error: fetchError
-  } = useFetchConversation(null, agent?.id);
+  } = isPublic 
+    ? externalConversationData 
+    : selectedConversationId 
+      ? specificInternalConversationData 
+      : internalConversationData;
 
-  const [conversationId, setConversationId] = useState<string | null>(initialConversationId);
+  // If selectedConversationId is provided, use that instead of the fetched conversation
+  const [conversationId, setConversationId] = useState<string | null>(
+    selectedConversationId || initialConversationId
+  );
+
+  // Update conversationId when selectedConversationId changes
+  useEffect(() => {
+    if (selectedConversationId) {
+      setConversationId(selectedConversationId);
+    } else if (initialConversationId) {
+      setConversationId(initialConversationId);
+    }
+  }, [selectedConversationId, initialConversationId]);
 
   const { createConversationIfNeeded } = useMessageSending(
     agent, organization, conversationId, setConversationId,

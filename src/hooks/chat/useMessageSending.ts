@@ -157,6 +157,7 @@ export const useMessageSending = (
           .insert({
             agent_id: agent.id,
             user_id: userId,
+            agent_chat_user_id: null,
             state: "open", // Set initial state to open
           })
           .select()

@@ -17,9 +17,10 @@ type FormValues = z.infer<typeof formSchema>;
 type GeneralInstructionsFormProps = {
   agent: any;
   updateAgent: (data: Partial<any>) => Promise<boolean>;
+  smallerHeight?: boolean;
 };
 
-const GeneralInstructionsForm = ({ agent, updateAgent }: GeneralInstructionsFormProps) => {
+const GeneralInstructionsForm = ({ agent, updateAgent, smallerHeight = false }: GeneralInstructionsFormProps) => {
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -31,10 +32,12 @@ const GeneralInstructionsForm = ({ agent, updateAgent }: GeneralInstructionsForm
   const { isSaving, setDirty } = useAutoSave({
     onSave: async () => {
       const data = form.getValues();
-      const updateData = {
-        instructions: data.instructions,
-        restrictions: data.restrictions,
-      };
+      const updateData = smallerHeight 
+        ? { instructions: data.instructions } // Only update instructions if smaller height
+        : {
+            instructions: data.instructions,
+            restrictions: data.restrictions,
+          };
       return await updateAgent(updateData);
     },
     successMessage: "Settings saved automatically",
@@ -50,6 +53,8 @@ const GeneralInstructionsForm = ({ agent, updateAgent }: GeneralInstructionsForm
     return () => subscription.unsubscribe();
   }, [form, setDirty]);
 
+  const textareaHeight = smallerHeight ? "min-h-24" : "min-h-32";
+
   return (
     <Form {...form}>
       <form className="space-y-6">
@@ -62,7 +67,7 @@ const GeneralInstructionsForm = ({ agent, updateAgent }: GeneralInstructionsForm
               <FormControl>
                 <Textarea
                   placeholder="Enter specific instructions for your agent"
-                  className="min-h-32 focus:border-[#060520] focus:ring-1 focus:ring-[#060520]"
+                  className={`${textareaHeight} focus:border-[#060520] focus:ring-1 focus:ring-[#060520]`}
                   {...field}
                   value={field.value || ""}
                 />
@@ -72,24 +77,26 @@ const GeneralInstructionsForm = ({ agent, updateAgent }: GeneralInstructionsForm
           )}
         />
 
-        <FormField
-          control={form.control}
-          name="restrictions"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="text-sm font-normal text-gray-700">Restrictions</FormLabel>
-              <FormControl>
-                <Textarea
-                  placeholder="Enter restrictions for your agent"
-                  className="min-h-32 focus:border-[#060520] focus:ring-1 focus:ring-[#060520]"
-                  {...field}
-                  value={field.value || ""}
-                />
-              </FormControl>
-              <FormMessage className="text-sm text-[#666]" />
-            </FormItem>
-          )}
-        />
+        {!smallerHeight && (
+          <FormField
+            control={form.control}
+            name="restrictions"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="text-sm font-normal text-gray-700">Restrictions</FormLabel>
+                <FormControl>
+                  <Textarea
+                    placeholder="Enter restrictions for your agent"
+                    className="min-h-32 focus:border-[#060520] focus:ring-1 focus:ring-[#060520]"
+                    {...field}
+                    value={field.value || ""}
+                  />
+                </FormControl>
+                <FormMessage className="text-sm text-[#666]" />
+              </FormItem>
+            )}
+          />
+        )}
 
         {isSaving && (
           <div className="flex items-center justify-end">
