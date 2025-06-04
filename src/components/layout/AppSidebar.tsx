@@ -47,10 +47,8 @@ const navItems = [
 
 // Settings navigation items
 const settingsItems = [
-  { to: "/settings/account", label: "Account", icon: User },
   { to: "/settings/general", label: "General", icon: Cog },
   { to: "/settings/appearance", label: "Appearance", icon: Palette },
-  { to: "/pricing", label: "Subscription", icon: CreditCard },
 ];
 
 // Super Admin navigation items
@@ -105,7 +103,7 @@ const AppSidebar = () => {
   const isSuperAdminSection = location.pathname.startsWith("/super-admin");
 
   // Check if we're in the settings section to keep settings menu open
-  const isSettingsSection = location.pathname.startsWith("/settings/") || location.pathname === "/pricing";
+  const isSettingsSection = location.pathname.startsWith("/settings/");
 
   const getOrgInitials = (name: string) => {
     if (!name) return "FA";
