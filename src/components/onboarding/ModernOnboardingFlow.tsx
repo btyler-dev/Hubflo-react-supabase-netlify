@@ -103,6 +103,13 @@ export function ModernOnboardingFlow() {
     organizationName: "",
   });
 
+  // Submission state guards to prevent race conditions
+  const [submissionStates, setSubmissionStates] = useState<Record<string, boolean>>({});
+  const [welcomeSubmitting, setWelcomeSubmitting] = useState(false);
+  const [textSubmitting, setTextSubmitting] = useState(false);
+  const [brandingSubmitting, setBrandingSubmitting] = useState(false);
+  const [aiPitchSubmitting, setAiPitchSubmitting] = useState(false);
+
   // Track which steps have completed their typing animation to prevent re-animation
   const [completedAnimations, setCompletedAnimations] = useState<Set<string>>(
     new Set(),
@@ -652,9 +659,21 @@ Ready to unlock the power of AI for your business? ✨`;
 
     const stepId = currentStep.id;
 
+    // Check if this step is already being submitted
+    if (submissionStates[stepId]) {
+      console.log(`Step ${stepId} is already being submitted, ignoring duplicate request`);
+      return;
+    }
+
     // Handle welcome form input
     if (currentStep.type === "welcome-form" && typeof value === "object" && !Array.isArray(value)) {
       if ("continue" in value) {
+        // Guard against concurrent submissions
+        if (welcomeSubmitting) {
+          console.log("Welcome form is already being submitted, ignoring duplicate request");
+          return;
+        }
+        
         // User clicked Continue button, validate and advance
         const { firstName, lastName, organizationName } = welcomeForm;
         if (!firstName.trim() || !lastName.trim() || !organizationName.trim()) {
@@ -663,16 +682,26 @@ Ready to unlock the power of AI for your business? ✨`;
           return;
         }
         
-        // Save welcome form data
-        const valueToSave = { firstName, lastName, organizationName };
-        const newResponses = { ...responses, [stepId]: valueToSave };
-        setResponses(newResponses);
+        // Set submission guard
+        setWelcomeSubmitting(true);
+        setSubmissionStates(prev => ({ ...prev, [stepId]: true }));
         
-        // Save welcome data and advance
-        await saveStepData(stepId, valueToSave, newResponses);
+        try {
+          // Save welcome form data
+          const valueToSave = { firstName, lastName, organizationName };
+          const newResponses = { ...responses, [stepId]: valueToSave };
+          setResponses(newResponses);
+          
+          // Save welcome data and advance
+          await saveStepData(stepId, valueToSave, newResponses);
+        } finally {
+          // Clear submission guards
+          setWelcomeSubmitting(false);
+          setSubmissionStates(prev => ({ ...prev, [stepId]: false }));
+        }
         return;
       } else {
-        // User is updating form fields
+        // User is updating form fields - no guard needed for typing
         if ("firstName" in value) {
           setWelcomeForm(prev => ({ ...prev, firstName: value.firstName || "" }));
         }
@@ -688,7 +717,7 @@ Ready to unlock the power of AI for your business? ✨`;
 
     // Handle text input (website)
     if (currentStep.type === "text" && typeof value === "string") {
-      // User is typing in the input field
+      // User is typing in the input field - no guard needed for typing
       setWebsiteText(value);
       return;
     }
@@ -700,13 +729,29 @@ Ready to unlock the power of AI for your business? ✨`;
       !Array.isArray(value) &&
       "continue" in value
     ) {
-      // User clicked Continue button, advance with the textValue from the button
-      const valueToSave = "textValue" in value ? value.textValue : websiteText;
-      const newResponses = { ...responses, [stepId]: valueToSave };
-      setResponses(newResponses);
+      // Guard against concurrent submissions
+      if (textSubmitting) {
+        console.log("Text form is already being submitted, ignoring duplicate request");
+        return;
+      }
 
-      // Save website data and advance
-      await saveStepData(stepId, valueToSave, newResponses);
+      // Set submission guard
+      setTextSubmitting(true);
+      setSubmissionStates(prev => ({ ...prev, [stepId]: true }));
+
+      try {
+        // User clicked Continue button, advance with the textValue from the button
+        const valueToSave = "textValue" in value ? value.textValue : websiteText;
+        const newResponses = { ...responses, [stepId]: valueToSave };
+        setResponses(newResponses);
+
+        // Save website data and advance
+        await saveStepData(stepId, valueToSave, newResponses);
+      } finally {
+        // Clear submission guards
+        setTextSubmitting(false);
+        setSubmissionStates(prev => ({ ...prev, [stepId]: false }));
+      }
       return;
     }
 
@@ -717,16 +762,32 @@ Ready to unlock the power of AI for your business? ✨`;
       !Array.isArray(value)
     ) {
       if ("continue" in value) {
-        // User clicked Continue button, advance with current brandingData
-        const valueToSave = brandingData;
-        const newResponses = { ...responses, [stepId]: valueToSave };
-        setResponses(newResponses);
+        // Guard against concurrent submissions
+        if (brandingSubmitting) {
+          console.log("Branding form is already being submitted, ignoring duplicate request");
+          return;
+        }
 
-        // Save branding data and advance
-        await saveStepData(stepId, valueToSave, newResponses);
+        // Set submission guard
+        setBrandingSubmitting(true);
+        setSubmissionStates(prev => ({ ...prev, [stepId]: true }));
+
+        try {
+          // User clicked Continue button, advance with current brandingData
+          const valueToSave = brandingData;
+          const newResponses = { ...responses, [stepId]: valueToSave };
+          setResponses(newResponses);
+
+          // Save branding data and advance
+          await saveStepData(stepId, valueToSave, newResponses);
+        } finally {
+          // Clear submission guards
+          setBrandingSubmitting(false);
+          setSubmissionStates(prev => ({ ...prev, [stepId]: false }));
+        }
         return;
       } else {
-        // User is updating branding data
+        // User is updating branding data - no guard needed for UI updates
         const updatedBrandingData = { ...brandingData, ...value };
 
         // If a logo file was uploaded, create a preview URL
@@ -760,7 +821,7 @@ Ready to unlock the power of AI for your business? ✨`;
         JSON.stringify([...value].sort());
 
       if (!isFromContinueButton) {
-        // Just updating the selection, not advancing
+        // Just updating the selection, not advancing - no guard needed
         setMultiSelectValues({ ...multiSelectValues, [stepId]: value });
         return;
       }
@@ -768,31 +829,54 @@ Ready to unlock the power of AI for your business? ✨`;
 
     // Special-case ai-pitch: save the AI message and advance
     if (currentStep.type === "ai-pitch") {
+      // Guard against concurrent submissions
+      if (aiPitchSubmitting) {
+        console.log("AI pitch is already being submitted, ignoring duplicate request");
+        return;
+      }
+
       // Guard against missing/empty aiPitchMessage
       if (!aiPitchMessage) {
         console.warn("AI pitch still generating – blocking advance");
         return;
       }
 
-      // Make sure ai_pitch is in responses before advancing
-      if (aiPitchMessage && !responses.ai_pitch) {
-        const newResponses = { ...responses, ai_pitch: aiPitchMessage };
-        setResponses(newResponses);
-        // Save the AI pitch message to database
-        await saveStepData(stepId, aiPitchMessage, newResponses);
-      } else {
-        // AI pitch already in responses, just advance
-        await advanceToNextStep();
+      // Set submission guard
+      setAiPitchSubmitting(true);
+      setSubmissionStates(prev => ({ ...prev, [stepId]: true }));
+
+      try {
+        // Make sure ai_pitch is in responses before advancing
+        if (aiPitchMessage && !responses.ai_pitch) {
+          const newResponses = { ...responses, ai_pitch: aiPitchMessage };
+          setResponses(newResponses);
+          // Save the AI pitch message to database
+          await saveStepData(stepId, aiPitchMessage, newResponses);
+        } else {
+          // AI pitch already in responses, just advance
+          await advanceToNextStep();
+        }
+      } finally {
+        // Clear submission guards
+        setAiPitchSubmitting(false);
+        setSubmissionStates(prev => ({ ...prev, [stepId]: false }));
       }
       return;
     }
 
-    // For other types (buttons, select), proceed normally
-    const newResponses = { ...responses, [stepId]: value };
-    setResponses(newResponses);
+    // For other types (buttons, select), proceed with guard
+    setSubmissionStates(prev => ({ ...prev, [stepId]: true }));
 
-    // Save data and advance
-    await saveStepData(stepId, value, newResponses);
+    try {
+      const newResponses = { ...responses, [stepId]: value };
+      setResponses(newResponses);
+
+      // Save data and advance
+      await saveStepData(stepId, value, newResponses);
+    } finally {
+      // Clear submission guard
+      setSubmissionStates(prev => ({ ...prev, [stepId]: false }));
+    }
   };
 
   // Helper function to advance to next step without saving data
@@ -1327,6 +1411,21 @@ Ready to unlock the power of AI for your business? ✨`;
                 }
                 welcomeFormData={
                   currentStep.type === "welcome-form" ? welcomeForm : undefined
+                }
+                disabled={submissionStates[currentStep.id] || false}
+                isSubmitting={
+                  currentStep.type === "welcome-form" ? welcomeSubmitting :
+                  currentStep.type === "text" ? textSubmitting :
+                  currentStep.type === "branding" ? brandingSubmitting :
+                  currentStep.type === "ai-pitch" ? aiPitchSubmitting :
+                  submissionStates[currentStep.id] || false
+                }
+                submitText={
+                  currentStep.type === "welcome-form" ? "Saving..." :
+                  currentStep.type === "text" ? "Saving..." :
+                  currentStep.type === "branding" ? "Saving..." :
+                  currentStep.type === "ai-pitch" ? "Saving..." :
+                  "Submitting..."
                 }
               />
             </div>

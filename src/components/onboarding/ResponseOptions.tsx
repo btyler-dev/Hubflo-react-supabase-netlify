@@ -35,6 +35,10 @@ interface ResponseOptionsProps {
     lastName: string;
     organizationName: string;
   };
+  // Submission state props for guards
+  disabled?: boolean;
+  isSubmitting?: boolean;
+  submitText?: string;
 }
 
 export function ResponseOptions({ 
@@ -49,7 +53,10 @@ export function ResponseOptions({
   brandingData,
   aiPitchReady,
   isGeneratingPitch,
-  welcomeFormData
+  welcomeFormData,
+  disabled,
+  isSubmitting,
+  submitText
 }: ResponseOptionsProps) {
   const [localTextValue, setLocalTextValue] = useState(textValue || '');
 
@@ -148,10 +155,15 @@ export function ResponseOptions({
           })}
           {selectedValues.length > 0 && (
             <button 
-              className="mt-4 w-full bg-[#ecb22d] hover:bg-[#d9a429] text-white font-normal p-3 rounded-lg transition-all duration-200"
+              className={`mt-4 w-full font-normal p-3 rounded-lg transition-all duration-200 ${
+                disabled || isSubmitting 
+                  ? 'bg-gray-300 text-gray-500 cursor-not-allowed' 
+                  : 'bg-[#ecb22d] hover:bg-[#d9a429] text-white'
+              }`}
               onClick={() => onSelect(selectedValues)}
+              disabled={disabled || isSubmitting}
             >
-              Continue
+              {isSubmitting ? (submitText || 'Submitting...') : 'Continue'}
             </button>
           )}
         </div>
@@ -174,10 +186,15 @@ export function ResponseOptions({
             className="w-full p-4 rounded-lg border-2 text-left transition-all duration-200 font-normal"
           />
           <button 
-            className="w-full bg-[#ecb22d] hover:bg-[#d9a429] text-white font-normal p-3 rounded-lg transition-all duration-200"
+            className={`w-full font-normal p-3 rounded-lg transition-all duration-200 ${
+              disabled || isSubmitting 
+                ? 'bg-gray-300 text-gray-500 cursor-not-allowed' 
+                : 'bg-[#ecb22d] hover:bg-[#d9a429] text-white'
+            }`}
             onClick={() => onSelect({ continue: true, textValue: localTextValue })}
+            disabled={disabled || isSubmitting}
           >
-            Continue
+            {isSubmitting ? (submitText || 'Submitting...') : 'Continue'}
           </button>
         </div>
       </div>
@@ -205,10 +222,15 @@ export function ResponseOptions({
             />
           </div>
           <button 
-            className="w-full bg-[#ecb22d] hover:bg-[#d9a429] text-white font-normal p-3 rounded-lg transition-all duration-200"
+            className={`w-full font-normal p-3 rounded-lg transition-all duration-200 ${
+              disabled || isSubmitting 
+                ? 'bg-gray-300 text-gray-500 cursor-not-allowed' 
+                : 'bg-[#ecb22d] hover:bg-[#d9a429] text-white'
+            }`}
             onClick={() => onSelect({ continue: true })}
+            disabled={disabled || isSubmitting}
           >
-            Continue
+            {isSubmitting ? (submitText || 'Submitting...') : 'Continue'}
           </button>
         </div>
       </div>
@@ -287,14 +309,14 @@ export function ResponseOptions({
           
           <button 
             className={`w-full font-normal p-3 rounded-lg transition-all duration-200 ${
-              (welcomeFormData?.firstName?.trim() && welcomeFormData?.lastName?.trim() && welcomeFormData?.organizationName?.trim())
+              (welcomeFormData?.firstName?.trim() && welcomeFormData?.lastName?.trim() && welcomeFormData?.organizationName?.trim() && !disabled && !isSubmitting)
                 ? 'bg-[#ecb22d] hover:bg-[#d9a429] text-white'
                 : 'bg-gray-300 text-gray-500 cursor-not-allowed'
             }`}
             onClick={() => onSelect({ continue: true })}
-            disabled={!(welcomeFormData?.firstName?.trim() && welcomeFormData?.lastName?.trim() && welcomeFormData?.organizationName?.trim())}
+            disabled={!(welcomeFormData?.firstName?.trim() && welcomeFormData?.lastName?.trim() && welcomeFormData?.organizationName?.trim()) || disabled || isSubmitting}
           >
-            Continue
+            {isSubmitting ? (submitText || 'Submitting...') : 'Continue'}
           </button>
         </div>
       </div>
