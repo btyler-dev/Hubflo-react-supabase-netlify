@@ -20,6 +20,7 @@ import { ArrowLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { industryService } from "@/services/industryService";
 import { onboardingService } from "@/services/onboardingService";
+import { welcomeFormService } from "@/services/welcomeFormService";
 import { useAuth } from "@/contexts/AuthContext";
 
 interface ConversationStep {
@@ -251,173 +252,179 @@ export function ModernOnboardingFlow() {
   const isLastStep = currentStepIndex === CONVERSATION_STEPS.length - 1;
   const isFirstStep = currentStepIndex === 0;
 
-  // Load existing onboarding data when organization is available
+  // Load existing data on component mount
   useEffect(() => {
-    if (organization && industries.length > 0) {
-      console.log("Loading existing onboarding data:", organization);
+    if (!organization || !user || industries.length === 0) {
+      return; // Wait for all dependencies to be loaded
+    }
 
-      const existingResponses: Record<string, any> = {};
-      const existingMultiSelect: Record<string, string[]> = {};
+    const loadExistingData = async () => {
+      console.log("Loading existing onboarding data...");
 
-      // Load company_size
-      if (organization.company_size) {
-        existingResponses.company_size = organization.company_size;
-      }
+      try {
+        const existingResponses: Record<string, any> = {};
+        const existingMultiSelect: Record<string, string[]> = {};
 
-      // Load industry_id and convert to industry name
-      if (organization.industry_id) {
-        const industry = industries.find(
-          (ind) => ind.id === organization.industry_id,
+        // Load welcome form data (new logic)
+        const welcomeResult = await welcomeFormService.loadWelcomeFormData(
+          user.id,
+          organization.id
         );
-        if (industry) {
-          existingResponses.industry = industry.name;
-        }
-      }
 
-      // Load referral_source
-      if (organization.referral_source) {
-        existingResponses.referral_source = organization.referral_source;
-      }
-
-      // Load onboarding_profile data
-      const profile = organization.onboarding_profile as any;
-      if (profile) {
-        if (profile.user_role) {
-          existingResponses.user_role = profile.user_role;
+        if (welcomeResult.success && welcomeResult.data) {
+          const { firstName, lastName, organizationName } = welcomeResult.data;
+          
+          // Set welcome form state
+          setWelcomeForm({ firstName, lastName, organizationName });
+          
+          // Mark welcome step as completed if all fields have data
+          if (firstName && lastName && organizationName) {
+            existingResponses.welcome = { firstName, lastName, organizationName };
+          }
         }
 
-        if (profile.main_objectives) {
-          existingResponses.main_objectives = profile.main_objectives;
-          existingMultiSelect.main_objectives = profile.main_objectives;
+        // Load company_size
+        if (organization.company_size) {
+          existingResponses.company_size = organization.company_size;
         }
 
-        if (profile.lead_volume) {
-          existingResponses.lead_volume = profile.lead_volume;
+        // Load industry
+        if (organization.industry_id) {
+          const industry = industries.find(
+            (ind) => ind.id === organization.industry_id,
+          );
+          if (industry) {
+            existingResponses.industry = industry.name;
+          }
         }
 
-        if (profile.contact_methods) {
-          existingResponses.contact_methods = profile.contact_methods;
-          existingMultiSelect.contact_methods = profile.contact_methods;
+        // Load referral_source
+        if (organization.referral_source) {
+          existingResponses.referral_source = organization.referral_source;
         }
 
-        if (profile.instant_answer_available) {
-          existingResponses.instant_answer_available =
-            profile.instant_answer_available;
+        // Load onboarding_profile data (only for steps that still exist)
+        const profile = organization.onboarding_profile as any;
+        if (profile) {
+          // Load lead_volume (still exists)
+          if (profile.lead_volume) {
+            existingResponses.lead_volume = profile.lead_volume;
+          }
+
+          // Load crm_systems (still exists)
+          if (profile.crm_systems) {
+            existingResponses.crm_systems = profile.crm_systems;
+            existingMultiSelect.crm_systems = profile.crm_systems;
+          }
+
+          // Load daily_contact_volume (still exists)
+          if (profile.daily_contact_volume) {
+            existingResponses.daily_contact_volume = profile.daily_contact_volume;
+          }
+
+          // Load website and branding data (still exists)
+          if (profile.website) {
+            existingResponses.website = profile.website;
+            setWebsiteText(profile.website);
+          }
+
+          if (profile.brand_color) {
+            existingResponses.branding = { brand_color: profile.brand_color };
+            setBrandingData((prev) => ({
+              ...prev,
+              brand_color: profile.brand_color,
+            }));
+          }
+
+          // Load AI pitch message if exists (still exists)
+          if (profile.ai_pitch_message) {
+            existingResponses.ai_pitch = profile.ai_pitch_message;
+            setAiPitchMessage(profile.ai_pitch_message);
+          }
         }
 
-        if (profile.crm_systems) {
-          existingResponses.crm_systems = profile.crm_systems;
-          existingMultiSelect.crm_systems = profile.crm_systems;
+        // Load website from organization if not in profile
+        if (organization.website && !existingResponses.website) {
+          existingResponses.website = organization.website;
+          setWebsiteText(organization.website);
         }
 
-        if (profile.daily_contact_volume) {
-          existingResponses.daily_contact_volume = profile.daily_contact_volume;
-        }
-
-        // Load website and branding data
-        if (profile.website) {
-          existingResponses.website = profile.website;
-          setWebsiteText(profile.website);
-        }
-
-        if (profile.brand_color) {
-          existingResponses.branding = { brand_color: profile.brand_color };
+        // Load branding data from organization
+        if (organization.brand_color && !existingResponses.branding) {
+          existingResponses.branding = { brand_color: organization.brand_color };
           setBrandingData((prev) => ({
             ...prev,
-            brand_color: profile.brand_color,
+            brand_color: organization.brand_color,
           }));
         }
 
-        // Load AI pitch message if exists
-        if (profile.ai_pitch_message) {
-          existingResponses.ai_pitch = profile.ai_pitch_message;
-          setAiPitchMessage(profile.ai_pitch_message);
+        if (organization.logo_url) {
+          setBrandingData((prev) => ({
+            ...prev,
+            logo_url: organization.logo_url,
+          }));
         }
-      }
 
-      // Load website from organization if not in profile
-      if (organization.website && !existingResponses.website) {
-        existingResponses.website = organization.website;
-        setWebsiteText(organization.website);
-      }
-
-      // Load branding data from organization
-      if (organization.brand_color && !existingResponses.branding) {
-        existingResponses.branding = { brand_color: organization.brand_color };
-        setBrandingData((prev) => ({
-          ...prev,
-          brand_color: organization.brand_color,
-        }));
-      }
-
-      if (organization.logo_url) {
-        setBrandingData((prev) => ({
-          ...prev,
-          logo_url: organization.logo_url,
-        }));
-      }
-
-      // Prepopulate website from email domain if no website exists
-      if (!existingResponses.website && user?.email) {
-        const suggestedWebsite = getDomainFromEmail(user.email);
-        if (suggestedWebsite) {
-          setWebsiteText(suggestedWebsite);
-        }
-      }
-
-      // Determine current step based on completed data
-      let calculatedStep = 0;
-
-      // Check each step to see if it's completed
-      CONVERSATION_STEPS.forEach((step, index) => {
-        if (existingResponses[step.id] !== undefined) {
-          calculatedStep = Math.max(calculatedStep, index + 1);
-        }
-      });
-
-      // If we have some data but haven't completed all steps, stay on the next incomplete step
-      if (calculatedStep < CONVERSATION_STEPS.length) {
-        // Find the first incomplete step
-        for (let i = 0; i < CONVERSATION_STEPS.length; i++) {
-          if (existingResponses[CONVERSATION_STEPS[i].id] === undefined) {
-            calculatedStep = i;
-            break;
+        // Prepopulate website from email domain if no website exists
+        if (!existingResponses.website && user?.email) {
+          const suggestedWebsite = getDomainFromEmail(user.email);
+          if (suggestedWebsite) {
+            setWebsiteText(suggestedWebsite);
           }
         }
-      }
 
-      console.log("Calculated step:", calculatedStep);
-      console.log("Existing responses:", existingResponses);
-      console.log("Existing multi-select:", existingMultiSelect);
+        // Determine current step based on completed data
+        let calculatedStep = 0;
 
-      // If user has completed all steps, redirect to completion
-      if (calculatedStep >= CONVERSATION_STEPS.length) {
-        console.log(
-          "User has completed all onboarding steps, completing onboarding...",
-        );
-        setIsProcessing(true);
-        completeOnboarding().catch((error) => {
-          console.error("Error completing onboarding:", error);
-          setIsProcessing(false);
+        // Check each step to see if it's completed
+        CONVERSATION_STEPS.forEach((step, index) => {
+          if (existingResponses[step.id] !== undefined) {
+            calculatedStep = Math.max(calculatedStep, index + 1);
+          }
         });
-        return;
-      }
 
-      setResponses(existingResponses);
-      setMultiSelectValues(existingMultiSelect);
-      setCurrentStepIndex(calculatedStep);
-      setIsLoading(false);
-    } else if (organization && industries.length === 0) {
-      // Organization loaded but industries still loading
-      console.log("Organization loaded, waiting for industries...");
-    } else if (!organization && industries.length > 0) {
-      // Industries loaded but organization still loading
-      console.log("Industries loaded, waiting for organization...");
-    } else {
-      // Neither loaded yet
-      console.log("Waiting for organization and industries...");
-    }
-  }, [organization, industries]); // Removed CONVERSATION_STEPS and completeOnboarding from dependencies
+        // If we have some data but haven't completed all steps, stay on the next incomplete step
+        if (calculatedStep < CONVERSATION_STEPS.length) {
+          // Find the first incomplete step
+          for (let i = 0; i < CONVERSATION_STEPS.length; i++) {
+            if (existingResponses[CONVERSATION_STEPS[i].id] === undefined) {
+              calculatedStep = i;
+              break;
+            }
+          }
+        }
+
+        console.log("Calculated step:", calculatedStep);
+        console.log("Existing responses:", existingResponses);
+        console.log("Existing multi-select:", existingMultiSelect);
+
+        // If user has completed all steps, redirect to completion
+        if (calculatedStep >= CONVERSATION_STEPS.length) {
+          console.log(
+            "User has completed all onboarding steps, completing onboarding...",
+          );
+          setIsProcessing(true);
+          completeOnboarding().catch((error) => {
+            console.error("Error completing onboarding:", error);
+            setIsProcessing(false);
+          });
+          return;
+        }
+
+        setResponses(existingResponses);
+        setMultiSelectValues(existingMultiSelect);
+        setCurrentStepIndex(calculatedStep);
+        setIsLoading(false);
+
+      } catch (error) {
+        console.error("Error loading existing data:", error);
+        // Continue with empty state if loading fails
+        setIsLoading(false);
+      }
+    };
+
+    loadExistingData();
+  }, [organization, user, industries, CONVERSATION_STEPS, completeOnboarding]);
 
   // Cleanup function to clear all timeouts
   const clearAllTimeouts = () => {
@@ -1036,7 +1043,7 @@ Ready to unlock the power of AI for your business? ✨`;
         }
       }
 
-      // Handle welcome form separately - save to user_profiles and organization
+      // Handle welcome form separately - use the new atomic service
       if (
         stepId === "welcome" &&
         typeof valueToSave === "object" &&
@@ -1046,36 +1053,24 @@ Ready to unlock the power of AI for your business? ✨`;
         "lastName" in valueToSave &&
         "organizationName" in valueToSave
       ) {
-        console.log("Saving welcome form data:", valueToSave);
+        console.log("Saving welcome form data using atomic service:", valueToSave);
         
-        // Update user profile
-        if (user?.id) {
-          const { error: profileError } = await supabase
-            .from("profiles")
-            .upsert({
-              id: user.id,
-              first_name: valueToSave.firstName,
-              last_name: valueToSave.lastName,
-            }, { onConflict: 'id' });
+        if (user?.id && organization?.id) {
+          const result = await welcomeFormService.saveWelcomeFormData(
+            user.id,
+            organization.id,
+            {
+              firstName: valueToSave.firstName,
+              lastName: valueToSave.lastName,
+              organizationName: valueToSave.organizationName
+            }
+          );
 
-          if (profileError) {
-            console.error("Error updating user profile:", profileError);
+          if (!result.success) {
+            console.error("Welcome form save failed:", result.errors);
+            // Note: We don't throw here to avoid blocking the user flow
           } else {
-            console.log("User profile updated successfully");
-          }
-        }
-
-        // Update organization name
-        if (organization?.id) {
-          const { error: orgError } = await supabase
-            .from("organizations")
-            .update({ name: valueToSave.organizationName })
-            .eq("id", organization.id);
-
-          if (orgError) {
-            console.error("Error updating organization name:", orgError);
-          } else {
-            console.log("Organization name updated successfully");
+            console.log("Welcome form saved successfully:", result.data);
           }
         }
       }
@@ -1092,36 +1087,11 @@ Ready to unlock the power of AI for your business? ✨`;
           newResponses.referral_source as ReferralSource;
       }
 
-      // Build onboarding profile from collected responses
+      // Build onboarding profile from collected responses (only for existing steps)
       const profileData: Partial<OnboardingProfile> = {};
-
-      if (newResponses.user_role) {
-        profileData.user_role = newResponses.user_role as UserRole;
-      }
-
-      if (newResponses.main_objectives) {
-        profileData.main_objectives = Array.isArray(
-          newResponses.main_objectives,
-        )
-          ? (newResponses.main_objectives as MainObjective[])
-          : [newResponses.main_objectives as MainObjective];
-      }
 
       if (newResponses.lead_volume) {
         profileData.lead_volume = newResponses.lead_volume as LeadVolume;
-      }
-
-      if (newResponses.contact_methods) {
-        profileData.contact_methods = Array.isArray(
-          newResponses.contact_methods,
-        )
-          ? (newResponses.contact_methods as ContactMethod[])
-          : [newResponses.contact_methods as ContactMethod];
-      }
-
-      if (newResponses.instant_answer_available) {
-        profileData.instant_answer_available =
-          newResponses.instant_answer_available as InstantAnswerAvailable;
       }
 
       if (newResponses.crm_systems) {
