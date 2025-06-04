@@ -15,14 +15,31 @@ import {
   Users,
   Copy,
   ExternalLink,
+  User,
+  Edit,
+  PhoneCall,
+  Mail,
+  MoreVertical,
+  Trash2,
+  TrendingUp,
+  Calendar,
+  Target,
+  Star,
+  BookOpen,
+  Bot,
+  Settings,
+  Eye,
+  BarChart3,
+  TrendingDown,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 import AgentCreationModal from "@/components/agent/AgentCreationModal";
 import { fetchAgents } from "@/services/templateService";
 import { analyticsService, AnalyticsData } from "@/services/analyticsService";
-import { getConsistentColor } from "@/lib/utils";
+import { getConsistentColor, copyToClipboard } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 // Types for our analytics and agents
 interface Agent {
@@ -253,6 +270,7 @@ const Home = () => {
     navigate(`/inbox?agent=${agentId}`);
   };
 
+
   const copyAgentLink = (e: React.MouseEvent, agentId: string) => {
     e.stopPropagation();
     const url = `${window.location.origin}/chat/${agentId}`;
@@ -261,6 +279,7 @@ const Home = () => {
       title: "Link copied!",
       description: "Agent link has been copied to clipboard.",
     });
+
   };
 
   const openAgentChat = (e: React.MouseEvent, agentId: string) => {
@@ -659,7 +678,7 @@ const Home = () => {
                             <Button
                               variant="ghost"
                               size="sm"
-                              onClick={(e) => copyAgentLink(e, agent.id)}
+                              onClick={(e) => handleCopyLink(agent.id)}
                               className="text-gray-600 hover:text-gray-800"
                               title="Copy agent link"
                             >

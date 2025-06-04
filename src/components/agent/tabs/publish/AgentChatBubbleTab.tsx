@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
+import React, { useState, useEffect } from 'react';
+import { Button } from '@/components/ui/button';
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -7,18 +7,27 @@ import { Copy, ExternalLink } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { copyToClipboard } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
+import ChatBubble from '@/components/agent/ChatBubble';
+import { Tables } from '@/types/database.types';
 
-type AgentChatBubbleTabProps = {
-  agent: any;
+interface AgentChatBubbleTabProps {
+  agent: Tables<"agents">;
+  organization?: Tables<"organizations">;
   updateAgent: (data: Partial<any>) => Promise<boolean>;
-};
+}
 
-const AgentChatBubbleTab = ({ agent, updateAgent }: AgentChatBubbleTabProps) => {
+const AgentChatBubbleTab: React.FC<AgentChatBubbleTabProps> = ({ agent, organization, updateAgent }) => {
   const [welcomeMessage, setWelcomeMessage] = useState(agent.welcome_message || "Hi! How can I assist you?");
   const [isUpdating, setIsUpdating] = useState(false);
   const [testUrl, setTestUrl] = useState("");
-  const { organization } = useAuth();
   const { toast } = useToast();
+  const [origin, setOrigin] = useState('');
+  
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setOrigin(window.location.origin);
+    }
+  }, []);
   
   useEffect(() => {
     // Generate a test link for the chat bubble
@@ -53,20 +62,12 @@ const AgentChatBubbleTab = ({ agent, updateAgent }: AgentChatBubbleTabProps) => 
   };
 
   const generateEmbedCode = () => {
-    const origin = window.location.origin;
-    const scriptCode = `<script>
-  (function() {
-    var script = document.createElement('script');
-    script.type = 'text/javascript';
-    script.async = true;
-    script.src = '${origin}/embed.js';
-    script.dataset.agentId = '${agent.public_id}';
-    script.dataset.type = 'bubble';
-    script.dataset.welcomeMessage = '${welcomeMessage.replace(/'/g, "\\'")}';
-    var firstScript = document.getElementsByTagName('script')[0];
-    firstScript.parentNode.insertBefore(script, firstScript);
-  })();
-</script>`;
+    const scriptCode = `<script 
+    src="${origin}/embed.js" 
+    data-agent-id="${agent.public_id}" 
+    data-type="bubble" 
+    data-welcome-message="${welcomeMessage.replace(/'/g, "\\'")}"
+  ></script>`;
 
     return scriptCode;
   };

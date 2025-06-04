@@ -32,8 +32,8 @@
     .ai-chat-widget-container {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       position: fixed;
-      bottom: 20px;
-      right: 20px;
+      bottom: 24px;
+      right: 24px;
       z-index: 2147483000;
       display: flex;
       flex-direction: column;
@@ -52,12 +52,17 @@
       position: relative;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
       overflow: hidden;
+      transition: transform 0.2s ease-out;
+    }
+    
+    .ai-chat-widget-bubble:hover {
+      transform: scale(1.1);
     }
     
     .ai-chat-widget-bubble img {
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
       position: relative;
       z-index: 2;
     }
@@ -127,30 +132,43 @@
     }
     
     .ai-chat-widget-window {
-      width: 500px;
-      max-width: 90vw;
-      height: 70vh;
-      max-height: 70vh;
+      width: 45vw;
+      max-width: 45vw;
+      min-width: 650px;
+      height: 90vh;
+      max-height: 90vh;
       background: white;
       border-radius: 16px;
       box-shadow: rgba(0, 0, 0, 0.16) 0px 5px 40px;
-      margin-bottom: 1rem;
+      margin-bottom: 0;
       display: flex;
       flex-direction: column;
       overflow: hidden;
       animation: ai-chat-widget-scale-in 0.2s ease-out;
       transform-origin: right bottom;
       transition: width 200ms, height 200ms, max-height 200ms, transform 300ms cubic-bezier(0, 1.2, 1, 1), opacity 83ms ease-out;
-      z-index: 2147483000;
+      z-index: 2147483001;
       position: fixed;
-      bottom: 84px;
+      bottom: 20px;
       right: 20px;
     }
     
-    @media (max-width: 767px) {
+    @media (max-width: 1024px) and (min-width: 768px) {
+      /* Tablet/iPad: ensure widget doesn't get too narrow, but handle edge cases */
       .ai-chat-widget-window {
-        width: 100%;
-        max-width: 100%;
+        width: 650px;
+        max-width: calc(100vw - 40px);
+        min-width: 650px;
+        right: 20px;
+      }
+    }
+    
+    @media (max-width: 767px) {
+      /* Mobile: full screen */
+      .ai-chat-widget-window {
+        width: 100vw;
+        max-width: 100vw;
+        min-width: unset;
         height: 100vh;
         max-height: 100vh;
         border-radius: 0;
@@ -173,7 +191,7 @@
     }
     
     .ai-chat-widget-header {
-      padding: 16px;
+      padding: 16px 20px;
       background-color: #060520;
       color: white;
       display: flex;
@@ -184,6 +202,7 @@
     .ai-chat-widget-header-title {
       display: flex;
       align-items: center;
+      font-weight: 600;
     }
     
     .ai-chat-widget-header-avatar {
@@ -202,7 +221,7 @@
     .ai-chat-widget-header-avatar img {
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
     }
     
     .ai-chat-widget-close {
@@ -402,6 +421,17 @@
   let isChatWindowOpen = false;
   let agentDisplayName = "Assistant"; // Default value that will be updated when agent data is loaded
 
+  // Sanitize brand color to prevent CSS injection
+  function sanitizeBrandColor(raw, fallback = "#060520") {
+    if (!raw || typeof raw !== 'string') {
+      return fallback;
+    }
+    
+    // Test for valid hex color (3 or 6 digits)
+    const isValidHex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(raw);
+    return isValidHex ? raw : fallback;
+  }
+
   // Setup event handlers
   bubble.addEventListener("click", function () {
     if (isChatWindowOpen) {
@@ -442,8 +472,8 @@
     iframe.src = `${origin}/auth/${agentId}?embed=true&hideNavBar=true`;
     iframe.title = "Authentication";
 
-    // Listen for messages from the iframe
-    window.addEventListener("message", function (event) {
+    // Define the message handler function to avoid accumulation
+    const handleAuthMessage = (event) => {
       if (event.origin !== origin) return;
 
       // Check if the message is from our auth form
@@ -454,9 +484,14 @@
       ) {
         // Auth is complete, show chat
         authDone = true;
+        // Remove the listener to prevent accumulation
+        window.removeEventListener("message", handleAuthMessage);
         createChatIframe();
       }
-    });
+    };
+
+    // Listen for messages from the iframe
+    window.addEventListener("message", handleAuthMessage);
 
     contentContainer.appendChild(iframe);
   }
@@ -552,18 +587,23 @@
         agentData = data.agent;
         organizationData = data.organization;
 
-        // Use organization name for display, but agent avatar for visual identity
-        const displayName = data.organization?.name || data.agent.title || "Assistant";
-        // Prioritize agent avatar over organization logo for the chat bubble
-        const displayLogo = data.agent.avatar_url || data.organization?.logo_url || "";
-        const brandColor = data.organization?.brand_color || "#060520";
+        // Bubble image priority: agent avatar -> org logo -> icon fallback
+        const bubbleImage = data.agent.avatar_url || data.organization?.logo_url || "";
+        
+        // Header image: organization logo only (no fallback)
+        const headerImage = data.organization?.logo_url || "";
+        
+        // Header text: always organization name
+        const headerDisplayName = data.organization?.name || "Assistant";
+        
+        const brandColor = sanitizeBrandColor(data.organization?.brand_color);
         const agentGreeting = data.agent.welcome_message || welcomeMessage;
 
         // Update the global variable for use in the iframe title
-        agentDisplayName = displayName;
+        agentDisplayName = headerDisplayName;
 
         // Update UI with agent/organization details
-        agentNameSpan.textContent = displayName;
+        agentNameSpan.textContent = headerDisplayName;
         greetingEl.textContent = agentGreeting;
 
         // Update colors
@@ -597,23 +637,37 @@
         `;
         document.head.appendChild(haloStyle);
 
-        // Handle the avatar image
-        if (displayLogo) {
-          avatarImg.src = displayLogo;
+        // Handle header avatar (organization logo only, no fallback)
+        if (headerImage) {
+          avatarImg.src = headerImage;
           avatarImg.onload = function () {
             avatarImg.style.display = "block";
-            bubbleImg.src = displayLogo;
+          };
+          avatarImg.onerror = function () {
+            console.warn("Failed to load organization logo");
+            avatarImg.style.display = "none";
+          };
+        } else {
+          // No organization logo, hide header avatar
+          avatarImg.style.display = "none";
+        }
+
+        // Handle bubble image (agent avatar -> org logo -> icon fallback)
+        if (bubbleImage) {
+          bubbleImg.src = bubbleImage;
+          bubbleImg.onload = function () {
             bubbleImg.style.display = "block";
             bubbleFallback.style.display = "none";
           };
-          avatarImg.onerror = function () {
-            // If avatar fails to load, keep using the fallback
-            console.warn("Failed to load logo/avatar image");
+          bubbleImg.onerror = function () {
+            console.warn("Failed to load bubble image, using icon fallback");
+            bubbleImg.style.display = "none";
+            bubbleFallback.style.display = "flex";
           };
         } else {
-          // Keep chat icon visible when no logo/avatar
-          bubbleFallback.style.display = "flex";
+          // No bubble image available, use icon fallback
           bubbleImg.style.display = "none";
+          bubbleFallback.style.display = "flex";
         }
 
         // If the brand color is white, adjust text color

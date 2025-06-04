@@ -12,6 +12,7 @@ import { parseRichContent } from '@/utils/richContentParser';
 import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { filterRichContentByCapabilities } from '@/utils/richContentParser';
+import { sanitizeBrandColor } from "@/lib/utils";
 
 // Define custom organization type for UI-specific properties
 type OrganizationWithUI = Tables<"organizations"> & {
@@ -87,12 +88,12 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
   // Only show follow-ups if they exist and we're not showing conversation starters
   const showFollowUps = followUpSuggestions.length > 0 && !showConversationStarters;
 
-  // Update the background style to handle embedded mode
-  const containerStyle = isEmbedded
-    ? { background: 'transparent' }
-    : {
-      background: `linear-gradient(to bottom, ${organization?.brand_color || '#3b82f6'}15 0%, #ffffff 100%)`,
-    };
+  // Always apply the same background system as public chat page (2-layer system) - fix hex opacity and sanitize brand color
+  const containerStyle: React.CSSProperties = {
+    background: `linear-gradient(to bottom, ${sanitizeBrandColor(organization?.brand_color || '#3b82f6')}26 0%, #ffffff 100%)`,
+    minHeight: '100dvh',
+    height: 'auto',
+  };
 
   const hasCustomBackground = organization?.chat_background &&
     organization.chat_background !== 'default' &&
@@ -119,7 +120,7 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
         style={containerStyle}
       >
         {/* Custom Background Overlay */}
-        {hasCustomBackground && customBackgroundUrl && !isEmbedded && (
+        {hasCustomBackground && customBackgroundUrl && (
           <div
             style={{
               position: 'absolute',
@@ -262,24 +263,26 @@ export const DesktopChatLayout: React.FC<DesktopChatLayoutProps> = ({
       {/* Footer */}
       {/* Legal disclaimer removed as requested */}
 
-      {/* Powered by Hubflo */}
-      <div className="px-4 py-2 text-center bg-gray-100 border-t">
-        <a
-          href="https://hubflo.com/agents"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center justify-center text-gray-400 text-xs hover:underline transition-all"
-        >
-          <div className="w-4 h-4 rounded-full overflow-hidden mr-1.5 flex-shrink-0">
-            <img
-              src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20squared%20hubflo.webp"
-              alt="Hubflo Logo"
-              className="w-full h-full object-cover"
-            />
-          </div>
-          Powered by Hubflo
-        </a>
-      </div>
+      {/* Powered by Hubflo - only show if branding is enabled */}
+      {organization?.display_hubflo_branding !== false && (
+        <div className="px-4 py-2 text-center bg-gray-100 border-t">
+          <a
+            href="https://hubflo.com/agents"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center text-gray-400 text-xs hover:underline transition-all"
+          >
+            <div className="w-4 h-4 rounded-full overflow-hidden mr-1.5 flex-shrink-0">
+              <img
+                src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20squared%20hubflo.webp"
+                alt="Hubflo Logo"
+                className="w-full h-full object-cover"
+              />
+            </div>
+            Powered by Hubflo
+          </a>
+        </div>
+      )}
     </div>
   );
 };

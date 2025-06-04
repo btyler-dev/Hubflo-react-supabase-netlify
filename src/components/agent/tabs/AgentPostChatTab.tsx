@@ -45,6 +45,8 @@ type WebhookFormValues = z.infer<typeof webhookSchema>;
 type ThankYouFormValues = z.infer<typeof thankYouSchema>;
 type AutoCloseFormValues = z.infer<typeof autoCloseSchema>;
 
+const USE_UNIFIED_CHAT = true; // Enable to test new system
+
 const AgentPostChatTab = ({ agent, updateAgent }: AgentPostChatTabProps) => {
   const emailForm = useForm<EmailFormValues>({
     resolver: zodResolver(emailSchema),

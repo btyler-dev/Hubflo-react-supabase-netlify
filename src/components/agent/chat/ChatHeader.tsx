@@ -1,5 +1,4 @@
 import { Phone, Mail, ListChecks } from "lucide-react";
-import { LegalDisclaimer } from "./LegalDisclaimer";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from '@/integrations/supabase/client';
 import { useState } from "react";
@@ -28,10 +27,10 @@ export const ChatHeader = ({
   isPublic,
   conversationId
 }: ChatHeaderProps) => {
-  // Always prioritize organization name and logo over agent
-  const displayName = organization?.name || agent.agent_name || agent.title;
-  // Always prioritize organization logo over agent avatar
-  const avatarUrl = organization?.logo_url || agent.avatar_url;
+  // Header text: always organization name
+  const displayName = organization?.name || "Assistant";
+  // Header image: organization logo only (no fallback to agent avatar)
+  const avatarUrl = organization?.logo_url;
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
 
@@ -95,7 +94,7 @@ export const ChatHeader = ({
   return (
     <div className={`flex flex-col ${isPublic ? '' : 'dark:bg-background'}`}>
       <div
-        className={`text-white p-4 flex items-center justify-between`}
+        className={`text-white px-5 py-4 flex items-center justify-between`}
         style={{ backgroundColor: brandColor }}
       >
         <div className="flex items-center gap-4">
@@ -115,7 +114,7 @@ export const ChatHeader = ({
             )
           ) : null}
           <div>
-            <h2 className="font-bold text-lg text-white">{displayName}</h2>
+            <h2 className="font-semibold text-sm text-white">{displayName}</h2>
           </div>
         </div>
 
@@ -148,14 +147,6 @@ export const ChatHeader = ({
           )}
         </div>
       </div>
-
-      {/* Legal disclaimer - show if available */}
-      {organization?.legal_disclaimer && (
-        <LegalDisclaimer
-          disclaimer={organization.legal_disclaimer}
-          brandColor={brandColor}
-        />
-      )}
     </div>
   );
 };

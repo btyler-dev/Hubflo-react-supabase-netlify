@@ -80,7 +80,8 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({
   // Now we'll use our rich content parser in the ChatMessageBubble component directly
   const messages = chatMessages;
 
-  const padding = isMobile ? "p-3" : "p-4";
+  // Apply 1.25rem padding (p-5) for all views
+  const padding = "p-5";
 
   /* ------------------------------------------------------------------ */
   /* render                                                              */

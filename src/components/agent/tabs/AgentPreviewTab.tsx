@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ChatProvider } from "@/contexts/ChatContext";
 import { useChatContext } from "@/hooks/useChatContext";
 import { ChatHeader } from "@/components/agent/chat/ChatHeader";
@@ -7,9 +7,11 @@ import { ThankYouScreen } from "@/components/agent/chat/ThankYouScreen";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { DesktopChatLayout } from "@/components/agent/chat/DesktopChatLayout";
 import EdgeFunctionDebugView from "@/components/agent/debug/EdgeFunctionDebugView";
-import { Database } from "@/integrations/supabase/types";
+import { Tables } from "@/types/database.types";
+import { UnifiedChatEngine } from "@/components/chat/ChatEngine";
+import { UnifiedChatHeader } from "@/components/chat/UnifiedChatHeader";
 
-type Agent = Database['public']['Tables']['agents']['Row'];
+type Agent = Tables<"agents">;
 
 type AgentPreviewTabProps = {
   agent: Agent;
@@ -22,6 +24,9 @@ type AgentPreviewTabProps = {
   isMobile?: boolean;
   userInfo?: { name?: string; email?: string } | null;
 };
+
+// Check if we should use the new unified system (feature flag for safe testing)
+const USE_UNIFIED_CHAT = false; // Set to true to test new system
 
 // Inner component using the context
 const AgentPreviewContent = ({
@@ -53,6 +58,61 @@ const AgentPreviewContent = ({
   // Determine if we should use the desktop layout based on isMobile flag
   const shouldUseDesktopLayout = !isMobile && isPublic;
 
+  // NEW UNIFIED SYSTEM (when feature flag is enabled)
+  if (USE_UNIFIED_CHAT) {
+    return (
+      <div className="flex flex-col h-full w-full overflow-hidden bg-white" style={{
+        "--primary": brandColor,
+        "--primary-foreground": (brandColor === "#ffffff" || brandColor === "#fff")
+          ? "#000000"
+          : "#ffffff"
+      } as React.CSSProperties}>
+        {/* Header - unified approach */}
+        {!hideHeader && (
+          <div className="flex-shrink-0">
+            <UnifiedChatHeader
+              type="basic"
+              agent={agent}
+              organization={organization}
+              brandColor={brandColor}
+            />
+          </div>
+        )}
+
+        {/* Main content */}
+        {isConversationCompleted ? (
+          <ThankYouScreen
+            message={thankYouMessage}
+            brandColor={brandColor}
+            textColor={textColor}
+            onStartNew={handleResetConversation}
+            onResumeConversation={handleReopenConversation}
+          />
+        ) : (
+          <div className="flex-1 overflow-hidden">
+            <UnifiedChatEngine
+              mode={isPublic ? 'external' : 'internal'}
+              layout={shouldUseDesktopLayout ? 'fullpage' : 'widget'}
+              headerType="none" // Header handled separately above
+              showSplash={isPublic} // Only show splash for public (external) views
+              isEmbedded={false}
+              constrainWidth={shouldUseDesktopLayout}
+              isMobile={isMobile}
+              agent={agent}
+              organization={organization}
+              userInfo={agentChatUser}
+              brandColor={brandColor}
+              textColor={textColor}
+            />
+          </div>
+        )}
+
+        {debugMode && <EdgeFunctionDebugView agentId={agent.id} show={debugMode} />}
+      </div>
+    );
+  }
+
+  // LEGACY SYSTEM (current implementation - preserved exactly)
   if (shouldUseDesktopLayout) {
     return (
       <>

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useChatContext } from "@/hooks/useChatContext";
 import { ChatMessages } from "@/components/agent/chat/ChatMessages";
 import { ChatInput } from "@/components/agent/chat/ChatInput";
@@ -13,6 +13,7 @@ import { useChatState } from "@/hooks/use-chat-state";
 import { ChatContextType } from "@/hooks/useChatContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useSearchParams } from "react-router-dom";
+import { sanitizeBrandColor } from "@/lib/utils";
 
 interface ChatContainerProps {
   isMobile?: boolean;
@@ -117,19 +118,14 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
     searchParams.get("embed") === "true" ||
     searchParams.get("embedBubble") === "true";
 
-  // Always set the linear gradient background
-  const containerStyle: React.CSSProperties = isEmbedded
-    ? {
-        background: "transparent",
-        height: "100%",
-        width: "100%",
-        display: "flex",
-        flexDirection: "column",
-      }
-    : {
-        background: `linear-gradient(to bottom, ${organization?.brand_color || "#3b82f6"}15 0%, #ffffff 100%)`,
-        height: "100dvh",
-      };
+
+  // Always apply the same background system as public chat page (2-layer system) - fix hex opacity and sanitize brand color
+  const containerStyle: React.CSSProperties = {
+    background: `linear-gradient(to bottom, ${sanitizeBrandColor(organization?.brand_color || '#3b82f6')}26 0%, #ffffff 100%)`,
+    height: isEmbedded ? '100%' : '100dvh',
+    width: isEmbedded ? '100%' : 'auto',
+  };
+
 
   const hasCustomBackground =
     organization?.chat_background &&
@@ -149,7 +145,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
       style={containerStyle} // Always apply the linear gradient background
     >
       {/* Custom Background Overlay */}
-      {hasCustomBackground && customBackgroundUrl && !isEmbedded && (
+      {hasCustomBackground && customBackgroundUrl && (
         <div
           style={{
             position: "absolute",
@@ -262,11 +258,12 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
             brandColor={brandColor}
           />
         )}
-        {/* Powered by Hubflo - only show for public chats, ensure it's on top */}
-        {isPublic && (
-          <div className="relative z-[1] px-4 py-2 text-center bg-gray-100 border-t">
-            {" "}
-            {/* Added z-[1] */}
+
+
+        {/* Powered by Hubflo - only show for public chats and if branding is enabled, ensure it's on top */}
+        {isPublic && organization?.display_hubflo_branding !== false && (
+          <div className="relative z-[1] px-4 py-2 text-center bg-gray-100 border-t"> {/* Added z-[1] */}
+
             <a
               href="https://hubflo.com/agents"
               target="_blank"
