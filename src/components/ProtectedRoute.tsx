@@ -32,17 +32,31 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <div className="flex flex-col items-center space-y-4">
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
+          <p className="text-sm text-muted-foreground">Getting ready...</p>
+        </div>
       </div>
     );
   }
 
   // Only redirect after the small buffer time has passed
   if (!user && shouldRedirect) {
-    // Store the current location they were trying to go to
-    redirectService.setIntendedDestination(location.pathname);
-    
+    // Check if registration is in progress - if so, don't store intended destination
+    const isRegistrationInProgress =
+      sessionStorage.getItem("registrationInProgress") === "true";
+
+    if (!isRegistrationInProgress) {
+      // Store the current location they were trying to go to
+      redirectService.setIntendedDestination(location.pathname);
+    } else {
+      console.log(
+        "[ProtectedRoute] Registration in progress, not storing intended destination:",
+        location.pathname,
+      );
+    }
+
     // Redirect to login
     return <Navigate to="/login" replace />;
   }
@@ -50,8 +64,11 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
   // If we have no user but haven't triggered redirect yet, show loading
   if (!user) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <div className="flex flex-col items-center space-y-4">
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
+          <p className="text-sm text-muted-foreground">Getting ready...</p>
+        </div>
       </div>
     );
   }

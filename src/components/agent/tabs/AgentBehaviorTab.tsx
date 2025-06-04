@@ -34,7 +34,7 @@ const AgentBehaviorTab = ({ agent, updateAgent }: AgentBehaviorTabProps) => {
 
   const fetchBehaviors = async () => {
     if (!agent.id) return;
-    
+
     setIsLoading(true);
     try {
       const { data, error } = await supabase
@@ -42,7 +42,7 @@ const AgentBehaviorTab = ({ agent, updateAgent }: AgentBehaviorTabProps) => {
         .select("*")
         .eq("agent_id", agent.id)
         .order("created_at", { ascending: false });
-        
+
       if (error) throw error;
       setBehaviors((data || []) as Behavior[]);
     } catch (error: any) {
@@ -67,23 +67,27 @@ const AgentBehaviorTab = ({ agent, updateAgent }: AgentBehaviorTabProps) => {
   };
 
   const handleBehaviorCreated = (newBehavior: Behavior) => {
-    setBehaviors(prev => [newBehavior, ...prev]);
+    setBehaviors((prev) => [newBehavior, ...prev]);
     handleCloseModal();
   };
 
   const handleBehaviorUpdated = (updatedBehavior: Behavior) => {
-    setBehaviors(prev => prev.map(behavior => 
-      behavior.id === updatedBehavior.id ? updatedBehavior : behavior
-    ));
+    setBehaviors((prev) =>
+      prev.map((behavior) =>
+        behavior.id === updatedBehavior.id ? updatedBehavior : behavior,
+      ),
+    );
     handleCloseModal();
   };
 
   const handleBehaviorDeleted = (behaviorId: string) => {
-    setBehaviors(prev => prev.filter(behavior => behavior.id !== behaviorId));
+    setBehaviors((prev) =>
+      prev.filter((behavior) => behavior.id !== behaviorId),
+    );
   };
 
   const handleBehaviorAddedFromTemplate = (newBehavior: Behavior) => {
-    setBehaviors(prev => [newBehavior, ...prev]);
+    setBehaviors((prev) => [newBehavior, ...prev]);
     setIsTemplatesModalOpen(false);
   };
 
@@ -92,12 +96,12 @@ const AgentBehaviorTab = ({ agent, updateAgent }: AgentBehaviorTabProps) => {
       {/* Instructions Section */}
       <Card className="border rounded-2xl">
         <CardContent className="p-5">
-          <SectionHeader 
-            icon={<Target className="h-5 w-5" />} 
-            title="Instructions" 
+          <SectionHeader
+            icon={<Target className="h-5 w-5" />}
+            title="Instructions"
           />
-          
-          <GeneralInstructionsForm 
+
+          <GeneralInstructionsForm
             agent={agent}
             updateAgent={updateAgent}
             smallerHeight={true}
@@ -108,11 +112,11 @@ const AgentBehaviorTab = ({ agent, updateAgent }: AgentBehaviorTabProps) => {
       {/* Conversation Starters Section */}
       <Card className="border rounded-2xl">
         <CardContent className="p-5">
-          <SectionHeader 
-            icon={<MessageSquareIcon className="h-5 w-5" />} 
-            title="Conversation Starters" 
+          <SectionHeader
+            icon={<MessageSquareIcon className="h-5 w-5" />}
+            title="Conversation Starters"
           />
-          
+
           <AgentBasicSettingsForm
             agent={agent}
             updateAgent={updateAgent}
@@ -126,20 +130,24 @@ const AgentBehaviorTab = ({ agent, updateAgent }: AgentBehaviorTabProps) => {
       {/* Behaviors Section */}
       <Card className="border rounded-2xl">
         <CardContent className="p-5">
-          <SectionHeader 
-            icon={<Target className="h-5 w-5" />} 
-            title="Behaviors" 
+          <SectionHeader
+            icon={<Target className="h-5 w-5" />}
+            title="Behaviors"
           />
-          
+
           <p className="text-sm text-gray-600 mb-6">
-            Behaviors help your agent respond consistently in different situations. 
-            They're entirely optional and can be added at any time.
+            Behaviors help your agent respond consistently in different
+            situations. They're entirely optional and can be added at any time.
           </p>
-          
+
           <div className="flex justify-between items-center mb-6">
             <div></div>
             <div className="flex gap-2">
-              <Button onClick={() => setIsTemplatesModalOpen(true)} variant="outline" size="sm">
+              <Button
+                onClick={() => setIsTemplatesModalOpen(true)}
+                variant="outline"
+                size="sm"
+              >
                 <Search className="mr-2 h-4 w-4" /> Explore Templates
               </Button>
               <Button onClick={() => handleOpenModal()} size="sm">
@@ -147,10 +155,10 @@ const AgentBehaviorTab = ({ agent, updateAgent }: AgentBehaviorTabProps) => {
               </Button>
             </div>
           </div>
-          
+
           {isLoading ? (
             <div className="space-y-4">
-              {[1, 2, 3].map(i => (
+              {[1, 2, 3].map((i) => (
                 <Card key={i} className="shadow-sm animate-pulse w-full">
                   <CardContent className="h-16"></CardContent>
                 </Card>
@@ -161,9 +169,14 @@ const AgentBehaviorTab = ({ agent, updateAgent }: AgentBehaviorTabProps) => {
               <div className="h-20 w-20 rounded-full flex items-center justify-center bg-muted mb-6">
                 <Plus className="h-10 w-10 text-muted-foreground" />
               </div>
-              <h3 className="text-lg font-medium mb-2">No behaviors to define agent responses</h3>
+              <h3 className="text-lg font-medium mb-2">
+                No behaviors to define agent responses
+              </h3>
               <div className="flex gap-2">
-                <Button onClick={() => setIsTemplatesModalOpen(true)} variant="outline">
+                <Button
+                  onClick={() => setIsTemplatesModalOpen(true)}
+                  variant="outline"
+                >
                   <Search className="mr-2 h-4 w-4" /> Explore Templates
                 </Button>
                 <Button onClick={() => handleOpenModal()}>
@@ -173,7 +186,7 @@ const AgentBehaviorTab = ({ agent, updateAgent }: AgentBehaviorTabProps) => {
             </div>
           ) : (
             <div className="space-y-3 w-full">
-              {behaviors.map(behavior => (
+              {behaviors.map((behavior) => (
                 <BehaviorCard
                   key={behavior.id}
                   behavior={behavior}
@@ -209,4 +222,4 @@ const AgentBehaviorTab = ({ agent, updateAgent }: AgentBehaviorTabProps) => {
   );
 };
 
-export default AgentBehaviorTab; 
+export default AgentBehaviorTab;

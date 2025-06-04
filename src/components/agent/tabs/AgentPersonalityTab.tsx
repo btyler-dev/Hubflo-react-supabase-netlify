@@ -3,7 +3,14 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Card, CardContent } from "@/components/ui/card";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
 import { Slider } from "@/components/ui/slider";
 import { useAutoSave } from "@/hooks/useAutoSave";
@@ -27,7 +34,10 @@ const restrictionsSchema = z.object({
 type CreativityFormValues = z.infer<typeof creativitySchema>;
 type RestrictionsFormValues = z.infer<typeof restrictionsSchema>;
 
-const AgentPersonalityTab = ({ agent, updateAgent }: AgentPersonalityTabProps) => {
+const AgentPersonalityTab = ({
+  agent,
+  updateAgent,
+}: AgentPersonalityTabProps) => {
   const creativityForm = useForm<CreativityFormValues>({
     resolver: zodResolver(creativitySchema),
     defaultValues: {
@@ -47,16 +57,16 @@ const AgentPersonalityTab = ({ agent, updateAgent }: AgentPersonalityTabProps) =
       const creativityData = creativityForm.getValues();
       const restrictionsData = restrictionsForm.getValues();
       const data = { ...creativityData, ...restrictionsData };
-      
+
       // Check if there are actual changes before updating
-      const hasChanges = Object.entries(data).some(([key, value]) => 
-        agent[key] !== value
+      const hasChanges = Object.entries(data).some(
+        ([key, value]) => agent[key] !== value,
       );
-      
+
       if (!hasChanges) {
         return; // Skip update if no changes detected
       }
-      
+
       return await updateAgent(data);
     },
     successMessage: "Personality settings saved automatically",
@@ -68,11 +78,11 @@ const AgentPersonalityTab = ({ agent, updateAgent }: AgentPersonalityTabProps) =
     const creativitySubscription = creativityForm.watch(() => {
       setDirty();
     });
-    
+
     const restrictionsSubscription = restrictionsForm.watch(() => {
       setDirty();
     });
-    
+
     return () => {
       creativitySubscription.unsubscribe();
       restrictionsSubscription.unsubscribe();
@@ -84,11 +94,11 @@ const AgentPersonalityTab = ({ agent, updateAgent }: AgentPersonalityTabProps) =
       {/* Creativity Level Section */}
       <Card className="border rounded-2xl">
         <CardContent className="p-5">
-          <SectionHeader 
-            icon={<Zap className="h-5 w-5" />} 
-            title="Creativity Level" 
+          <SectionHeader
+            icon={<Zap className="h-5 w-5" />}
+            title="Creativity Level"
           />
-          
+
           <Form {...creativityForm}>
             <form className="space-y-4">
               <FormField
@@ -111,13 +121,17 @@ const AgentPersonalityTab = ({ agent, updateAgent }: AgentPersonalityTabProps) =
                         />
                         <div className="flex justify-between text-xs text-gray-500">
                           <span>Precise & Consistent</span>
-                          <span className="font-medium">{field.value.toFixed(2)}</span>
+                          <span className="font-medium">
+                            {field.value.toFixed(2)}
+                          </span>
                           <span>Creative & Spontaneous</span>
                         </div>
                       </div>
                     </FormControl>
                     <p className="text-xs text-gray-500 mt-2">
-                      Lower values make responses more predictable and focused. Higher values encourage more creative and varied responses.
+                      Lower values make responses more predictable and focused.
+                      Higher values encourage more creative and varied
+                      responses.
                     </p>
                     <FormMessage />
                   </FormItem>
@@ -131,11 +145,11 @@ const AgentPersonalityTab = ({ agent, updateAgent }: AgentPersonalityTabProps) =
       {/* Restrictions Section */}
       <Card className="border rounded-2xl">
         <CardContent className="p-5">
-          <SectionHeader 
-            icon={<ShieldCheck className="h-5 w-5" />} 
-            title="Restrictions" 
+          <SectionHeader
+            icon={<ShieldCheck className="h-5 w-5" />}
+            title="Restrictions"
           />
-          
+
           <Form {...restrictionsForm}>
             <form className="space-y-4">
               <FormField
@@ -143,7 +157,9 @@ const AgentPersonalityTab = ({ agent, updateAgent }: AgentPersonalityTabProps) =
                 name="restrictions"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-sm font-normal text-gray-700">Restrictions</FormLabel>
+                    <FormLabel className="text-sm font-normal text-gray-700">
+                      Restrictions
+                    </FormLabel>
                     <FormControl>
                       <Textarea
                         placeholder="Enter restrictions for your agent"
@@ -176,4 +192,4 @@ const AgentPersonalityTab = ({ agent, updateAgent }: AgentPersonalityTabProps) =
   );
 };
 
-export default AgentPersonalityTab; 
+export default AgentPersonalityTab;

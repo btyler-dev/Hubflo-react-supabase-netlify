@@ -5,7 +5,7 @@ import { ChatContainer } from "@/components/agent/chat/ChatContainer";
 import { useAuth } from "@/contexts/AuthContext";
 import { Database } from "@/integrations/supabase/types";
 
-type Agent = Database['public']['Tables']['agents']['Row'];
+type Agent = Database["public"]["Tables"]["agents"]["Row"];
 
 type AgentInternalChatTabProps = {
   agent: Agent;
@@ -32,10 +32,12 @@ const AgentInternalChatTab = ({
   const { user } = useAuth();
 
   // For internal users, we pass the authenticated user info
-  const userInfo = user ? {
-    name: user.user_metadata?.full_name || user.email || "User",
-    email: user.email || ""
-  } : null;
+  const userInfo = user
+    ? {
+        name: user.user_metadata?.full_name || user.email || "User",
+        email: user.email || "",
+      }
+    : null;
 
   return (
     <ChatProvider
@@ -54,4 +56,4 @@ const AgentInternalChatTab = ({
   );
 };
 
-export default AgentInternalChatTab; 
+export default AgentInternalChatTab;

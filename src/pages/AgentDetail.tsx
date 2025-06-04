@@ -18,11 +18,33 @@ import AgentStats from "@/components/agent/detail/AgentStats";
 import { useAgentConversations } from "@/hooks/chat/useAgentConversations";
 import { useInternalConversations } from "@/hooks/chat/useInternalConversations";
 import { clearAllCaches } from "@/services/templateService";
-import { X, MessageCircle, Info, Edit, Check, Upload, Image, Settings, FormInput, Zap, BookOpen, Shield, Share, User, Mail, Heart, Plus } from "lucide-react";
+import {
+  X,
+  MessageCircle,
+  Info,
+  Edit,
+  Check,
+  Upload,
+  Image,
+  Settings,
+  FormInput,
+  Zap,
+  BookOpen,
+  Shield,
+  Share,
+  User,
+  Mail,
+  Heart,
+  Plus,
+} from "lucide-react";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import ImageLibraryPicker from "@/components/common/ImageLibraryPicker";
 import AgentSkillsTab from "@/components/agent/tabs/AgentSkillsTab";
 import AgentKnowledgeTab from "@/components/agent/tabs/AgentKnowledgeTab";
@@ -46,14 +68,18 @@ const FieldsTabs = ({
       <TabsTrigger
         value="fields-in-chat"
         onClick={() => onTabChange("fields-in-chat")}
-        className={activeFieldTab === "fields-in-chat" ? "data-[state=active]" : ""}
+        className={
+          activeFieldTab === "fields-in-chat" ? "data-[state=active]" : ""
+        }
       >
         During the chat
       </TabsTrigger>
       <TabsTrigger
         value="fields-post-chat"
         onClick={() => onTabChange("fields-post-chat")}
-        className={activeFieldTab === "fields-post-chat" ? "data-[state=active]" : ""}
+        className={
+          activeFieldTab === "fields-post-chat" ? "data-[state=active]" : ""
+        }
       >
         Extracted post chat
       </TabsTrigger>
@@ -72,13 +98,20 @@ const AgentDetail = () => {
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<string>("build");
   const [activeBuildTab, setActiveBuildTab] = useState<string>("behavior");
-  const [activeFieldTab, setActiveFieldTab] = useState<string>("fields-in-chat");
+  const [activeFieldTab, setActiveFieldTab] =
+    useState<string>("fields-in-chat");
   const { organization, isAdmin, user } = useAuth();
   const { toast } = useToast();
   const [previewExpanded, setPreviewExpanded] = useState(false);
-  const { conversations, isLoading: statsLoading } = useAgentConversations(id || "");
-  const { conversations: internalConversations, isLoading: internalConversationsLoading, refetch: refetchInternalConversations } = useInternalConversations(id || "");
-  
+  const { conversations, isLoading: statsLoading } = useAgentConversations(
+    id || "",
+  );
+  const {
+    conversations: internalConversations,
+    isLoading: internalConversationsLoading,
+    refetch: refetchInternalConversations,
+  } = useInternalConversations(id || "");
+
   // Agent editing states
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [title, setTitle] = useState(agent?.title || "");
@@ -87,8 +120,11 @@ const AgentDetail = () => {
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
 
   // Conversation management states for chat tab
-  const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
-  const [isCreatingNewConversation, setIsCreatingNewConversation] = useState(false);
+  const [selectedConversationId, setSelectedConversationId] = useState<
+    string | null
+  >(null);
+  const [isCreatingNewConversation, setIsCreatingNewConversation] =
+    useState(false);
 
   // Auto-select first conversation when switching to chat tab, but don't override manual selections
   useEffect(() => {
@@ -96,16 +132,26 @@ const AgentDetail = () => {
       activeTab,
       internalConversationsLoading,
       conversationsLength: internalConversations.length,
-      selectedConversationId
+      selectedConversationId,
     });
 
-    if (activeTab === "chat" && !internalConversationsLoading && internalConversations.length > 0) {
+    if (
+      activeTab === "chat" &&
+      !internalConversationsLoading &&
+      internalConversations.length > 0
+    ) {
       // Only auto-select if no conversation is selected AND we don't have a valid selected conversation
-      const selectedConversationExists = selectedConversationId && 
-        internalConversations.some(conv => conv.id === selectedConversationId);
-      
+      const selectedConversationExists =
+        selectedConversationId &&
+        internalConversations.some(
+          (conv) => conv.id === selectedConversationId,
+        );
+
       if (!selectedConversationId || !selectedConversationExists) {
-        console.log("Auto-selecting first conversation:", internalConversations[0].id);
+        console.log(
+          "Auto-selecting first conversation:",
+          internalConversations[0].id,
+        );
         setSelectedConversationId(internalConversations[0].id);
       }
     } else if (activeTab !== "chat") {
@@ -127,18 +173,22 @@ const AgentDetail = () => {
     }
 
     const nonAnonymousConversations = conversations.filter(
-      conversation => conversation.agent_chat_user_id && conversation.agent_chat_user_id.trim() !== ''
+      (conversation) =>
+        conversation.agent_chat_user_id &&
+        conversation.agent_chat_user_id.trim() !== "",
     );
-    
+
     const totalConversations = nonAnonymousConversations.length;
-    
+
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-    
-    const recentConversations = nonAnonymousConversations.filter(conversation => {
-      const createdAt = new Date(conversation.created_at);
-      return createdAt >= thirtyDaysAgo;
-    }).length;
+
+    const recentConversations = nonAnonymousConversations.filter(
+      (conversation) => {
+        const createdAt = new Date(conversation.created_at);
+        return createdAt >= thirtyDaysAgo;
+      },
+    ).length;
 
     return { total: totalConversations, last30Days: recentConversations };
   }, [conversations, statsLoading]);
@@ -149,7 +199,11 @@ const AgentDetail = () => {
     if (!id) return;
     const fetchAgent = async () => {
       try {
-        const { data, error } = await supabase.from("agents").select("*").eq("id", id).single();
+        const { data, error } = await supabase
+          .from("agents")
+          .select("*")
+          .eq("id", id)
+          .single();
         if (error) throw error;
         setAgent(data);
         setTitle(data.title || "");
@@ -200,7 +254,9 @@ const AgentDetail = () => {
         <div className="px-8 py-8 w-full">
           <div className="text-center p-8">
             <h2 className="text-2xl font-bold mb-4">Error</h2>
-            <p className="text-muted-foreground mb-6">{error || "Agent not found"}</p>
+            <p className="text-muted-foreground mb-6">
+              {error || "Agent not found"}
+            </p>
           </div>
         </div>
       </MainLayout>
@@ -251,17 +307,17 @@ const AgentDetail = () => {
 
   const handleTitleSave = async () => {
     const trimmedTitle = title.trim();
-    if (trimmedTitle !== agent.title && trimmedTitle !== '') {
+    if (trimmedTitle !== agent.title && trimmedTitle !== "") {
       try {
         const success = await updateAgent({ title: trimmedTitle });
         if (!success) {
-          setTitle(agent.title || '');
+          setTitle(agent.title || "");
         }
       } catch (error: any) {
-        setTitle(agent.title || '');
+        setTitle(agent.title || "");
       }
     } else {
-      setTitle(agent.title || '');
+      setTitle(agent.title || "");
     }
     setIsEditingTitle(false);
   };
@@ -270,17 +326,17 @@ const AgentDetail = () => {
 
   const handleNameSave = async () => {
     const trimmedName = name.trim();
-    if (trimmedName !== agent.agent_name && trimmedName !== '') {
+    if (trimmedName !== agent.agent_name && trimmedName !== "") {
       try {
         const success = await updateAgent({ agent_name: trimmedName });
         if (!success) {
-          setName(agent.agent_name || '');
+          setName(agent.agent_name || "");
         }
       } catch (error: any) {
-        setName(agent.agent_name || '');
+        setName(agent.agent_name || "");
       }
     } else {
-      setName(agent.agent_name || '');
+      setName(agent.agent_name || "");
     }
     setIsEditingName(false);
   };
@@ -293,9 +349,9 @@ const AgentDetail = () => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const fileExt = file.name.split('.').pop();
-    const allowedTypes = ['jpg', 'jpeg', 'png', 'gif'];
-    if (!allowedTypes.includes(fileExt?.toLowerCase() || '')) {
+    const fileExt = file.name.split(".").pop();
+    const allowedTypes = ["jpg", "jpeg", "png", "gif"];
+    if (!allowedTypes.includes(fileExt?.toLowerCase() || "")) {
       toast({
         variant: "destructive",
         title: "Invalid file type",
@@ -318,26 +374,27 @@ const AgentDetail = () => {
     try {
       const fileName = `agent-${agent.id}-${Date.now()}.${fileExt}`;
       const { data, error } = await supabase.storage
-        .from('agent_files')
+        .from("agent_files")
         .upload(fileName, file, {
-          cacheControl: '3600',
-          upsert: false
+          cacheControl: "3600",
+          upsert: false,
         });
 
       if (error) throw error;
 
       const { data: publicUrlData } = supabase.storage
-        .from('agent_files')
+        .from("agent_files")
         .getPublicUrl(fileName);
 
       const newAvatarUrl = publicUrlData.publicUrl;
       const success = await updateAgent({ avatar_url: newAvatarUrl });
-      
+
       if (!success) {
         toast({
           variant: "destructive",
           title: "Failed to update avatar",
-          description: "Avatar was uploaded but failed to save to agent. Please try again.",
+          description:
+            "Avatar was uploaded but failed to save to agent. Please try again.",
         });
         return;
       }
@@ -386,11 +443,11 @@ const AgentDetail = () => {
       });
       return;
     }
-    
+
     setIsCreatingNewConversation(true);
     try {
       console.log("Creating new conversation for agent:", id, "user:", user.id);
-      
+
       // Create a new conversation
       const { data, error } = await supabase
         .from("conversations")
@@ -417,11 +474,11 @@ const AgentDetail = () => {
       // Immediately switch to the new conversation
       setSelectedConversationId(data.id);
       console.log("Set selectedConversationId to:", data.id);
-      
-      // Refresh the conversations list 
+
+      // Refresh the conversations list
       await refetchInternalConversations();
       console.log("Successfully refreshed conversations list");
-      
+
       toast({
         title: "New conversation started",
         description: "You can now start chatting with your agent.",
@@ -431,7 +488,8 @@ const AgentDetail = () => {
       toast({
         variant: "destructive",
         title: "Failed to create conversation",
-        description: error instanceof Error ? error.message : "Please try again.",
+        description:
+          error instanceof Error ? error.message : "Please try again.",
       });
     } finally {
       setIsCreatingNewConversation(false);
@@ -442,7 +500,10 @@ const AgentDetail = () => {
 
   const renderFieldsSection = () => (
     <>
-      <FieldsTabs activeFieldTab={activeFieldTab} onTabChange={handleBuildTabChange} />
+      <FieldsTabs
+        activeFieldTab={activeFieldTab}
+        onTabChange={handleBuildTabChange}
+      />
     </>
   );
 
@@ -451,11 +512,9 @@ const AgentDetail = () => {
   return (
     <MainLayout>
       <div className="w-full flex flex-1 bg-white min-h-0">
-        
         {/* Left Sidebar */}
         <div className="w-64 bg-[#fafbfc] border-r border-gray-200 flex flex-col">
           <div className="p-4 space-y-6">
-            
             {/* Avatar */}
             <div className="flex justify-center">
               <div className="relative group">
@@ -463,18 +522,20 @@ const AgentDetail = () => {
                   {agent.avatar_url ? (
                     <AvatarImage src={agent.avatar_url} alt={agent.title} />
                   ) : (
-                    <AvatarFallback 
+                    <AvatarFallback
                       className="text-xl font-semibold"
                       style={{
                         backgroundColor: brandColor,
-                        color: ["#fff", "#ffffff"].includes(brandColor) ? "#000" : "#fff",
+                        color: ["#fff", "#ffffff"].includes(brandColor)
+                          ? "#000"
+                          : "#fff",
                       }}
                     >
                       {getInitials(agent.agent_name || agent.title || "A")}
                     </AvatarFallback>
                   )}
                 </Avatar>
-                
+
                 {/* Avatar Upload Overlay */}
                 <Popover>
                   <PopoverTrigger asChild>
@@ -495,7 +556,7 @@ const AgentDetail = () => {
                           className="hidden"
                         />
                       </label>
-                      <ImageLibraryPicker 
+                      <ImageLibraryPicker
                         onSelectImage={handleSelectFromLibrary}
                         triggerButton={
                           <div className="flex items-center space-x-2 cursor-pointer hover:bg-gray-50 p-2 rounded-md">
@@ -521,7 +582,7 @@ const AgentDetail = () => {
                     onChange={(e) => setTitle(e.target.value)}
                     className="text-center text-[22px] font-semibold h-9"
                     onBlur={handleTitleSave}
-                    onKeyDown={(e) => e.key === 'Enter' && handleTitleSave()}
+                    onKeyDown={(e) => e.key === "Enter" && handleTitleSave()}
                     autoFocus
                   />
                   <Button size="sm" variant="ghost" onClick={handleTitleSave}>
@@ -545,7 +606,7 @@ const AgentDetail = () => {
                     onChange={(e) => setName(e.target.value)}
                     className="text-center text-base h-8"
                     onBlur={handleNameSave}
-                    onKeyDown={(e) => e.key === 'Enter' && handleNameSave()}
+                    onKeyDown={(e) => e.key === "Enter" && handleNameSave()}
                     autoFocus
                   />
                   <Button size="sm" variant="ghost" onClick={handleNameSave}>
@@ -692,25 +753,31 @@ const AgentDetail = () => {
                   disabled={isCreatingNewConversation}
                   className="w-full flex items-center gap-3 px-3 py-3 text-left hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed group"
                 >
-                  <div 
+                  <div
                     className="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center transition-colors"
                     style={{ backgroundColor: brandColor }}
                   >
                     <Plus className="h-4 w-4 text-white" />
                   </div>
                   <span className="text-sm font-medium text-gray-700">
-                    {isCreatingNewConversation ? "Creating..." : "New conversation"}
+                    {isCreatingNewConversation
+                      ? "Creating..."
+                      : "New conversation"}
                   </span>
                 </button>
 
                 {/* History Section */}
                 <div>
-                  <h3 className="text-sm font-medium text-gray-500 mb-3">History</h3>
+                  <h3 className="text-sm font-medium text-gray-500 mb-3">
+                    History
+                  </h3>
                   <ScrollArea className="max-h-96">
                     <div className="space-y-1">
                       {internalConversationsLoading ? (
                         <div className="flex items-center justify-center py-4">
-                          <div className="text-xs text-gray-500">Loading...</div>
+                          <div className="text-xs text-gray-500">
+                            Loading...
+                          </div>
                         </div>
                       ) : internalConversations.length === 0 ? (
                         <div className="text-xs text-gray-400 text-center py-4">
@@ -722,11 +789,23 @@ const AgentDetail = () => {
                             key={conversation.id}
                             onClick={() => {
                               console.log("=== CONVERSATION CLICK ===");
-                              console.log("Clicking on conversation:", conversation.id);
-                              console.log("Current selectedConversationId:", selectedConversationId);
-                              console.log("Conversation preview:", conversation.first_user_message);
+                              console.log(
+                                "Clicking on conversation:",
+                                conversation.id,
+                              );
+                              console.log(
+                                "Current selectedConversationId:",
+                                selectedConversationId,
+                              );
+                              console.log(
+                                "Conversation preview:",
+                                conversation.first_user_message,
+                              );
                               setSelectedConversationId(conversation.id);
-                              console.log("Called setSelectedConversationId with:", conversation.id);
+                              console.log(
+                                "Called setSelectedConversationId with:",
+                                conversation.id,
+                              );
                               console.log("=== END CLICK ===");
                             }}
                             className={`w-full text-left p-2 rounded-md transition-colors text-xs ${
@@ -734,9 +813,13 @@ const AgentDetail = () => {
                                 ? "text-white"
                                 : "text-gray-600 hover:bg-gray-100"
                             }`}
-                            style={selectedConversationId === conversation.id ? {
-                              backgroundColor: brandColor
-                            } : {}}
+                            style={
+                              selectedConversationId === conversation.id
+                                ? {
+                                    backgroundColor: brandColor,
+                                  }
+                                : {}
+                            }
                           >
                             <div className="truncate">
                               {conversation.first_user_message.length > 30
@@ -744,7 +827,10 @@ const AgentDetail = () => {
                                 : conversation.first_user_message}
                             </div>
                             <div className="text-xs opacity-70 mt-1">
-                              {formatDistanceToNow(new Date(conversation.updated_at), { addSuffix: true })}
+                              {formatDistanceToNow(
+                                new Date(conversation.updated_at),
+                                { addSuffix: true },
+                              )}
                             </div>
                           </button>
                         ))
@@ -759,7 +845,6 @@ const AgentDetail = () => {
 
         {/* Main Content Area */}
         <div className="flex-1 flex flex-col h-full min-h-0">
-          
           {/* Top Navigation with Tabs - Fixed */}
           <div className="border-b border-gray-200 bg-white flex-shrink-0">
             <div className="flex justify-center">
@@ -805,18 +890,30 @@ const AgentDetail = () => {
                   </TabsContent>
 
                   {/* FORM FIELDS: IN-CHAT ------------------------------------ */}
-                  <TabsContent value="fields-in-chat" className="h-full w-full mt-0">
+                  <TabsContent
+                    value="fields-in-chat"
+                    className="h-full w-full mt-0"
+                  >
                     <div className="space-y-6">
                       {renderFieldsSection()}
-                      <AgentFormFieldsTab agent={agent} fieldSection="in_conversation" />
+                      <AgentFormFieldsTab
+                        agent={agent}
+                        fieldSection="in_conversation"
+                      />
                     </div>
                   </TabsContent>
 
                   {/* FORM FIELDS: POST-CHAT ---------------------------------- */}
-                  <TabsContent value="fields-post-chat" className="h-full w-full mt-0">
+                  <TabsContent
+                    value="fields-post-chat"
+                    className="h-full w-full mt-0"
+                  >
                     <div className="space-y-6">
                       {renderFieldsSection()}
-                      <AgentFormFieldsTab agent={agent} fieldSection="post_conversation" />
+                      <AgentFormFieldsTab
+                        agent={agent}
+                        fieldSection="post_conversation"
+                      />
                     </div>
                   </TabsContent>
 
@@ -826,13 +923,25 @@ const AgentDetail = () => {
                   </TabsContent>
 
                   {/* SPLASH PAGE ---------------------------------------------- */}
-                  <TabsContent value="splash-page" className="h-full w-full mt-0">
-                    <AgentSplashPageTab agent={agent} updateAgent={updateAgent} />
+                  <TabsContent
+                    value="splash-page"
+                    className="h-full w-full mt-0"
+                  >
+                    <AgentSplashPageTab
+                      agent={agent}
+                      updateAgent={updateAgent}
+                    />
                   </TabsContent>
 
                   {/* PERSONALITY ---------------------------------------------- */}
-                  <TabsContent value="personality" className="h-full w-full mt-0">
-                    <AgentPersonalityTab agent={agent} updateAgent={updateAgent} />
+                  <TabsContent
+                    value="personality"
+                    className="h-full w-full mt-0"
+                  >
+                    <AgentPersonalityTab
+                      agent={agent}
+                      updateAgent={updateAgent}
+                    />
                   </TabsContent>
 
                   {/* KNOWLEDGE ------------------------------------------------- */}
@@ -861,9 +970,9 @@ const AgentDetail = () => {
             ) : (
               /* Chat Tab Content - Full Width */
               <div className="flex-1 h-full">
-                <AgentInternalChatTab 
-                  key={selectedConversationId || 'no-conversation'}
-                  agent={agent} 
+                <AgentInternalChatTab
+                  key={selectedConversationId || "no-conversation"}
+                  agent={agent}
                   organization={organization}
                   conversationId={selectedConversationId}
                 />
@@ -886,7 +995,11 @@ const AgentDetail = () => {
                   >
                     <X className="h-4 w-4" />
                   </button>
-                  <AgentPreviewTab agent={agent} organization={organization} hideHeader={false} />
+                  <AgentPreviewTab
+                    agent={agent}
+                    organization={organization}
+                    hideHeader={false}
+                  />
                 </div>
               </div>
             ) : (

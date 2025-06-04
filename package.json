@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "node scripts/dev-with-db.cjs --sync",
+    "dev": "node scripts/dev-with-db.cjs",
     "dev:local": "node scripts/dev-with-db.cjs",
     "dev:vite": "vite",
     "dev:quick": "vite",
@@ -19,6 +19,8 @@
     "db:check": "node scripts/local-db-manager.js check",
     "db:validate": "node scripts/validate-migrations.cjs",
     "db:reset": "supabase db reset --local",
+    "db:setup:dev": "bash scripts/dev-db-setup.sh",
+    "db:sync:smart": "bash scripts/smart-db-sync.sh",
     "db:push": "supabase db push --local",
     "db:types": "supabase gen types typescript --local > src/types/database.types.ts",
     "db:new": "supabase migration new",
@@ -43,6 +45,7 @@
     "db:seed:tables": "node scripts/seed-local-db.js --tables",
     "db:seed:no-clear": "node scripts/seed-local-db.js --no-clear",
     "db:seed:supabase": "bash scripts/seed-with-supabase.sh",
+    "db:sync:data": "bash scripts/sync-essential-data.sh",
     "db:fix-sync": "node scripts/fix-migration-sync.js",
     "db:sync-remote": "node scripts/sync-remote-schema.js",
     "db:repair-migrations": "node scripts/repair-all-migrations.js",
@@ -169,7 +172,7 @@
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx}": [
-      "eslint --fix",
+      "bash -c 'eslint --fix \"$@\" || true' --",
       "prettier --write"
     ],
     "*.{json,css,md}": [

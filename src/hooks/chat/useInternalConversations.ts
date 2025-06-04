@@ -13,7 +13,9 @@ export interface InternalConversation {
 
 export function useInternalConversations(agentId?: string) {
   const { user } = useAuth();
-  const [conversations, setConversations] = useState<InternalConversation[]>([]);
+  const [conversations, setConversations] = useState<InternalConversation[]>(
+    [],
+  );
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -24,12 +26,15 @@ export function useInternalConversations(agentId?: string) {
     }
 
     try {
-      console.log(`[INTERNAL CONVS] Fetching for user_id: ${user.id}, agent_id: ${agentId}`);
-      
+      console.log(
+        `[INTERNAL CONVS] Fetching for user_id: ${user.id}, agent_id: ${agentId}`,
+      );
+
       // Fetch all internal conversations for this user and agent
       const { data: conversations, error: conversationError } = await supabase
         .from("conversations")
-        .select(`
+        .select(
+          `
           id,
           created_at,
           updated_at,
@@ -41,7 +46,8 @@ export function useInternalConversations(agentId?: string) {
             sender_type,
             created_at
           )
-        `)
+        `,
+        )
         .eq("agent_id", agentId)
         .eq("user_id", user.id)
         .is("agent_chat_user_id", null) // Ensure it's an internal conversation
@@ -60,28 +66,34 @@ export function useInternalConversations(agentId?: string) {
       console.log(`[INTERNAL CONVS] Raw conversations from DB:`, conversations);
 
       // Process conversations to get first user message for preview
-      const processedConversations: InternalConversation[] = conversations.map(conv => {
-        const messages = conv.messages || [];
-        
-        // Find first user message for preview
-        const firstUserMessage = messages.find(
-          (msg: any) => msg.sender_type === "user"
-        );
-        
-        return {
-          id: conv.id,
-          created_at: conv.created_at,
-          updated_at: conv.updated_at,
-          state: conv.state as "open" | "completed",
-          summary: conv.summary,
-          first_user_message: firstUserMessage?.content || "New conversation"
-        };
-      });
+      const processedConversations: InternalConversation[] = conversations.map(
+        (conv) => {
+          const messages = conv.messages || [];
 
-      console.log(`[INTERNAL CONVS] Found ${processedConversations.length} conversations`);
-      console.log(`[INTERNAL CONVS] Processed conversations:`, processedConversations);
+          // Find first user message for preview
+          const firstUserMessage = messages.find(
+            (msg: any) => msg.sender_type === "user",
+          );
+
+          return {
+            id: conv.id,
+            created_at: conv.created_at,
+            updated_at: conv.updated_at,
+            state: conv.state as "open" | "completed",
+            summary: conv.summary,
+            first_user_message: firstUserMessage?.content || "New conversation",
+          };
+        },
+      );
+
+      console.log(
+        `[INTERNAL CONVS] Found ${processedConversations.length} conversations`,
+      );
+      console.log(
+        `[INTERNAL CONVS] Processed conversations:`,
+        processedConversations,
+      );
       setConversations(processedConversations);
-      
     } catch (error) {
       console.error("[INTERNAL CONVS] Error fetching conversations:", error);
       setError("Failed to load conversations");
@@ -94,5 +106,10 @@ export function useInternalConversations(agentId?: string) {
     fetchInternalConversations();
   }, [user?.id, agentId]);
 
-  return { conversations, isLoading, error, refetch: fetchInternalConversations };
-} 
+  return {
+    conversations,
+    isLoading,
+    error,
+    refetch: fetchInternalConversations,
+  };
+}

@@ -4,7 +4,7 @@ import { User } from "@supabase/supabase-js";
 /**
  * Represents the possible redirect paths in the application
  */
-export type RedirectPath = 
+export type RedirectPath =
   | "/"
   | "/pricing"
   | "/user-onboarding"
@@ -22,11 +22,14 @@ export interface RedirectDecision {
 /**
  * Union type for different user object shapes that can be passed to redirect service
  */
-export type AuthUser = Tables<"profiles"> | User | {
-  id: string;
-  email?: string;
-  user_metadata?: Record<string, unknown>;
-};
+export type AuthUser =
+  | Tables<"profiles">
+  | User
+  | {
+      id: string;
+      email?: string;
+      user_metadata?: Record<string, unknown>;
+    };
 
 export const redirectService = {
   /**
@@ -35,51 +38,81 @@ export const redirectService = {
   async getPostAuthRedirect(
     user: AuthUser,
     organization: Tables<"organizations"> | null,
-    isNewUser: boolean = false
+    isNewUser: boolean = false,
   ): Promise<RedirectDecision> {
-    console.log('[RedirectService] Determining post-auth redirect:', {
+    console.log("[RedirectService] Determining post-auth redirect:", {
       userId: user?.id,
       organizationId: organization?.id,
       subscriptionStatus: organization?.subscription_status,
       onboardingMeta: organization?.onboarding_meta,
-      isNewUser
+      isNewUser,
+      hasOrganization: !!organization,
     });
 
     // 1. New users always go to onboarding
     if (isNewUser) {
-      console.log('[RedirectService] New user detected, redirecting to onboarding');
+      console.log(
+        "[RedirectService] New user detected, redirecting to onboarding",
+      );
       return {
         path: "/user-onboarding",
-        reason: "New user signup"
+        reason: "New user signup",
       };
     }
 
-    // 2. No organization - shouldn't happen but handle it
+    // 2. No organization - for new users, this might be a timing issue
     if (!organization) {
-      console.log('[RedirectService] No organization found, redirecting to onboarding');
+      console.log("[RedirectService] No organization found");
+
+      // Check if this might be a new user with delayed organization creation
+      const pendingNewUserRedirect =
+        typeof window !== "undefined" &&
+        sessionStorage.getItem("pendingNewUserRedirect") === "true";
+
+      if (pendingNewUserRedirect) {
+        console.log(
+          "[RedirectService] Pending new user with missing organization, redirecting to onboarding anyway",
+        );
+        return {
+          path: "/user-onboarding",
+          reason: "New user with delayed organization creation",
+        };
+      }
+
+      console.log(
+        "[RedirectService] No organization found, redirecting to onboarding",
+      );
       return {
         path: "/user-onboarding",
-        reason: "No organization found"
+        reason: "No organization found",
       };
     }
 
     // 3. Active or trialing subscription - go to home
-    if (organization.subscription_status === "active" || 
-        organization.subscription_status === "trialing") {
-      console.log('[RedirectService] Active/trialing subscription, redirecting to home');
+    if (
+      organization.subscription_status === "active" ||
+      organization.subscription_status === "trialing"
+    ) {
+      console.log(
+        "[RedirectService] Active/trialing subscription, redirecting to home",
+      );
       return {
         path: "/",
-        reason: "Active subscription"
+        reason: "Active subscription",
       };
     }
 
     // 4. Cancelled/inactive subscription - go to pricing
-    if (organization.subscription_status && 
-        !["active", "trialing"].includes(organization.subscription_status)) {
-      console.log('[RedirectService] Inactive subscription, redirecting to pricing');
+    if (
+      organization.subscription_status &&
+      !["active", "trialing"].includes(organization.subscription_status)
+    ) {
+      console.log(
+        "[RedirectService] Inactive subscription, redirecting to pricing",
+      );
       return {
         path: "/pricing",
-        reason: "Inactive subscription"
+        reason: "Inactive subscription",
       };
     }
 
@@ -90,28 +123,33 @@ export const redirectService = {
       current_step?: number;
       completed_steps?: number[];
     }
-    
-    const onboardingMeta = organization.onboarding_meta as OnboardingMeta | null;
+
+    const onboardingMeta =
+      organization.onboarding_meta as OnboardingMeta | null;
     const isOnboardingCompleted = onboardingMeta?.completed === true;
 
-    console.log('[RedirectService] Checking onboarding status:', {
+    console.log("[RedirectService] Checking onboarding status:", {
       onboardingMeta,
-      isCompleted: isOnboardingCompleted
+      isCompleted: isOnboardingCompleted,
     });
 
     if (!isOnboardingCompleted) {
-      console.log('[RedirectService] Incomplete onboarding, redirecting to onboarding');
+      console.log(
+        "[RedirectService] Incomplete onboarding, redirecting to onboarding",
+      );
       return {
         path: "/user-onboarding",
-        reason: "Incomplete onboarding"
+        reason: "Incomplete onboarding",
       };
     }
 
     // 6. Completed onboarding but no subscription - go to payment
-    console.log('[RedirectService] Onboarding complete but no subscription, redirecting to payment');
+    console.log(
+      "[RedirectService] Onboarding complete but no subscription, redirecting to payment",
+    );
     return {
       path: "/payment",
-      reason: "Onboarding complete, no subscription"
+      reason: "Onboarding complete, no subscription",
     };
   },
 
@@ -119,7 +157,7 @@ export const redirectService = {
    * Store intended destination before redirecting to auth
    */
   setIntendedDestination(path: string) {
-    console.log('[RedirectService] Storing intended destination:', path);
+    console.log("[RedirectService] Storing intended destination:", path);
     if (typeof window !== "undefined") {
       sessionStorage.setItem("redirectAfterAuth", path);
     }
@@ -132,12 +170,15 @@ export const redirectService = {
     if (typeof window === "undefined") {
       return null;
     }
-    
+
     const path = sessionStorage.getItem("redirectAfterAuth");
     if (path) {
-      console.log('[RedirectService] Retrieved and clearing intended destination:', path);
+      console.log(
+        "[RedirectService] Retrieved and clearing intended destination:",
+        path,
+      );
       sessionStorage.removeItem("redirectAfterAuth");
     }
     return path;
-  }
-}; 
+  },
+};

@@ -9,7 +9,7 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-  FormDescription
+  FormDescription,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -60,7 +60,7 @@ const SplashPageCustomizationForm = ({
     const subscription = form.watch(() => {
       setDirty();
     });
-    
+
     return () => subscription.unsubscribe();
   }, [form, setDirty]);
 
@@ -73,7 +73,9 @@ const SplashPageCustomizationForm = ({
           name="splash_title"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-sm font-medium text-gray-700">Title</FormLabel>
+              <FormLabel className="text-sm font-medium text-gray-700">
+                Title
+              </FormLabel>
               <FormControl>
                 <Input
                   placeholder="Enter splash page title"
@@ -95,7 +97,9 @@ const SplashPageCustomizationForm = ({
           name="splash_subtitle"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-sm font-medium text-gray-700">Subtitle</FormLabel>
+              <FormLabel className="text-sm font-medium text-gray-700">
+                Subtitle
+              </FormLabel>
               <FormControl>
                 <Textarea
                   placeholder="Enter splash page subtitle"
@@ -117,7 +121,9 @@ const SplashPageCustomizationForm = ({
           name="splash_button_text"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-sm font-medium text-gray-700">Button Text</FormLabel>
+              <FormLabel className="text-sm font-medium text-gray-700">
+                Button Text
+              </FormLabel>
               <FormControl>
                 <Input
                   placeholder="Start Chat"
@@ -147,4 +153,4 @@ const SplashPageCustomizationForm = ({
   );
 };
 
-export default SplashPageCustomizationForm; 
+export default SplashPageCustomizationForm;

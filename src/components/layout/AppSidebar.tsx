@@ -62,7 +62,11 @@ const superAdminItems = [
 const superAdminSecondaryItems = [
   { to: "/super-admin/users", label: "User Management", icon: UserCog },
   { to: "/super-admin/organizations", label: "Organizations", icon: Database },
-  { to: "/super-admin/vector-store-debug", label: "Vector Store Debug", icon: SearchIcon },
+  {
+    to: "/super-admin/vector-store-debug",
+    label: "Vector Store Debug",
+    icon: SearchIcon,
+  },
   { to: "/super-admin/system", label: "System Settings", icon: Server },
 ];
 
@@ -119,17 +123,29 @@ const AppSidebar = () => {
         <SidebarMenu className="space-y-3">
           {navItems.map((item) => (
             <SidebarMenuItem key={item.to}>
-              <SidebarMenuButton 
-                asChild 
-                isActive={isActive(item.to)} 
-                className="h-16 w-full"
+
+              <SidebarMenuButton
+                asChild
+                isActive={isActive(item.to)}
+                className={
+                  item.showLabel === false ? "h-12 w-12 mx-auto" : "h-16 w-full"
+                }
               >
-                <Link 
-                  to={item.to} 
-                  className="flex flex-col items-center justify-center w-full h-full py-2"
+                <Link
+                  to={item.to}
+                  className={
+                    item.showLabel === false
+                      ? "flex items-center justify-center w-full h-full rounded-lg"
+                      : "flex flex-col items-center justify-center w-full h-full py-2"
+                  }
                 >
-                  <item.icon style={{width: '1.2rem', height: '1.2rem'}} />
-                  <span className="text-[10px] mt-0.5 text-center leading-tight">{item.label}</span>
+                  <item.icon style={{ width: "1.2rem", height: "1.2rem" }} />
+                  {item.showLabel !== false && (
+                    <span className="text-[10px] mt-0.5 text-center leading-tight">
+                      {item.label}
+                    </span>
+                  )}
+
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -141,8 +157,10 @@ const AppSidebar = () => {
               onClick={() => setSettingsOpen(!settingsOpen)}
               className="flex flex-col items-center justify-center w-full h-16 py-2"
             >
-              <Cog style={{width: '1.2rem', height: '1.2rem'}} />
-              <span className="text-[10px] mt-0.5 text-center leading-tight">Settings</span>
+              <Cog style={{ width: "1.2rem", height: "1.2rem" }} />
+              <span className="text-[10px] mt-0.5 text-center leading-tight">
+                Settings
+              </span>
             </SidebarMenuButton>
           </SidebarMenuItem>
 
@@ -150,13 +168,23 @@ const AppSidebar = () => {
             <SidebarMenuSub className="mx-0 px-0 space-y-2 mt-3 border-l-0">
               {settingsItems.map((item) => (
                 <SidebarMenuSubItem key={item.to}>
-                  <SidebarMenuSubButton asChild isActive={isActive(item.to)} className="h-16 w-full translate-x-0">
+
+                  <SidebarMenuSubButton
+                    asChild
+                    isActive={isActive(item.to)}
+                    className="h-16 w-full"
+                  >
+
                     <Link
                       to={item.to}
                       className="flex flex-col items-center justify-center w-full h-full py-2"
                     >
-                      <item.icon style={{width: '1.2rem', height: '1.2rem'}} />
-                      <span className="text-[9px] mt-0.5 text-center leading-tight">{item.label}</span>
+                      <item.icon
+                        style={{ width: "1.2rem", height: "1.2rem" }}
+                      />
+                      <span className="text-[9px] mt-0.5 text-center leading-tight">
+                        {item.label}
+                      </span>
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
@@ -170,13 +198,19 @@ const AppSidebar = () => {
         <SidebarGroup className="mt-6">
           <SidebarMenu>
             <SidebarMenuItem key="/super-admin">
-              <SidebarMenuButton asChild isActive={false} className="h-16 w-full">
+              <SidebarMenuButton
+                asChild
+                isActive={false}
+                className="h-16 w-full"
+              >
                 <Link
                   to="/super-admin"
                   className="flex flex-col items-center justify-center w-full h-full py-2"
                 >
-                  <Shield style={{width: '1.2rem', height: '1.2rem'}} />
-                  <span className="text-[10px] mt-0.5 text-center leading-tight">Super Admin</span>
+                  <Shield style={{ width: "1.2rem", height: "1.2rem" }} />
+                  <span className="text-[10px] mt-0.5 text-center leading-tight">
+                    Super Admin
+                  </span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -192,10 +226,19 @@ const AppSidebar = () => {
         <SidebarMenu className="space-y-3">
           {superAdminItems.map((item) => (
             <SidebarMenuItem key={item.to}>
-              <SidebarMenuButton asChild isActive={isActive(item.to)} className="h-16 w-full">
-                <Link to={item.to} className="flex flex-col items-center justify-center w-full h-full py-2">
-                  <item.icon style={{width: '1.2rem', height: '1.2rem'}} />
-                  <span className="text-[10px] mt-0.5 text-center leading-tight">{item.label}</span>
+              <SidebarMenuButton
+                asChild
+                isActive={isActive(item.to)}
+                className="h-16 w-full"
+              >
+                <Link
+                  to={item.to}
+                  className="flex flex-col items-center justify-center w-full h-full py-2"
+                >
+                  <item.icon style={{ width: "1.2rem", height: "1.2rem" }} />
+                  <span className="text-[10px] mt-0.5 text-center leading-tight">
+                    {item.label}
+                  </span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -207,10 +250,19 @@ const AppSidebar = () => {
         <SidebarMenu className="space-y-3">
           {superAdminSecondaryItems.map((item) => (
             <SidebarMenuItem key={item.to}>
-              <SidebarMenuButton asChild isActive={isActive(item.to)} className="h-16 w-full">
-                <Link to={item.to} className="flex flex-col items-center justify-center w-full h-full py-2">
-                  <item.icon style={{width: '1.2rem', height: '1.2rem'}} />
-                  <span className="text-[10px] mt-0.5 text-center leading-tight">{item.label}</span>
+              <SidebarMenuButton
+                asChild
+                isActive={isActive(item.to)}
+                className="h-16 w-full"
+              >
+                <Link
+                  to={item.to}
+                  className="flex flex-col items-center justify-center w-full h-full py-2"
+                >
+                  <item.icon style={{ width: "1.2rem", height: "1.2rem" }} />
+                  <span className="text-[10px] mt-0.5 text-center leading-tight">
+                    {item.label}
+                  </span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -222,9 +274,14 @@ const AppSidebar = () => {
         <SidebarMenu>
           <SidebarMenuItem key="back-to-app">
             <SidebarMenuButton asChild isActive={false} className="h-16 w-full">
-              <Link to="/" className="flex flex-col items-center justify-center w-full h-full py-2">
-                <Compass style={{width: '1.2rem', height: '1.2rem'}} />
-                <span className="text-[10px] mt-0.5 text-center leading-tight">Back to App</span>
+              <Link
+                to="/"
+                className="flex flex-col items-center justify-center w-full h-full py-2"
+              >
+                <Compass style={{ width: "1.2rem", height: "1.2rem" }} />
+                <span className="text-[10px] mt-0.5 text-center leading-tight">
+                  Back to App
+                </span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -266,7 +323,7 @@ const AppSidebar = () => {
                 onClick={handleSignOut}
                 className="text-sidebar-foreground/70 hover:text-sidebar-foreground p-2"
               >
-                <LogOut style={{width: '1.2rem', height: '1.2rem'}} />
+                <LogOut style={{ width: "1.2rem", height: "1.2rem" }} />
               </button>
             </div>
           </div>

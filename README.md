@@ -67,7 +67,17 @@ Our platform enables firms to create white-labeled AI agents that are trained on
    - Seed database
    - Launch development server
 
-3. **Manual setup** (if you prefer step-by-step):
+3. **Complete Database Setup** (for new developers or if having database issues):
+
+   ```sh
+   npm install                    # Install dependencies
+   npm run db:setup:dev          # Complete database setup with all triggers/functions
+   npm run dev                   # Start development server
+   ```
+
+   This ensures your local database has ALL triggers and functions from the remote database.
+
+4. **Manual setup** (if you prefer step-by-step):
 
    ```sh
    npm install                    # Install dependencies
@@ -76,7 +86,7 @@ Our platform enables firms to create white-labeled AI agents that are trained on
    npm run dev                   # Start development server
    ```
 
-4. Visit `http://localhost:5173` to view the application.
+5. Visit `http://localhost:5173` to view the application.
 
 ### Environment Setup
 
@@ -188,6 +198,8 @@ firmagent/
 
 - `npm run db:check` - Quick health check of local setup
 - `npm run db:setup` - Complete database setup and sync
+- `npm run db:sync:smart` - **Smart sync (only updates if needed - FAST!)**
+- `npm run db:setup:dev` - **Complete setup with all remote triggers/functions**
 - `npm run db:reset` - Reset local database
 - `npm run db:start` / `npm run db:stop` - Manage Supabase services
 - `npm run db:sync` - Interactive sync with remote schema

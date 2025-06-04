@@ -1,18 +1,42 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import MainLayout from "@/components/layout/MainLayout";
 import PageHeader from "@/components/layout/PageHeader";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Plus, Clock, MessageSquare, Users, Copy, ExternalLink, User, Edit, PhoneCall, Mail, MoreVertical, Trash2, TrendingUp, Calendar, Target, Star, BookOpen, Bot, Settings, Eye, BarChart3, TrendingDown } from "lucide-react";
+import {
+  Plus,
+  Clock,
+  MessageSquare,
+  Users,
+  Copy,
+  ExternalLink,
+  User,
+  Edit,
+  PhoneCall,
+  Mail,
+  MoreVertical,
+  Trash2,
+  TrendingUp,
+  Calendar,
+  Target,
+  Star,
+  BookOpen,
+  Bot,
+  Settings,
+  Eye,
+  BarChart3,
+  TrendingDown,
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { Tables } from "@/types/database.types";
+
 import AgentCreationModal from "@/components/agent/AgentCreationModal";
 import { fetchAgents } from "@/services/templateService";
+import { analyticsService, AnalyticsData } from "@/services/analyticsService";
 import { getConsistentColor, copyToClipboard } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -26,63 +50,83 @@ interface Agent {
   is_active?: boolean;
 }
 
-interface AnalyticsData {
-  leadsCollected: number;
-  assistedCustomers: number;
-  timeSaved: number;
-  messages: number;
-}
-
-// Define a more general conversation type to match what Supabase returns
-interface Conversation {
-  id: string;
-  state: string; // Could be 'open' or 'completed', we'll check in code
-  created_at: string;
-  user_id: string;
-}
-
 const Home = () => {
-  const { user, userProfile, organization, isLoading } = useAuth();
+  const { user, organization, isLoading, isWaitingForOrganization } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
   const { toast } = useToast();
+
+  // Simple redirect check for users who might need to be elsewhere
+  useEffect(() => {
+    const checkRedirect = async () => {
+      if (isLoading || !user || !organization) return;
+
+      // Check if user needs to complete onboarding
+      const onboardingMeta = organization.onboarding_meta as {
+        completed?: boolean;
+      } | null;
+      if (!onboardingMeta?.completed) {
+        console.log("[Home] User needs to complete onboarding, redirecting...");
+        navigate("/user-onboarding", { replace: true });
+        return;
+      }
+
+      // Check subscription status for payment redirect
+      if (
+        organization.subscription_status &&
+        !["active", "trialing"].includes(organization.subscription_status)
+      ) {
+        console.log(
+          "[Home] User needs active subscription, redirecting to pricing...",
+        );
+        navigate("/pricing", { replace: true });
+        return;
+      }
+    };
+
+    checkRedirect();
+  }, [user, organization, isLoading, navigate]);
   const [agents, setAgents] = useState<Agent[]>([]);
   const [activeAgents, setActiveAgents] = useState<Agent[]>([]);
   const [isLoadingAgents, setIsLoadingAgents] = useState(true);
-  const [isAgentCreationModalOpen, setIsAgentCreationModalOpen] = useState(false);
-  const [conversationCounts, setConversationCounts] = useState<Record<string, number>>({});
+  const [isAgentCreationModalOpen, setIsAgentCreationModalOpen] =
+    useState(false);
+
   const [analytics, setAnalytics] = useState<AnalyticsData>({
     leadsCollected: 0,
     assistedCustomers: 0,
     timeSaved: 0,
-    messages: 0
+    messages: 0,
   });
   const [timeFrame, setTimeFrame] = useState("30d");
-  const [agentStats, setAgentStats] = useState<Record<string, {
-    total: number;
-    last30Days: number;
-    last24Hours: number;
-  }>>({});
-
-  // Get first name from userProfile
-  const firstName = userProfile?.full_name?.split(' ')[0] || 'there';
+  const [agentStats, setAgentStats] = useState<
+    Record<
+      string,
+      {
+        total: number;
+        last30Days: number;
+        last24Hours: number;
+      }
+    >
+  >({});
 
   // Function to get gradient color based on agent ID
   const getAgentGradient = (id: string): string => {
     const colors = [
-      "from-blue-100 to-blue-300", 
-      "from-purple-100 to-purple-300", 
-      "from-pink-100 to-pink-300", 
-      "from-green-100 to-green-300", 
-      "from-amber-100 to-amber-300", 
-      "from-cyan-100 to-cyan-300", 
-      "from-indigo-100 to-indigo-300", 
+      "from-blue-100 to-blue-300",
+      "from-purple-100 to-purple-300",
+      "from-pink-100 to-pink-300",
+      "from-green-100 to-green-300",
+      "from-amber-100 to-amber-300",
+      "from-cyan-100 to-cyan-300",
+      "from-indigo-100 to-indigo-300",
       "from-rose-100 to-rose-300",
       "from-emerald-100 to-emerald-300",
-      "from-orange-100 to-orange-300"
+      "from-orange-100 to-orange-300",
     ];
-    
-    const index = id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0) % colors.length;
+
+    const index =
+      id.split("").reduce((acc, char) => acc + char.charCodeAt(0), 0) %
+      colors.length;
     return `bg-gradient-to-br ${colors[index]}`;
   };
 
@@ -96,27 +140,27 @@ const Home = () => {
       // Fetch total conversations
       const { count: totalCount } = await supabase
         .from("conversations")
-        .select("*", { count: 'exact', head: true })
+        .select("*", { count: "exact", head: true })
         .eq("agent_id", agentId);
 
       // Fetch last 30 days conversations
       const { count: last30DaysCount } = await supabase
         .from("conversations")
-        .select("*", { count: 'exact', head: true })
+        .select("*", { count: "exact", head: true })
         .eq("agent_id", agentId)
         .gte("created_at", last30Days.toISOString());
 
       // Fetch last 24 hours conversations
       const { count: last24HoursCount } = await supabase
         .from("conversations")
-        .select("*", { count: 'exact', head: true })
+        .select("*", { count: "exact", head: true })
         .eq("agent_id", agentId)
         .gte("created_at", last24Hours.toISOString());
 
       return {
         total: totalCount || 0,
         last30Days: last30DaysCount || 0,
-        last24Hours: last24HoursCount || 0
+        last24Hours: last24HoursCount || 0,
       };
     } catch (error) {
       console.error("Error fetching agent stats:", error);
@@ -128,7 +172,7 @@ const Home = () => {
   useEffect(() => {
     const fetchAgentData = async () => {
       if (!user || !organization) return;
-      
+
       // Only set loading if we don't already have agents data
       if (agents.length === 0) {
         setIsLoadingAgents(true);
@@ -136,35 +180,39 @@ const Home = () => {
 
       try {
         // Use fetchAgents from templateService to get agents with conversation counts
-        const { data, conversationCounts, error } = await fetchAgents(organization.id, {
-          includeConversationCounts: true
+        const { data, error } = await fetchAgents(organization.id, {
+          includeConversationCounts: true,
         });
 
         if (error) throw error;
-        
+
         // Set all agents
         setAgents(data as Agent[]);
-        
+
         // Set active agents only
-        const typedData = (data || []) as any[];
-        const active = typedData.filter(agent => agent.is_active === true) as Agent[];
+        const active = (data || []).filter(
+          (agent: Agent & { is_active?: boolean }) => agent.is_active === true,
+        ) as Agent[];
         setActiveAgents(active);
-        
-        // Set conversation counts
-        setConversationCounts(conversationCounts || {});
 
         // Fetch detailed stats for each active agent
         if (active && active.length > 0) {
-          const statsPromises = active.map(async (agent: any) => {
+          const statsPromises = active.map(async (agent: Agent) => {
             const stats = await fetchAgentStats(agent.id);
             return { agentId: agent.id, stats };
           });
 
           const statsResults = await Promise.all(statsPromises);
-          const statsMap = statsResults.reduce((acc, { agentId, stats }) => {
-            acc[agentId] = stats;
-            return acc;
-          }, {} as Record<string, any>);
+          const statsMap = statsResults.reduce(
+            (acc, { agentId, stats }) => {
+              acc[agentId] = stats;
+              return acc;
+            },
+            {} as Record<
+              string,
+              { total: number; last30Days: number; last24Hours: number }
+            >,
+          );
 
           setAgentStats(statsMap);
         }
@@ -176,65 +224,32 @@ const Home = () => {
     };
 
     fetchAgentData();
-  }, [user?.id, organization?.id]); // Use specific IDs instead of full objects
+  }, [agents.length, organization, user]); // Include all dependencies
 
   // Fetch analytics data
   useEffect(() => {
     const fetchAnalytics = async () => {
-      if (!user) return;
+      if (!organization?.id) return;
 
       try {
-        // Get date for time frame filter
-        const filterDate = new Date();
-        if (timeFrame === "30d") {
-          filterDate.setDate(filterDate.getDate() - 30);
-        } else {
-          // For "all" just set a really old date
-          filterDate.setFullYear(2020);
+        const { data, error } = await analyticsService.getAnalytics(
+          organization.id,
+          timeFrame as "all" | "30d",
+        );
+
+        if (error) {
+          console.error("Error fetching analytics:", error);
+          return;
         }
 
-        // Get conversations that are linked to real users (not anonymous)
-        const result = await supabase
-          .from("conversations")
-          .select("id, state, created_at, user_id")
-          .not("user_id", "is", null)
-          .gte("created_at", filterDate.toISOString());
-        
-        // Use type assertion to help TypeScript understand the data
-        const conversations = (result.data || []) as Conversation[];
-        const convError = result.error;
-
-        if (convError) throw convError;
-
-        // Get message count
-        const msgResult = await supabase
-          .from("messages")
-          .select("id", { count: "exact" })
-          .gte("created_at", filterDate.toISOString());
-
-        const messageCount = msgResult.count || 0;
-
-        // Calculate analytics
-        const totalLeads = conversations.length;
-        const assistedCustomers = conversations.filter(c => c.state === "completed" || c.state === "resolved").length;
-        
-        // Estimate time saved: assume each conversation saves 15 minutes on average
-        const timeSaved = Math.round((assistedCustomers * 15) / 60 * 10) / 10; // Convert to hours and round to 1 decimal
-
-        setAnalytics({
-          leadsCollected: totalLeads,
-          assistedCustomers: assistedCustomers,
-          timeSaved: timeSaved,
-          messages: messageCount
-        });
-
+        setAnalytics(data);
       } catch (error) {
         console.error("Error fetching analytics:", error);
       }
     };
 
     fetchAnalytics();
-  }, [user, timeFrame]);
+  }, [organization?.id, timeFrame]);
 
   // Function to handle opening the agent creation modal
   const openAgentCreationModal = () => {
@@ -242,7 +257,12 @@ const Home = () => {
   };
 
   const getInitials = (name: string) => {
-    return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+    return name
+      .split(" ")
+      .map((n) => n[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 2);
   };
 
   const handleViewConversations = (e: React.MouseEvent, agentId: string) => {
@@ -250,20 +270,45 @@ const Home = () => {
     navigate(`/inbox?agent=${agentId}`);
   };
 
-  const handleCopyLink = (agentId: string) => {
-    const origin = typeof window !== 'undefined' ? window.location.origin : '';
-    const url = `${origin}/chat/${agentId}`;
-    copyToClipboard(url, "Chat link copied to clipboard!");
+
+  const copyAgentLink = (e: React.MouseEvent, agentId: string) => {
+    e.stopPropagation();
+    const url = `${window.location.origin}/chat/${agentId}`;
+    navigator.clipboard.writeText(url);
+    toast({
+      title: "Link copied!",
+      description: "Agent link has been copied to clipboard.",
+    });
+
   };
 
   const openAgentChat = (e: React.MouseEvent, agentId: string) => {
     e.stopPropagation();
-    window.open(`/chat/${agentId}`, '_blank');
+    window.open(`/chat/${agentId}`, "_blank");
   };
 
   const handleNavigateToDetail = (id: string) => {
     navigate(`/agents/${id}`);
   };
+
+  // Show loading screen if we're waiting for organization data after registration
+  if (isWaitingForOrganization) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="flex flex-col items-center gap-4 text-center p-6">
+          <div className="h-16 w-16 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+          <div className="space-y-2">
+            <p className="text-xl font-medium text-foreground">
+              Setting up your organization...
+            </p>
+            <p className="text-sm text-muted-foreground">
+              This should only take a moment
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   // Show loading while checking
   if (isLoading) {
@@ -281,7 +326,7 @@ const Home = () => {
     <MainLayout>
       {/* Fixed PageHeader */}
       <PageHeader title="Home" />
-      
+
       {/* Scrollable content area */}
       <div className="flex-1 overflow-auto">
         {/* Full width banner without any margins - moved outside container */}
@@ -289,42 +334,40 @@ const Home = () => {
           <div className="bg-gradient-to-t from-amber-100 via-amber-50 to-white p-12 flex flex-col justify-center items-center overflow-hidden relative">
             <div className="absolute -left-16 -top-16 w-32 h-32 bg-gradient-to-t from-yellow-400 to-amber-300 rounded-full opacity-20 blur-2xl"></div>
             <div className="absolute -right-16 -bottom-16 w-32 h-32 bg-gradient-to-t from-amber-400 to-yellow-300 rounded-full opacity-20 blur-2xl"></div>
-            
+
             {/* WhatsApp-style Background Pattern Overlay */}
             <div
               style={{
-                position: 'absolute',
+                position: "absolute",
                 top: 0,
                 left: 0,
                 right: 0,
                 bottom: 0,
                 backgroundImage: `url(https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/chat_backgrounds/Whatsapp-Style-Background.svg)`,
-                backgroundSize: 'cover',
-                backgroundPosition: 'center center',
-                backgroundRepeat: 'no-repeat',
+                backgroundSize: "cover",
+                backgroundPosition: "center center",
+                backgroundRepeat: "no-repeat",
                 opacity: 0.06, // Much more subtle
                 zIndex: 1,
-                pointerEvents: 'none',
-                filter: 'sepia(0.3) saturate(0.8) hue-rotate(20deg)', // More subtle tinting
+                pointerEvents: "none",
+                filter: "sepia(0.3) saturate(0.8) hue-rotate(20deg)", // More subtle tinting
               }}
             />
-            
+
             <div className="text-center relative z-10">
               <h1 className="text-[32px] font-bold mb-4 sm:mb-8 tracking-tight">
-                Welcome to your{' '}
+                Welcome to your{" "}
                 <span className="bg-clip-text text-transparent bg-gradient-to-r from-yellow-500 to-amber-500">
                   team's HQ
                 </span>
               </h1>
-              
-              <Button 
+
+              <Button
                 onClick={openAgentCreationModal}
-                size="lg" 
+                size="lg"
                 className="bg-[rgb(6,5,32)] hover:bg-[rgb(6,5,32)]/90 text-white border-0"
               >
-                <span className="text-base">
-                  Hire a new AI employee
-                </span>
+                <span className="text-base">Hire a new AI employee</span>
               </Button>
             </div>
           </div>
@@ -342,7 +385,7 @@ const Home = () => {
                   <TabsTrigger value="all">All</TabsTrigger>
                 </TabsList>
               </div>
-            
+
               <div className="w-full">
                 <TabsContent value="30d" className="space-y-0">
                   <div className="grid grid-cols-1 xs:grid-cols-2 md:grid-cols-4 gap-4">
@@ -351,9 +394,13 @@ const Home = () => {
                       <CardContent className="p-4">
                         <div className="flex items-center gap-2 mb-2">
                           <Users className="h-4 w-4 text-blue-500" />
-                          <p className="text-sm font-medium text-gray-600">Leads collected</p>
+                          <p className="text-sm font-medium text-gray-600">
+                            Leads collected
+                          </p>
                         </div>
-                        <p className="text-2xl font-bold text-blue-500">{analytics.leadsCollected}</p>
+                        <p className="text-2xl font-bold text-blue-500">
+                          {analytics.leadsCollected}
+                        </p>
                       </CardContent>
                     </Card>
 
@@ -362,9 +409,13 @@ const Home = () => {
                       <CardContent className="p-4">
                         <div className="flex items-center gap-2 mb-2">
                           <Users className="h-4 w-4 text-green-500" />
-                          <p className="text-sm font-medium text-gray-600">Assisted Customers</p>
+                          <p className="text-sm font-medium text-gray-600">
+                            Assisted Customers
+                          </p>
                         </div>
-                        <p className="text-2xl font-bold text-green-500">{analytics.assistedCustomers}</p>
+                        <p className="text-2xl font-bold text-green-500">
+                          {analytics.assistedCustomers}
+                        </p>
                       </CardContent>
                     </Card>
 
@@ -373,9 +424,13 @@ const Home = () => {
                       <CardContent className="p-4">
                         <div className="flex items-center gap-2 mb-2">
                           <Clock className="h-4 w-4 text-amber-500" />
-                          <p className="text-sm font-medium text-gray-600">Time Saved</p>
+                          <p className="text-sm font-medium text-gray-600">
+                            Time Saved
+                          </p>
                         </div>
-                        <p className="text-2xl font-bold text-amber-500">{analytics.timeSaved}h</p>
+                        <p className="text-2xl font-bold text-amber-500">
+                          {analytics.timeSaved}h
+                        </p>
                       </CardContent>
                     </Card>
 
@@ -384,9 +439,13 @@ const Home = () => {
                       <CardContent className="p-4">
                         <div className="flex items-center gap-2 mb-2">
                           <MessageSquare className="h-4 w-4 text-purple-500" />
-                          <p className="text-sm font-medium text-gray-600">Messages</p>
+                          <p className="text-sm font-medium text-gray-600">
+                            Messages
+                          </p>
                         </div>
-                        <p className="text-2xl font-bold text-purple-500">{analytics.messages}</p>
+                        <p className="text-2xl font-bold text-purple-500">
+                          {analytics.messages}
+                        </p>
                       </CardContent>
                     </Card>
                   </div>
@@ -399,9 +458,13 @@ const Home = () => {
                       <CardContent className="p-4">
                         <div className="flex items-center gap-2 mb-2">
                           <Users className="h-4 w-4 text-blue-500" />
-                          <p className="text-sm font-medium text-gray-600">Leads collected</p>
+                          <p className="text-sm font-medium text-gray-600">
+                            Leads collected
+                          </p>
                         </div>
-                        <p className="text-2xl font-bold text-blue-500">{analytics.leadsCollected}</p>
+                        <p className="text-2xl font-bold text-blue-500">
+                          {analytics.leadsCollected}
+                        </p>
                       </CardContent>
                     </Card>
 
@@ -410,9 +473,13 @@ const Home = () => {
                       <CardContent className="p-4">
                         <div className="flex items-center gap-2 mb-2">
                           <Users className="h-4 w-4 text-green-500" />
-                          <p className="text-sm font-medium text-gray-600">Assisted Customers</p>
+                          <p className="text-sm font-medium text-gray-600">
+                            Assisted Customers
+                          </p>
                         </div>
-                        <p className="text-2xl font-bold text-green-500">{analytics.assistedCustomers}</p>
+                        <p className="text-2xl font-bold text-green-500">
+                          {analytics.assistedCustomers}
+                        </p>
                       </CardContent>
                     </Card>
 
@@ -421,9 +488,13 @@ const Home = () => {
                       <CardContent className="p-4">
                         <div className="flex items-center gap-2 mb-2">
                           <Clock className="h-4 w-4 text-amber-500" />
-                          <p className="text-sm font-medium text-gray-600">Time Saved</p>
+                          <p className="text-sm font-medium text-gray-600">
+                            Time Saved
+                          </p>
                         </div>
-                        <p className="text-2xl font-bold text-amber-500">{analytics.timeSaved}h</p>
+                        <p className="text-2xl font-bold text-amber-500">
+                          {analytics.timeSaved}h
+                        </p>
                       </CardContent>
                     </Card>
 
@@ -432,9 +503,13 @@ const Home = () => {
                       <CardContent className="p-4">
                         <div className="flex items-center gap-2 mb-2">
                           <MessageSquare className="h-4 w-4 text-purple-500" />
-                          <p className="text-sm font-medium text-gray-600">Messages</p>
+                          <p className="text-sm font-medium text-gray-600">
+                            Messages
+                          </p>
                         </div>
-                        <p className="text-2xl font-bold text-purple-500">{analytics.messages}</p>
+                        <p className="text-2xl font-bold text-purple-500">
+                          {analytics.messages}
+                        </p>
                       </CardContent>
                     </Card>
                   </div>
@@ -448,8 +523,8 @@ const Home = () => {
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-lg sm:text-xl font-bold">My active agents</h2>
               {activeAgents.length > 0 && (
-                <Button 
-                  variant="outline" 
+                <Button
+                  variant="outline"
                   onClick={() => navigate("/agents")}
                   className="text-xs sm:text-sm"
                 >
@@ -457,7 +532,7 @@ const Home = () => {
                 </Button>
               )}
             </div>
-            
+
             {isLoadingAgents ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {[1, 2, 3, 4].map((i) => (
@@ -499,27 +574,37 @@ const Home = () => {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {activeAgents.map((agent) => {
-                  const stats = agentStats[agent.id] || { total: 0, last30Days: 0, last24Hours: 0 };
+                  const stats = agentStats[agent.id] || {
+                    total: 0,
+                    last30Days: 0,
+                    last24Hours: 0,
+                  };
                   const gradientClass = getAgentGradient(agent.id);
 
                   return (
-                    <Card 
-                      key={agent.id} 
+                    <Card
+                      key={agent.id}
                       className="group hover:shadow-md transition-all duration-300 cursor-pointer border border-gray-200 hover:border-gray-300 overflow-hidden"
                       onClick={() => handleNavigateToDetail(agent.id)}
                     >
                       {/* Colored banner */}
-                      <div className={`h-20 w-full ${gradientClass.replace('bg-gradient-to-br', 'bg-gradient-to-r')}`}></div>
-                      
+                      <div
+                        className={`h-20 w-full ${gradientClass.replace("bg-gradient-to-br", "bg-gradient-to-r")}`}
+                      ></div>
+
                       <CardContent className="p-5 relative">
                         {/* Avatar overlapping banner */}
                         <div className="absolute -top-12 left-5">
-                          <div className={`relative p-0.5 rounded-full ${gradientClass}`}>
+                          <div
+                            className={`relative p-0.5 rounded-full ${gradientClass}`}
+                          >
                             <Avatar className="h-32 w-32 border-2 border-white">
                               <AvatarImage src={agent.avatar_url || ""} />
-                              <AvatarFallback 
+                              <AvatarFallback
                                 className="text-xl font-bold text-white"
-                                style={{ backgroundColor: `${getConsistentColor(agent.id)}80` }}
+                                style={{
+                                  backgroundColor: `${getConsistentColor(agent.id)}80`,
+                                }}
                               >
                                 {getInitials(agent.agent_name || agent.title)}
                               </AvatarFallback>
@@ -533,14 +618,14 @@ const Home = () => {
                           <div className="flex items-center gap-6 mb-8">
                             {/* Space for avatar (since it's positioned absolute) */}
                             <div className="w-32 flex-shrink-0"></div>
-                            
+
                             {/* Agent Info Column */}
                             <div className="flex-1 min-w-0">
                               {/* Main Title (Agent Name) */}
                               <h3 className="text-2xl font-bold text-gray-900 truncate">
                                 {agent.agent_name || "Set a name"}
                               </h3>
-                              
+
                               {/* Subtitle (Title/Description) */}
                               <p className="text-base text-gray-600 truncate">
                                 {agent.title || "Set a title"}
@@ -552,16 +637,28 @@ const Home = () => {
                           <div className="mb-8">
                             <div className="grid grid-cols-3 gap-3">
                               <div>
-                                <div className="text-sm text-gray-500 mb-1">Total conv.</div>
-                                <div className="text-base font-medium text-gray-900">{stats.total}</div>
+                                <div className="text-sm text-gray-500 mb-1">
+                                  Total conv.
+                                </div>
+                                <div className="text-base font-medium text-gray-900">
+                                  {stats.total}
+                                </div>
                               </div>
                               <div>
-                                <div className="text-sm text-gray-500 mb-1">Last 30 days</div>
-                                <div className="text-base font-medium text-gray-900">{stats.last30Days}</div>
+                                <div className="text-sm text-gray-500 mb-1">
+                                  Last 30 days
+                                </div>
+                                <div className="text-base font-medium text-gray-900">
+                                  {stats.last30Days}
+                                </div>
                               </div>
                               <div>
-                                <div className="text-sm text-gray-500 mb-1">Last 24h</div>
-                                <div className="text-base font-medium text-gray-900">{stats.last24Hours}</div>
+                                <div className="text-sm text-gray-500 mb-1">
+                                  Last 24h
+                                </div>
+                                <div className="text-base font-medium text-gray-900">
+                                  {stats.last24Hours}
+                                </div>
                               </div>
                             </div>
                           </div>
@@ -569,13 +666,15 @@ const Home = () => {
                           {/* Action Buttons */}
                           <div className="flex gap-2">
                             <Button
-                              onClick={(e) => handleViewConversations(e, agent.id)}
+                              onClick={(e) =>
+                                handleViewConversations(e, agent.id)
+                              }
                               variant="outline"
                               size="sm"
                             >
                               View Conversations
                             </Button>
-                            
+
                             <Button
                               variant="ghost"
                               size="sm"
@@ -606,9 +705,9 @@ const Home = () => {
           </div>
 
           {/* Agent Creation Modal */}
-          <AgentCreationModal 
-            isOpen={isAgentCreationModalOpen} 
-            onClose={() => setIsAgentCreationModalOpen(false)} 
+          <AgentCreationModal
+            isOpen={isAgentCreationModalOpen}
+            onClose={() => setIsAgentCreationModalOpen(false)}
           />
         </div>
       </div>
@@ -616,4 +715,4 @@ const Home = () => {
   );
 };
 
-export default Home; 
+export default Home;

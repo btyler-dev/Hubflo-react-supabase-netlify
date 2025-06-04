@@ -9,17 +9,20 @@ interface AgentSplashPageTabProps {
   updateAgent: (data: Partial<any>) => Promise<boolean>;
 }
 
-const AgentSplashPageTab = ({ agent, updateAgent }: AgentSplashPageTabProps) => {
+const AgentSplashPageTab = ({
+  agent,
+  updateAgent,
+}: AgentSplashPageTabProps) => {
   return (
     <div className="w-full space-y-6">
       {/* Pre-Chat Fields Section */}
       <Card className="border rounded-2xl">
         <CardContent className="p-5">
-          <SectionHeader 
-            icon={<FormInput className="h-5 w-5" />} 
-            title="Fields to Collect Pre Chat" 
+          <SectionHeader
+            icon={<FormInput className="h-5 w-5" />}
+            title="Fields to Collect Pre Chat"
           />
-          
+
           <AgentFormFieldsTab agent={agent} fieldSection="pre-session" />
         </CardContent>
       </Card>
@@ -27,12 +30,12 @@ const AgentSplashPageTab = ({ agent, updateAgent }: AgentSplashPageTabProps) => 
       {/* Splash Page Customization Section */}
       <Card className="border rounded-2xl">
         <CardContent className="p-5">
-          <SectionHeader 
-            icon={<Palette className="h-5 w-5" />} 
-            title="Splash Page Customization" 
+          <SectionHeader
+            icon={<Palette className="h-5 w-5" />}
+            title="Splash Page Customization"
           />
-          
-          <SplashPageCustomizationForm 
+
+          <SplashPageCustomizationForm
             agent={agent}
             updateAgent={updateAgent}
           />
@@ -42,4 +45,4 @@ const AgentSplashPageTab = ({ agent, updateAgent }: AgentSplashPageTabProps) => 
   );
 };
 
-export default AgentSplashPageTab; 
+export default AgentSplashPageTab;

@@ -42,6 +42,14 @@ double_confirm_changes = true
 # If enabled, users need to confirm their email address before signing in.
 enable_confirmations = false
 
+# SMTP configuration for Resend (temporarily disabled)
+# [auth.email.smtp]
+# host = "env(GOTRUE_SMTP_HOST)"
+# port = "env(GOTRUE_SMTP_PORT)"
+# user = "env(GOTRUE_SMTP_USER)"
+# pass = "env(GOTRUE_SMTP_PASS)"
+# admin_email = "env(GOTRUE_SMTP_ADMIN_EMAIL)"
+
 # Google OAuth provider configuration
 [auth.external.google]
 enabled = true

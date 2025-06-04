@@ -44,14 +44,16 @@ interface UseFetchInternalConversationResult {
 }
 
 const useFetchInternalConversation = (
-  agentId?: string
+  agentId?: string,
 ): UseFetchInternalConversationResult => {
   const { user } = useAuth();
   const [conversation, setConversation] = useState<Conversation | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [initialMessages, setInitialMessages] = useState<ChatMessage[]>([]);
-  const [previousResponseId, setPreviousResponseId] = useState<string | null>(null);
+  const [previousResponseId, setPreviousResponseId] = useState<string | null>(
+    null,
+  );
 
   const fetchInternalConversation = async () => {
     if (!user?.id || !agentId) {
@@ -60,12 +62,16 @@ const useFetchInternalConversation = (
     }
 
     try {
-      console.log(`[FETCH INTERNAL] Looking for conversation with user_id: ${user.id}, agent_id: ${agentId}`);
-      
+      console.log(
+        `[FETCH INTERNAL] Looking for conversation with user_id: ${user.id}, agent_id: ${agentId}`,
+      );
+
       // Look for the most recent internal conversation for this user and agent
-      const { data: conversationData, error: conversationError } = await supabase
-        .from("conversations")
-        .select(`
+      const { data: conversationData, error: conversationError } =
+        await supabase
+          .from("conversations")
+          .select(
+            `
           *,
           messages (
             id,
@@ -76,15 +82,16 @@ const useFetchInternalConversation = (
             openai_message_id
           ),
           agent:agents (*)
-        `)
-        .eq("agent_id", agentId)
-        .eq("user_id", user.id)
-        .is("agent_chat_user_id", null) // Ensure it's an internal conversation
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .single();
+        `,
+          )
+          .eq("agent_id", agentId)
+          .eq("user_id", user.id)
+          .is("agent_chat_user_id", null) // Ensure it's an internal conversation
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .single();
 
-      if (conversationError && conversationError.code !== 'PGRST116') {
+      if (conversationError && conversationError.code !== "PGRST116") {
         throw conversationError;
       }
 
@@ -105,11 +112,21 @@ const useFetchInternalConversation = (
       const messages: ChatMessage[] = [];
       let responseId = null;
 
-      if (conversationData.messages && Array.isArray(conversationData.messages)) {
-        console.log(`[FETCH INTERNAL] Processing ${conversationData.messages.length} messages`);
-        
+      if (
+        conversationData.messages &&
+        Array.isArray(conversationData.messages)
+      ) {
+        console.log(
+          `[FETCH INTERNAL] Processing ${conversationData.messages.length} messages`,
+        );
+
         conversationData.messages.forEach((msg) => {
-          if (msg && "sender_type" in msg && "content" in msg && typeof msg.content === "string") {
+          if (
+            msg &&
+            "sender_type" in msg &&
+            "content" in msg &&
+            typeof msg.content === "string"
+          ) {
             const typedMessage = msg as unknown as DbMessage;
 
             // Map the sender_type to UI message type
@@ -140,11 +157,13 @@ const useFetchInternalConversation = (
 
         // Find last assistant message to get responseId
         const assistantMessages = conversationData.messages.filter(
-          (m) => m && "sender_type" in m && m.sender_type === "ai"
+          (m) => m && "sender_type" in m && m.sender_type === "ai",
         );
 
         if (assistantMessages.length > 0) {
-          const lastAssistantMessage = assistantMessages[assistantMessages.length - 1] as unknown as DbMessage;
+          const lastAssistantMessage = assistantMessages[
+            assistantMessages.length - 1
+          ] as unknown as DbMessage;
 
           if (
             lastAssistantMessage.metadata &&
@@ -155,11 +174,14 @@ const useFetchInternalConversation = (
           }
         }
 
-        console.log(`[FETCH INTERNAL] Processed ${messages.length} messages for UI`);
+        console.log(
+          `[FETCH INTERNAL] Processed ${messages.length} messages for UI`,
+        );
       }
 
       // Ensure state is of type ConversationState
-      const state: ConversationState = conversationData.state === "completed" ? "completed" : "open";
+      const state: ConversationState =
+        conversationData.state === "completed" ? "completed" : "open";
 
       // Add responseId to the conversation data
       const enrichedConversation = {
@@ -171,10 +193,14 @@ const useFetchInternalConversation = (
       setConversation(enrichedConversation);
       setInitialMessages(messages);
       setPreviousResponseId(responseId);
-      console.log(`[FETCH INTERNAL] Setting ${messages.length} initial messages and previousResponseId: ${responseId}`);
-      
+      console.log(
+        `[FETCH INTERNAL] Setting ${messages.length} initial messages and previousResponseId: ${responseId}`,
+      );
     } catch (error) {
-      console.error("[FETCH INTERNAL] Error fetching internal conversation:", error);
+      console.error(
+        "[FETCH INTERNAL] Error fetching internal conversation:",
+        error,
+      );
       setError("Failed to load conversation");
     } finally {
       setIsLoading(false);
@@ -199,4 +225,4 @@ const useFetchInternalConversation = (
   };
 };
 
-export default useFetchInternalConversation; 
+export default useFetchInternalConversation;
