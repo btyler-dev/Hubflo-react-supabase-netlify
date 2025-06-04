@@ -296,12 +296,12 @@ export function ResponseOptions({
           </div>
           
           <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700">Organization Name</label>
+            <label className="text-sm font-medium text-gray-700">Company Name</label>
             <Input
               type="text"
               value={welcomeFormData?.organizationName || ''}
               onChange={(e) => onSelect({ organizationName: e.target.value })}
-              placeholder="Organization Name"
+              placeholder="Company Name"
               className="w-full p-4 rounded-lg border-2 text-left transition-all duration-200 font-normal"
               required
             />

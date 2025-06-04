@@ -353,7 +353,7 @@ export function ModernOnboardingFlow() {
       {
         id: "company_size",
         message:
-          "Hi there! 👋 I'm here to help you set up your AI agent. What's the size of your company?",
+          "Thanks for that! What's the size of your company?",
         type: "buttons",
         options: [
           { value: "just_me", label: "Just me" },
@@ -375,20 +375,11 @@ export function ModernOnboardingFlow() {
         })),
       },
       {
-        id: "lead_volume",
-        message: "How many leads do you get from your website each month?",
-        type: "buttons",
-        options: [
-          { value: "few", label: "A few" },
-          { value: "dozens", label: "Dozens" },
-          { value: "hundreds", label: "Hundreds!" },
-        ],
-      },
-      {
         id: "crm_systems",
         message:
-          "Are you using a CRM and/or ticketing system? You can select multiple options.",
-        type: "multi-select",
+          "Are you using a CRM and/or ticketing system?",
+        type: "select",
+        placeholder: "Select your CRM/ticketing system",
         options: [
           { value: "none", label: "No" },
           { value: "hubspot", label: "HubSpot" },
@@ -460,10 +451,24 @@ export function ModernOnboardingFlow() {
 
   // Load existing data on component mount
   useEffect(() => {
+    console.log("[ModernOnboardingFlow] useEffect triggered with:", {
+      organization: !!organization,
+      user: !!user,
+      industriesLength: industries.length,
+      isLoading
+    });
+
     if (!organization || !user || industries.length === 0) {
+      console.log("[ModernOnboardingFlow] Missing dependencies, waiting...", {
+        hasOrganization: !!organization,
+        hasUser: !!user,
+        industriesCount: industries.length
+      });
       return; // Wait for all dependencies to be loaded
     }
 
+    console.log("[ModernOnboardingFlow] All dependencies available, loading data...");
+    
     const loadExistingData = async () => {
       console.log("Loading existing onboarding data...");
 
@@ -480,13 +485,30 @@ export function ModernOnboardingFlow() {
         if (welcomeResult.success && welcomeResult.data) {
           const { firstName, lastName, organizationName } = welcomeResult.data;
           
-          // Set welcome form state
-          setWelcomeForm({ firstName, lastName, organizationName });
+          // Set welcome form state - organizationName always starts empty for UX
+          setWelcomeForm({ 
+            firstName: firstName || "", 
+            lastName: lastName || "", 
+            organizationName: "" // Always start empty regardless of saved data
+          });
           
-          // Mark welcome step as completed if all fields have data
-          if (firstName && lastName && organizationName) {
-            existingResponses.welcome = { firstName, lastName, organizationName };
+          // Mark welcome step as completed if we have firstName and lastName
+          // This ensures proper step navigation while keeping org field empty for UX
+          if (firstName && lastName) {
+            existingResponses.welcome = { 
+              firstName, 
+              lastName, 
+              organizationName: organizationName || "" // Use saved org name for step completion
+            };
+            console.log("[ModernOnboardingFlow] Welcome step marked as completed for navigation, but org field will display empty");
           }
+        } else {
+          // Initialize empty welcome form
+          setWelcomeForm({ 
+            firstName: "", 
+            lastName: "", 
+            organizationName: "" 
+          });
         }
 
         // Load company_size
@@ -512,15 +534,11 @@ export function ModernOnboardingFlow() {
         // Load onboarding_profile data (only for steps that still exist)
         const profile = organization.onboarding_profile as any;
         if (profile) {
-          // Load lead_volume (still exists)
-          if (profile.lead_volume) {
-            existingResponses.lead_volume = profile.lead_volume;
-          }
-
-          // Load crm_systems (still exists)
+          // Load crm_systems (now single select)
           if (profile.crm_systems) {
-            existingResponses.crm_systems = profile.crm_systems;
-            existingMultiSelect.crm_systems = profile.crm_systems;
+            // Handle both legacy array format and new single value format
+            const crmValue = Array.isArray(profile.crm_systems) ? profile.crm_systems[0] : profile.crm_systems;
+            existingResponses.crm_systems = crmValue;
           }
 
           // Load daily_contact_volume (still exists)
@@ -600,9 +618,9 @@ export function ModernOnboardingFlow() {
           }
         }
 
-        console.log("Calculated step:", calculatedStep);
-        console.log("Existing responses:", existingResponses);
-        console.log("Existing multi-select:", existingMultiSelect);
+        console.log("[ModernOnboardingFlow] Calculated step:", calculatedStep);
+        console.log("[ModernOnboardingFlow] Existing responses:", existingResponses);
+        console.log("[ModernOnboardingFlow] Existing multi-select:", existingMultiSelect);
 
         // If user has completed all steps, redirect to completion
         if (calculatedStep >= CONVERSATION_STEPS.length) {
@@ -620,17 +638,30 @@ export function ModernOnboardingFlow() {
         setResponses(existingResponses);
         setMultiSelectValues(existingMultiSelect);
         setCurrentStepIndex(calculatedStep);
+        console.log("[ModernOnboardingFlow] Setting isLoading to false, step:", calculatedStep);
         setIsLoading(false);
 
       } catch (error) {
         console.error("Error loading existing data:", error);
         // Continue with empty state if loading fails
+        console.log("[ModernOnboardingFlow] Error occurred, setting isLoading to false");
         setIsLoading(false);
       }
     };
 
     loadExistingData();
   }, [organization, user, industries, CONVERSATION_STEPS, completeOnboarding]);
+
+  // Additional debug log for render conditions
+  console.log("[ModernOnboardingFlow] Render state:", {
+    isLoading,
+    isProcessing,
+    currentStepIndex,
+    hasCurrentStep: !!currentStep,
+    organization: !!organization,
+    user: !!user,
+    industriesLength: industries.length
+  });
 
   // Cleanup function to clear all timeouts
   const clearAllTimeouts = () => {
@@ -1184,14 +1215,9 @@ Ready to unlock the power of AI for your business? ✨`;
       // Build onboarding profile from collected responses (only for existing steps)
       const profileData: Partial<OnboardingProfile> = {};
 
-      if (newResponses.lead_volume) {
-        profileData.lead_volume = newResponses.lead_volume as LeadVolume;
-      }
-
       if (newResponses.crm_systems) {
-        profileData.crm_systems = Array.isArray(newResponses.crm_systems)
-          ? (newResponses.crm_systems as CrmSystem[])
-          : [newResponses.crm_systems as CrmSystem];
+        // Store as single value (breaking change from previous array format)
+        profileData.crm_systems = [newResponses.crm_systems as CrmSystem];
       }
 
       if (newResponses.daily_contact_volume) {
