@@ -40,7 +40,7 @@ import Home from "@/pages/Home";
 import PricingPage from "@/pages/pricing/PricingPage";
 import AccountSettingsPage from "@/pages/settings/AccountSettingsPage";
 import ThankYouPage from "@/pages/ThankYouPage";
-
+import StyleGuide from "@/pages/StyleGuide";
 import "./App.css";
 
 export default function App() {
@@ -181,6 +181,7 @@ export default function App() {
           <Route path="/knowledge" element={<KnowledgeBase />} />
 
           <Route path="/debug/edge-functions" element={<EdgeFunctionDebug />} />
+          <Route path="/style-guide" element={<StyleGuide />} />
           <Route
             path="/preview-bubble/:publicId"
             element={<PreviewChatBubble />}

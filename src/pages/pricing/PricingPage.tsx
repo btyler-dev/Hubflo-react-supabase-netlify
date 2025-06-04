@@ -10,6 +10,7 @@ import PageHeader from "@/components/layout/PageHeader";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import AvailablePlansTab from "@/components/pricing/AvailablePlansTab";
 import CurrentPlanUsageTab from "@/components/pricing/CurrentPlanUsageTab";
+import PricingFAQ from "@/components/pricing/PricingFAQ";
 import Stripe from "stripe";
 
 const PricingPage = () => {
@@ -72,7 +73,7 @@ const PricingPage = () => {
             organizationId: organization.id,
             planId,
           },
-        }
+        },
       );
       if (error || !data?.url) {
         throw error || new Error("No session URL returned");
@@ -110,17 +111,19 @@ const PricingPage = () => {
   return (
     <MainLayout>
       <PageHeader title="Pricing" />
-      
+
       <div className="flex-1 overflow-auto">
         <div className="container max-w-7xl py-12 px-4 sm:px-6 lg:px-8">
           {organization?.subscription_status === "canceled" && (
             <div className="mb-8 p-4 rounded-md bg-red-100 border border-red-300 text-red-800 text-center font-semibold text-lg">
-              Your organization's subscription has been <span className="font-bold">canceled</span>. Access to the platform is restricted until you select a new plan below.
+              Your organization's subscription has been{" "}
+              <span className="font-bold">canceled</span>. Access to the
+              platform is restricted until you select a new plan below.
             </div>
           )}
-          <div className="text-center mb-12">
-            <h1 className="text-4xl font-bold tracking-tight text-gray-900 sm:text-5xl">
-              Choose Your Plan
+          <div className="mb-12">
+            <h1 className="text-2xl font-bold tracking-tight text-gray-900">
+              Manage your subscription
             </h1>
             <p className="mt-4 text-xl text-gray-600">
               Select the perfect plan for your business needs
@@ -128,7 +131,7 @@ const PricingPage = () => {
           </div>
 
           <Tabs defaultValue="plans" className="w-full">
-            <div className="flex justify-center mb-8">
+            <div className="mb-8">
               <TabsList>
                 <TabsTrigger value="plans" className="flex items-center">
                   <CreditCard className="h-4 w-4 mr-2" />
@@ -162,6 +165,8 @@ const PricingPage = () => {
               </TabsContent>
             )}
           </Tabs>
+
+          <PricingFAQ />
         </div>
       </div>
     </MainLayout>

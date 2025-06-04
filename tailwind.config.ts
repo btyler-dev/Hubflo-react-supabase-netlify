@@ -11,19 +11,19 @@ export default {
   prefix: "",
   theme: {
     screens: {
-      'xs': '480px',
-      'sm': '640px',
-      'md': '768px',
-      'lg': '1024px',
-      'xl': '1280px',
-      '2xl': '1536px',
+      xs: "480px",
+      sm: "640px",
+      md: "768px",
+      lg: "1024px",
+      xl: "1280px",
+      "2xl": "1536px",
     },
     container: {
       center: true,
       padding: {
         DEFAULT: "1rem",
         sm: "1.5rem",
-        lg: "2rem"
+        lg: "2rem",
       },
       screens: {
         sm: "100%",
@@ -71,6 +71,18 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        // Official Brand Colors
+        brand: {
+          yellow: "hsl(var(--brand-yellow))",
+          blue: "hsl(var(--brand-blue))",
+          green: "hsl(var(--brand-green))",
+          purple: "hsl(var(--brand-purple))",
+          red: "hsl(var(--brand-red))",
+        },
+        // Semantic Color Aliases Using Brand Colors
+        success: "hsl(var(--success))",
+        warning: "hsl(var(--warning))",
+        info: "hsl(var(--info))",
         sidebar: {
           DEFAULT: "#060520",
           foreground: "#ffffff",
@@ -180,5 +192,4 @@ export default {
     },
   },
   plugins: [require("tailwindcss-animate"), require("@tailwindcss/typography")],
-
 } satisfies Config;

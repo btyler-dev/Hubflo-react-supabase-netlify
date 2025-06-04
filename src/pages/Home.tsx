@@ -20,6 +20,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 import AgentCreationModal from "@/components/agent/AgentCreationModal";
 import { fetchAgents } from "@/services/templateService";
+import { analyticsService, AnalyticsData } from "@/services/analyticsService";
 import { getConsistentColor } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 
@@ -30,21 +31,6 @@ interface Agent {
   agent_name?: string;
   avatar_url?: string;
   is_active?: boolean;
-}
-
-interface AnalyticsData {
-  leadsCollected: number;
-  assistedCustomers: number;
-  timeSaved: number;
-  messages: number;
-}
-
-// Define a more general conversation type to match what Supabase returns
-interface Conversation {
-  id: string;
-  state: string; // Could be 'open' or 'completed', we'll check in code
-  created_at: string;
-  user_id: string;
 }
 
 const Home = () => {
@@ -226,61 +212,27 @@ const Home = () => {
   // Fetch analytics data
   useEffect(() => {
     const fetchAnalytics = async () => {
-      if (!user) return;
+      if (!organization?.id) return;
 
       try {
-        // Get date for time frame filter
-        const filterDate = new Date();
-        if (timeFrame === "30d") {
-          filterDate.setDate(filterDate.getDate() - 30);
-        } else {
-          // For "all" just set a really old date
-          filterDate.setFullYear(2020);
+        const { data, error } = await analyticsService.getAnalytics(
+          organization.id,
+          timeFrame as "all" | "30d",
+        );
+
+        if (error) {
+          console.error("Error fetching analytics:", error);
+          return;
         }
 
-        // Get conversations that are linked to real users (not anonymous)
-        const result = await supabase
-          .from("conversations")
-          .select("id, state, created_at, user_id")
-          .not("user_id", "is", null)
-          .gte("created_at", filterDate.toISOString());
-
-        // Use type assertion to help TypeScript understand the data
-        const conversations = (result.data || []) as Conversation[];
-        const convError = result.error;
-
-        if (convError) throw convError;
-
-        // Get message count
-        const msgResult = await supabase
-          .from("messages")
-          .select("id", { count: "exact" })
-          .gte("created_at", filterDate.toISOString());
-
-        const messageCount = msgResult.count || 0;
-
-        // Calculate analytics
-        const totalLeads = conversations.length;
-        const assistedCustomers = conversations.filter(
-          (c) => c.state === "completed" || c.state === "resolved",
-        ).length;
-
-        // Estimate time saved: assume each conversation saves 15 minutes on average
-        const timeSaved = Math.round(((assistedCustomers * 15) / 60) * 10) / 10; // Convert to hours and round to 1 decimal
-
-        setAnalytics({
-          leadsCollected: totalLeads,
-          assistedCustomers: assistedCustomers,
-          timeSaved: timeSaved,
-          messages: messageCount,
-        });
+        setAnalytics(data);
       } catch (error) {
         console.error("Error fetching analytics:", error);
       }
     };
 
     fetchAnalytics();
-  }, [user, timeFrame]);
+  }, [organization?.id, timeFrame]);
 
   // Function to handle opening the agent creation modal
   const openAgentCreationModal = () => {
