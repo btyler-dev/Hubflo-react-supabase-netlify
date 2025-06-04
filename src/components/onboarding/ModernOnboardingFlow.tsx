@@ -111,6 +111,11 @@ export function ModernOnboardingFlow() {
   const [brandingSubmitting, setBrandingSubmitting] = useState(false);
   const [aiPitchSubmitting, setAiPitchSubmitting] = useState(false);
 
+  // Error state management for better UX
+  const [errorStates, setErrorStates] = useState<Record<string, string | null>>({});
+  const [showErrorMessage, setShowErrorMessage] = useState(false);
+  const [currentError, setCurrentError] = useState<string | null>(null);
+
   // Track which steps have completed their typing animation to prevent re-animation
   const [completedAnimations, setCompletedAnimations] = useState<Set<string>>(
     new Set(),
@@ -142,7 +147,7 @@ export function ModernOnboardingFlow() {
   // Modular step handlers
   const handleWelcomeFormSubmission = async (stepId: string, formData: { firstName: string; lastName: string; organizationName: string }) => {
     if (!validateWelcomeForm(formData)) {
-      console.warn("All fields are required for welcome form");
+      showError("All fields are required for welcome form", stepId);
       return false;
     }
 
@@ -151,6 +156,7 @@ export function ModernOnboardingFlow() {
       return false;
     }
 
+    clearError(stepId);
     setWelcomeSubmitting(true);
     setSubmissionStates(prev => ({ ...prev, [stepId]: true }));
 
@@ -159,6 +165,10 @@ export function ModernOnboardingFlow() {
       setResponses(newResponses);
       await saveStepData(stepId, formData, newResponses);
       return true;
+    } catch (error) {
+      console.error("Welcome form submission failed:", error);
+      showError("Failed to save your information. Please try again.", stepId);
+      return false;
     } finally {
       setWelcomeSubmitting(false);
       setSubmissionStates(prev => ({ ...prev, [stepId]: false }));
@@ -171,6 +181,7 @@ export function ModernOnboardingFlow() {
       return false;
     }
 
+    clearError(stepId);
     setTextSubmitting(true);
     setSubmissionStates(prev => ({ ...prev, [stepId]: true }));
 
@@ -179,6 +190,10 @@ export function ModernOnboardingFlow() {
       setResponses(newResponses);
       await saveStepData(stepId, textValue, newResponses);
       return true;
+    } catch (error) {
+      console.error("Text submission failed:", error);
+      showError("Failed to save your website information. Please try again.", stepId);
+      return false;
     } finally {
       setTextSubmitting(false);
       setSubmissionStates(prev => ({ ...prev, [stepId]: false }));
@@ -191,6 +206,7 @@ export function ModernOnboardingFlow() {
       return false;
     }
 
+    clearError(stepId);
     setBrandingSubmitting(true);
     setSubmissionStates(prev => ({ ...prev, [stepId]: true }));
 
@@ -199,6 +215,10 @@ export function ModernOnboardingFlow() {
       setResponses(newResponses);
       await saveStepData(stepId, brandingValue, newResponses);
       return true;
+    } catch (error) {
+      console.error("Branding submission failed:", error);
+      showError("Failed to save your branding information. Please try again.", stepId);
+      return false;
     } finally {
       setBrandingSubmitting(false);
       setSubmissionStates(prev => ({ ...prev, [stepId]: false }));
@@ -212,10 +232,11 @@ export function ModernOnboardingFlow() {
     }
 
     if (!aiPitchMessage) {
-      console.warn("AI pitch still generating – blocking advance");
+      showError("AI pitch is still generating. Please wait a moment.", stepId);
       return false;
     }
 
+    clearError(stepId);
     setAiPitchSubmitting(true);
     setSubmissionStates(prev => ({ ...prev, [stepId]: true }));
 
@@ -228,6 +249,10 @@ export function ModernOnboardingFlow() {
         await advanceToNextStep();
       }
       return true;
+    } catch (error) {
+      console.error("AI pitch submission failed:", error);
+      showError("Failed to save your plan. Please try again.", stepId);
+      return false;
     } finally {
       setAiPitchSubmitting(false);
       setSubmissionStates(prev => ({ ...prev, [stepId]: false }));
@@ -235,6 +260,7 @@ export function ModernOnboardingFlow() {
   };
 
   const handleGenericSubmission = async (stepId: string, value: any) => {
+    clearError(stepId);
     setSubmissionStates(prev => ({ ...prev, [stepId]: true }));
 
     try {
@@ -242,9 +268,63 @@ export function ModernOnboardingFlow() {
       setResponses(newResponses);
       await saveStepData(stepId, value, newResponses);
       return true;
+    } catch (error) {
+      console.error("Generic submission failed:", error);
+      showError("Failed to save your selection. Please try again.", stepId);
+      return false;
     } finally {
       setSubmissionStates(prev => ({ ...prev, [stepId]: false }));
     }
+  };
+
+  // Error handling utilities
+  const showError = (message: string, stepId?: string) => {
+    setCurrentError(message);
+    setShowErrorMessage(true);
+    if (stepId) {
+      setErrorStates(prev => ({ ...prev, [stepId]: message }));
+    }
+    
+    // Auto-hide error after 5 seconds
+    setTimeout(() => {
+      setShowErrorMessage(false);
+      setCurrentError(null);
+      if (stepId) {
+        setErrorStates(prev => ({ ...prev, [stepId]: null }));
+      }
+    }, 5000);
+  };
+
+  const clearError = (stepId?: string) => {
+    setShowErrorMessage(false);
+    setCurrentError(null);
+    if (stepId) {
+      setErrorStates(prev => ({ ...prev, [stepId]: null }));
+    }
+  };
+
+  // Enhanced loading state management
+  const getStepLoadingMessage = (stepId: string) => {
+    switch (stepId) {
+      case "welcome":
+        return "Saving your information...";
+      case "website":
+        return "Analyzing your website...";
+      case "branding":
+        return "Uploading your brand assets...";
+      case "ai_pitch":
+        return "Generating your personalized plan...";
+      default:
+        return "Saving your preferences...";
+    }
+  };
+
+  const isStepLoading = (stepId: string) => {
+    return submissionStates[stepId] || 
+           (stepId === "welcome" && welcomeSubmitting) ||
+           (stepId === "text" && textSubmitting) ||
+           (stepId === "branding" && brandingSubmitting) ||
+           (stepId === "ai_pitch" && aiPitchSubmitting);
   };
 
   // Load industries on component mount
@@ -1364,6 +1444,32 @@ Ready to unlock the power of AI for your business? ✨`;
 
           {showOptions && currentStep && (
             <div className="mt-4">
+              {/* Error message display */}
+              {showErrorMessage && currentError && (
+                <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
+                  <div className="flex items-center">
+                    <div className="flex-shrink-0">
+                      <svg className="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
+                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                      </svg>
+                    </div>
+                    <div className="ml-3">
+                      <p className="text-sm text-red-800">{currentError}</p>
+                    </div>
+                    <div className="ml-auto pl-3">
+                      <button
+                        onClick={() => clearError()}
+                        className="inline-flex text-red-400 hover:text-red-600"
+                      >
+                        <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                          <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <ResponseOptions
                 type={currentStep.type}
                 options={currentStep.options}
@@ -1405,11 +1511,7 @@ Ready to unlock the power of AI for your business? ✨`;
                   submissionStates[currentStep.id] || false
                 }
                 submitText={
-                  currentStep.type === "welcome-form" ? "Saving..." :
-                  currentStep.type === "text" ? "Saving..." :
-                  currentStep.type === "branding" ? "Saving..." :
-                  currentStep.type === "ai-pitch" ? "Saving..." :
-                  "Submitting..."
+                  isStepLoading(currentStep.id) ? getStepLoadingMessage(currentStep.id) : "Continue"
                 }
               />
             </div>
