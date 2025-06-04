@@ -59,6 +59,7 @@ const PageHeader: React.FC<PageHeaderProps> = ({
             Upgrade
           </Button>
         )}
+        {/* Temporarily removed gift emoji button
         <Button
           variant="ghost"
           size="icon"
@@ -66,6 +67,7 @@ const PageHeader: React.FC<PageHeaderProps> = ({
         >
           🎁
         </Button>
+        */}
       </div>
     </div>
   );

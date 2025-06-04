@@ -13,6 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Tables } from "@/types/database.types";
 import AgentCreationModal from "@/components/agent/AgentCreationModal";
 import { fetchAgents } from "@/services/templateService";
+import { analyticsService, AnalyticsData } from "@/services/analyticsService";
 import { getConsistentColor } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 
@@ -23,13 +24,6 @@ interface Agent {
   agent_name?: string;
   avatar_url?: string;
   is_active?: boolean;
-}
-
-interface AnalyticsData {
-  leadsCollected: number;
-  assistedCustomers: number;
-  timeSaved: number;
-  messages: number;
 }
 
 // Define a more general conversation type to match what Supabase returns
@@ -180,60 +174,27 @@ const Home = () => {
   // Fetch analytics data
   useEffect(() => {
     const fetchAnalytics = async () => {
-      if (!user) return;
+      if (!organization?.id) return;
 
       try {
-        // Get date for time frame filter
-        const filterDate = new Date();
-        if (timeFrame === "30d") {
-          filterDate.setDate(filterDate.getDate() - 30);
-        } else {
-          // For "all" just set a really old date
-          filterDate.setFullYear(2020);
+        const { data, error } = await analyticsService.getAnalytics(
+          organization.id,
+          timeFrame as 'all' | '30d'
+        );
+
+        if (error) {
+          console.error("Error fetching analytics:", error);
+          return;
         }
 
-        // Get conversations that are linked to real users (not anonymous)
-        const result = await supabase
-          .from("conversations")
-          .select("id, state, created_at, user_id")
-          .not("user_id", "is", null)
-          .gte("created_at", filterDate.toISOString());
-        
-        // Use type assertion to help TypeScript understand the data
-        const conversations = (result.data || []) as Conversation[];
-        const convError = result.error;
-
-        if (convError) throw convError;
-
-        // Get message count
-        const msgResult = await supabase
-          .from("messages")
-          .select("id", { count: "exact" })
-          .gte("created_at", filterDate.toISOString());
-
-        const messageCount = msgResult.count || 0;
-
-        // Calculate analytics
-        const totalLeads = conversations.length;
-        const assistedCustomers = conversations.filter(c => c.state === "completed" || c.state === "resolved").length;
-        
-        // Estimate time saved: assume each conversation saves 15 minutes on average
-        const timeSaved = Math.round((assistedCustomers * 15) / 60 * 10) / 10; // Convert to hours and round to 1 decimal
-
-        setAnalytics({
-          leadsCollected: totalLeads,
-          assistedCustomers: assistedCustomers,
-          timeSaved: timeSaved,
-          messages: messageCount
-        });
-
+        setAnalytics(data);
       } catch (error) {
         console.error("Error fetching analytics:", error);
       }
     };
 
     fetchAnalytics();
-  }, [user, timeFrame]);
+  }, [organization?.id, timeFrame]);
 
   // Function to handle opening the agent creation modal
   const openAgentCreationModal = () => {
@@ -353,10 +314,10 @@ const Home = () => {
                     <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
                       <CardContent className="p-4">
                         <div className="flex items-center gap-2 mb-2">
-                          <Users className="h-4 w-4 text-blue-500" />
+                          <Users className="h-4 w-4 text-brand-purple" />
                           <p className="text-sm font-medium text-gray-600">Leads collected</p>
                         </div>
-                        <p className="text-2xl font-bold text-blue-500">{analytics.leadsCollected}</p>
+                        <p className="text-2xl font-bold text-brand-purple">{analytics.leadsCollected}</p>
                       </CardContent>
                     </Card>
 
@@ -364,10 +325,10 @@ const Home = () => {
                     <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
                       <CardContent className="p-4">
                         <div className="flex items-center gap-2 mb-2">
-                          <Users className="h-4 w-4 text-green-500" />
+                          <Users className="h-4 w-4 text-brand-blue" />
                           <p className="text-sm font-medium text-gray-600">Assisted Customers</p>
                         </div>
-                        <p className="text-2xl font-bold text-green-500">{analytics.assistedCustomers}</p>
+                        <p className="text-2xl font-bold text-brand-blue">{analytics.assistedCustomers}</p>
                       </CardContent>
                     </Card>
 
@@ -375,10 +336,15 @@ const Home = () => {
                     <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
                       <CardContent className="p-4">
                         <div className="flex items-center gap-2 mb-2">
-                          <Clock className="h-4 w-4 text-amber-500" />
+                          <Clock className="h-4 w-4 text-brand-yellow" />
                           <p className="text-sm font-medium text-gray-600">Time Saved</p>
                         </div>
-                        <p className="text-2xl font-bold text-amber-500">{analytics.timeSaved}h</p>
+                        <div className="flex items-baseline gap-1">
+                          <span className="text-2xl font-bold text-brand-yellow">{analytics.timeSaved}</span>
+                          <span className="text-sm font-medium text-brand-yellow">
+                            {analytics.timeSaved === 1 ? 'hour' : 'hours'}
+                          </span>
+                        </div>
                       </CardContent>
                     </Card>
 
@@ -386,10 +352,10 @@ const Home = () => {
                     <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
                       <CardContent className="p-4">
                         <div className="flex items-center gap-2 mb-2">
-                          <MessageSquare className="h-4 w-4 text-purple-500" />
+                          <MessageSquare className="h-4 w-4 text-brand-green" />
                           <p className="text-sm font-medium text-gray-600">Messages</p>
                         </div>
-                        <p className="text-2xl font-bold text-purple-500">{analytics.messages}</p>
+                        <p className="text-2xl font-bold text-brand-green">{analytics.messages}</p>
                       </CardContent>
                     </Card>
                   </div>
@@ -401,10 +367,10 @@ const Home = () => {
                     <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
                       <CardContent className="p-4">
                         <div className="flex items-center gap-2 mb-2">
-                          <Users className="h-4 w-4 text-blue-500" />
+                          <Users className="h-4 w-4 text-brand-purple" />
                           <p className="text-sm font-medium text-gray-600">Leads collected</p>
                         </div>
-                        <p className="text-2xl font-bold text-blue-500">{analytics.leadsCollected}</p>
+                        <p className="text-2xl font-bold text-brand-purple">{analytics.leadsCollected}</p>
                       </CardContent>
                     </Card>
 
@@ -412,10 +378,10 @@ const Home = () => {
                     <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
                       <CardContent className="p-4">
                         <div className="flex items-center gap-2 mb-2">
-                          <Users className="h-4 w-4 text-green-500" />
+                          <Users className="h-4 w-4 text-brand-blue" />
                           <p className="text-sm font-medium text-gray-600">Assisted Customers</p>
                         </div>
-                        <p className="text-2xl font-bold text-green-500">{analytics.assistedCustomers}</p>
+                        <p className="text-2xl font-bold text-brand-blue">{analytics.assistedCustomers}</p>
                       </CardContent>
                     </Card>
 
@@ -423,10 +389,15 @@ const Home = () => {
                     <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
                       <CardContent className="p-4">
                         <div className="flex items-center gap-2 mb-2">
-                          <Clock className="h-4 w-4 text-amber-500" />
+                          <Clock className="h-4 w-4 text-brand-yellow" />
                           <p className="text-sm font-medium text-gray-600">Time Saved</p>
                         </div>
-                        <p className="text-2xl font-bold text-amber-500">{analytics.timeSaved}h</p>
+                        <div className="flex items-baseline gap-1">
+                          <span className="text-2xl font-bold text-brand-yellow">{analytics.timeSaved}</span>
+                          <span className="text-sm font-medium text-brand-yellow">
+                            {analytics.timeSaved === 1 ? 'hour' : 'hours'}
+                          </span>
+                        </div>
                       </CardContent>
                     </Card>
 
@@ -434,10 +405,10 @@ const Home = () => {
                     <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
                       <CardContent className="p-4">
                         <div className="flex items-center gap-2 mb-2">
-                          <MessageSquare className="h-4 w-4 text-purple-500" />
+                          <MessageSquare className="h-4 w-4 text-brand-green" />
                           <p className="text-sm font-medium text-gray-600">Messages</p>
                         </div>
-                        <p className="text-2xl font-bold text-purple-500">{analytics.messages}</p>
+                        <p className="text-2xl font-bold text-brand-green">{analytics.messages}</p>
                       </CardContent>
                     </Card>
                   </div>

@@ -71,8 +71,48 @@ body {
 :root {
   --brand-color: #007bff;
   
+  /* Complete Shadcn/UI Design System Variables */
+  --background: 0 0% 100%;
+  --foreground: 242 73% 7%;
+  --primary: 242 73% 7%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 210 40% 96%;
+  --secondary-foreground: 222.2 84% 4.9%;
+  --muted: 210 40% 96%;
+  --muted-foreground: 215.4 16.3% 46.9%;
+  --accent: 210 40% 96%;
+  --accent-foreground: 222.2 84% 4.9%;
+  --destructive: 0 84.2% 60.2%;
+  --destructive-foreground: 0 0% 100%;
+  --card: 0 0% 100%;
+  --card-foreground: 222.2 84% 4.9%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222.2 84% 4.9%;
+  --border: 214.3 31.8% 91.4%;
+  --input: 214.3 31.8% 91.4%;
+  --ring: 221.2 83.2% 53.3%;
+  
+  /* Official Brand Colors */
+  --brand-yellow: 43 96% 56%;        /* #eab308 */
+  --brand-blue: 226 35% 70%;         /* #9eacd3 */
+  --brand-green: 162 42% 55%;        /* #5ccaa5 */
+  --brand-purple: 238 69% 70%;       /* #7a7ce4 */
+  --brand-red: 0 84% 60%;            /* #ef4444 */
+  
+  /* Brand Color Variants for Better UX */
+  --success: 162 42% 55%;            /* Uses brand green */
+  --success-foreground: 0 0% 100%;
+  --warning: 43 96% 56%;             /* Uses brand yellow */
+  --warning-foreground: 43 96% 16%;
+  --info: 226 35% 70%;               /* Uses brand blue */
+  --info-foreground: 226 84% 20%;
+  
   /* Input variables */
   --spacing-md: 12px;
+  --spacing-lg: 16px;
+  --radius: 0.5rem;
+  
+  /* Input variables */
   --spacing-sm: 8px;
   --input-border-default: #eaecf0;
   --input-background-default: #fff;
@@ -81,24 +121,8 @@ body {
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.05);
   --text-primary: #060520;
   
-  /* Form component variables */
-  --ring: #60a5fa;
+  /* Legacy form component variables */
   --ring-offset: #fff;
-  --primary: 242 73% 7%;
-  --primary-foreground: 0 0% 100%;
-  --input: #eaecf0;
-  --background: #fff;
-  
-  /* Shadcn/ui component variables */
-  --border: hsl(214.3 31.8% 91.4%);
-  --accent: hsl(210 40% 96%);
-  --accent-foreground: hsl(222.2 84% 4.9%);
-  --muted: hsl(210 40% 96%);
-  --muted-foreground: hsl(215.4 16.3% 46.9%);
-  --card: hsl(0 0% 100%);
-  --card-foreground: hsl(222.2 84% 4.9%);
-  --popover: hsl(0 0% 100%);
-  --popover-foreground: hsl(222.2 84% 4.9%);
 }
 
 /* Input descriptions and subtitles */
