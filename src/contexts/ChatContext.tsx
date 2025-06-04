@@ -1,12 +1,19 @@
 import React, { ReactNode, useState, useEffect, useCallback } from "react";
-import { ChatMessage, AgentChatUser, ConversationState } from "@/components/agent/chat/types";
+import {
+  ChatMessage,
+  AgentChatUser,
+  ConversationState,
+} from "@/components/agent/chat/types";
 import useFetchConversation from "@/hooks/chat/useFetchConversation";
 import useFetchInternalConversation from "@/hooks/chat/useFetchInternalConversation";
 import { useFetchSpecificInternalConversation } from "@/hooks/chat/useFetchSpecificInternalConversation";
 import { useSendMessage } from "@/hooks/chat/useSendMessage";
 import { useAgentChatUser } from "@/hooks/chat/useAgentChatUser";
 import { useAuth } from "@/contexts/AuthContext";
-import { ChatContext as ImportedChatContext, ChatContextType } from '@/hooks/useChatContext';
+import {
+  ChatContext as ImportedChatContext,
+  ChatContextType,
+} from "@/hooks/useChatContext";
 import { useToast } from "@/hooks/use-toast";
 import { useConversationReset } from "@/hooks/chat/useConversationReset";
 import { useConversationAutoClose } from "@/hooks/chat/useConversationAutoClose";
@@ -14,7 +21,11 @@ import { useConversationClosing } from "@/hooks/chat/useConversationClosing";
 import { useConversationReopening } from "@/hooks/chat/useConversationReopening";
 import { useConversationState } from "@/hooks/chat/useConversationState";
 import { useMessageSending } from "@/hooks/chat/useMessageSending";
-import { saveUserMessage, saveAssistantMessage, saveSystemMessage } from "@/services/messages";
+import {
+  saveUserMessage,
+  saveAssistantMessage,
+  saveSystemMessage,
+} from "@/services/messages";
 import { Tables } from "@/types/database.types";
 import { chatPersistenceService } from "@/services/chatPersistenceService";
 import { supabase } from "@/lib/supabase";
@@ -43,13 +54,18 @@ export const ChatProvider = ({
   selectedConversationId,
   children,
 }: ChatProviderProps) => {
-
   const { user } = useAuth();
-  const { agentChatUser, setAgentChatUser } = useAgentChatUser(isPublic, userInfo, agent);
+  const { agentChatUser, setAgentChatUser } = useAgentChatUser(
+    isPublic,
+    userInfo,
+    agent,
+  );
   const { toast } = useToast();
 
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
-  const [previousResponseId, setPreviousResponseId] = useState<string | null>(null);
+  const [previousResponseId, setPreviousResponseId] = useState<string | null>(
+    null,
+  );
   const [isFirstInteraction, setIsFirstInteraction] = useState(true);
   const [hasDisplayedWelcome, setHasDisplayedWelcome] = useState(false);
   const [calendlyMeta, setCalendlyMeta] = useState(null);
@@ -59,7 +75,7 @@ export const ChatProvider = ({
   const internalConversationData = useFetchInternalConversation(agent?.id);
   const specificInternalConversationData = useFetchSpecificInternalConversation(
     selectedConversationId,
-    agent?.id
+    agent?.id,
   );
 
   // Choose the appropriate data source
@@ -69,16 +85,16 @@ export const ChatProvider = ({
     initialMessages,
     previousResponseId: initialPrevResponseId,
     isLoading: isFetchLoading,
-    error: fetchError
-  } = isPublic 
-    ? externalConversationData 
-    : selectedConversationId 
-      ? specificInternalConversationData 
+    error: fetchError,
+  } = isPublic
+    ? externalConversationData
+    : selectedConversationId
+      ? specificInternalConversationData
       : internalConversationData;
 
   // If selectedConversationId is provided, use that instead of the fetched conversation
   const [conversationId, setConversationId] = useState<string | null>(
-    selectedConversationId || initialConversationId
+    selectedConversationId || initialConversationId,
   );
 
   // Update conversationId when selectedConversationId changes
@@ -91,17 +107,23 @@ export const ChatProvider = ({
   }, [selectedConversationId, initialConversationId]);
 
   const { createConversationIfNeeded } = useMessageSending(
-    agent, organization, conversationId, setConversationId,
-    agentChatUser, setAgentChatUser, isPublic
-  );
-
-  const { conversationState, setConversationState, handleConversationCompletion } = useConversationState(
     agent,
-    chatMessages,
-    setChatMessages
+    organization,
+    conversationId,
+    setConversationId,
+    agentChatUser,
+    setAgentChatUser,
+    isPublic,
   );
 
-  const { mutate: sendMessageMutate, isPending: isSendLoading } = useSendMessage();
+  const {
+    conversationState,
+    setConversationState,
+    handleConversationCompletion,
+  } = useConversationState(agent, chatMessages, setChatMessages);
+
+  const { mutate: sendMessageMutate, isPending: isSendLoading } =
+    useSendMessage();
 
   // Create state for pagination
   const [hasMoreMessages, setHasMoreMessages] = useState(false);
@@ -114,10 +136,14 @@ export const ChatProvider = ({
 
     try {
       const offset = chatMessages.length;
-      const { messages, hasMore } = await chatPersistenceService.fetchMessages(conversationId, 50, offset);
+      const { messages, hasMore } = await chatPersistenceService.fetchMessages(
+        conversationId,
+        50,
+        offset,
+      );
 
       if (messages && messages.length > 0) {
-        setChatMessages(prev => [...prev, ...messages]);
+        setChatMessages((prev) => [...prev, ...messages]);
         setHasMoreMessages(hasMore);
       } else {
         setHasMoreMessages(false);
@@ -134,7 +160,11 @@ export const ChatProvider = ({
     if (conversationId) {
       // Check if there are more messages
       const checkForMoreMessages = async () => {
-        const { hasMore } = await chatPersistenceService.fetchMessages(conversationId, 1, chatMessages.length);
+        const { hasMore } = await chatPersistenceService.fetchMessages(
+          conversationId,
+          1,
+          chatMessages.length,
+        );
         setHasMoreMessages(hasMore);
       };
 
@@ -143,28 +173,49 @@ export const ChatProvider = ({
   }, [conversationId, chatMessages.length]);
 
   useEffect(() => {
-    console.log('[CHAT CONTEXT] Received initialConversationId:', initialConversationId);
-    console.log('[CHAT CONTEXT] Received initialMessages:', initialMessages.length);
+    console.log(
+      "[CHAT CONTEXT] Received initialConversationId:",
+      initialConversationId,
+    );
+    console.log(
+      "[CHAT CONTEXT] Received initialMessages:",
+      initialMessages.length,
+    );
 
     if (initialConversationId) {
-      console.log('[CHAT CONTEXT] Setting conversationId to:', initialConversationId);
+      console.log(
+        "[CHAT CONTEXT] Setting conversationId to:",
+        initialConversationId,
+      );
       setConversationId(initialConversationId);
     }
 
     if (initialMessages.length > 0) {
-      console.log('[CHAT CONTEXT] Setting chatMessages with', initialMessages.length, 'messages');
-      console.log('[CHAT CONTEXT] First message:', initialMessages[0]);
-      console.log('[CHAT CONTEXT] Last message:', initialMessages[initialMessages.length - 1]);
+      console.log(
+        "[CHAT CONTEXT] Setting chatMessages with",
+        initialMessages.length,
+        "messages",
+      );
+      console.log("[CHAT CONTEXT] First message:", initialMessages[0]);
+      console.log(
+        "[CHAT CONTEXT] Last message:",
+        initialMessages[initialMessages.length - 1],
+      );
       setChatMessages(initialMessages);
     }
 
     if (initialPrevResponseId) {
-      console.log('[CHAT CONTEXT] Setting previousResponseId to:', initialPrevResponseId);
+      console.log(
+        "[CHAT CONTEXT] Setting previousResponseId to:",
+        initialPrevResponseId,
+      );
       setPreviousResponseId(initialPrevResponseId);
     }
 
     if (initialMessages.length > 0) {
-      console.log('[CHAT CONTEXT] Setting isFirstInteraction to false (had initial messages)');
+      console.log(
+        "[CHAT CONTEXT] Setting isFirstInteraction to false (had initial messages)",
+      );
       setIsFirstInteraction(false);
     }
   }, [initialConversationId, initialMessages, initialPrevResponseId]);
@@ -175,26 +226,30 @@ export const ChatProvider = ({
     }
   }, [fetchError, onError]);
 
-  const handleSendMessage = useCallback(async (messageText: string) => {
-    if (!messageText.trim() || isSendLoading) return;
+  const handleSendMessage = useCallback(
+    async (messageText: string) => {
+      if (!messageText.trim() || isSendLoading) return;
 
-    // Restrict by plan: check conversations limit
-    if (organization?.id) {
-      const limitError = await checkPlanLimits(organization.id, 'conversations');
-      if (limitError) {
-        toast({
-          variant: 'destructive',
-          title: 'Plan Limit Reached',
-          description: limitError.message,
-        });
-        return;
+      // Restrict by plan: check conversations limit
+      if (organization?.id) {
+        const limitError = await checkPlanLimits(
+          organization.id,
+          "conversations",
+        );
+        if (limitError) {
+          toast({
+            variant: "destructive",
+            title: "Plan Limit Reached",
+            description: limitError.message,
+          });
+          return;
+        }
       }
-    }
 
-    // COMMENTED OUT: Prevent sending messages while Calendly booking is pending
-    // With the new simplified tag approach, we no longer need this validation
-    // as we're not relying on complex function calling flows
-    /*
+      // COMMENTED OUT: Prevent sending messages while Calendly booking is pending
+      // With the new simplified tag approach, we no longer need this validation
+      // as we're not relying on complex function calling flows
+      /*
     if (calendlyMeta) {
       console.warn('[CHAT] Cannot send message while Calendly booking is pending');
       toast({
@@ -206,68 +261,84 @@ export const ChatProvider = ({
     }
     */
 
-    let currentConversationId = conversationId;
+      let currentConversationId = conversationId;
 
-    if (!currentConversationId) {
-      try {
-        // Create the conversation now that the user is actually sending a message
-        currentConversationId = await createConversationIfNeeded();
-        if (!currentConversationId) throw new Error("Failed to init conversation.");
-        setConversationId(currentConversationId);
+      if (!currentConversationId) {
+        try {
+          // Create the conversation now that the user is actually sending a message
+          currentConversationId = await createConversationIfNeeded();
+          if (!currentConversationId)
+            throw new Error("Failed to init conversation.");
+          setConversationId(currentConversationId);
 
-        // If we have a welcome message displayed, save it first before saving the user's message
-        const welcomeMessage = chatMessages.find(msg => msg.type === 'agent' && hasDisplayedWelcome);
-        if (welcomeMessage) {
-          try {
-            await saveAssistantMessage(currentConversationId, welcomeMessage.content);
-          } catch (saveErr) {
-            console.error("Failed to save welcome message to database:", saveErr);
-            // Continue even if saving welcome message fails
+          // If we have a welcome message displayed, save it first before saving the user's message
+          const welcomeMessage = chatMessages.find(
+            (msg) => msg.type === "agent" && hasDisplayedWelcome,
+          );
+          if (welcomeMessage) {
+            try {
+              await saveAssistantMessage(
+                currentConversationId,
+                welcomeMessage.content,
+              );
+            } catch (saveErr) {
+              console.error(
+                "Failed to save welcome message to database:",
+                saveErr,
+              );
+              // Continue even if saving welcome message fails
+            }
           }
+        } catch (err: unknown) {
+          const errorMessage =
+            err instanceof Error ? err.message : "An unexpected error occurred";
+          toast({
+            variant: "destructive",
+            title: "Error",
+            description: errorMessage,
+          });
+          return;
         }
-      } catch (err: unknown) {
-        const errorMessage = err instanceof Error ? err.message : "An unexpected error occurred";
-        toast({ variant: "destructive", title: "Error", description: errorMessage });
-        return;
       }
-    }
 
-    const userMessage: ChatMessage = {
-      type: 'user',
-      content: messageText,
-      timestamp: new Date().toISOString()
-    };
-    setChatMessages(prev => [...prev, userMessage]);
+      const userMessage: ChatMessage = {
+        type: "user",
+        content: messageText,
+        timestamp: new Date().toISOString(),
+      };
+      setChatMessages((prev) => [...prev, userMessage]);
 
-    // Save user message to database
-    try {
-      await saveUserMessage(currentConversationId, messageText);
-    } catch (saveErr) {
-      console.error("Failed to save user message to database:", saveErr);
-      // Continue with the conversation even if saving fails
-    }
+      // Save user message to database
+      try {
+        await saveUserMessage(currentConversationId, messageText);
+      } catch (saveErr) {
+        console.error("Failed to save user message to database:", saveErr);
+        // Continue with the conversation even if saving fails
+      }
 
-    sendMessageMutate({
-      agent,
-      organization,
-      isPublic,
-      chatMessages,
-      newMessageText: messageText,
-      conversationId: currentConversationId,
-      previousResponseId,
-      agentChatUser
-    }, {
-      onSuccess: async (data) => {
-        const assistantMessage: ChatMessage = {
-          type: 'agent',
-          content: data.response,
-          timestamp: new Date().toISOString(),
-        };
-        setChatMessages(prev => [...prev, assistantMessage]);
-        setPreviousResponseId(data.responseId);
+      sendMessageMutate(
+        {
+          agent,
+          organization,
+          isPublic,
+          chatMessages,
+          newMessageText: messageText,
+          conversationId: currentConversationId,
+          previousResponseId,
+          agentChatUser,
+        },
+        {
+          onSuccess: async (data) => {
+            const assistantMessage: ChatMessage = {
+              type: "agent",
+              content: data.response,
+              timestamp: new Date().toISOString(),
+            };
+            setChatMessages((prev) => [...prev, assistantMessage]);
+            setPreviousResponseId(data.responseId);
 
-        // COMMENTED OUT: Enhanced logging for Calendly metadata - no longer needed with simplified approach
-        /*
+            // COMMENTED OUT: Enhanced logging for Calendly metadata - no longer needed with simplified approach
+            /*
         console.log("[CAL-DBG] backend calendly field →", data.calendly);
         console.log("[CAL-DBG] calendly field exists?", 'calendly' in data);
         console.log("[CAL-DBG] calendly field type:", data.calendly ? typeof data.calendly : 'null');
@@ -279,75 +350,119 @@ export const ChatProvider = ({
         console.log("[CAL-DBG] calendlyMeta set to:", data.calendly ?? null);
         */
 
-        // Save assistant message to database
-        try {
-          await saveAssistantMessage(currentConversationId, data.response, data.responseId);
-        } catch (saveErr) {
-          console.error("Failed to save assistant message to database:", saveErr);
-          // Continue with the conversation even if saving fails
-        }
-
-        // Increment conversations_this_month for the organization
-        if (organization?.id) {
-          try {
-            const { error: updateError } = await supabase.rpc(
-              "increment_organization_counter",
-              {
-                org_id: organization.id,
-                counter_name: "conversations_this_month",
-                increment_by: 1,
-              }
-            );
-            if (!updateError) {
-              console.log(
-                "[CHAT CONTEXT] Incremented conversations_this_month for organization:",
-                organization.id
+            // Save assistant message to database
+            try {
+              await saveAssistantMessage(
+                currentConversationId,
+                data.response,
+                data.responseId,
               );
-            } else {
-              throw updateError;
+            } catch (saveErr) {
+              console.error(
+                "Failed to save assistant message to database:",
+                saveErr,
+              );
+              // Continue with the conversation even if saving fails
             }
-          } catch (err) {
-            console.error('Failed to increment conversations_this_month:', err);
-          }
-        }
 
-        if (data.conversationState === 'completed') {
-          handleConversationCompletion(currentConversationId ?? '');
-        }
-        if (setIsFirstInteraction) setIsFirstInteraction(false);
-      },
-      onError: async (err) => {
-        setChatMessages(prev => prev.slice(0, -1));
+            // Increment conversations_this_month for the organization
+            if (organization?.id) {
+              try {
+                const { error: updateError } = await supabase.rpc(
+                  "increment_organization_counter",
+                  {
+                    org_id: organization.id,
+                    counter_name: "conversations_this_month",
+                    increment_by: 1,
+                  },
+                );
+                if (!updateError) {
+                  console.log(
+                    "[CHAT CONTEXT] Incremented conversations_this_month for organization:",
+                    organization.id,
+                  );
+                } else {
+                  throw updateError;
+                }
+              } catch (err) {
+                console.error(
+                  "Failed to increment conversations_this_month:",
+                  err,
+                );
+              }
+            }
 
-        // Add error message as system message
-        const errorMessage = err.message || "An error occurred";
-        const systemErrorMsg: ChatMessage = {
-          type: 'system',
-          content: `Error: ${errorMessage}`,
-          timestamp: new Date().toISOString()
-        };
-        setChatMessages(prev => [...prev, systemErrorMsg]);
+            if (data.conversationState === "completed") {
+              handleConversationCompletion(currentConversationId ?? "");
+            }
+            if (setIsFirstInteraction) setIsFirstInteraction(false);
+          },
+          onError: async (err) => {
+            setChatMessages((prev) => prev.slice(0, -1));
 
-        // Save system error message to database
-        try {
-          await saveSystemMessage(currentConversationId, `Error: ${errorMessage}`);
-        } catch (saveErr) {
-          console.error("Failed to save error message to database:", saveErr);
-        }
+            // Add error message as system message
+            const errorMessage = err.message || "An error occurred";
+            const systemErrorMsg: ChatMessage = {
+              type: "system",
+              content: `Error: ${errorMessage}`,
+              timestamp: new Date().toISOString(),
+            };
+            setChatMessages((prev) => [...prev, systemErrorMsg]);
 
-        toast({ variant: "destructive", title: "Error", description: err.message });
-      }
-    });
-  }, [
-    agent, organization, isPublic, chatMessages, conversationId, previousResponseId,
-    agentChatUser, isSendLoading, createConversationIfNeeded, sendMessageMutate,
-    setPreviousResponseId, setIsFirstInteraction, handleConversationCompletion, setChatMessages, toast, setConversationId
-  ]);
+            // Save system error message to database
+            try {
+              await saveSystemMessage(
+                currentConversationId,
+                `Error: ${errorMessage}`,
+              );
+            } catch (saveErr) {
+              console.error(
+                "Failed to save error message to database:",
+                saveErr,
+              );
+            }
 
-  const { canResetConversation, handleResetConversation: originalHandleReset } = useConversationReset(
-    agent, isPublic, isSendLoading || isFetchLoading, chatMessages, setChatMessages,
-    conversationId, setConversationId, setPreviousResponseId, setConversationState
+            toast({
+              variant: "destructive",
+              title: "Error",
+              description: err.message,
+            });
+          },
+        },
+      );
+    },
+    [
+      agent,
+      organization,
+      isPublic,
+      chatMessages,
+      conversationId,
+      previousResponseId,
+      agentChatUser,
+      isSendLoading,
+      createConversationIfNeeded,
+      sendMessageMutate,
+      setPreviousResponseId,
+      setIsFirstInteraction,
+      handleConversationCompletion,
+      setChatMessages,
+      toast,
+      setConversationId,
+    ],
   );
+
+  const { canResetConversation, handleResetConversation: originalHandleReset } =
+    useConversationReset(
+      agent,
+      isPublic,
+      isSendLoading || isFetchLoading,
+      chatMessages,
+      setChatMessages,
+      conversationId,
+      setConversationId,
+      setPreviousResponseId,
+      setConversationState,
+    );
 
   // Wrap the reset function to also clear persistence data
   const handleResetConversation = useCallback(() => {
@@ -366,12 +481,12 @@ export const ChatProvider = ({
     setChatMessages([]);
 
     // Since this is a complete reset, we'll also reset the conversation state
-    setConversationState('open');
+    setConversationState("open");
 
     // Call the original reset function for any other cleanup
     originalHandleReset();
 
-    console.log('[CHAT CONTEXT] Conversation reset - all data cleared');
+    console.log("[CHAT CONTEXT] Conversation reset - all data cleared");
   }, [
     originalHandleReset,
     isPublic,
@@ -381,14 +496,14 @@ export const ChatProvider = ({
     setIsFirstInteraction,
     setHasDisplayedWelcome,
     setChatMessages,
-    setConversationState
+    setConversationState,
   ]);
 
   useConversationAutoClose({
     messages: chatMessages,
     conversationId,
     conversationState,
-    setConversationState
+    setConversationState,
   });
 
   const { handleCloseConversation } = useConversationClosing(
@@ -396,14 +511,14 @@ export const ChatProvider = ({
     setChatMessages,
     setConversationState,
     agent.id,
-    onError
+    onError,
   );
 
   const { handleReopenConversation } = useConversationReopening(
     conversationId,
     setChatMessages,
     setConversationState,
-    onError
+    onError,
   );
 
   const isLoading = isSendLoading;
@@ -419,9 +534,9 @@ export const ChatProvider = ({
     ) {
       setHasDisplayedWelcome(true);
       const welcomeMsg: ChatMessage = {
-        type: 'agent',
+        type: "agent",
         content: agent.welcome_message,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       };
       setChatMessages([welcomeMsg]);
       setIsFirstInteraction(false);
@@ -438,32 +553,42 @@ export const ChatProvider = ({
     agentChatUser,
     setHasDisplayedWelcome,
     setChatMessages,
-    setIsFirstInteraction
+    setIsFirstInteraction,
   ]);
 
   React.useEffect(() => {
     console.log("ChatContext state:", {
       isFirstInteraction,
-      userInfo: userInfo ? 'provided' : 'not provided',
-      agentChatUser: agentChatUser ? agentChatUser.id : 'not set',
+      userInfo: userInfo ? "provided" : "not provided",
+      agentChatUser: agentChatUser ? agentChatUser.id : "not set",
       conversationId,
       messageCount: chatMessages.length,
       hasDisplayedWelcome,
-      agentWelcomeMessage: agent?.welcome_message ? 'set' : 'not set',
-      conversationState
+      agentWelcomeMessage: agent?.welcome_message ? "set" : "not set",
+      conversationState,
     });
-  }, [isFirstInteraction, userInfo, agentChatUser, conversationId, chatMessages.length, hasDisplayedWelcome, agent, conversationState]);
+  }, [
+    isFirstInteraction,
+    userInfo,
+    agentChatUser,
+    conversationId,
+    chatMessages.length,
+    hasDisplayedWelcome,
+    agent,
+    conversationState,
+  ]);
 
   const [debugMode, setDebugMode] = useState(false);
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const debug = localStorage.getItem('debug') === 'true';
+    if (typeof window !== "undefined") {
+      const debug = localStorage.getItem("debug") === "true";
       setDebugMode(debug);
     }
   }, []);
 
-  const effectiveBrandColor = organization?.brand_color || brandColor || "#060520";
+  const effectiveBrandColor =
+    organization?.brand_color || brandColor || "#060520";
 
   const contextValue: ChatContextType = {
     agent,
@@ -493,21 +618,29 @@ export const ChatProvider = ({
     setCalendlyMeta,
     hasMoreMessages,
     loadMoreMessages,
-    isLoadingMore
+    isLoadingMore,
   };
 
   // Store conversation ID in localStorage when it changes
   useEffect(() => {
     if (conversationId && isPublic && agent?.public_id) {
-      console.log(`[CHAT CONTEXT] Storing conversationId ${conversationId} for agent ${agent.public_id}`);
-      chatPersistenceService.storeConversationId(agent.public_id, conversationId);
+      console.log(
+        `[CHAT CONTEXT] Storing conversationId ${conversationId} for agent ${agent.public_id}`,
+      );
+      chatPersistenceService.storeConversationId(
+        agent.public_id,
+        conversationId,
+      );
     }
   }, [conversationId, isPublic, agent?.public_id]);
 
   // Initialize conversation state from fetched conversation
   useEffect(() => {
     if (fetchedConversation?.state) {
-      console.log('[CHAT CONTEXT] Setting conversation state from fetched conversation:', fetchedConversation.state);
+      console.log(
+        "[CHAT CONTEXT] Setting conversation state from fetched conversation:",
+        fetchedConversation.state,
+      );
       setConversationState(fetchedConversation.state);
     }
   }, [fetchedConversation?.state, setConversationState]);

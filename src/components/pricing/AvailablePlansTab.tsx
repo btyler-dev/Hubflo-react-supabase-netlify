@@ -1,5 +1,12 @@
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Check, Loader2, X, ShieldCheck } from "lucide-react";
 import { Plan, Organization } from "@/types/supabase";
 
@@ -13,12 +20,16 @@ interface AvailablePlansTabProps {
   showGuarantee?: boolean; // Option to show money-back guarantee text
 }
 
-const renderFeature = (hasFeature: boolean, text: string, hideRedX: boolean = false) => {
+const renderFeature = (
+  hasFeature: boolean,
+  text: string,
+  hideRedX: boolean = false,
+) => {
   // If hideRedX is true and feature is not available, don't render the feature at all
   if (hideRedX && !hasFeature) {
     return null;
   }
-  
+
   return (
     <li className="flex items-start">
       {hasFeature ? (
@@ -26,18 +37,25 @@ const renderFeature = (hasFeature: boolean, text: string, hideRedX: boolean = fa
       ) : (
         <X className="h-4 w-4 sm:h-5 sm:w-5 text-red-500 mr-2 flex-shrink-0 mt-0.5" />
       )}
-      <span className={`text-sm sm:text-base ${!hasFeature ? 'text-gray-500' : ''}`}>{text}</span>
+      <span
+        className={`text-sm sm:text-base ${!hasFeature ? "text-gray-500" : ""}`}
+      >
+        {text}
+      </span>
     </li>
   );
 };
 
 // Helper function to get custom descriptions
-const getCustomDescription = (planName: string, originalDescription: string): string => {
+const getCustomDescription = (
+  planName: string,
+  originalDescription: string,
+): string => {
   const lowerName = planName.toLowerCase();
-  if (lowerName.includes('starter')) {
+  if (lowerName.includes("starter")) {
     return "All the basics to get started";
   }
-  if (lowerName.includes('pro')) {
+  if (lowerName.includes("pro")) {
     return "Smarter agents. More conversations.";
   }
   return originalDescription;
@@ -45,39 +63,47 @@ const getCustomDescription = (planName: string, originalDescription: string): st
 
 // Helper function to determine if a plan is starter (based on name or other criteria)
 const isStarterPlan = (plan: Plan): boolean => {
-  return plan.name.toLowerCase().includes('starter') || plan.monthly_price === 0;
+  return (
+    plan.name.toLowerCase().includes("starter") || plan.monthly_price === 0
+  );
 };
 
-const AvailablePlansTab = ({ 
-  plans, 
-  organization, 
-  processing, 
-  onSubscribe, 
+const AvailablePlansTab = ({
+  plans,
+  organization,
+  processing,
+  onSubscribe,
   hideRedX = false,
   hiddenPlans = [],
-  showGuarantee = false
+  showGuarantee = false,
 }: AvailablePlansTabProps) => {
   // Filter out Business+ plan for now (will enable later) and any additional hidden plans
-  const filteredPlans = plans.filter(plan => {
-    const isBusinessPlus = plan.name.toLowerCase().includes('business+') || 
-                          plan.name.toLowerCase().includes('business plus');
-    const isHiddenPlan = hiddenPlans.some(hiddenPlan => 
-      plan.name.toLowerCase().includes(hiddenPlan.toLowerCase())
+  const filteredPlans = plans.filter((plan) => {
+    const isBusinessPlus =
+      plan.name.toLowerCase().includes("business+") ||
+      plan.name.toLowerCase().includes("business plus");
+    const isHiddenPlan = hiddenPlans.some((hiddenPlan) =>
+      plan.name.toLowerCase().includes(hiddenPlan.toLowerCase()),
     );
     return !isBusinessPlus && !isHiddenPlan;
   });
 
   // Determine grid columns based on number of plans
-  const gridCols = filteredPlans.length === 2 ? 'lg:grid-cols-2' : 'lg:grid-cols-3';
-  const maxWidth = filteredPlans.length === 2 ? 'max-w-4xl mx-auto' : '';
+  const gridCols =
+    filteredPlans.length === 2 ? "lg:grid-cols-2" : "lg:grid-cols-3";
+  const maxWidth = filteredPlans.length === 2 ? "max-w-4xl mx-auto" : "";
 
   return (
-    <div className={`grid grid-cols-1 gap-4 sm:gap-6 md:gap-8 md:grid-cols-2 ${gridCols} ${maxWidth} mb-4`}>
+    <div
+      className={`grid grid-cols-1 gap-4 sm:gap-6 md:gap-8 md:grid-cols-2 ${gridCols} ${maxWidth} mb-4`}
+    >
       {filteredPlans.map((plan) => (
         <Card
           key={plan.id}
           className={`flex flex-col relative bg-white rounded-3xl shadow-sm border border-gray-100 ${
-            organization?.plan_id === plan.id ? 'ring-2 ring-primary border-primary' : ''
+            organization?.plan_id === plan.id
+              ? "ring-2 ring-primary border-primary"
+              : ""
           }`}
         >
           {organization?.plan_id === plan.id && (
@@ -86,29 +112,43 @@ const AvailablePlansTab = ({
             </div>
           )}
           <CardHeader className="p-4 sm:p-6">
-            <CardTitle className="text-xl sm:text-2xl font-bold">{plan.name}</CardTitle>
+            <CardTitle className="text-xl sm:text-2xl font-bold">
+              {plan.name}
+            </CardTitle>
             <div className="mt-3 sm:mt-4 flex items-baseline">
-              <span className="text-3xl sm:text-4xl font-bold tracking-tight" style={{ color: '#8aa3d9' }}>${plan.monthly_price}</span>
-              <span className="ml-1 text-lg sm:text-xl text-gray-500">/month</span>
+              <span
+                className="text-3xl sm:text-4xl font-bold tracking-tight"
+                style={{ color: "#8aa3d9" }}
+              >
+                ${plan.monthly_price}
+              </span>
+              <span className="ml-1 text-lg sm:text-xl text-gray-500">
+                /month
+              </span>
             </div>
-            <CardDescription className="mt-3 sm:mt-4 text-sm sm:text-base" style={{ marginBottom: '1.5rem' }}>{getCustomDescription(plan.name, plan.description)}</CardDescription>
-            
+            <CardDescription
+              className="mt-3 sm:mt-4 text-sm sm:text-base"
+              style={{ marginBottom: "1.5rem" }}
+            >
+              {getCustomDescription(plan.name, plan.description)}
+            </CardDescription>
+
             {/* Subscribe button moved here, right after description */}
-            <div style={{ marginTop: '0.5rem' }}>
+            <div style={{ marginTop: "0.5rem" }}>
               <Button
                 className="w-full text-sm sm:text-base"
                 size="lg"
                 onClick={() => onSubscribe(plan.id)}
                 disabled={processing || organization?.plan_id === plan.id}
-                style={{ backgroundColor: '#8aa3d9', borderColor: '#8aa3d9' }}
+                style={{ backgroundColor: "#8aa3d9", borderColor: "#8aa3d9" }}
                 onMouseEnter={(e) => {
                   if (!processing && organization?.plan_id !== plan.id) {
-                    e.currentTarget.style.backgroundColor = '#7691d1';
+                    e.currentTarget.style.backgroundColor = "#7691d1";
                   }
                 }}
                 onMouseLeave={(e) => {
                   if (!processing && organization?.plan_id !== plan.id) {
-                    e.currentTarget.style.backgroundColor = '#8aa3d9';
+                    e.currentTarget.style.backgroundColor = "#8aa3d9";
                   }
                 }}
               >
@@ -118,17 +158,22 @@ const AvailablePlansTab = ({
                     Processing...
                   </>
                 ) : organization?.plan_id === plan.id ? (
-                  'Current Plan'
+                  "Current Plan"
                 ) : (
-                  'Subscribe'
+                  "Subscribe"
                 )}
               </Button>
-              
+
               {/* Money-back guarantee text - only show if showGuarantee prop is true */}
               {showGuarantee && (
                 <div className="flex items-center justify-center mt-2">
-                  <ShieldCheck className="h-3 w-3 sm:h-4 sm:w-4 mr-1" style={{ color: '#8aa3d9' }} />
-                  <span className="text-xs sm:text-sm text-gray-500">Full 14 days money back guarantee</span>
+                  <ShieldCheck
+                    className="h-3 w-3 sm:h-4 sm:w-4 mr-1"
+                    style={{ color: "#8aa3d9" }}
+                  />
+                  <span className="text-xs sm:text-sm text-gray-500">
+                    Full 14 days money back guarantee
+                  </span>
                 </div>
               )}
             </div>
@@ -140,9 +185,9 @@ const AvailablePlansTab = ({
                 plan.features.max_active_agents === null ||
                   plan.features.max_active_agents > 0,
                 `${plan.features.max_active_agents === null ? "Unlimited" : plan.features.max_active_agents} Active Agents`,
-                hideRedX
+                hideRedX,
               )}
-              
+
               {/* Conversations per Month */}
               {renderFeature(
                 plan.features.max_conversations_per_month === null ||
@@ -152,51 +197,67 @@ const AvailablePlansTab = ({
                     ? "Unlimited"
                     : plan.features.max_conversations_per_month.toLocaleString()
                 } Conversations/Month`,
-                hideRedX
+                hideRedX,
               )}
-              
+
               {/* Training with Files & Text Snippets - Available on all plans */}
-              {renderFeature(true, "Train agents with files & text snippets", hideRedX)}
-              
+              {renderFeature(
+                true,
+                "Train agents with files & text snippets",
+                hideRedX,
+              )}
+
               {/* Files & Storage Combined */}
               {renderFeature(
-                true, 
+                true,
                 `Up to ${plan.features.max_files} files (Max ${plan.features.max_storage_mb}MB)`,
-                hideRedX
+                hideRedX,
               )}
-              
+
               {/* Train agents on any website - Available on all plans */}
               {renderFeature(true, "Train agents on any website", hideRedX)}
-              
+
               {/* Multi-language support */}
-              {renderFeature(plan.features.can_multi_language, "Multi-language support", hideRedX)}
-              
+              {renderFeature(
+                plan.features.can_multi_language,
+                "Multi-language support",
+                hideRedX,
+              )}
+
               {/* Google/Site Search - Not available on Starter */}
               {renderFeature(
-                plan.name.toLowerCase() !== 'starter', 
+                plan.name.toLowerCase() !== "starter",
                 "Agents can search Google or any site",
-                hideRedX
+                hideRedX,
               )}
-              
+
               {/* Connect to 5,000+ tools - Not available on Starter */}
               {renderFeature(
-                plan.name.toLowerCase() !== 'starter', 
+                plan.name.toLowerCase() !== "starter",
                 "Connect to 5,000+ tools",
-                hideRedX
+                hideRedX,
               )}
-              
+
               {/* Calendly integration - Not available on Starter */}
               {renderFeature(
-                plan.name.toLowerCase() !== 'starter', 
+                plan.name.toLowerCase() !== "starter",
                 "Calendly integration",
-                hideRedX
+                hideRedX,
               )}
-              
+
               {/* Collect custom information - Moved to bottom */}
-              {renderFeature(plan.features.can_collect_phone, "Collect custom information before a conversation starts", hideRedX)}
-              
+              {renderFeature(
+                plan.features.can_collect_phone,
+                "Collect custom information before a conversation starts",
+                hideRedX,
+              )}
+
               {/* Remove branding */}
-              {renderFeature(plan.features.can_remove_powered_by, "Remove \"Powered by Hubflo\"", hideRedX)}
+              {renderFeature(
+                plan.features.can_remove_powered_by,
+                'Remove "Powered by Hubflo"',
+                hideRedX,
+              )}
             </ul>
           </CardContent>
         </Card>
@@ -205,4 +266,4 @@ const AvailablePlansTab = ({
   );
 };
 
-export default AvailablePlansTab; 
+export default AvailablePlansTab;

@@ -3,7 +3,14 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Card, CardContent } from "@/components/ui/card";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -73,18 +80,23 @@ const AgentPostChatTab = ({ agent, updateAgent }: AgentPostChatTabProps) => {
       const webhookData = webhookForm.getValues();
       const thankYouData = thankYouForm.getValues();
       const autoCloseData = autoCloseForm.getValues();
-      
-      const data = { ...emailData, ...webhookData, ...thankYouData, ...autoCloseData };
-      
+
+      const data = {
+        ...emailData,
+        ...webhookData,
+        ...thankYouData,
+        ...autoCloseData,
+      };
+
       // Check if there are actual changes before updating
-      const hasChanges = Object.entries(data).some(([key, value]) => 
-        agent[key] !== value
+      const hasChanges = Object.entries(data).some(
+        ([key, value]) => agent[key] !== value,
       );
-      
+
       if (!hasChanges) {
         return; // Skip update if no changes detected
       }
-      
+
       return await updateAgent(data);
     },
     successMessage: "Post chat settings saved automatically",
@@ -97,7 +109,7 @@ const AgentPostChatTab = ({ agent, updateAgent }: AgentPostChatTabProps) => {
     const webhookSubscription = webhookForm.watch(() => setDirty());
     const thankYouSubscription = thankYouForm.watch(() => setDirty());
     const autoCloseSubscription = autoCloseForm.watch(() => setDirty());
-    
+
     return () => {
       emailSubscription.unsubscribe();
       webhookSubscription.unsubscribe();
@@ -111,11 +123,11 @@ const AgentPostChatTab = ({ agent, updateAgent }: AgentPostChatTabProps) => {
       {/* Notifications Section */}
       <Card className="border rounded-2xl">
         <CardContent className="p-5">
-          <SectionHeader 
-            icon={<Mail className="h-5 w-5" />} 
-            title="Notifications" 
+          <SectionHeader
+            icon={<Mail className="h-5 w-5" />}
+            title="Notifications"
           />
-          
+
           <div className="space-y-4">
             <Form {...emailForm}>
               <form className="space-y-4">
@@ -136,7 +148,8 @@ const AgentPostChatTab = ({ agent, updateAgent }: AgentPostChatTabProps) => {
                         />
                       </FormControl>
                       <p className="text-xs text-gray-500 mt-2">
-                        Receive email notifications when users interact with your agent.
+                        Receive email notifications when users interact with
+                        your agent.
                       </p>
                       <FormMessage />
                     </FormItem>
@@ -144,7 +157,7 @@ const AgentPostChatTab = ({ agent, updateAgent }: AgentPostChatTabProps) => {
                 />
               </form>
             </Form>
-            
+
             <Form {...webhookForm}>
               <form className="space-y-4">
                 <FormField
@@ -179,11 +192,11 @@ const AgentPostChatTab = ({ agent, updateAgent }: AgentPostChatTabProps) => {
       {/* Conversation Ending Section */}
       <Card className="border rounded-2xl">
         <CardContent className="p-5">
-          <SectionHeader 
-            icon={<MessageCircle className="h-5 w-5" />} 
-            title="Conversation Ending" 
+          <SectionHeader
+            icon={<MessageCircle className="h-5 w-5" />}
+            title="Conversation Ending"
           />
-          
+
           <div className="space-y-4">
             <Form {...thankYouForm}>
               <form className="space-y-4">
@@ -212,7 +225,7 @@ const AgentPostChatTab = ({ agent, updateAgent }: AgentPostChatTabProps) => {
                 />
               </form>
             </Form>
-            
+
             <Form {...autoCloseForm}>
               <form className="space-y-4">
                 <FormField
@@ -255,4 +268,4 @@ const AgentPostChatTab = ({ agent, updateAgent }: AgentPostChatTabProps) => {
   );
 };
 
-export default AgentPostChatTab; 
+export default AgentPostChatTab;

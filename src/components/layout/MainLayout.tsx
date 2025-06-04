@@ -1,16 +1,23 @@
 import { useAuth } from "@/contexts/AuthContext";
-import { SidebarProvider, SidebarInset, SidebarRail, SidebarTrigger } from "@/components/ui/sidebar";
+import {
+  SidebarProvider,
+  SidebarInset,
+  SidebarRail,
+  SidebarTrigger,
+} from "@/components/ui/sidebar";
 import AppSidebar from "@/components/layout/AppSidebar";
 
 const MainLayout = ({ children }: { children: React.ReactNode }) => {
   return (
     <SidebarProvider>
-      <div 
+      <div
         className="flex h-screen w-full bg-white overflow-hidden"
-        style={{
-          "--sidebar-width": "95px",
-          "--sidebar-width-icon": "95px",
-        } as React.CSSProperties}
+        style={
+          {
+            "--sidebar-width": "95px",
+            "--sidebar-width-icon": "95px",
+          } as React.CSSProperties
+        }
       >
         <AppSidebar />
         <SidebarRail />

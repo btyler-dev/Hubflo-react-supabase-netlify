@@ -1,6 +1,13 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
 import { useEffect } from "react";
 import { useAutoSave } from "@/hooks/useAutoSave";
@@ -20,7 +27,11 @@ type GeneralInstructionsFormProps = {
   smallerHeight?: boolean;
 };
 
-const GeneralInstructionsForm = ({ agent, updateAgent, smallerHeight = false }: GeneralInstructionsFormProps) => {
+const GeneralInstructionsForm = ({
+  agent,
+  updateAgent,
+  smallerHeight = false,
+}: GeneralInstructionsFormProps) => {
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -32,7 +43,7 @@ const GeneralInstructionsForm = ({ agent, updateAgent, smallerHeight = false }: 
   const { isSaving, setDirty } = useAutoSave({
     onSave: async () => {
       const data = form.getValues();
-      const updateData = smallerHeight 
+      const updateData = smallerHeight
         ? { instructions: data.instructions } // Only update instructions if smaller height
         : {
             instructions: data.instructions,
@@ -49,7 +60,7 @@ const GeneralInstructionsForm = ({ agent, updateAgent, smallerHeight = false }: 
     const subscription = form.watch(() => {
       setDirty();
     });
-    
+
     return () => subscription.unsubscribe();
   }, [form, setDirty]);
 
@@ -63,7 +74,9 @@ const GeneralInstructionsForm = ({ agent, updateAgent, smallerHeight = false }: 
           name="instructions"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-sm font-normal text-gray-700">Instructions</FormLabel>
+              <FormLabel className="text-sm font-normal text-gray-700">
+                Instructions
+              </FormLabel>
               <FormControl>
                 <Textarea
                   placeholder="Enter specific instructions for your agent"
@@ -83,7 +96,9 @@ const GeneralInstructionsForm = ({ agent, updateAgent, smallerHeight = false }: 
             name="restrictions"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-sm font-normal text-gray-700">Restrictions</FormLabel>
+                <FormLabel className="text-sm font-normal text-gray-700">
+                  Restrictions
+                </FormLabel>
                 <FormControl>
                   <Textarea
                     placeholder="Enter restrictions for your agent"

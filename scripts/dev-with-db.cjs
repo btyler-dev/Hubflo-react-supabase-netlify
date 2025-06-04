@@ -58,31 +58,21 @@ async function startSupabase() {
 async function testConnections() {
   log("Testing database connections...", "step");
 
-  // Test database connection via Supabase CLI
+  // Test API connection first (simpler and more reliable)
   try {
-    execSync('supabase db --local --command "SELECT 1;"', {
-      encoding: "utf8",
-      timeout: 5000,
-      stdio: "pipe",
-    });
+    const testScript = `
+      fetch('${CONFIG.LOCAL_API_URL}/rest/v1/', {
+        headers: {
+          'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0'
+        }
+      }).then(r => process.exit(r.status === 200 || r.status === 401 ? 0 : 1))
+        .catch(e => process.exit(1));
+    `;
+    execSync(`node -e "${testScript}"`, { timeout: 5000, stdio: "pipe" });
     log("Database connection: OK", "success");
   } catch (error) {
-    // Fallback to API test
-    try {
-      const testScript = `
-        fetch('${CONFIG.LOCAL_API_URL}/rest/v1/', {
-          headers: {
-            'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0'
-          }
-        }).then(r => process.exit(r.status === 200 || r.status === 401 ? 0 : 1))
-          .catch(e => process.exit(1));
-      `;
-      execSync(`node -e "${testScript}"`, { timeout: 5000, stdio: "pipe" });
-      log("Database connection via API: OK", "success");
-    } catch (apiError) {
-      log("Database connection: FAILED", "error");
-      return false;
-    }
+    log("Database connection: FAILED", "error");
+    return false;
   }
 
   // Test API connection
@@ -139,15 +129,83 @@ async function checkEnvironment() {
   return true;
 }
 
-async function runDatabaseSetup() {
-  log("Running database setup...", "step");
+async function checkDatabaseHealth() {
+  log("Checking database health (triggers and functions)...", "step");
+
   try {
-    execSync("npm run db:setup", { stdio: "inherit", timeout: 120000 });
-    log("Database setup completed", "success");
+    // Check for critical triggers and functions
+    const healthCheck = `
+      SELECT 
+        (SELECT COUNT(*) FROM pg_trigger t 
+         JOIN pg_class c ON t.tgrelid = c.oid 
+         JOIN pg_namespace n ON c.relnamespace = n.oid 
+         WHERE t.tgname = 'on_auth_user_created' 
+         AND n.nspname = 'auth' 
+         AND c.relname = 'users'
+         AND NOT t.tgisinternal) as auth_trigger_count,
+        
+        (SELECT COUNT(*) FROM pg_proc p
+         JOIN pg_namespace n ON p.pronamespace = n.oid
+         WHERE p.proname = 'handle_new_user' 
+         AND n.nspname = 'public') as handle_new_user_count,
+         
+        (SELECT COUNT(*) FROM pg_proc p
+         JOIN pg_namespace n ON p.pronamespace = n.oid
+         WHERE p.proname = 'create_org_on_user_creation' 
+         AND n.nspname = 'public') as create_org_function_count;
+    `;
+
+    const result = execSync(
+      `docker exec -i supabase_db_gvaimfxjrywshlnkxrbi psql -U postgres -d postgres -t -c "${healthCheck.replace(/\n/g, " ")}"`,
+      { encoding: "utf8", timeout: 10000, stdio: "pipe" }
+    );
+
+    const [authTrigger, handleNewUser, createOrgFunction] = result
+      .trim()
+      .split("|")
+      .map((s) => parseInt(s.trim()));
+
+    const issues = [];
+    if (authTrigger === 0)
+      issues.push("❌ Missing auth.users trigger (on_auth_user_created)");
+    if (handleNewUser === 0)
+      issues.push("❌ Missing handle_new_user() function");
+    if (createOrgFunction === 0)
+      issues.push("❌ Missing create_org_on_user_creation() function");
+
+    if (issues.length > 0) {
+      log("Database health check FAILED:", "error");
+      issues.forEach((issue) => console.log(`  ${issue}`));
+      return { healthy: false, issues };
+    }
+
+    log(
+      "Database health check: OK (all critical triggers/functions present)",
+      "success"
+    );
+    return { healthy: true, issues: [] };
+  } catch (error) {
+    log("Database health check failed to run", "warning");
+    return { healthy: false, issues: ["Could not connect to database"] };
+  }
+}
+
+async function runSmartDatabaseSync() {
+  log("Running smart database sync (checks for differences first)...", "step");
+  try {
+    execSync("npm run db:sync:smart", { stdio: "inherit", timeout: 120000 });
+    log("Smart database sync completed", "success");
     return true;
   } catch (error) {
-    log("Database setup failed, continuing anyway...", "warning");
-    return false;
+    log("Smart sync failed, falling back to basic setup...", "warning");
+    try {
+      execSync("npm run db:setup", { stdio: "inherit", timeout: 120000 });
+      log("Fallback database setup completed", "success");
+      return true;
+    } catch (fallbackError) {
+      log("Database setup failed, continuing anyway...", "warning");
+      return false;
+    }
   }
 }
 
@@ -251,7 +309,7 @@ async function main() {
     const connectionsOk = await testConnections();
     if (!connectionsOk) {
       log("Connection tests failed. Running database setup...", "warning");
-      await runDatabaseSetup();
+      await runSmartDatabaseSync();
 
       // Re-test connections
       const retryOk = await testConnections();
@@ -260,6 +318,58 @@ async function main() {
           "Database connections still failing. Starting dev server anyway...",
           "warning"
         );
+      }
+    } else {
+      // Step 3.5: Check database health (triggers and functions)
+      const healthCheck = await checkDatabaseHealth();
+      if (!healthCheck.healthy) {
+        console.log("\n" + "⚠️ ".repeat(25));
+        log("🚨 DATABASE SETUP REQUIRED 🚨", "error");
+        console.log("⚠️ ".repeat(25));
+        console.log("\n❌ Your database is missing critical components:");
+        healthCheck.issues.forEach((issue) => console.log(`   ${issue}`));
+        console.log("\n🔧 ATTEMPTING AUTO-FIX with smart sync...");
+        console.log("💡 This will only update what's needed (fast!)");
+
+        // Try to auto-fix with smart sync
+        const autoFixSuccess = await runSmartDatabaseSync();
+        if (autoFixSuccess) {
+          // Re-check health after auto-fix
+          const retryHealthCheck = await checkDatabaseHealth();
+          if (retryHealthCheck.healthy) {
+            log("✅ Auto-fix successful! Database is now healthy.", "success");
+          } else {
+            console.log("\n❌ Auto-fix failed. Manual setup required:");
+            console.log(
+              "   npm run db:setup:dev     # Complete setup (recommended)"
+            );
+            console.log("   npm run db:sync:smart    # Smart sync");
+            console.log(
+              "\n💡 Without them, user signup, profiles, and organizations won't work!"
+            );
+            console.log("⚠️ ".repeat(25));
+            console.log(
+              "🛑 STOPPING DEVELOPMENT SERVER - Please run setup manually"
+            );
+            console.log("⚠️ ".repeat(25));
+            process.exit(1);
+          }
+        } else {
+          console.log("\n❌ Auto-fix failed. Manual setup required:");
+          console.log(
+            "   npm run db:setup:dev     # Complete setup (recommended)"
+          );
+          console.log("   npm run db:sync:smart    # Smart sync");
+          console.log(
+            "\n💡 Without them, user signup, profiles, and organizations won't work!"
+          );
+          console.log("⚠️ ".repeat(25));
+          console.log(
+            "🛑 STOPPING DEVELOPMENT SERVER - Please run setup manually"
+          );
+          console.log("⚠️ ".repeat(25));
+          process.exit(1);
+        }
       }
     }
 
@@ -278,6 +388,7 @@ async function main() {
     console.log(
       "  npm run db:sync:full         - Full remote sync (schema + data)"
     );
+    console.log("  npm run db:sync:data         - Sync all data from remote");
     console.log("  npm run db:studio            - Open Supabase Studio");
     console.log("\n" + "=".repeat(50));
 
