@@ -19,6 +19,7 @@ import {
   ChevronRight,
   SearchIcon,
   Bot,
+  User,
 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
@@ -48,7 +49,6 @@ const navItems = [
 const settingsItems = [
   { to: "/settings/general", label: "General", icon: Cog },
   { to: "/settings/appearance", label: "Appearance", icon: Palette },
-  { to: "/pricing", label: "Subscription", icon: CreditCard },
 ];
 
 // Super Admin navigation items
@@ -102,6 +102,9 @@ const AppSidebar = () => {
   // Check if we're in the super-admin section
   const isSuperAdminSection = location.pathname.startsWith("/super-admin");
 
+  // Check if we're in the settings section to keep settings menu open
+  const isSettingsSection = location.pathname.startsWith("/settings/");
+
   const getOrgInitials = (name: string) => {
     if (!name) return "FA";
     return name
@@ -117,6 +120,10 @@ const AppSidebar = () => {
     navigate("/login");
   };
 
+  const handleAvatarClick = () => {
+    navigate("/settings/account");
+  };
+
   const renderRegularNavigation = () => (
     <>
       <SidebarGroup>
@@ -127,25 +134,16 @@ const AppSidebar = () => {
               <SidebarMenuButton
                 asChild
                 isActive={isActive(item.to)}
-                className={
-                  item.showLabel === false ? "h-12 w-12 mx-auto" : "h-16 w-full"
-                }
+                className="h-16 w-full"
               >
                 <Link
                   to={item.to}
-                  className={
-                    item.showLabel === false
-                      ? "flex items-center justify-center w-full h-full rounded-lg"
-                      : "flex flex-col items-center justify-center w-full h-full py-2"
-                  }
+                  className="flex flex-col items-center justify-center w-full h-full py-2"
                 >
                   <item.icon style={{ width: "1.2rem", height: "1.2rem" }} />
-                  {item.showLabel !== false && (
-                    <span className="text-[10px] mt-0.5 text-center leading-tight">
-                      {item.label}
-                    </span>
-                  )}
-
+                  <span className="text-[10px] mt-0.5 text-center leading-tight">
+                    {item.label}
+                  </span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -164,7 +162,7 @@ const AppSidebar = () => {
             </SidebarMenuButton>
           </SidebarMenuItem>
 
-          {settingsOpen && (
+          {(settingsOpen || isSettingsSection) && (
             <SidebarMenuSub className="mx-0 px-0 space-y-2 mt-3 border-l-0">
               {settingsItems.map((item) => (
                 <SidebarMenuSubItem key={item.to}>
@@ -311,9 +309,13 @@ const AppSidebar = () => {
         <SidebarFooter>
           <div className="px-2 py-3 flex flex-col items-center justify-center space-y-3">
             <div className="flex flex-col items-center">
-              <div className="w-10 h-10 bg-gray-700 rounded-full flex items-center justify-center text-white text-sm font-medium cursor-pointer">
+              <button
+                onClick={handleAvatarClick}
+                className="w-10 h-10 bg-gray-700 rounded-full flex items-center justify-center text-white text-sm font-medium cursor-pointer hover:bg-gray-600 transition-colors"
+                title="Go to Account Settings"
+              >
                 {getOrgInitials(organization?.name || "")}
-              </div>
+              </button>
               <span className="text-[9px] mt-1 text-center leading-tight text-gray-400 max-w-[80px]">
                 {organization?.name || ""}
               </span>
@@ -322,6 +324,7 @@ const AppSidebar = () => {
               <button
                 onClick={handleSignOut}
                 className="text-sidebar-foreground/70 hover:text-sidebar-foreground p-2"
+                title="Sign Out"
               >
                 <LogOut style={{ width: "1.2rem", height: "1.2rem" }} />
               </button>
