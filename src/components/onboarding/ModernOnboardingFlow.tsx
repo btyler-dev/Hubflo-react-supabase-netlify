@@ -121,6 +121,132 @@ export function ModernOnboardingFlow() {
   // Store current preview URL for proper cleanup
   const currentPreviewUrl = useRef<string | null>(null);
 
+  // Modular validation functions
+  const validateWelcomeForm = (data: { firstName: string; lastName: string; organizationName: string }) => {
+    return data.firstName.trim() && data.lastName.trim() && data.organizationName.trim();
+  };
+
+  const validateRequiredFields = (stepId: string, value: any) => {
+    switch (stepId) {
+      case "welcome":
+        return typeof value === "object" && validateWelcomeForm(value);
+      case "website":
+        return typeof value === "string" && value.trim().length > 0;
+      case "ai_pitch":
+        return !!aiPitchMessage;
+      default:
+        return true; // Other steps don't require validation
+    }
+  };
+
+  // Modular step handlers
+  const handleWelcomeFormSubmission = async (stepId: string, formData: { firstName: string; lastName: string; organizationName: string }) => {
+    if (!validateWelcomeForm(formData)) {
+      console.warn("All fields are required for welcome form");
+      return false;
+    }
+
+    if (welcomeSubmitting) {
+      console.log("Welcome form is already being submitted, ignoring duplicate request");
+      return false;
+    }
+
+    setWelcomeSubmitting(true);
+    setSubmissionStates(prev => ({ ...prev, [stepId]: true }));
+
+    try {
+      const newResponses = { ...responses, [stepId]: formData };
+      setResponses(newResponses);
+      await saveStepData(stepId, formData, newResponses);
+      return true;
+    } finally {
+      setWelcomeSubmitting(false);
+      setSubmissionStates(prev => ({ ...prev, [stepId]: false }));
+    }
+  };
+
+  const handleTextSubmission = async (stepId: string, textValue: string) => {
+    if (textSubmitting) {
+      console.log("Text form is already being submitted, ignoring duplicate request");
+      return false;
+    }
+
+    setTextSubmitting(true);
+    setSubmissionStates(prev => ({ ...prev, [stepId]: true }));
+
+    try {
+      const newResponses = { ...responses, [stepId]: textValue };
+      setResponses(newResponses);
+      await saveStepData(stepId, textValue, newResponses);
+      return true;
+    } finally {
+      setTextSubmitting(false);
+      setSubmissionStates(prev => ({ ...prev, [stepId]: false }));
+    }
+  };
+
+  const handleBrandingSubmission = async (stepId: string, brandingValue: any) => {
+    if (brandingSubmitting) {
+      console.log("Branding form is already being submitted, ignoring duplicate request");
+      return false;
+    }
+
+    setBrandingSubmitting(true);
+    setSubmissionStates(prev => ({ ...prev, [stepId]: true }));
+
+    try {
+      const newResponses = { ...responses, [stepId]: brandingValue };
+      setResponses(newResponses);
+      await saveStepData(stepId, brandingValue, newResponses);
+      return true;
+    } finally {
+      setBrandingSubmitting(false);
+      setSubmissionStates(prev => ({ ...prev, [stepId]: false }));
+    }
+  };
+
+  const handleAIPitchSubmission = async (stepId: string) => {
+    if (aiPitchSubmitting) {
+      console.log("AI pitch is already being submitted, ignoring duplicate request");
+      return false;
+    }
+
+    if (!aiPitchMessage) {
+      console.warn("AI pitch still generating – blocking advance");
+      return false;
+    }
+
+    setAiPitchSubmitting(true);
+    setSubmissionStates(prev => ({ ...prev, [stepId]: true }));
+
+    try {
+      if (aiPitchMessage && !responses.ai_pitch) {
+        const newResponses = { ...responses, ai_pitch: aiPitchMessage };
+        setResponses(newResponses);
+        await saveStepData(stepId, aiPitchMessage, newResponses);
+      } else {
+        await advanceToNextStep();
+      }
+      return true;
+    } finally {
+      setAiPitchSubmitting(false);
+      setSubmissionStates(prev => ({ ...prev, [stepId]: false }));
+    }
+  };
+
+  const handleGenericSubmission = async (stepId: string, value: any) => {
+    setSubmissionStates(prev => ({ ...prev, [stepId]: true }));
+
+    try {
+      const newResponses = { ...responses, [stepId]: value };
+      setResponses(newResponses);
+      await saveStepData(stepId, value, newResponses);
+      return true;
+    } finally {
+      setSubmissionStates(prev => ({ ...prev, [stepId]: false }));
+    }
+  };
+
   // Load industries on component mount
   useEffect(() => {
     const loadIndustries = async () => {
@@ -675,37 +801,8 @@ Ready to unlock the power of AI for your business? ✨`;
     // Handle welcome form input
     if (currentStep.type === "welcome-form" && typeof value === "object" && !Array.isArray(value)) {
       if ("continue" in value) {
-        // Guard against concurrent submissions
-        if (welcomeSubmitting) {
-          console.log("Welcome form is already being submitted, ignoring duplicate request");
-          return;
-        }
-        
-        // User clicked Continue button, validate and advance
-        const { firstName, lastName, organizationName } = welcomeForm;
-        if (!firstName.trim() || !lastName.trim() || !organizationName.trim()) {
-          // Handle validation error - could add toast notification here
-          console.warn("All fields are required for welcome form");
-          return;
-        }
-        
-        // Set submission guard
-        setWelcomeSubmitting(true);
-        setSubmissionStates(prev => ({ ...prev, [stepId]: true }));
-        
-        try {
-          // Save welcome form data
-          const valueToSave = { firstName, lastName, organizationName };
-          const newResponses = { ...responses, [stepId]: valueToSave };
-          setResponses(newResponses);
-          
-          // Save welcome data and advance
-          await saveStepData(stepId, valueToSave, newResponses);
-        } finally {
-          // Clear submission guards
-          setWelcomeSubmitting(false);
-          setSubmissionStates(prev => ({ ...prev, [stepId]: false }));
-        }
+        // User clicked Continue button - use modular handler
+        await handleWelcomeFormSubmission(stepId, welcomeForm);
         return;
       } else {
         // User is updating form fields - no guard needed for typing
@@ -736,29 +833,9 @@ Ready to unlock the power of AI for your business? ✨`;
       !Array.isArray(value) &&
       "continue" in value
     ) {
-      // Guard against concurrent submissions
-      if (textSubmitting) {
-        console.log("Text form is already being submitted, ignoring duplicate request");
-        return;
-      }
-
-      // Set submission guard
-      setTextSubmitting(true);
-      setSubmissionStates(prev => ({ ...prev, [stepId]: true }));
-
-      try {
-        // User clicked Continue button, advance with the textValue from the button
-        const valueToSave = "textValue" in value ? value.textValue : websiteText;
-        const newResponses = { ...responses, [stepId]: valueToSave };
-        setResponses(newResponses);
-
-        // Save website data and advance
-        await saveStepData(stepId, valueToSave, newResponses);
-      } finally {
-        // Clear submission guards
-        setTextSubmitting(false);
-        setSubmissionStates(prev => ({ ...prev, [stepId]: false }));
-      }
+      // User clicked Continue button - use modular handler
+      const textValue = "textValue" in value ? value.textValue : websiteText;
+      await handleTextSubmission(stepId, textValue);
       return;
     }
 
@@ -769,29 +846,8 @@ Ready to unlock the power of AI for your business? ✨`;
       !Array.isArray(value)
     ) {
       if ("continue" in value) {
-        // Guard against concurrent submissions
-        if (brandingSubmitting) {
-          console.log("Branding form is already being submitted, ignoring duplicate request");
-          return;
-        }
-
-        // Set submission guard
-        setBrandingSubmitting(true);
-        setSubmissionStates(prev => ({ ...prev, [stepId]: true }));
-
-        try {
-          // User clicked Continue button, advance with current brandingData
-          const valueToSave = brandingData;
-          const newResponses = { ...responses, [stepId]: valueToSave };
-          setResponses(newResponses);
-
-          // Save branding data and advance
-          await saveStepData(stepId, valueToSave, newResponses);
-        } finally {
-          // Clear submission guards
-          setBrandingSubmitting(false);
-          setSubmissionStates(prev => ({ ...prev, [stepId]: false }));
-        }
+        // User clicked Continue button - use modular handler
+        await handleBrandingSubmission(stepId, brandingData);
         return;
       } else {
         // User is updating branding data - no guard needed for UI updates
@@ -834,56 +890,14 @@ Ready to unlock the power of AI for your business? ✨`;
       }
     }
 
-    // Special-case ai-pitch: save the AI message and advance
+    // Special-case ai-pitch: use modular handler
     if (currentStep.type === "ai-pitch") {
-      // Guard against concurrent submissions
-      if (aiPitchSubmitting) {
-        console.log("AI pitch is already being submitted, ignoring duplicate request");
-        return;
-      }
-
-      // Guard against missing/empty aiPitchMessage
-      if (!aiPitchMessage) {
-        console.warn("AI pitch still generating – blocking advance");
-        return;
-      }
-
-      // Set submission guard
-      setAiPitchSubmitting(true);
-      setSubmissionStates(prev => ({ ...prev, [stepId]: true }));
-
-      try {
-        // Make sure ai_pitch is in responses before advancing
-        if (aiPitchMessage && !responses.ai_pitch) {
-          const newResponses = { ...responses, ai_pitch: aiPitchMessage };
-          setResponses(newResponses);
-          // Save the AI pitch message to database
-          await saveStepData(stepId, aiPitchMessage, newResponses);
-        } else {
-          // AI pitch already in responses, just advance
-          await advanceToNextStep();
-        }
-      } finally {
-        // Clear submission guards
-        setAiPitchSubmitting(false);
-        setSubmissionStates(prev => ({ ...prev, [stepId]: false }));
-      }
+      await handleAIPitchSubmission(stepId);
       return;
     }
 
-    // For other types (buttons, select), proceed with guard
-    setSubmissionStates(prev => ({ ...prev, [stepId]: true }));
-
-    try {
-      const newResponses = { ...responses, [stepId]: value };
-      setResponses(newResponses);
-
-      // Save data and advance
-      await saveStepData(stepId, value, newResponses);
-    } finally {
-      // Clear submission guard
-      setSubmissionStates(prev => ({ ...prev, [stepId]: false }));
-    }
+    // For other types (buttons, select), use generic handler
+    await handleGenericSubmission(stepId, value);
   };
 
   // Helper function to advance to next step without saving data
