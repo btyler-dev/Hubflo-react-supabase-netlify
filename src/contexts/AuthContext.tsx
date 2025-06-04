@@ -359,29 +359,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           location.state?.isNewUser ||
           isNewUser
         ) {
-          // Skip redirect logic if user is already on onboarding page and is a new user
-          // This prevents flashing when registration directly navigates to onboarding
-          if (isNewUser && currentPathNormalized === "/user-onboarding") {
+          // Skip redirect logic if we're currently on the registration page
+          // This prevents interference while registration is handling its own flow
+          if (currentPathNormalized === "/register") {
             console.log(
-              "[AuthContext] New user already on onboarding page, skipping redirect logic",
+              "[AuthContext] User on registration page, skipping redirect to let registration handle the flow",
             );
+            return;
+          }
 
-            // Clear the pending flag since we're already where we need to be
-            if (pendingNewUserRedirect) {
-              sessionStorage.removeItem("pendingNewUserRedirect");
-              console.log(
-                "[AuthContext] Cleared pendingNewUserRedirect flag (already on onboarding)",
-              );
-            }
+          // Also skip if there's any sign that registration is still in progress
+          const isRegistrationInProgress =
+            sessionStorage.getItem("registrationInProgress") === "true";
 
-            // Clear navigation state without causing additional navigation
-            if (isNewUserFromState) {
-              console.log(
-                "[AuthContext] Clearing navigation state (already on onboarding)",
-              );
-              // Use history.replaceState to clear the state without triggering navigation
-              window.history.replaceState(null, "", location.pathname);
-            }
+          if (isRegistrationInProgress) {
+            console.log(
+              "[AuthContext] Registration in progress, skipping redirect to prevent interference",
+            );
             return;
           }
 

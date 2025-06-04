@@ -19,6 +19,9 @@ enum RegistrationStep {
   CREATING_ORGANIZATION = "creating_organization",
   FINALIZING = "finalizing",
   WAITING_FOR_PROFILE_REFRESH = "waiting_for_profile_refresh",
+  WAITING_FOR_AUTH_CONTEXT = "waiting_for_auth_context",
+  PREPARING_ONBOARDING = "preparing_onboarding",
+  TAKING_A_BREATH = "taking_a_breath",
   COMPLETE = "complete",
   ERROR = "error",
 }
@@ -30,13 +33,35 @@ export function useRegisterForm() {
     RegistrationStep.INITIAL,
   );
   const [error, setError] = useState<string | null>(null);
-  const { signUp, refreshProfile } = useAuth();
+  const {
+    signUp,
+    refreshProfile,
+    user,
+    organization,
+    isLoading: authLoading,
+  } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
 
   // Generate loading messages based on current step
   const loadingMessages = () => {
     switch (currentStep) {
+      case RegistrationStep.CREATING_ACCOUNT:
+        return ["Creating your account..."];
+      case RegistrationStep.WAITING_FOR_SESSION:
+        return ["Setting up authentication..."];
+      case RegistrationStep.CREATING_ORGANIZATION:
+        return ["Creating your organization..."];
+      case RegistrationStep.FINALIZING:
+        return ["Finalizing setup..."];
+      case RegistrationStep.WAITING_FOR_PROFILE_REFRESH:
+        return ["Loading your profile..."];
+      case RegistrationStep.WAITING_FOR_AUTH_CONTEXT:
+        return ["Preparing your workspace..."];
+      case RegistrationStep.PREPARING_ONBOARDING:
+        return ["Almost ready..."];
+      case RegistrationStep.TAKING_A_BREATH:
+        return ["Getting ready..."];
       case RegistrationStep.ERROR:
         return ["Error encountered", error || "Something went wrong"];
       default:
@@ -53,8 +78,70 @@ export function useRegisterForm() {
     },
   });
 
+  // Function to wait for AuthContext to have all necessary data
+  const waitForAuthContextData = async (
+    expectedUserId: string,
+  ): Promise<void> => {
+    let retries = 0;
+    const maxRetries = 20; // Wait up to 10 seconds
+    const retryInterval = 500; // ms
+
+    const checkAuthData = async (): Promise<boolean> => {
+      console.log(
+        `[Registration] Checking AuthContext data, attempt ${retries + 1}/${maxRetries}`,
+        {
+          hasUser: !!user,
+          userId: user?.id,
+          expectedUserId,
+          hasOrganization: !!organization,
+          organizationId: organization?.id,
+          authLoading,
+        },
+      );
+
+      // Check if we have the user and it matches the expected user
+      if (!user || user.id !== expectedUserId) {
+        console.log("[Registration] User not loaded in AuthContext yet");
+        return false;
+      }
+
+      // Check if we have the organization
+      if (!organization) {
+        console.log(
+          "[Registration] Organization not loaded in AuthContext yet",
+        );
+        return false;
+      }
+
+      // Check if AuthContext is still loading
+      if (authLoading) {
+        console.log("[Registration] AuthContext still loading");
+        return false;
+      }
+
+      console.log("[Registration] AuthContext has all required data");
+      return true;
+    };
+
+    while (retries < maxRetries) {
+      if (await checkAuthData()) {
+        return;
+      }
+
+      retries++;
+      await new Promise((resolve) => setTimeout(resolve, retryInterval));
+    }
+
+    console.warn(
+      "[Registration] AuthContext data not fully loaded after maximum retries, proceeding anyway",
+    );
+  };
+
   const onSubmit = async (data: RegisterFormValues) => {
     try {
+      // Mark registration as in progress to prevent AuthContext interference
+      sessionStorage.setItem("registrationInProgress", "true");
+
       // Start loading state and show full screen loader
       setIsLoading(true);
       setShowLoadingScreen(true);
@@ -246,10 +333,32 @@ export function useRegisterForm() {
       // Force refresh the profile in AuthContext and wait for it
       await refreshProfile();
 
-      // Wait a bit more to ensure the context state is updated
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      // Step 6: Wait for AuthContext to have all the data we need
+      setCurrentStep(RegistrationStep.WAITING_FOR_AUTH_CONTEXT);
+      console.log(
+        "[Registration] Waiting for AuthContext to load user and organization...",
+      );
 
-      // Registration successfully completed
+      // Wait for AuthContext to have both user and organization loaded
+      await waitForAuthContextData(session.session.user.id);
+
+      // Step 7: Final preparation before navigation
+      setCurrentStep(RegistrationStep.PREPARING_ONBOARDING);
+      console.log("[Registration] Preparing for onboarding navigation...");
+
+      // Give a brief moment for any final state updates
+      await new Promise((resolve) => setTimeout(resolve, 500));
+
+      // Step 8: Take a breath - wait patiently after everything is loaded
+      setCurrentStep(RegistrationStep.TAKING_A_BREATH);
+      console.log(
+        "[Registration] Everything is ready, taking a patient moment before redirecting...",
+      );
+
+      // Wait patiently for 2 seconds to let everything settle and show calm loading
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+
+      // Step 9: Mark as complete
       setCurrentStep(RegistrationStep.COMPLETE);
 
       // Success notification
@@ -260,12 +369,15 @@ export function useRegisterForm() {
           "Your account and organization have been created. Please check your email to verify your account.",
       });
 
-      // Wait a bit more to ensure everything is properly set up
-      await new Promise((resolve) => setTimeout(resolve, 500));
+      // Brief pause to show the success state
+      await new Promise((resolve) => setTimeout(resolve, 300));
 
-      // For new users, we know they should go to onboarding
+      // Clear the registration in progress flag
+      sessionStorage.removeItem("registrationInProgress");
+
+      // Now navigate to onboarding - everything is ready
       console.log(
-        "[Registration] Navigating directly to onboarding for new user",
+        "[Registration] All setup complete, navigating to onboarding",
       );
       navigate("/user-onboarding", {
         replace: true,
@@ -293,7 +405,8 @@ export function useRegisterForm() {
             : "An unexpected error occurred during registration.",
       });
     } finally {
-      // Always reset loading states regardless of success or error
+      // Always reset loading states and clear the registration flag regardless of success or error
+      sessionStorage.removeItem("registrationInProgress");
       setIsLoading(false);
       setShowLoadingScreen(false);
     }
