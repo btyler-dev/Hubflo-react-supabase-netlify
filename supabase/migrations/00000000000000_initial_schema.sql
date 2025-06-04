@@ -250,7 +250,8 @@ CREATE TABLE IF NOT EXISTS "public"."organizations" (
     "company_size" "text",
     "referral_source" "text",
     "onboarding_profile" "jsonb",
-    "onboarding_meta" "jsonb" DEFAULT '{"completed": false, "current_step": 1, "completed_steps": []}'::"jsonb"
+    "onboarding_meta" "jsonb" DEFAULT '{"completed": false, "current_step": 1, "completed_steps": []}'::"jsonb",
+    "country" "text"
 );
 
 
@@ -282,6 +283,10 @@ COMMENT ON COLUMN "public"."organizations"."onboarding_profile" IS 'User respons
 
 
 COMMENT ON COLUMN "public"."organizations"."onboarding_meta" IS 'Onboarding flow state and progress tracking';
+
+
+
+COMMENT ON COLUMN "public"."organizations"."country" IS 'Optional country field for organization location';
 
 
 
@@ -954,11 +959,26 @@ CREATE TABLE IF NOT EXISTS "public"."profiles" (
     "full_name" "text",
     "avatar_url" "text",
     "organization_id" "uuid",
-    "email" "text"
+    "email" "text",
+    "first_name" "text",
+    "last_name" "text",
+    "avatar_image" "text"
 );
 
 
 ALTER TABLE "public"."profiles" OWNER TO "postgres";
+
+
+COMMENT ON COLUMN "public"."profiles"."first_name" IS 'User''s first name for welcome form';
+
+
+
+COMMENT ON COLUMN "public"."profiles"."last_name" IS 'User''s last name for welcome form';
+
+
+
+COMMENT ON COLUMN "public"."profiles"."avatar_image" IS 'URL for user''s avatar image';
+
 
 
 CREATE TABLE IF NOT EXISTS "public"."system_prompts" (

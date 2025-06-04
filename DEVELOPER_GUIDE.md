@@ -362,3 +362,127 @@ git push --no-verify
 ```
 
 _Use sparingly - the validation is there to help!_
+
+## Getting Started
+
+This guide helps developers set up and work with the Firmagent project locally.
+
+## Environment Variables Setup for Local Development
+
+### 1. Supabase Edge Functions Environment Variables
+
+**Important**: Local Supabase Edge Functions do NOT automatically inherit environment variables from your cloud Supabase instance. You must configure them separately.
+
+#### Setting up `supabase/.env`
+
+1. Copy the example file:
+
+   ```bash
+   cp supabase/.env.example supabase/.env
+   ```
+
+2. Fill in the required values in `supabase/.env`:
+
+**Required Environment Variables:**
+
+| Variable                    | Description                         | Where to get it                                               |
+| --------------------------- | ----------------------------------- | ------------------------------------------------------------- |
+| `OPENAI_API_KEY`            | OpenAI API key for AI functionality | [OpenAI Dashboard](https://platform.openai.com/api-keys)      |
+| `SUPABASE_ANON_KEY`         | Local Supabase anonymous key        | Run `supabase status` after `supabase start`                  |
+| `SUPABASE_SERVICE_ROLE_KEY` | Local Supabase service role key     | Run `supabase status` after `supabase start`                  |
+| `RESEND_API_KEY`            | Email service API key               | [Resend Dashboard](https://resend.com/api-keys)               |
+| `STRIPE_SECRET_KEY`         | Stripe test secret key              | [Stripe Dashboard](https://dashboard.stripe.com/test/apikeys) |
+| `STRIPE_WEBHOOK_SECRET`     | Stripe webhook secret               | [Stripe Webhooks](https://dashboard.stripe.com/test/webhooks) |
+| `GOOGLE_CLIENT_ID`          | Google OAuth client ID              | [Google Cloud Console](https://console.cloud.google.com/)     |
+| `GOOGLE_SECRET`             | Google OAuth client secret          | [Google Cloud Console](https://console.cloud.google.com/)     |
+
+**Optional Environment Variables:**
+
+| Variable            | Description          | Default                                    |
+| ------------------- | -------------------- | ------------------------------------------ |
+| `FIRECRAWL_API_KEY` | Web crawling service | Only needed if using web crawling features |
+| `DEBUG`             | Enable debug logging | `false`                                    |
+
+#### Getting Local Supabase Keys
+
+After starting your local Supabase instance:
+
+```bash
+supabase start
+supabase status
+```
+
+You'll see output like:
+
+```
+API URL: http://localhost:54321
+anon key: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+service_role key: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+```
+
+Use these keys in your `supabase/.env` file.
+
+#### Important Notes
+
+- **Never commit real API keys**: The `supabase/.env` file should be git-ignored
+- **Use test keys only**: For Stripe, always use test keys (starting with `sk_test_`) in local development
+- **Restart required**: After updating `.env`, restart Supabase:
+  ```bash
+  supabase stop
+  supabase start
+  ```
+
+### 2. Frontend Environment Variables
+
+The frontend uses a separate `.env` file in the project root. See the main `.env` file for frontend configuration.
+
+## Common Edge Function Issues
+
+### Environment Variable Not Found
+
+```
+Error: Missing OpenAI API key in environment variables
+```
+
+**Solution**: Ensure the variable is set in `supabase/.env` and restart Supabase.
+
+### Supabase Connection Issues
+
+```
+Error: Missing Supabase credentials
+```
+
+**Solution**:
+
+1. Check `SUPABASE_URL=http://localhost:54321` (not your cloud URL)
+2. Ensure `SUPABASE_SERVICE_ROLE_KEY` is set correctly
+3. Verify local Supabase is running with `supabase status`
+
+### 3. Automatic Environment Check
+
+The development server automatically checks your Edge Functions environment variables when you run `npm run dev`. If any critical variables are missing or still contain placeholder values, you'll see a detailed warning with instructions to fix them.
+
+**Development Server Options:**
+
+```bash
+npm run dev                          # Normal start with all checks
+npm run dev -- --skip-env-check     # Skip Edge Functions env check (temporary)
+npm run dev -- --sync               # Start with remote database sync
+npm run dev -- --schema-only        # Start with schema sync only
+```
+
+### 4. Testing Edge Functions Locally
+
+You can test Edge Functions locally using curl or your preferred HTTP client:
+
+```bash
+# Example: Test chat-with-agent function
+curl -X POST http://localhost:54321/functions/v1/chat-with-agent \
+  -H "Authorization: Bearer YOUR_ANON_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"agent": {"id": "test"}, "messages": [{"role": "user", "content": "Hello"}]}'
+```
+
+## Database Setup
+
+// ... existing database setup content ...
