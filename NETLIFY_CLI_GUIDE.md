@@ -74,7 +74,6 @@ Your project is deployed at: **https://app.hubflo.ai**
 
 - `VITE_SUPABASE_URL`: `https://gvaimfxjrywshlnkxrbi.supabase.co`
 - `VITE_SUPABASE_ANON_KEY`: [Production anonymous key]
-- `VITE_STRIPE_SECRET_KEY`: [Stripe test key]
 - `VITE_STRIPE_WEBHOOK_SECRET`: [Stripe webhook secret]
 - `NODE_VERSION`: `18`
 
