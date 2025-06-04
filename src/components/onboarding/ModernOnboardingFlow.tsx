@@ -20,6 +20,7 @@ import { ArrowLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { industryService } from "@/services/industryService";
 import { onboardingService } from "@/services/onboardingService";
+import { welcomeFormService } from "@/services/welcomeFormService";
 import { useAuth } from "@/contexts/AuthContext";
 
 interface ConversationStep {
@@ -31,7 +32,8 @@ interface ConversationStep {
     | "multi-select"
     | "text"
     | "branding"
-    | "ai-pitch";
+    | "ai-pitch"
+    | "welcome-form";
   options?: Array<{ value: string; label: string }>;
   placeholder?: string;
 }
@@ -95,6 +97,25 @@ export function ModernOnboardingFlow() {
   const [aiPitchMessage, setAiPitchMessage] = useState("");
   const [isGeneratingPitch, setIsGeneratingPitch] = useState(false);
 
+  // New state for welcome form
+  const [welcomeForm, setWelcomeForm] = useState({
+    firstName: "",
+    lastName: "",
+    organizationName: "",
+  });
+
+  // Submission state guards to prevent race conditions
+  const [submissionStates, setSubmissionStates] = useState<Record<string, boolean>>({});
+  const [welcomeSubmitting, setWelcomeSubmitting] = useState(false);
+  const [textSubmitting, setTextSubmitting] = useState(false);
+  const [brandingSubmitting, setBrandingSubmitting] = useState(false);
+  const [aiPitchSubmitting, setAiPitchSubmitting] = useState(false);
+
+  // Error state management for better UX
+  const [errorStates, setErrorStates] = useState<Record<string, string | null>>({});
+  const [showErrorMessage, setShowErrorMessage] = useState(false);
+  const [currentError, setCurrentError] = useState<string | null>(null);
+
   // Track which steps have completed their typing animation to prevent re-animation
   const [completedAnimations, setCompletedAnimations] = useState<Set<string>>(
     new Set(),
@@ -104,6 +125,209 @@ export function ModernOnboardingFlow() {
   const timeoutIds = useRef<NodeJS.Timeout[]>([]);
   // Store current preview URL for proper cleanup
   const currentPreviewUrl = useRef<string | null>(null);
+
+  // Modular validation functions
+  const validateWelcomeForm = (data: { firstName: string; lastName: string; organizationName: string }) => {
+    return Boolean(data.firstName.trim()) && Boolean(data.lastName.trim()) && Boolean(data.organizationName.trim());
+  };
+
+  const validateRequiredFields = (stepId: string, value: any) => {
+    switch (stepId) {
+      case "welcome":
+        return typeof value === "object" && validateWelcomeForm(value);
+      case "website":
+        return typeof value === "string" && value.trim().length > 0;
+      case "ai_pitch":
+        return !!aiPitchMessage;
+      default:
+        return true; // Other steps don't require validation
+    }
+  };
+
+  // Modular step handlers
+  const handleWelcomeFormSubmission = async (stepId: string, formData: { firstName: string; lastName: string; organizationName: string }) => {
+    if (!validateWelcomeForm(formData)) {
+      showError("All fields are required for welcome form", stepId);
+      return false;
+    }
+
+    if (welcomeSubmitting) {
+      console.log("Welcome form is already being submitted, ignoring duplicate request");
+      return false;
+    }
+
+    clearError(stepId);
+    setWelcomeSubmitting(true);
+    setSubmissionStates(prev => ({ ...prev, [stepId]: true }));
+
+    try {
+      const newResponses = { ...responses, [stepId]: formData };
+      setResponses(newResponses);
+      await saveStepData(stepId, formData, newResponses);
+      return true;
+    } catch (error) {
+      console.error("Welcome form submission failed:", error);
+      showError("Failed to save your information. Please try again.", stepId);
+      return false;
+    } finally {
+      setWelcomeSubmitting(false);
+      setSubmissionStates(prev => ({ ...prev, [stepId]: false }));
+    }
+  };
+
+  const handleTextSubmission = async (stepId: string, textValue: string) => {
+    if (textSubmitting) {
+      console.log("Text form is already being submitted, ignoring duplicate request");
+      return false;
+    }
+
+    clearError(stepId);
+    setTextSubmitting(true);
+    setSubmissionStates(prev => ({ ...prev, [stepId]: true }));
+
+    try {
+      const newResponses = { ...responses, [stepId]: textValue };
+      setResponses(newResponses);
+      await saveStepData(stepId, textValue, newResponses);
+      return true;
+    } catch (error) {
+      console.error("Text submission failed:", error);
+      showError("Failed to save your website information. Please try again.", stepId);
+      return false;
+    } finally {
+      setTextSubmitting(false);
+      setSubmissionStates(prev => ({ ...prev, [stepId]: false }));
+    }
+  };
+
+  const handleBrandingSubmission = async (stepId: string, brandingValue: any) => {
+    if (brandingSubmitting) {
+      console.log("Branding form is already being submitted, ignoring duplicate request");
+      return false;
+    }
+
+    clearError(stepId);
+    setBrandingSubmitting(true);
+    setSubmissionStates(prev => ({ ...prev, [stepId]: true }));
+
+    try {
+      const newResponses = { ...responses, [stepId]: brandingValue };
+      setResponses(newResponses);
+      await saveStepData(stepId, brandingValue, newResponses);
+      return true;
+    } catch (error) {
+      console.error("Branding submission failed:", error);
+      showError("Failed to save your branding information. Please try again.", stepId);
+      return false;
+    } finally {
+      setBrandingSubmitting(false);
+      setSubmissionStates(prev => ({ ...prev, [stepId]: false }));
+    }
+  };
+
+  const handleAIPitchSubmission = async (stepId: string) => {
+    if (aiPitchSubmitting) {
+      console.log("AI pitch is already being submitted, ignoring duplicate request");
+      return false;
+    }
+
+    if (!aiPitchMessage) {
+      showError("AI pitch is still generating. Please wait a moment.", stepId);
+      return false;
+    }
+
+    clearError(stepId);
+    setAiPitchSubmitting(true);
+    setSubmissionStates(prev => ({ ...prev, [stepId]: true }));
+
+    try {
+      if (aiPitchMessage && !responses.ai_pitch) {
+        const newResponses = { ...responses, ai_pitch: aiPitchMessage };
+        setResponses(newResponses);
+        await saveStepData(stepId, aiPitchMessage, newResponses);
+      } else {
+        await advanceToNextStep();
+      }
+      return true;
+    } catch (error) {
+      console.error("AI pitch submission failed:", error);
+      showError("Failed to save your plan. Please try again.", stepId);
+      return false;
+    } finally {
+      setAiPitchSubmitting(false);
+      setSubmissionStates(prev => ({ ...prev, [stepId]: false }));
+    }
+  };
+
+  const handleGenericSubmission = async (stepId: string, value: any) => {
+    clearError(stepId);
+    setSubmissionStates(prev => ({ ...prev, [stepId]: true }));
+
+    try {
+      const newResponses = { ...responses, [stepId]: value };
+      setResponses(newResponses);
+      await saveStepData(stepId, value, newResponses);
+      return true;
+    } catch (error) {
+      console.error("Generic submission failed:", error);
+      showError("Failed to save your selection. Please try again.", stepId);
+      return false;
+    } finally {
+      setSubmissionStates(prev => ({ ...prev, [stepId]: false }));
+    }
+  };
+
+  // Error handling utilities
+  const showError = (message: string, stepId?: string) => {
+    setCurrentError(message);
+    setShowErrorMessage(true);
+    if (stepId) {
+      setErrorStates(prev => ({ ...prev, [stepId]: message }));
+    }
+    
+    // Auto-hide error after 5 seconds
+    addTimeout(() => {
+      setShowErrorMessage(false);
+      setCurrentError(null);
+      if (stepId) {
+        setErrorStates(prev => ({ ...prev, [stepId]: null }));
+      }
+    }, 5000);
+  };
+
+  const clearError = (stepId?: string) => {
+    setShowErrorMessage(false);
+    setCurrentError(null);
+    if (stepId) {
+      setErrorStates(prev => ({ ...prev, [stepId]: null }));
+    }
+  };
+
+  // Enhanced loading state management
+  const getStepLoadingMessage = (stepId: string) => {
+    switch (stepId) {
+      case "welcome":
+        return "Saving your information...";
+      case "website":
+        return "Analyzing your website...";
+      case "branding":
+        return "Uploading your brand assets...";
+      case "ai_pitch":
+        return "Generating your personalized plan...";
+      default:
+        return "Saving your preferences...";
+    }
+  };
+
+  const isStepLoading = (stepId: string) => {
+    const stepSpecificLoadingStates: Record<string, boolean> = {
+      welcome: welcomeSubmitting,
+      website: textSubmitting,
+      branding: brandingSubmitting,
+      ai_pitch: aiPitchSubmitting,
+    };
+    return submissionStates[stepId] || stepSpecificLoadingStates[stepId] || false;
+  };
 
   // Load industries on component mount
   useEffect(() => {
@@ -123,9 +347,15 @@ export function ModernOnboardingFlow() {
   const CONVERSATION_STEPS: ConversationStep[] = useMemo(
     () => [
       {
+        id: "welcome",
+        message:
+          "Welcome to Hubflo Agents! Before we get started, I need a few key information please.",
+        type: "welcome-form",
+      },
+      {
         id: "company_size",
         message:
-          "Hi there! 👋 I'm here to help you set up your AI agent. What's the size of your company?",
+          "Thanks for that! What's the size of your company?",
         type: "buttons",
         options: [
           { value: "just_me", label: "Just me" },
@@ -147,71 +377,11 @@ export function ModernOnboardingFlow() {
         })),
       },
       {
-        id: "user_role",
-        message: "Great! And what's your role in the business?",
-        type: "select",
-        placeholder: "Select your role",
-        options: [
-          { value: "founder_ceo", label: "Founder/CEO" },
-          { value: "ops_support", label: "Ops/Support" },
-          { value: "sales", label: "Sales" },
-          { value: "marketing", label: "Marketing" },
-          { value: "admin", label: "Admin" },
-          { value: "other", label: "Other" },
-        ],
-      },
-      {
-        id: "main_objectives",
-        message:
-          "Perfect! What are you hoping to achieve? You can select multiple options.",
-        type: "multi-select",
-        options: [
-          { value: "generate_leads", label: "Generate more leads" },
-          { value: "close_deals", label: "Close more deals" },
-          {
-            value: "streamline_communication",
-            label: "Streamline client communication",
-          },
-          { value: "better_support", label: "Provide better support" },
-        ],
-      },
-      {
-        id: "lead_volume",
-        message: "How many leads do you get from your website each month?",
-        type: "buttons",
-        options: [
-          { value: "few", label: "A few" },
-          { value: "dozens", label: "Dozens" },
-          { value: "hundreds", label: "Hundreds!" },
-        ],
-      },
-      {
-        id: "contact_methods",
-        message:
-          "How do leads usually contact you today? You can select multiple options.",
-        type: "multi-select",
-        options: [
-          { value: "contact_form", label: "Contact form" },
-          { value: "phone_calls", label: "Phone calls" },
-          { value: "emails", label: "Emails" },
-          { value: "live_chat", label: "Live chat" },
-        ],
-      },
-      {
-        id: "instant_answer_available",
-        message:
-          "If a lead has a question, can they get an instant answer on your site?",
-        type: "buttons",
-        options: [
-          { value: "yes", label: "Yes" },
-          { value: "no", label: "No, they have to call or email" },
-        ],
-      },
-      {
         id: "crm_systems",
         message:
-          "Are you using a CRM and/or ticketing system? You can select multiple options.",
-        type: "multi-select",
+          "Are you using a CRM and/or ticketing system?",
+        type: "select",
+        placeholder: "Select your CRM/ticketing system",
         options: [
           { value: "none", label: "No" },
           { value: "hubspot", label: "HubSpot" },
@@ -281,173 +451,219 @@ export function ModernOnboardingFlow() {
   const isLastStep = currentStepIndex === CONVERSATION_STEPS.length - 1;
   const isFirstStep = currentStepIndex === 0;
 
-  // Load existing onboarding data when organization is available
+  // Load existing data on component mount
   useEffect(() => {
-    if (organization && industries.length > 0) {
-      console.log("Loading existing onboarding data:", organization);
+    console.log("[ModernOnboardingFlow] useEffect triggered with:", {
+      organization: !!organization,
+      user: !!user,
+      industriesLength: industries.length,
+      isLoading
+    });
 
-      const existingResponses: Record<string, any> = {};
-      const existingMultiSelect: Record<string, string[]> = {};
+    if (!organization || !user || industries.length === 0) {
+      console.log("[ModernOnboardingFlow] Missing dependencies, waiting...", {
+        hasOrganization: !!organization,
+        hasUser: !!user,
+        industriesCount: industries.length
+      });
+      return; // Wait for all dependencies to be loaded
+    }
 
-      // Load company_size
-      if (organization.company_size) {
-        existingResponses.company_size = organization.company_size;
-      }
+    console.log("[ModernOnboardingFlow] All dependencies available, loading data...");
+    
+    const loadExistingData = async () => {
+      console.log("Loading existing onboarding data...");
 
-      // Load industry_id and convert to industry name
-      if (organization.industry_id) {
-        const industry = industries.find(
-          (ind) => ind.id === organization.industry_id,
+      try {
+        const existingResponses: Record<string, any> = {};
+        const existingMultiSelect: Record<string, string[]> = {};
+
+        // Load welcome form data (new logic)
+        const welcomeResult = await welcomeFormService.loadWelcomeFormData(
+          user.id,
+          organization.id
         );
-        if (industry) {
-          existingResponses.industry = industry.name;
-        }
-      }
 
-      // Load referral_source
-      if (organization.referral_source) {
-        existingResponses.referral_source = organization.referral_source;
-      }
-
-      // Load onboarding_profile data
-      const profile = organization.onboarding_profile as any;
-      if (profile) {
-        if (profile.user_role) {
-          existingResponses.user_role = profile.user_role;
-        }
-
-        if (profile.main_objectives) {
-          existingResponses.main_objectives = profile.main_objectives;
-          existingMultiSelect.main_objectives = profile.main_objectives;
-        }
-
-        if (profile.lead_volume) {
-          existingResponses.lead_volume = profile.lead_volume;
-        }
-
-        if (profile.contact_methods) {
-          existingResponses.contact_methods = profile.contact_methods;
-          existingMultiSelect.contact_methods = profile.contact_methods;
-        }
-
-        if (profile.instant_answer_available) {
-          existingResponses.instant_answer_available =
-            profile.instant_answer_available;
+        if (welcomeResult.success && welcomeResult.data) {
+          const { firstName, lastName, organizationName } = welcomeResult.data;
+          
+          // Set welcome form state - organizationName always starts empty for UX
+          setWelcomeForm({ 
+            firstName: firstName || "", 
+            lastName: lastName || "", 
+            organizationName: "" // Always start empty regardless of saved data
+          });
+          
+          // Mark welcome step as completed if we have firstName and lastName
+          // This ensures proper step navigation while keeping org field empty for UX
+          if (firstName && lastName) {
+            existingResponses.welcome = { 
+              firstName, 
+              lastName, 
+              organizationName: organizationName || "" // Use saved org name for step completion
+            };
+            console.log("[ModernOnboardingFlow] Welcome step marked as completed for navigation, but org field will display empty");
+          }
+        } else {
+          // Initialize empty welcome form
+          setWelcomeForm({ 
+            firstName: "", 
+            lastName: "", 
+            organizationName: "" 
+          });
         }
 
-        if (profile.crm_systems) {
-          existingResponses.crm_systems = profile.crm_systems;
-          existingMultiSelect.crm_systems = profile.crm_systems;
+        // Load company_size
+        if (organization.company_size) {
+          existingResponses.company_size = organization.company_size;
         }
 
-        if (profile.daily_contact_volume) {
-          existingResponses.daily_contact_volume = profile.daily_contact_volume;
+        // Load industry
+        if (organization.industry_id) {
+          const industry = industries.find(
+            (ind) => ind.id === organization.industry_id,
+          );
+          if (industry) {
+            existingResponses.industry = industry.name;
+          }
         }
 
-        // Load website and branding data
-        if (profile.website) {
-          existingResponses.website = profile.website;
-          setWebsiteText(profile.website);
+        // Load referral_source
+        if (organization.referral_source) {
+          existingResponses.referral_source = organization.referral_source;
         }
 
-        if (profile.brand_color) {
-          existingResponses.branding = { brand_color: profile.brand_color };
+        // Load onboarding_profile data (only for steps that still exist)
+        const profile = organization.onboarding_profile as any;
+        if (profile) {
+          // Load crm_systems (now single select)
+          if (profile.crm_systems) {
+            // Handle both legacy array format and new single value format
+            const crmValue = Array.isArray(profile.crm_systems) ? profile.crm_systems[0] : profile.crm_systems;
+            existingResponses.crm_systems = crmValue;
+          }
+
+          // Load daily_contact_volume (still exists)
+          if (profile.daily_contact_volume) {
+            existingResponses.daily_contact_volume = profile.daily_contact_volume;
+          }
+
+          // Load website and branding data (still exists)
+          if (profile.website) {
+            existingResponses.website = profile.website;
+            setWebsiteText(profile.website);
+          }
+
+          if (profile.brand_color) {
+            existingResponses.branding = { brand_color: profile.brand_color };
+            setBrandingData((prev) => ({
+              ...prev,
+              brand_color: profile.brand_color,
+            }));
+          }
+
+          // Load AI pitch message if exists (still exists)
+          if (profile.ai_pitch_message) {
+            existingResponses.ai_pitch = profile.ai_pitch_message;
+            setAiPitchMessage(profile.ai_pitch_message);
+          }
+        }
+
+        // Load website from organization if not in profile
+        if (organization.website && !existingResponses.website) {
+          existingResponses.website = organization.website;
+          setWebsiteText(organization.website);
+        }
+
+        // Load branding data from organization
+        if (organization.brand_color && !existingResponses.branding) {
+          existingResponses.branding = { brand_color: organization.brand_color };
           setBrandingData((prev) => ({
             ...prev,
-            brand_color: profile.brand_color,
+            brand_color: organization.brand_color,
           }));
         }
 
-        // Load AI pitch message if exists
-        if (profile.ai_pitch_message) {
-          existingResponses.ai_pitch = profile.ai_pitch_message;
-          setAiPitchMessage(profile.ai_pitch_message);
+        if (organization.logo_url) {
+          setBrandingData((prev) => ({
+            ...prev,
+            logo_url: organization.logo_url,
+          }));
         }
-      }
 
-      // Load website from organization if not in profile
-      if (organization.website && !existingResponses.website) {
-        existingResponses.website = organization.website;
-        setWebsiteText(organization.website);
-      }
-
-      // Load branding data from organization
-      if (organization.brand_color && !existingResponses.branding) {
-        existingResponses.branding = { brand_color: organization.brand_color };
-        setBrandingData((prev) => ({
-          ...prev,
-          brand_color: organization.brand_color,
-        }));
-      }
-
-      if (organization.logo_url) {
-        setBrandingData((prev) => ({
-          ...prev,
-          logo_url: organization.logo_url,
-        }));
-      }
-
-      // Prepopulate website from email domain if no website exists
-      if (!existingResponses.website && user?.email) {
-        const suggestedWebsite = getDomainFromEmail(user.email);
-        if (suggestedWebsite) {
-          setWebsiteText(suggestedWebsite);
-        }
-      }
-
-      // Determine current step based on completed data
-      let calculatedStep = 0;
-
-      // Check each step to see if it's completed
-      CONVERSATION_STEPS.forEach((step, index) => {
-        if (existingResponses[step.id] !== undefined) {
-          calculatedStep = Math.max(calculatedStep, index + 1);
-        }
-      });
-
-      // If we have some data but haven't completed all steps, stay on the next incomplete step
-      if (calculatedStep < CONVERSATION_STEPS.length) {
-        // Find the first incomplete step
-        for (let i = 0; i < CONVERSATION_STEPS.length; i++) {
-          if (existingResponses[CONVERSATION_STEPS[i].id] === undefined) {
-            calculatedStep = i;
-            break;
+        // Prepopulate website from email domain if no website exists
+        if (!existingResponses.website && user?.email) {
+          const suggestedWebsite = getDomainFromEmail(user.email);
+          if (suggestedWebsite) {
+            setWebsiteText(suggestedWebsite);
           }
         }
-      }
 
-      console.log("Calculated step:", calculatedStep);
-      console.log("Existing responses:", existingResponses);
-      console.log("Existing multi-select:", existingMultiSelect);
+        // Determine current step based on completed data
+        let calculatedStep = 0;
 
-      // If user has completed all steps, redirect to completion
-      if (calculatedStep >= CONVERSATION_STEPS.length) {
-        console.log(
-          "User has completed all onboarding steps, completing onboarding...",
-        );
-        setIsProcessing(true);
-        completeOnboarding().catch((error) => {
-          console.error("Error completing onboarding:", error);
-          setIsProcessing(false);
+        // Check each step to see if it's completed
+        CONVERSATION_STEPS.forEach((step, index) => {
+          if (existingResponses[step.id] !== undefined) {
+            calculatedStep = Math.max(calculatedStep, index + 1);
+          }
         });
-        return;
-      }
 
-      setResponses(existingResponses);
-      setMultiSelectValues(existingMultiSelect);
-      setCurrentStepIndex(calculatedStep);
-      setIsLoading(false);
-    } else if (organization && industries.length === 0) {
-      // Organization loaded but industries still loading
-      console.log("Organization loaded, waiting for industries...");
-    } else if (!organization && industries.length > 0) {
-      // Industries loaded but organization still loading
-      console.log("Industries loaded, waiting for organization...");
-    } else {
-      // Neither loaded yet
-      console.log("Waiting for organization and industries...");
-    }
-  }, [organization, industries]); // Removed CONVERSATION_STEPS and completeOnboarding from dependencies
+        // If we have some data but haven't completed all steps, stay on the next incomplete step
+        if (calculatedStep < CONVERSATION_STEPS.length) {
+          // Find the first incomplete step
+          for (let i = 0; i < CONVERSATION_STEPS.length; i++) {
+            if (existingResponses[CONVERSATION_STEPS[i].id] === undefined) {
+              calculatedStep = i;
+              break;
+            }
+          }
+        }
+
+        console.log("[ModernOnboardingFlow] Calculated step:", calculatedStep);
+        console.log("[ModernOnboardingFlow] Existing responses:", existingResponses);
+        console.log("[ModernOnboardingFlow] Existing multi-select:", existingMultiSelect);
+
+        // If user has completed all steps, redirect to completion
+        if (calculatedStep >= CONVERSATION_STEPS.length) {
+          console.log(
+            "User has completed all onboarding steps, completing onboarding...",
+          );
+          setIsProcessing(true);
+          completeOnboarding().catch((error) => {
+            console.error("Error completing onboarding:", error);
+            setIsProcessing(false);
+          });
+          return;
+        }
+
+        setResponses(existingResponses);
+        setMultiSelectValues(existingMultiSelect);
+        setCurrentStepIndex(calculatedStep);
+        console.log("[ModernOnboardingFlow] Setting isLoading to false, step:", calculatedStep);
+        setIsLoading(false);
+
+      } catch (error) {
+        console.error("Error loading existing data:", error);
+        // Continue with empty state if loading fails
+        console.log("[ModernOnboardingFlow] Error occurred, setting isLoading to false");
+        setIsLoading(false);
+      }
+    };
+
+    loadExistingData();
+  }, [organization, user, industries, CONVERSATION_STEPS, completeOnboarding]);
+
+  // Additional debug log for render conditions
+  console.log("[ModernOnboardingFlow] Render state:", {
+    isLoading,
+    isProcessing,
+    currentStepIndex,
+    hasCurrentStep: !!currentStep,
+    organization: !!organization,
+    user: !!user,
+    industriesLength: industries.length
+  });
 
   // Cleanup function to clear all timeouts
   const clearAllTimeouts = () => {
@@ -676,6 +892,9 @@ Ready to unlock the power of AI for your business? ✨`;
           continue?: boolean;
           logo_preview_url?: string;
           textValue?: string;
+          firstName?: string;
+          lastName?: string;
+          organizationName?: string;
         },
   ) => {
     // Safety check - ensure currentStep exists
@@ -686,9 +905,36 @@ Ready to unlock the power of AI for your business? ✨`;
 
     const stepId = currentStep.id;
 
+    // Check if this step is already being submitted
+    if (submissionStates[stepId]) {
+      console.log(`Step ${stepId} is already being submitted, ignoring duplicate request`);
+      return;
+    }
+
+    // Handle welcome form input
+    if (currentStep.type === "welcome-form" && typeof value === "object" && !Array.isArray(value)) {
+      if ("continue" in value) {
+        // User clicked Continue button - use modular handler
+        await handleWelcomeFormSubmission(stepId, welcomeForm);
+        return;
+      } else {
+        // User is updating form fields - no guard needed for typing
+        if ("firstName" in value) {
+          setWelcomeForm(prev => ({ ...prev, firstName: value.firstName || "" }));
+        }
+        if ("lastName" in value) {
+          setWelcomeForm(prev => ({ ...prev, lastName: value.lastName || "" }));
+        }
+        if ("organizationName" in value) {
+          setWelcomeForm(prev => ({ ...prev, organizationName: value.organizationName || "" }));
+        }
+        return;
+      }
+    }
+
     // Handle text input (website)
     if (currentStep.type === "text" && typeof value === "string") {
-      // User is typing in the input field
+      // User is typing in the input field - no guard needed for typing
       setWebsiteText(value);
       return;
     }
@@ -700,13 +946,9 @@ Ready to unlock the power of AI for your business? ✨`;
       !Array.isArray(value) &&
       "continue" in value
     ) {
-      // User clicked Continue button, advance with the textValue from the button
-      const valueToSave = "textValue" in value ? value.textValue : websiteText;
-      const newResponses = { ...responses, [stepId]: valueToSave };
-      setResponses(newResponses);
-
-      // Save website data and advance
-      await saveStepData(stepId, valueToSave, newResponses);
+      // User clicked Continue button - use modular handler
+      const textValue = "textValue" in value ? value.textValue : websiteText;
+      await handleTextSubmission(stepId, textValue);
       return;
     }
 
@@ -717,16 +959,11 @@ Ready to unlock the power of AI for your business? ✨`;
       !Array.isArray(value)
     ) {
       if ("continue" in value) {
-        // User clicked Continue button, advance with current brandingData
-        const valueToSave = brandingData;
-        const newResponses = { ...responses, [stepId]: valueToSave };
-        setResponses(newResponses);
-
-        // Save branding data and advance
-        await saveStepData(stepId, valueToSave, newResponses);
+        // User clicked Continue button - use modular handler
+        await handleBrandingSubmission(stepId, brandingData);
         return;
       } else {
-        // User is updating branding data
+        // User is updating branding data - no guard needed for UI updates
         const updatedBrandingData = { ...brandingData, ...value };
 
         // If a logo file was uploaded, create a preview URL
@@ -760,39 +997,20 @@ Ready to unlock the power of AI for your business? ✨`;
         JSON.stringify([...value].sort());
 
       if (!isFromContinueButton) {
-        // Just updating the selection, not advancing
+        // Just updating the selection, not advancing - no guard needed
         setMultiSelectValues({ ...multiSelectValues, [stepId]: value });
         return;
       }
     }
 
-    // Special-case ai-pitch: save the AI message and advance
+    // Special-case ai-pitch: use modular handler
     if (currentStep.type === "ai-pitch") {
-      // Guard against missing/empty aiPitchMessage
-      if (!aiPitchMessage) {
-        console.warn("AI pitch still generating – blocking advance");
-        return;
-      }
-
-      // Make sure ai_pitch is in responses before advancing
-      if (aiPitchMessage && !responses.ai_pitch) {
-        const newResponses = { ...responses, ai_pitch: aiPitchMessage };
-        setResponses(newResponses);
-        // Save the AI pitch message to database
-        await saveStepData(stepId, aiPitchMessage, newResponses);
-      } else {
-        // AI pitch already in responses, just advance
-        await advanceToNextStep();
-      }
+      await handleAIPitchSubmission(stepId);
       return;
     }
 
-    // For other types (buttons, select), proceed normally
-    const newResponses = { ...responses, [stepId]: value };
-    setResponses(newResponses);
-
-    // Save data and advance
-    await saveStepData(stepId, value, newResponses);
+    // For other types (buttons, select), use generic handler
+    await handleGenericSubmission(stepId, value);
   };
 
   // Helper function to advance to next step without saving data
@@ -952,6 +1170,38 @@ Ready to unlock the power of AI for your business? ✨`;
         }
       }
 
+      // Handle welcome form separately - use the new atomic service
+      if (
+        stepId === "welcome" &&
+        typeof valueToSave === "object" &&
+        !Array.isArray(valueToSave) &&
+        valueToSave !== null &&
+        "firstName" in valueToSave &&
+        "lastName" in valueToSave &&
+        "organizationName" in valueToSave
+      ) {
+        console.log("Saving welcome form data using atomic service:", valueToSave);
+        
+        if (user?.id && organization?.id) {
+          const result = await welcomeFormService.saveWelcomeFormData(
+            user.id,
+            organization.id,
+            {
+              firstName: valueToSave.firstName,
+              lastName: valueToSave.lastName,
+              organizationName: valueToSave.organizationName
+            }
+          );
+
+          if (!result.success) {
+            console.error("Welcome form save failed:", result.errors);
+            // Note: We don't throw here to avoid blocking the user flow
+          } else {
+            console.log("Welcome form saved successfully:", result.data);
+          }
+        }
+      }
+
       // Build partial onboarding data based on what we have so far
       const partialData: Partial<OnboardingData> = {};
 
@@ -964,42 +1214,12 @@ Ready to unlock the power of AI for your business? ✨`;
           newResponses.referral_source as ReferralSource;
       }
 
-      // Build onboarding profile from collected responses
+      // Build onboarding profile from collected responses (only for existing steps)
       const profileData: Partial<OnboardingProfile> = {};
 
-      if (newResponses.user_role) {
-        profileData.user_role = newResponses.user_role as UserRole;
-      }
-
-      if (newResponses.main_objectives) {
-        profileData.main_objectives = Array.isArray(
-          newResponses.main_objectives,
-        )
-          ? (newResponses.main_objectives as MainObjective[])
-          : [newResponses.main_objectives as MainObjective];
-      }
-
-      if (newResponses.lead_volume) {
-        profileData.lead_volume = newResponses.lead_volume as LeadVolume;
-      }
-
-      if (newResponses.contact_methods) {
-        profileData.contact_methods = Array.isArray(
-          newResponses.contact_methods,
-        )
-          ? (newResponses.contact_methods as ContactMethod[])
-          : [newResponses.contact_methods as ContactMethod];
-      }
-
-      if (newResponses.instant_answer_available) {
-        profileData.instant_answer_available =
-          newResponses.instant_answer_available as InstantAnswerAvailable;
-      }
-
       if (newResponses.crm_systems) {
-        profileData.crm_systems = Array.isArray(newResponses.crm_systems)
-          ? (newResponses.crm_systems as CrmSystem[])
-          : [newResponses.crm_systems as CrmSystem];
+        // Store as single value (breaking change from previous array format)
+        profileData.crm_systems = [newResponses.crm_systems as CrmSystem];
       }
 
       if (newResponses.daily_contact_volume) {
@@ -1252,6 +1472,32 @@ Ready to unlock the power of AI for your business? ✨`;
 
           {showOptions && currentStep && (
             <div className="mt-4">
+              {/* Error message display */}
+              {showErrorMessage && currentError && (
+                <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
+                  <div className="flex items-center">
+                    <div className="flex-shrink-0">
+                      <svg className="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
+                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                      </svg>
+                    </div>
+                    <div className="ml-3">
+                      <p className="text-sm text-red-800">{currentError}</p>
+                    </div>
+                    <div className="ml-auto pl-3">
+                      <button
+                        onClick={() => clearError()}
+                        className="inline-flex text-red-400 hover:text-red-600"
+                      >
+                        <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                          <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <ResponseOptions
                 type={currentStep.type}
                 options={currentStep.options}
@@ -1280,6 +1526,20 @@ Ready to unlock the power of AI for your business? ✨`;
                   currentStep.type === "ai-pitch"
                     ? isGeneratingPitch
                     : undefined
+                }
+                welcomeFormData={
+                  currentStep.type === "welcome-form" ? welcomeForm : undefined
+                }
+                disabled={submissionStates[currentStep.id] || false}
+                isSubmitting={
+                  currentStep.type === "welcome-form" ? welcomeSubmitting :
+                  currentStep.type === "text" ? textSubmitting :
+                  currentStep.type === "branding" ? brandingSubmitting :
+                  currentStep.type === "ai-pitch" ? aiPitchSubmitting :
+                  submissionStates[currentStep.id] || false
+                }
+                submitText={
+                  isStepLoading(currentStep.id) ? getStepLoadingMessage(currentStep.id) : "Continue"
                 }
               />
             </div>
