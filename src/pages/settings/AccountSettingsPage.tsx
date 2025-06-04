@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import ProfileForm from "@/components/settings/ProfileForm";
 
 interface Plan {
   id: string;
@@ -42,7 +43,7 @@ function AccountSettingsPage() {
       setPlansLoading(false);
     }
     fetchPlans();
-  }, []);
+  }, [toast]);
 
   // Find the current plan name
   const planName =
@@ -93,22 +94,13 @@ function AccountSettingsPage() {
   }
 
   return (
-    <SettingsLayout title="Account Settings">
+    <SettingsLayout 
+      title="Account Settings"
+      description="Manage your personal profile and subscription"
+    >
       <div className="max-w-2xl mx-auto space-y-8">
-        {/* Account Information Card */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Account Information</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-2">
-              <div>
-                <span className="font-medium">Email:</span> {user?.email}
-              </div>
-              {/* Add more user info here as needed (e.g., name, profile fields) */}
-            </div>
-          </CardContent>
-        </Card>
+        {/* Profile Section */}
+        <ProfileForm />
 
         {/* Subscription Management Card */}
         <Card>
@@ -119,7 +111,7 @@ function AccountSettingsPage() {
             <div className="flex items-center justify-between">
               <div>
                 <div className="font-medium">Current Plan:</div>
-                <div>{planName}</div>
+                <div className="text-muted-foreground">{planName}</div>
               </div>
               {/* Button to manage subscription in Stripe customer portal */}
               <Button
@@ -130,7 +122,6 @@ function AccountSettingsPage() {
                 {redirecting ? "Redirecting..." : "Manage Subscription"}
               </Button>
             </div>
-            {/* TODO: Implement subscription management logic */}
           </CardContent>
         </Card>
       </div>
