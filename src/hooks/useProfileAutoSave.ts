@@ -15,6 +15,7 @@ export const useProfileAutoSave = ({ onSave, delay = 2000 }: UseProfileAutoSaveP
   const { refreshProfile } = useAuth();
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
   const pendingDataRef = useRef<{ firstName: string; lastName: string } | null>(null);
+  const isMountedRef = useRef(true);
 
   const triggerSave = async (data: { firstName: string; lastName: string }) => {
     // Clear any existing timeout
@@ -27,32 +28,40 @@ export const useProfileAutoSave = ({ onSave, delay = 2000 }: UseProfileAutoSaveP
 
     // Set a new timeout
     timeoutRef.current = setTimeout(async () => {
-      if (!pendingDataRef.current) return;
+      if (!pendingDataRef.current || !isMountedRef.current) return;
 
-      setIsSaving(true);
+      if (isMountedRef.current) {
+        setIsSaving(true);
+      }
+      
       try {
         const success = await onSave(pendingDataRef.current);
-        if (success) {
+        if (success && isMountedRef.current) {
           setLastSaved(new Date());
           await refreshProfile(); // Refresh auth context
         }
       } catch (error) {
         console.error("Auto-save error:", error);
-        toast({
-          variant: "destructive",
-          title: "Auto-save failed",
-          description: "Failed to save your changes. Please try again.",
-        });
+        if (isMountedRef.current) {
+          toast({
+            variant: "destructive",
+            title: "Auto-save failed",
+            description: "Failed to save your changes. Please try again.",
+          });
+        }
       } finally {
-        setIsSaving(false);
+        if (isMountedRef.current) {
+          setIsSaving(false);
+        }
         pendingDataRef.current = null;
       }
     }, delay);
   };
 
-  // Cleanup timeout on unmount
+  // Cleanup timeout and mark as unmounted
   useEffect(() => {
     return () => {
+      isMountedRef.current = false;
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
       }

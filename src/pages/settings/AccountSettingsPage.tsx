@@ -19,45 +19,24 @@ function AccountSettingsPage() {
   const { user, userProfile, organization } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
-  const [plans, setPlans] = useState<Plan[]>([]);
   const [currentPlan, setCurrentPlan] = useState<Plan | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Fetch subscription and plan information
+  // Fetch subscription information (simplified without database dependencies)
   useEffect(() => {
     async function fetchSubscriptionInfo() {
-      if (!organization?.id) return;
+      // Always set loading to false, regardless of organization status
+      setIsLoading(false);
+      
+      if (!organization?.id) {
+        console.log("No organization ID available");
+        return;
+      }
 
       try {
-        // Fetch available plans
-        const { data: plansData, error: plansError } = await supabase
-          .from("subscription_plans")
-          .select("*")
-          .eq("is_active", true);
-
-        if (plansError) throw plansError;
-        setPlans(plansData || []);
-
-        // Fetch current subscription
-        const { data: subscriptionData, error: subscriptionError } =
-          await supabase
-            .from("subscriptions")
-            .select(`
-              *,
-              subscription_plans (*)
-            `)
-            .eq("organization_id", organization.id)
-            .eq("status", "active")
-            .single();
-
-        if (subscriptionError && subscriptionError.code !== "PGRST116") {
-          // PGRST116 is "not found" - user might not have an active subscription
-          throw subscriptionError;
-        }
-
-        if (subscriptionData?.subscription_plans) {
-          setCurrentPlan(subscriptionData.subscription_plans as Plan);
-        }
+        // For now, set a mock current plan since subscription tables don't exist
+        // This can be updated when proper subscription tables are available
+        setCurrentPlan({ id: "free", name: "Free Plan" });
       } catch (error) {
         console.error("Error fetching subscription info:", error);
         toast({
@@ -65,8 +44,6 @@ function AccountSettingsPage() {
           title: "Error",
           description: "Failed to load subscription information",
         });
-      } finally {
-        setIsLoading(false);
       }
     }
 
@@ -77,37 +54,23 @@ function AccountSettingsPage() {
     if (!organization?.id) return;
 
     try {
-      // Get user's JWT token for authentication
-      const {
-        data: { session },
-        error: sessionError,
-      } = await supabase.auth.getSession();
-      if (sessionError || !session) {
-        throw new Error("Authentication required");
+      // Use supabase.functions.invoke instead of raw fetch
+      const { data, error } = await supabase.functions.invoke('create-billing-portal', {
+        body: {
+          organizationId: organization.id,
+          returnUrl: window.location.href,
+        },
+      });
+
+      if (error) {
+        throw new Error(error.message || "Failed to create billing portal session");
       }
 
-      // Call the edge function to create a billing portal session
-      const response = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/create-billing-portal`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${session.access_token}`,
-          },
-          body: JSON.stringify({
-            organizationId: organization.id,
-            returnUrl: window.location.href,
-          }),
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error("Failed to create billing portal session");
+      if (data?.url) {
+        window.location.href = data.url;
+      } else {
+        throw new Error("No billing portal URL returned");
       }
-
-      const { url } = await response.json();
-      window.location.href = url;
     } catch (error) {
       console.error("Error opening billing portal:", error);
       toast({

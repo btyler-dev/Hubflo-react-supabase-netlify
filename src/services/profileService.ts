@@ -28,11 +28,11 @@ export const profileService = {
     try {
       console.log("Loading user profile:", userId);
 
-      // Get user data from auth
+      // Get current authenticated user for email (since email is not in profiles table)
       const { data: userData, error: userError } = await supabase.auth.getUser();
       if (userError) throw userError;
 
-      // Get profile data
+      // Get profile data for the specified userId
       const { data: profileData, error: profileError } = await supabase
         .from("profiles")
         .select("first_name, last_name, avatar_url")
@@ -43,10 +43,13 @@ export const profileService = {
         throw profileError;
       }
 
+      // Only include email if this is the current user's profile
+      const isCurrentUser = userData.user?.id === userId;
+      
       const userProfileData: UserProfileData = {
         firstName: profileData?.first_name || "",
         lastName: profileData?.last_name || "",
-        email: userData.user?.email || "",
+        email: isCurrentUser ? (userData.user?.email || "") : "", // Only show email for current user
         avatarUrl: profileData?.avatar_url || null,
       };
 

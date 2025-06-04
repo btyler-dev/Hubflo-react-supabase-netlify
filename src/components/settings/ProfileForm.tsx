@@ -38,17 +38,46 @@ const ProfileForm = () => {
   // Auto-save functionality
   const { triggerSave, isSaving, lastSaved } = useProfileAutoSave({
     onSave: async (data) => {
-      if (!user?.id) return false;
+      if (!user?.id) {
+        toast({
+          variant: "destructive",
+          title: "Save failed",
+          description: "User ID not found. Please refresh the page and try again.",
+        });
+        return false;
+      }
       
-      const result = await profileService.updateUserProfile(user.id, data);
+      // Ensure we have both firstName and lastName
+      if (!data.firstName || !data.lastName) {
+        toast({
+          variant: "destructive", 
+          title: "Save failed",
+          description: "Both first name and last name are required.",
+        });
+        return false;
+      }
+      
+      const result = await profileService.updateUserProfile(user.id, {
+        firstName: data.firstName!,
+        lastName: data.lastName!,
+      });
+      
       if (!result.success) {
         toast({
           variant: "destructive",
-          title: "Failed to update profile",
+          title: "Failed to save profile",
           description: result.error || "An unexpected error occurred.",
         });
         return false;
       }
+      
+      // Update profileData to reflect the saved values and prevent unnecessary re-saves
+      setProfileData(prev => prev ? {
+        ...prev,
+        firstName: data.firstName,
+        lastName: data.lastName,
+      } : null);
+      
       return true;
     },
   });
@@ -98,8 +127,12 @@ const ProfileForm = () => {
         watchedValues.firstName !== profileData.firstName ||
         watchedValues.lastName !== profileData.lastName;
       
+      // Ensure we have both values before triggering save
       if (hasChanged && watchedValues.firstName && watchedValues.lastName) {
-        triggerSave(watchedValues);
+        triggerSave({
+          firstName: watchedValues.firstName,
+          lastName: watchedValues.lastName,
+        });
       }
     }
   }, [watchedValues, triggerSave, isLoading, profileData]);
