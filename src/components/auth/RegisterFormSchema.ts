@@ -13,7 +13,6 @@ export const registerFormSchema = z
   .object({
     email: z.string().email({ message: "Please enter a valid email address" }),
     password: passwordSchema,
-    organizationName: z.string().min(2, { message: "Organization name must be at least 2 characters" }),
   });
 
 export type RegisterFormValues = z.infer<typeof registerFormSchema>;

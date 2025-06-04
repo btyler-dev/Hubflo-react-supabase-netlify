@@ -111,11 +111,6 @@ VITE_SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
 DATABASE_URL="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
 SUPABASE_DB_PASSWORD="Y6cYLv67uvt!yFw"
 
-# Stripe Payment Configuration
-STRIPE_SECRET_KEY="your-stripe-secret-key"
-STRIPE_WEBHOOK_SECRET="your-stripe-webhook-secret"
-VITE_STRIPE_PUBLISHABLE_KEY="your-stripe-publishable-key"
-
 # Development URLs
 VITE_API_URL="http://127.0.0.1:54321"
 VITE_APP_URL="http://localhost:5173"
