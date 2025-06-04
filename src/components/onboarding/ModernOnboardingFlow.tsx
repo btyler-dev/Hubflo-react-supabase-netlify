@@ -286,7 +286,7 @@ export function ModernOnboardingFlow() {
     }
     
     // Auto-hide error after 5 seconds
-    setTimeout(() => {
+    addTimeout(() => {
       setShowErrorMessage(false);
       setCurrentError(null);
       if (stepId) {
