@@ -21,7 +21,6 @@ import { useState, useEffect } from "react";
 const Register = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [showAdditionalFields, setShowAdditionalFields] = useState(false);
   const {
     form,
     isLoading,
@@ -47,11 +46,6 @@ const Register = () => {
   const handleEmailChange = (e) => {
     const value = e.target.value;
     form.setValue("email", value);
-
-    // Show additional fields once the user starts typing an email
-    if (value.length > 0 && !showAdditionalFields) {
-      setShowAdditionalFields(true);
-    }
   };
 
   return (
@@ -155,36 +149,12 @@ const Register = () => {
                 )}
               />
 
-              {showAdditionalFields && (
-                <>
-                  <FormField
-                    control={form.control}
-                    name="organizationName"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-gray-700">
-                          Organization Name
-                        </FormLabel>
-                        <FormControl>
-                          <Input
-                            placeholder="Acme Inc."
-                            {...field}
-                            disabled={isLoading}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <PasswordField
-                    form={form}
-                    name="password"
-                    label="Password"
-                    disabled={isLoading}
-                  />
-                </>
-              )}
+              <PasswordField
+                form={form}
+                name="password"
+                label="Password"
+                disabled={isLoading}
+              />
 
               <Button type="submit" className="w-full" disabled={isLoading}>
                 {isLoading ? (
