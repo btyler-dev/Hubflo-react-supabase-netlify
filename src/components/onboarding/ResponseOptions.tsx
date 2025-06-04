@@ -11,9 +11,9 @@ interface Option {
 }
 
 interface ResponseOptionsProps {
-  type: 'buttons' | 'select' | 'multi-select' | 'text' | 'branding' | 'ai-pitch';
+  type: 'buttons' | 'select' | 'multi-select' | 'text' | 'branding' | 'ai-pitch' | 'welcome-form';
   options?: Option[];
-  onSelect: (value: string | string[] | { website?: string; brand_color?: string; logo_file?: File | null; continue?: boolean; logo_preview_url?: string; textValue?: string }) => void;
+  onSelect: (value: string | string[] | { website?: string; brand_color?: string; logo_file?: File | null; continue?: boolean; logo_preview_url?: string; textValue?: string; firstName?: string; lastName?: string; organizationName?: string }) => void;
   selectedValues?: string[];
   selectedValue?: string;
   placeholder?: string;
@@ -29,6 +29,12 @@ interface ResponseOptionsProps {
   // New props for ai-pitch type
   aiPitchReady?: boolean;
   isGeneratingPitch?: boolean;
+  // New props for welcome-form type
+  welcomeFormData?: {
+    firstName: string;
+    lastName: string;
+    organizationName: string;
+  };
 }
 
 export function ResponseOptions({ 
@@ -42,7 +48,8 @@ export function ResponseOptions({
   textValue,
   brandingData,
   aiPitchReady,
-  isGeneratingPitch
+  isGeneratingPitch,
+  welcomeFormData
 }: ResponseOptionsProps) {
   const [localTextValue, setLocalTextValue] = useState(textValue || '');
 
@@ -233,6 +240,63 @@ export function ResponseOptions({
           )}
           {buttonText}
         </button>
+      </div>
+    );
+  }
+
+  if (type === 'welcome-form') {
+    return (
+      <div className={`flex justify-end animate-in slide-in-from-bottom-4 duration-500 ${className}`}>
+        <div className="space-y-6 max-w-md w-full">
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700">First Name</label>
+              <Input
+                type="text"
+                value={welcomeFormData?.firstName || ''}
+                onChange={(e) => onSelect({ firstName: e.target.value })}
+                placeholder="First Name"
+                className="w-full p-4 rounded-lg border-2 text-left transition-all duration-200 font-normal"
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700">Last Name</label>
+              <Input
+                type="text"
+                value={welcomeFormData?.lastName || ''}
+                onChange={(e) => onSelect({ lastName: e.target.value })}
+                placeholder="Last Name"
+                className="w-full p-4 rounded-lg border-2 text-left transition-all duration-200 font-normal"
+                required
+              />
+            </div>
+          </div>
+          
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-gray-700">Organization Name</label>
+            <Input
+              type="text"
+              value={welcomeFormData?.organizationName || ''}
+              onChange={(e) => onSelect({ organizationName: e.target.value })}
+              placeholder="Organization Name"
+              className="w-full p-4 rounded-lg border-2 text-left transition-all duration-200 font-normal"
+              required
+            />
+          </div>
+          
+          <button 
+            className={`w-full font-normal p-3 rounded-lg transition-all duration-200 ${
+              (welcomeFormData?.firstName?.trim() && welcomeFormData?.lastName?.trim() && welcomeFormData?.organizationName?.trim())
+                ? 'bg-[#ecb22d] hover:bg-[#d9a429] text-white'
+                : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+            }`}
+            onClick={() => onSelect({ continue: true })}
+            disabled={!(welcomeFormData?.firstName?.trim() && welcomeFormData?.lastName?.trim() && welcomeFormData?.organizationName?.trim())}
+          >
+            Continue
+          </button>
+        </div>
       </div>
     );
   }

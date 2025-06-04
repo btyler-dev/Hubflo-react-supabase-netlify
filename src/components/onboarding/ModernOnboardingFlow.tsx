@@ -31,7 +31,8 @@ interface ConversationStep {
     | "multi-select"
     | "text"
     | "branding"
-    | "ai-pitch";
+    | "ai-pitch"
+    | "welcome-form";
   options?: Array<{ value: string; label: string }>;
   placeholder?: string;
 }
@@ -95,6 +96,13 @@ export function ModernOnboardingFlow() {
   const [aiPitchMessage, setAiPitchMessage] = useState("");
   const [isGeneratingPitch, setIsGeneratingPitch] = useState(false);
 
+  // New state for welcome form
+  const [welcomeForm, setWelcomeForm] = useState({
+    firstName: "",
+    lastName: "",
+    organizationName: "",
+  });
+
   // Track which steps have completed their typing animation to prevent re-animation
   const [completedAnimations, setCompletedAnimations] = useState<Set<string>>(
     new Set(),
@@ -123,6 +131,12 @@ export function ModernOnboardingFlow() {
   const CONVERSATION_STEPS: ConversationStep[] = useMemo(
     () => [
       {
+        id: "welcome",
+        message:
+          "Welcome to Hubflo Agents! Before we get started, I need a few key information please.",
+        type: "welcome-form",
+      },
+      {
         id: "company_size",
         message:
           "Hi there! 👋 I'm here to help you set up your AI agent. What's the size of your company?",
@@ -147,35 +161,6 @@ export function ModernOnboardingFlow() {
         })),
       },
       {
-        id: "user_role",
-        message: "Great! And what's your role in the business?",
-        type: "select",
-        placeholder: "Select your role",
-        options: [
-          { value: "founder_ceo", label: "Founder/CEO" },
-          { value: "ops_support", label: "Ops/Support" },
-          { value: "sales", label: "Sales" },
-          { value: "marketing", label: "Marketing" },
-          { value: "admin", label: "Admin" },
-          { value: "other", label: "Other" },
-        ],
-      },
-      {
-        id: "main_objectives",
-        message:
-          "Perfect! What are you hoping to achieve? You can select multiple options.",
-        type: "multi-select",
-        options: [
-          { value: "generate_leads", label: "Generate more leads" },
-          { value: "close_deals", label: "Close more deals" },
-          {
-            value: "streamline_communication",
-            label: "Streamline client communication",
-          },
-          { value: "better_support", label: "Provide better support" },
-        ],
-      },
-      {
         id: "lead_volume",
         message: "How many leads do you get from your website each month?",
         type: "buttons",
@@ -183,28 +168,6 @@ export function ModernOnboardingFlow() {
           { value: "few", label: "A few" },
           { value: "dozens", label: "Dozens" },
           { value: "hundreds", label: "Hundreds!" },
-        ],
-      },
-      {
-        id: "contact_methods",
-        message:
-          "How do leads usually contact you today? You can select multiple options.",
-        type: "multi-select",
-        options: [
-          { value: "contact_form", label: "Contact form" },
-          { value: "phone_calls", label: "Phone calls" },
-          { value: "emails", label: "Emails" },
-          { value: "live_chat", label: "Live chat" },
-        ],
-      },
-      {
-        id: "instant_answer_available",
-        message:
-          "If a lead has a question, can they get an instant answer on your site?",
-        type: "buttons",
-        options: [
-          { value: "yes", label: "Yes" },
-          { value: "no", label: "No, they have to call or email" },
         ],
       },
       {
@@ -676,6 +639,9 @@ Ready to unlock the power of AI for your business? ✨`;
           continue?: boolean;
           logo_preview_url?: string;
           textValue?: string;
+          firstName?: string;
+          lastName?: string;
+          organizationName?: string;
         },
   ) => {
     // Safety check - ensure currentStep exists
@@ -685,6 +651,40 @@ Ready to unlock the power of AI for your business? ✨`;
     }
 
     const stepId = currentStep.id;
+
+    // Handle welcome form input
+    if (currentStep.type === "welcome-form" && typeof value === "object" && !Array.isArray(value)) {
+      if ("continue" in value) {
+        // User clicked Continue button, validate and advance
+        const { firstName, lastName, organizationName } = welcomeForm;
+        if (!firstName.trim() || !lastName.trim() || !organizationName.trim()) {
+          // Handle validation error - could add toast notification here
+          console.warn("All fields are required for welcome form");
+          return;
+        }
+        
+        // Save welcome form data
+        const valueToSave = { firstName, lastName, organizationName };
+        const newResponses = { ...responses, [stepId]: valueToSave };
+        setResponses(newResponses);
+        
+        // Save welcome data and advance
+        await saveStepData(stepId, valueToSave, newResponses);
+        return;
+      } else {
+        // User is updating form fields
+        if ("firstName" in value) {
+          setWelcomeForm(prev => ({ ...prev, firstName: value.firstName || "" }));
+        }
+        if ("lastName" in value) {
+          setWelcomeForm(prev => ({ ...prev, lastName: value.lastName || "" }));
+        }
+        if ("organizationName" in value) {
+          setWelcomeForm(prev => ({ ...prev, organizationName: value.organizationName || "" }));
+        }
+        return;
+      }
+    }
 
     // Handle text input (website)
     if (currentStep.type === "text" && typeof value === "string") {
@@ -948,6 +948,50 @@ Ready to unlock the power of AI for your business? ✨`;
             console.error("Error updating branding:", updateError);
           } else {
             console.log("Branding updated successfully");
+          }
+        }
+      }
+
+      // Handle welcome form separately - save to user_profiles and organization
+      if (
+        stepId === "welcome" &&
+        typeof valueToSave === "object" &&
+        !Array.isArray(valueToSave) &&
+        valueToSave !== null &&
+        "firstName" in valueToSave &&
+        "lastName" in valueToSave &&
+        "organizationName" in valueToSave
+      ) {
+        console.log("Saving welcome form data:", valueToSave);
+        
+        // Update user profile
+        if (user?.id) {
+          const { error: profileError } = await supabase
+            .from("profiles")
+            .upsert({
+              id: user.id,
+              first_name: valueToSave.firstName,
+              last_name: valueToSave.lastName,
+            }, { onConflict: 'id' });
+
+          if (profileError) {
+            console.error("Error updating user profile:", profileError);
+          } else {
+            console.log("User profile updated successfully");
+          }
+        }
+
+        // Update organization name
+        if (organization?.id) {
+          const { error: orgError } = await supabase
+            .from("organizations")
+            .update({ name: valueToSave.organizationName })
+            .eq("id", organization.id);
+
+          if (orgError) {
+            console.error("Error updating organization name:", orgError);
+          } else {
+            console.log("Organization name updated successfully");
           }
         }
       }
@@ -1280,6 +1324,9 @@ Ready to unlock the power of AI for your business? ✨`;
                   currentStep.type === "ai-pitch"
                     ? isGeneratingPitch
                     : undefined
+                }
+                welcomeFormData={
+                  currentStep.type === "welcome-form" ? welcomeForm : undefined
                 }
               />
             </div>
