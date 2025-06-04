@@ -35,6 +35,91 @@ get_migration_status() {
     supabase migration list 2>/dev/null | grep -E "(Applied|Reverted)" | wc -l | tr -d ' '
 }
 
+# Function to check if data exists
+check_data_exists() {
+    echo "🔍 Checking data tables..."
+    
+    # Check key tables that should have data
+    industries_count=$(docker exec -i supabase_db_gvaimfxjrywshlnkxrbi psql -U postgres -d postgres -t -c "
+        SELECT COUNT(*) FROM public.industries;
+    " 2>/dev/null | tr -d ' ')
+    
+    organizations_count=$(docker exec -i supabase_db_gvaimfxjrywshlnkxrbi psql -U postgres -d postgres -t -c "
+        SELECT COUNT(*) FROM public.organizations;
+    " 2>/dev/null | tr -d ' ')
+    
+    if [ "$industries_count" -eq 0 ]; then
+        echo "❌ Industries table is empty (needed for onboarding)"
+        return 1
+    else
+        echo "✅ Industries table has $industries_count records"
+    fi
+    
+    echo "ℹ️  Organizations table has $organizations_count records"
+    
+    return 0
+}
+
+# Function to sync all data from remote
+sync_all_data() {
+    echo "📥 Syncing ALL data from remote database..."
+    
+    # Create temp directory for data files
+    mkdir -p .temp-sync
+    
+    # Pull ALL data from remote
+    echo "  📊 Pulling all data from remote..."
+    npx supabase db dump --linked --data-only --schema public --file .temp-sync/all_data.sql 2>/dev/null
+    
+    if [ -f ".temp-sync/all_data.sql" ]; then
+        echo "  🔄 Applying all data..."
+        
+        # Clear existing data from key tables first (to avoid conflicts)
+        echo "  🗑️  Clearing existing data..."
+        docker exec -i supabase_db_gvaimfxjrywshlnkxrbi psql -U postgres -d postgres -c "
+            TRUNCATE TABLE public.industries CASCADE;
+            TRUNCATE TABLE public.organizations CASCADE;
+            TRUNCATE TABLE public.users CASCADE;
+            TRUNCATE TABLE public.agents CASCADE;
+            TRUNCATE TABLE public.conversations CASCADE;
+            TRUNCATE TABLE public.messages CASCADE;
+            TRUNCATE TABLE public.knowledge_items CASCADE;
+            TRUNCATE TABLE public.agent_templates CASCADE;
+        " 2>/dev/null
+        
+        # Apply all data
+        echo "  📊 Applying all data from remote..."
+        docker exec -i supabase_db_gvaimfxjrywshlnkxrbi psql -U postgres -d postgres < .temp-sync/all_data.sql 2>/dev/null
+        
+        # Verify key data was applied
+        new_industries_count=$(docker exec -i supabase_db_gvaimfxjrywshlnkxrbi psql -U postgres -d postgres -t -c "
+            SELECT COUNT(*) FROM public.industries;
+        " 2>/dev/null | tr -d ' ')
+        
+        new_organizations_count=$(docker exec -i supabase_db_gvaimfxjrywshlnkxrbi psql -U postgres -d postgres -t -c "
+            SELECT COUNT(*) FROM public.organizations;
+        " 2>/dev/null | tr -d ' ')
+        
+        if [ "$new_industries_count" -gt 0 ]; then
+            echo "  ✅ Successfully applied $new_industries_count industry records"
+            echo "  ✅ Successfully applied $new_organizations_count organization records"
+        else
+            echo "  ❌ Failed to apply data properly"
+            return 1
+        fi
+        
+        echo "✅ All data sync completed successfully"
+    else
+        echo "❌ Could not pull data from remote"
+        echo "💡 Make sure you're connected to the internet and linked to the remote project"
+        return 1
+    fi
+    
+    # Clean up
+    rm -rf .temp-sync
+    return 0
+}
+
 # Main logic
 main() {
     # Check if Supabase is running
@@ -57,6 +142,13 @@ main() {
             echo "✅ Database schema is up-to-date! No sync needed."
             echo "   Local schema hash: $local_hash"
             echo "   Migration count: $migration_count"
+            
+            # Still check data even if schema is up-to-date
+            if ! check_data_exists; then
+                echo "🔄 Schema is current but data is missing, syncing all data..."
+                sync_all_data
+            fi
+            
             exit 0
         else
             echo "🔄 Schema differences detected:"
@@ -104,6 +196,12 @@ main() {
         bash scripts/dev-db-setup.sh
     else
         echo "✅ All critical triggers present"
+    fi
+    
+    # Check and sync all data
+    if ! check_data_exists; then
+        echo "🔄 Data missing, syncing all data from remote..."
+        sync_all_data
     fi
     
     # Update cache with new state

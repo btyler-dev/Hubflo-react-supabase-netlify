@@ -53,6 +53,11 @@ export function useFetchUserProfile(user: User | null) {
   const queryClient = useQueryClient();
   const userId = user?.id;
 
+  // Check if this might be a new user scenario
+  const isNewUserScenario =
+    typeof window !== "undefined" &&
+    sessionStorage.getItem("pendingNewUserRedirect") === "true";
+
   const {
     data: userProfileAndOrg,
     isLoading,
@@ -63,9 +68,23 @@ export function useFetchUserProfile(user: User | null) {
     queryKey: ["userProfile", userId],
     queryFn: () => fetchUserProfile(userId),
     enabled: !!userId, // Only run the query if there is a user ID
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    // Reduce stale time for new users to ensure fresh data
+    staleTime: isNewUserScenario ? 0 : 5 * 60 * 1000, // 0 for new users, 5 minutes for existing
     gcTime: 10 * 60 * 1000, // 10 minutes
-    retry: 1, // Retry once on error
+    // Increase retry for new users who might be waiting for organization creation
+    retry: isNewUserScenario ? 3 : 1,
+    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 3000), // Exponential backoff, max 3s
+    // Refetch more aggressively for new users
+    refetchInterval: (data) => {
+      // If we have a user profile but no organization, and it's a new user scenario, keep polling
+      if (isNewUserScenario && data?.userProfile && !data?.organization) {
+        console.log(
+          "[RQ] New user missing organization, polling every 2 seconds",
+        );
+        return 2000; // Poll every 2 seconds
+      }
+      return false; // No polling for normal cases
+    },
     select: (data) => {
       // Separate profile and organization from the fetched data
       if (!data) return { userProfile: null, organization: null };

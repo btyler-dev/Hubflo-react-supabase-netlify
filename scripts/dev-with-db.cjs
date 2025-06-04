@@ -388,6 +388,7 @@ async function main() {
     console.log(
       "  npm run db:sync:full         - Full remote sync (schema + data)"
     );
+    console.log("  npm run db:sync:data         - Sync all data from remote");
     console.log("  npm run db:studio            - Open Supabase Studio");
     console.log("\n" + "=".repeat(50));
 

@@ -138,9 +138,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setIsWaitingForOrganization(false);
         // Clear the flag since we now have the organization
         sessionStorage.removeItem("pendingNewUserRedirect");
+        // Force a refresh of the profile query to stop polling
+        refreshProfile();
       }
     }
-  }, [user, organization, isProfileLoading]);
+  }, [user, organization, isProfileLoading, refreshProfile]);
 
   // Implement updateOrganization function
   const updateOrganization = useCallback(
@@ -251,13 +253,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const pendingNewUserRedirect = sessionStorage.getItem(
           "pendingNewUserRedirect",
         );
-        const isNewUser = pendingNewUserRedirect === "true";
+        // Also check navigation state for immediate new user detection
+        const isNewUserFromState = location.state?.isNewUser === true;
+        const isNewUserFromSession = pendingNewUserRedirect === "true";
+        const isNewUser = isNewUserFromState || isNewUserFromSession;
 
-        // Clear the pending flag if it exists
-        if (pendingNewUserRedirect) {
-          sessionStorage.removeItem("pendingNewUserRedirect");
+        // Add debugging to see what's happening with the flag
+        console.log("[AuthContext] Debug - New user detection:", {
+          sessionStorageFlag: pendingNewUserRedirect,
+          navigationState: location.state,
+          isNewUserFromState,
+          isNewUserFromSession,
+          finalIsNewUser: isNewUser,
+        });
+
+        // DON'T clear the pending flag here - wait until after redirect decision
+        if (pendingNewUserRedirect || isNewUserFromState) {
           console.log(
-            "[AuthContext] Detected pending new user redirect from registration",
+            "[AuthContext] Detected new user redirect from registration",
+            isNewUserFromState
+              ? "(from navigation state)"
+              : "(from sessionStorage)",
           );
         }
 
@@ -343,6 +359,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           location.state?.isNewUser ||
           isNewUser
         ) {
+          // Skip redirect logic if user is already on onboarding page and is a new user
+          // This prevents flashing when registration directly navigates to onboarding
+          if (isNewUser && currentPathNormalized === "/user-onboarding") {
+            console.log(
+              "[AuthContext] New user already on onboarding page, skipping redirect logic",
+            );
+
+            // Clear the pending flag since we're already where we need to be
+            if (pendingNewUserRedirect) {
+              sessionStorage.removeItem("pendingNewUserRedirect");
+              console.log(
+                "[AuthContext] Cleared pendingNewUserRedirect flag (already on onboarding)",
+              );
+            }
+
+            // Clear navigation state without causing additional navigation
+            if (isNewUserFromState) {
+              console.log(
+                "[AuthContext] Clearing navigation state (already on onboarding)",
+              );
+              // Use history.replaceState to clear the state without triggering navigation
+              window.history.replaceState(null, "", location.pathname);
+            }
+            return;
+          }
+
           // Determine redirect based on user state
           const decision = await redirectService.getPostAuthRedirect(
             user,
@@ -363,11 +405,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               "to",
               targetPathNormalized,
             );
+
+            // Clear the pending flag ONLY after successful redirect decision
+            if (pendingNewUserRedirect) {
+              sessionStorage.removeItem("pendingNewUserRedirect");
+              console.log(
+                "[AuthContext] Cleared pendingNewUserRedirect flag after redirect decision",
+              );
+            }
+
+            // Clear navigation state by navigating without the state
+            if (isNewUserFromState) {
+              console.log(
+                "[AuthContext] Clearing navigation state after redirect decision",
+              );
+            }
+
             navigate(decision.path, { replace: true });
           } else {
             console.log(
               "[AuthContext] Already on target path, no redirect needed",
             );
+
+            // Clear the flag even if no redirect needed (already on correct path)
+            if (pendingNewUserRedirect) {
+              sessionStorage.removeItem("pendingNewUserRedirect");
+              console.log(
+                "[AuthContext] Cleared pendingNewUserRedirect flag (already on target path)",
+              );
+            }
+
+            // Clear navigation state if we're already on the target path
+            if (
+              isNewUserFromState &&
+              currentPathNormalized === "/user-onboarding"
+            ) {
+              console.log(
+                "[AuthContext] Clearing navigation state (already on onboarding)",
+              );
+              navigate(decision.path, { replace: true, state: undefined });
+            }
           }
         }
       } catch (error) {

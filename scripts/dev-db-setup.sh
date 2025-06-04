@@ -53,7 +53,57 @@ supabase db pull
 echo "🔄 Applying all migrations..."
 supabase db reset
 
-# Step 5: Generate TypeScript types
+# Step 5: Sync ALL data from remote
+echo "📊 Syncing ALL data from remote database..."
+
+# Create temp directory for data files
+mkdir -p .temp-setup
+
+# Pull ALL data from remote
+echo "  📥 Pulling all data from remote..."
+npx supabase db dump --linked --data-only --schema public --file .temp-setup/all_data.sql 2>/dev/null
+
+if [ -f ".temp-setup/all_data.sql" ]; then
+    echo "  🔄 Applying all data from remote..."
+    
+    # Apply all data directly
+    docker exec -i supabase_db_gvaimfxjrywshlnkxrbi psql -U postgres -d postgres < .temp-setup/all_data.sql 2>/dev/null
+    
+    # Check if data was applied successfully
+    industries_count=$(docker exec -i supabase_db_gvaimfxjrywshlnkxrbi psql -U postgres -d postgres -t -c "
+        SELECT COUNT(*) FROM public.industries;
+    " 2>/dev/null | tr -d ' ')
+    
+    organizations_count=$(docker exec -i supabase_db_gvaimfxjrywshlnkxrbi psql -U postgres -d postgres -t -c "
+        SELECT COUNT(*) FROM public.organizations;
+    " 2>/dev/null | tr -d ' ')
+    
+    users_count=$(docker exec -i supabase_db_gvaimfxjrywshlnkxrbi psql -U postgres -d postgres -t -c "
+        SELECT COUNT(*) FROM public.users;
+    " 2>/dev/null | tr -d ' ')
+    
+    agents_count=$(docker exec -i supabase_db_gvaimfxjrywshlnkxrbi psql -U postgres -d postgres -t -c "
+        SELECT COUNT(*) FROM public.agents;
+    " 2>/dev/null | tr -d ' ')
+    
+    if [ "$industries_count" -gt 0 ]; then
+        echo "  ✅ Applied $industries_count industry records"
+        echo "  ✅ Applied $organizations_count organization records"
+        echo "  ✅ Applied $users_count user records"
+        echo "  ✅ Applied $agents_count agent records"
+        echo "  ✅ All data synced successfully!"
+    else
+        echo "  ⚠️  Data may not have been applied correctly"
+    fi
+else
+    echo "  ⚠️  Could not pull data from remote"
+    echo "  💡 You may need to run: npm run db:sync:full"
+fi
+
+# Clean up
+rm -rf .temp-setup
+
+# Step 6: Generate TypeScript types
 echo "📝 Generating TypeScript types..."
 supabase gen types typescript --local > src/types/database.types.ts
 
@@ -61,6 +111,7 @@ echo "✅ Database setup complete!"
 echo ""
 echo "🎯 Your local database now has:"
 echo "   • All triggers and functions from remote"
+echo "   • ALL data from remote (industries, organizations, users, agents, etc.)"
 echo "   • Proper user profile creation on signup"
 echo "   • Updated TypeScript types"
 echo ""

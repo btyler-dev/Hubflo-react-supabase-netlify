@@ -45,6 +45,7 @@
     "db:seed:tables": "node scripts/seed-local-db.js --tables",
     "db:seed:no-clear": "node scripts/seed-local-db.js --no-clear",
     "db:seed:supabase": "bash scripts/seed-with-supabase.sh",
+    "db:sync:data": "bash scripts/sync-essential-data.sh",
     "db:fix-sync": "node scripts/fix-migration-sync.js",
     "db:sync-remote": "node scripts/sync-remote-schema.js",
     "db:repair-migrations": "node scripts/repair-all-migrations.js",

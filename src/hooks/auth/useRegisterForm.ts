@@ -37,44 +37,10 @@ export function useRegisterForm() {
   // Generate loading messages based on current step
   const loadingMessages = () => {
     switch (currentStep) {
-      case RegistrationStep.CREATING_ACCOUNT:
-        return ["Creating your account..."];
-      case RegistrationStep.WAITING_FOR_SESSION:
-        return ["Creating your account...", "Establishing your session..."];
-      case RegistrationStep.CREATING_ORGANIZATION:
-        return [
-          "Creating your account...",
-          "Establishing your session...",
-          "Creating your organization...",
-        ];
-      case RegistrationStep.FINALIZING:
-        return [
-          "Creating your account...",
-          "Establishing your session...",
-          "Creating your organization...",
-          "Finalizing setup...",
-        ];
-      case RegistrationStep.WAITING_FOR_PROFILE_REFRESH:
-        return [
-          "Creating your account...",
-          "Establishing your session...",
-          "Creating your organization...",
-          "Finalizing setup...",
-          "Loading your organization data...",
-        ];
-      case RegistrationStep.COMPLETE:
-        return [
-          "Creating your account...",
-          "Establishing your session...",
-          "Creating your organization...",
-          "Finalizing setup...",
-          "Loading your organization data...",
-          "Preparing your onboarding experience...",
-        ];
       case RegistrationStep.ERROR:
         return ["Error encountered", error || "Something went wrong"];
       default:
-        return ["Processing..."];
+        return ["Getting ready..."];
     }
   };
 
@@ -294,17 +260,21 @@ export function useRegisterForm() {
           "Your account and organization have been created. Please check your email to verify your account.",
       });
 
-      // Store the new user flag in sessionStorage for AuthContext to pick up
-      // This ensures the redirect happens after the profile is fully loaded
-      sessionStorage.setItem("pendingNewUserRedirect", "true");
+      // Wait a bit more to ensure everything is properly set up
+      await new Promise((resolve) => setTimeout(resolve, 500));
 
+      // For new users, we know they should go to onboarding
       console.log(
-        "Registration completed successfully. AuthContext will handle redirect once profile is loaded.",
+        "[Registration] Navigating directly to onboarding for new user",
       );
-
-      // Navigate to home and let AuthContext handle the redirect logic
-      // The AuthContext will detect the pendingNewUserRedirect flag and handle routing
-      navigate("/", { replace: true });
+      navigate("/user-onboarding", {
+        replace: true,
+        state: {
+          isNewUser: true,
+          fromAuth: true,
+          registrationCompleted: true,
+        },
+      });
     } catch (error: unknown) {
       console.error("Registration error:", error);
       setCurrentStep(RegistrationStep.ERROR);
