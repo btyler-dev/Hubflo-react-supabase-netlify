@@ -22,6 +22,17 @@ Our platform enables firms to create white-labeled AI agents that are trained on
 - **Analytics & Tracking**: Monitor agent performance and client engagement
 - **Multi-Channel Support**: Deploy agents across web, mobile, and API interfaces
 - **Organization Management**: Team collaboration features for agent maintenance
+- **Integrated Payments & Billing**: Stripe-powered subscriptions, payment links, and invoice management
+
+## Payment Workflow
+
+FirmAgent uses Stripe to manage subscriptions, one-time payments, and invoices. Organizations can:
+- Subscribe to plans or manage billing via the in-app billing portal
+- Send payment links to clients for secure checkout
+- Automatically generate and manage invoices
+- Update payment methods and view billing history
+
+All payment operations are handled securely via Supabase Edge Functions and Stripe.
 
 ## Tech Stack
 
@@ -32,6 +43,7 @@ Our platform enables firms to create white-labeled AI agents that are trained on
 - **Data Processing**: Vector embeddings for knowledge retrieval
 - **Analytics**: Segment.com, Google Tag Manager
 - **Deployment**: GitHub Actions, Netlify/Vercel
+- **Payments**: Stripe (subscriptions, payment links, invoices)
 
 ## Getting Started
 
@@ -99,6 +111,11 @@ VITE_SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
 DATABASE_URL="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
 SUPABASE_DB_PASSWORD="Y6cYLv67uvt!yFw"
 
+# Stripe Payment Configuration
+STRIPE_SECRET_KEY="your-stripe-secret-key"
+STRIPE_WEBHOOK_SECRET="your-stripe-webhook-secret"
+VITE_STRIPE_PUBLISHABLE_KEY="your-stripe-publishable-key"
+
 # Development URLs
 VITE_API_URL="http://127.0.0.1:54321"
 VITE_APP_URL="http://localhost:5173"
@@ -154,6 +171,7 @@ firmagent/
 │   │   ├── layout/        # Layout and navigation
 │   │   ├── onboarding/    # User onboarding flow
 │   │   ├── settings/      # User and organization settings
+│   │   ├── pricing/       # Payment and subscription UI
 │   │   └── ui/            # Reusable UI components (shadcn/ui)
 │   ├── contexts/          # React contexts for state management
 │   ├── hooks/             # Custom React hooks
@@ -161,20 +179,20 @@ firmagent/
 │   │   ├── auth/          # Authentication hooks
 │   │   ├── chat/          # Chat functionality hooks
 │   │   └── knowledge/     # Knowledge base hooks
-│   ├── integrations/      # Third-party service integrations
+│   ├── integrations/      # Third-party service integrations (Stripe, etc.)
 │   ├── lib/               # Utility libraries and helpers
 │   ├── pages/             # Page components and routing
-│   ├── services/          # API service modules (abstracted)
+│   ├── services/          # API service modules (abstracted, includes payment logic)
 │   ├── types/             # TypeScript type definitions
 │   ├── utils/             # General utility functions
 │   ├── App.tsx            # Main application component
 │   └── main.tsx           # Application entry point
 ├── supabase/
 │   ├── functions/         # Supabase Edge Functions
-│   │   ├── chat-with-agent/     # Core chat functionality
-│   │   ├── extract-form-fields/ # Form data extraction
-│   │   ├── embedding-service/   # Vector embeddings
-│   │   ├── file-service/        # File upload/management
+│   │   ├── create-stripe-checkout/   # Stripe Checkout session creation
+│   │   ├── create-stripe-customer/   # Stripe customer management
+│   │   ├── create-billing-portal/    # Stripe billing portal links
+│   │   ├── stripe-webhook/           # Stripe webhook event processing
 │   │   └── [other functions]    # Additional serverless functions
 │   └── migrations/        # Database migration files
 ├── .env.local             # Local development environment
