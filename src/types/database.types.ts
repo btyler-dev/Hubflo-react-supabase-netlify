@@ -756,6 +756,7 @@ export type Database = {
           contact_info: Json | null;
           conversations_reset_date: string | null;
           conversations_this_month: number | null;
+          country: string | null;
           created_at: string | null;
           current_period_end: string | null;
           display_hubflo_branding: boolean | null;
@@ -796,6 +797,7 @@ export type Database = {
           contact_info?: Json | null;
           conversations_reset_date?: string | null;
           conversations_this_month?: number | null;
+          country?: string | null;
           created_at?: string | null;
           current_period_end?: string | null;
           display_hubflo_branding?: boolean | null;
@@ -836,6 +838,7 @@ export type Database = {
           contact_info?: Json | null;
           conversations_reset_date?: string | null;
           conversations_this_month?: number | null;
+          country?: string | null;
           created_at?: string | null;
           current_period_end?: string | null;
           display_hubflo_branding?: boolean | null;
@@ -1039,29 +1042,38 @@ export type Database = {
       };
       profiles: {
         Row: {
+          avatar_image: string | null;
           avatar_url: string | null;
           created_at: string | null;
           email: string | null;
+          first_name: string | null;
           full_name: string | null;
           id: string;
+          last_name: string | null;
           organization_id: string | null;
           updated_at: string | null;
         };
         Insert: {
+          avatar_image?: string | null;
           avatar_url?: string | null;
           created_at?: string | null;
           email?: string | null;
+          first_name?: string | null;
           full_name?: string | null;
           id: string;
+          last_name?: string | null;
           organization_id?: string | null;
           updated_at?: string | null;
         };
         Update: {
+          avatar_image?: string | null;
           avatar_url?: string | null;
           created_at?: string | null;
           email?: string | null;
+          first_name?: string | null;
           full_name?: string | null;
           id?: string;
+          last_name?: string | null;
           organization_id?: string | null;
           updated_at?: string | null;
         };
@@ -1367,6 +1379,7 @@ export type Database = {
           contact_info: Json | null;
           conversations_reset_date: string | null;
           conversations_this_month: number | null;
+          country: string | null;
           created_at: string | null;
           current_period_end: string | null;
           display_hubflo_branding: boolean | null;
