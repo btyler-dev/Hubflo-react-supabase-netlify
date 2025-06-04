@@ -128,7 +128,7 @@ export function ModernOnboardingFlow() {
 
   // Modular validation functions
   const validateWelcomeForm = (data: { firstName: string; lastName: string; organizationName: string }) => {
-    return data.firstName.trim() && data.lastName.trim() && data.organizationName.trim();
+    return Boolean(data.firstName.trim()) && Boolean(data.lastName.trim()) && Boolean(data.organizationName.trim());
   };
 
   const validateRequiredFields = (stepId: string, value: any) => {
@@ -320,11 +320,13 @@ export function ModernOnboardingFlow() {
   };
 
   const isStepLoading = (stepId: string) => {
-    return submissionStates[stepId] || 
-           (stepId === "welcome" && welcomeSubmitting) ||
-           (stepId === "text" && textSubmitting) ||
-           (stepId === "branding" && brandingSubmitting) ||
-           (stepId === "ai_pitch" && aiPitchSubmitting);
+    const stepSpecificLoadingStates: Record<string, boolean> = {
+      welcome: welcomeSubmitting,
+      website: textSubmitting,
+      branding: brandingSubmitting,
+      ai_pitch: aiPitchSubmitting,
+    };
+    return submissionStates[stepId] || stepSpecificLoadingStates[stepId] || false;
   };
 
   // Load industries on component mount
