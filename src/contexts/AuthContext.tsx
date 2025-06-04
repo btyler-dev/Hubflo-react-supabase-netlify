@@ -311,6 +311,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return;
         }
 
+        // FIRST: Check if registration is in progress - if so, skip ALL redirect logic
+        const isRegistrationInProgress =
+          sessionStorage.getItem("registrationInProgress") === "true";
+
+        if (isRegistrationInProgress) {
+          console.log(
+            "[AuthContext] Registration in progress, skipping ALL redirect logic to prevent interference",
+          );
+          return;
+        }
+
         console.log("[AuthContext] Checking for post-auth redirect:", {
           lastAuthEvent,
           pathname: location.pathname,
@@ -364,17 +375,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (currentPathNormalized === "/register") {
             console.log(
               "[AuthContext] User on registration page, skipping redirect to let registration handle the flow",
-            );
-            return;
-          }
-
-          // Also skip if there's any sign that registration is still in progress
-          const isRegistrationInProgress =
-            sessionStorage.getItem("registrationInProgress") === "true";
-
-          if (isRegistrationInProgress) {
-            console.log(
-              "[AuthContext] Registration in progress, skipping redirect to prevent interference",
             );
             return;
           }

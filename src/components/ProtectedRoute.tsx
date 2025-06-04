@@ -43,8 +43,19 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
 
   // Only redirect after the small buffer time has passed
   if (!user && shouldRedirect) {
-    // Store the current location they were trying to go to
-    redirectService.setIntendedDestination(location.pathname);
+    // Check if registration is in progress - if so, don't store intended destination
+    const isRegistrationInProgress =
+      sessionStorage.getItem("registrationInProgress") === "true";
+
+    if (!isRegistrationInProgress) {
+      // Store the current location they were trying to go to
+      redirectService.setIntendedDestination(location.pathname);
+    } else {
+      console.log(
+        "[ProtectedRoute] Registration in progress, not storing intended destination:",
+        location.pathname,
+      );
+    }
 
     // Redirect to login
     return <Navigate to="/login" replace />;
