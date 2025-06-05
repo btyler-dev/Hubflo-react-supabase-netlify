@@ -599,28 +599,14 @@ export function ModernOnboardingFlow() {
           }
         }
 
-        // Determine current step based on completed data
-        let calculatedStep = 0;
+        // Determine current step based on database current_step (simplified approach)
+        // Use database as source of truth instead of complex data calculations
+        const onboardingMeta = organization.onboarding_meta as { current_step?: number } || {};
+        const dbCurrentStep = onboardingMeta.current_step || 1;
+        let calculatedStep = Math.max(0, dbCurrentStep - 1); // Convert to 0-based index
 
-        // Check each step to see if it's completed
-        CONVERSATION_STEPS.forEach((step, index) => {
-          if (existingResponses[step.id] !== undefined) {
-            calculatedStep = Math.max(calculatedStep, index + 1);
-          }
-        });
-
-        // If we have some data but haven't completed all steps, stay on the next incomplete step
-        if (calculatedStep < CONVERSATION_STEPS.length) {
-          // Find the first incomplete step
-          for (let i = 0; i < CONVERSATION_STEPS.length; i++) {
-            if (existingResponses[CONVERSATION_STEPS[i].id] === undefined) {
-              calculatedStep = i;
-              break;
-            }
-          }
-        }
-
-        console.log("[ModernOnboardingFlow] Calculated step:", calculatedStep);
+        console.log("[ModernOnboardingFlow] Database current_step:", dbCurrentStep);
+        console.log("[ModernOnboardingFlow] Calculated step index:", calculatedStep);
         console.log("[ModernOnboardingFlow] Existing responses:", existingResponses);
         console.log("[ModernOnboardingFlow] Existing multi-select:", existingMultiSelect);
 
