@@ -134,6 +134,47 @@ serve(async (req) => {
       console.error("Error fetching discovered values:", discoveredError);
     }
 
+    // Resolve pre-session field IDs to their titles if we have pre-session fields
+    let resolvedPreSessionFields = {};
+    if (conversation.agent_chat_user?.pre_session_fields) {
+      const preSessionData = conversation.agent_chat_user.pre_session_fields as Record<string, any>;
+      
+      // Get the field IDs that need to be resolved
+      const fieldIds = Object.keys(preSessionData).filter(key => key !== '_timestamp');
+      
+      if (fieldIds.length > 0) {
+        // Fetch the form field titles for these IDs
+        const { data: formFields, error: formFieldsError } = await supabase
+          .from("form_fields")
+          .select("id, title")
+          .in("id", fieldIds);
+        
+        if (!formFieldsError && formFields) {
+          // Create a mapping of field ID to title
+          const fieldIdToTitle = formFields.reduce((acc, field) => {
+            acc[field.id] = field.title;
+            return acc;
+          }, {});
+          
+          // Build the resolved pre-session fields object using titles as keys
+          Object.entries(preSessionData).forEach(([fieldId, value]) => {
+            if (fieldId !== '_timestamp' && value !== null && value !== undefined && value !== '') {
+              const title = fieldIdToTitle[fieldId] || fieldId.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+              resolvedPreSessionFields[title] = value;
+            }
+          });
+        } else {
+          console.error("Error fetching form field titles:", formFieldsError);
+          // Fallback: use the original approach with field ID formatting
+          Object.entries(preSessionData).forEach(([key, value]) => {
+            if (key !== '_timestamp' && value !== null && value !== undefined && value !== '') {
+              resolvedPreSessionFields[key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())] = value;
+            }
+          });
+        }
+      }
+    }
+
     // Fetch message count for this conversation
     const { count: messageCount, error: messageCountError } = await supabase
       .from("messages")
@@ -179,7 +220,7 @@ serve(async (req) => {
           dashboardUrl: conversation.agent.organization?.website || "https://app.hubflo.app",
           formFieldValues: formattedFieldValues,
           discoveredValues: formattedDiscoveredValues,
-          preSessionFields: conversation.agent_chat_user?.pre_session_fields || {},
+          preSessionFields: resolvedPreSessionFields,
           conversationAnalytics: {
             priority: conversation.priority,
             sentiment: conversation.sentiment,
