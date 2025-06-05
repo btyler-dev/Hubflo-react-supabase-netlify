@@ -12,23 +12,37 @@ const supabaseClient = createClient(
   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
 );
 
-// Secure domain configuration - prevents open redirect attacks
-// This fixes a security vulnerability where the origin header could be spoofed
-// to redirect users to malicious sites after payment
-const ALLOWED_REDIRECT_DOMAIN = Deno.env.get("ALLOWED_REDIRECT_DOMAIN");
+// Smart domain configuration - prevents open redirect attacks
+// Automatically detects environment and uses appropriate domain
+const getRedirectDomain = () => {
+  // Check if explicitly set via environment variable
+  const explicitDomain = Deno.env.get("ALLOWED_REDIRECT_DOMAIN");
+  if (explicitDomain) {
+    console.log(`🔧 Using explicit redirect domain: ${explicitDomain}`);
+    return explicitDomain;
+  }
 
-// Validate redirect domain configuration
-if (!ALLOWED_REDIRECT_DOMAIN) {
-  console.warn(
-    "⚠️  WARNING: ALLOWED_REDIRECT_DOMAIN environment variable is not set. " +
-    "Using default production domain 'https://app.hubflo.com'. " +
-    "This may cause redirect issues in development/staging environments. " +
-    "Please set ALLOWED_REDIRECT_DOMAIN to your environment's domain."
-  );
-}
+  // Detect environment based on Supabase URL
+  const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
+  
+  // Local development detection
+  if (supabaseUrl.includes("localhost") || supabaseUrl.includes("127.0.0.1")) {
+    console.log("🏠 Local development detected, using localhost:3000");
+    return "http://localhost:3000";
+  }
+  
+  // Staging environment detection (if you have staging)
+  if (supabaseUrl.includes("staging")) {
+    console.log("🧪 Staging environment detected");
+    return "https://staging.hubflo.ai"; // Adjust if you have staging
+  }
+  
+  // Production environment (default)
+  console.log("🚀 Production environment detected, using app.hubflo.ai");
+  return "https://app.hubflo.ai";
+};
 
-// Use the environment variable or fall back to production domain
-const redirectDomain = ALLOWED_REDIRECT_DOMAIN || "https://app.hubflo.com";
+const redirectDomain = getRedirectDomain();
 
 serve(async (req) => {
   // Handle CORS preflight requests
