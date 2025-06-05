@@ -955,14 +955,9 @@ Ready to unlock the power of AI for your business? ✨`;
     // Handle persona selection
     if (currentStep.id === "persona_selection") {
       if (typeof value === "string") {
-        // Direct persona selection (clicking on a card)
+        // Direct persona selection (clicking on a card) - auto advance
         setSelectedPersona(value);
-        return;
-      } else if (typeof value === "object" && !Array.isArray(value) && value?.continue) {
-        // Continue button clicked - proceed with selected persona
-        if (selectedPersona) {
-          await saveStepData(currentStep.id, selectedPersona, { ...responses, [currentStep.id]: selectedPersona });
-        }
+        await saveStepData(currentStep.id, value, { ...responses, [currentStep.id]: value });
         return;
       }
     }

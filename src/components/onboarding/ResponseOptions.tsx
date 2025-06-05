@@ -384,19 +384,7 @@ export function ResponseOptions({
               </div>
             );
           })}
-          {personaData?.selectedPersona && (
-            <button 
-              className={`mt-4 w-full font-normal p-3 rounded-lg transition-all duration-200 ${
-                disabled || isSubmitting 
-                  ? 'bg-gray-300 text-gray-500 cursor-not-allowed' 
-                  : 'bg-[#ecb22d] hover:bg-[#d9a429] text-white'
-              }`}
-              onClick={() => onSelect({ continue: true })}
-              disabled={disabled || isSubmitting}
-            >
-              {isSubmitting ? (submitText || 'Submitting...') : 'Continue'}
-            </button>
-          )}
+          {/* No continue button needed - auto-advance on selection */}
         </div>
       </div>
     );
