@@ -9,7 +9,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import * as z from "zod";
 
@@ -32,6 +32,13 @@ const GeneralInstructionsForm = ({
   updateAgent,
   smallerHeight = false,
 }: GeneralInstructionsFormProps) => {
+  const [initialFormValues, setInitialFormValues] = useState<FormValues | null>(
+    {
+      instructions: agent.instructions || "",
+      restrictions: agent.restrictions || "",
+    }
+  );
+
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -58,11 +65,21 @@ const GeneralInstructionsForm = ({
   // Set up form change subscriptions for auto-save
   useEffect(() => {
     const subscription = form.watch(() => {
-      setDirty();
+      if (!initialFormValues) return;
+      // Only set dirty if there are actual changes
+      const currentValues = form.getValues();
+      const hasChanges = Object.keys(currentValues).some(
+        (key) =>
+          currentValues[key as keyof FormValues] !==
+          initialFormValues[key as keyof FormValues]
+      );
+      if (hasChanges) {
+        setInitialFormValues(currentValues);
+        setDirty();
+      }
     });
-
     return () => subscription.unsubscribe();
-  }, [form, setDirty]);
+  }, [form, setDirty, initialFormValues]);
 
   const textareaHeight = smallerHeight ? "min-h-24" : "min-h-32";
 

@@ -48,6 +48,13 @@ type AutoCloseFormValues = z.infer<typeof autoCloseSchema>;
 const USE_UNIFIED_CHAT = true; // Enable to test new system
 
 const AgentPostChatTab = ({ agent, updateAgent }: AgentPostChatTabProps) => {
+  const [initialFormValues, setInitialFormValues] = useState<any | null>({
+    notifications_email: agent.notifications_email || "",
+    webhook_url: agent.webhook_url || "",
+    thank_you_message: agent.thank_you_message || "",
+    auto_close_conversations: agent.auto_close_conversations || false,
+  });
+
   const emailForm = useForm<EmailFormValues>({
     resolver: zodResolver(emailSchema),
     defaultValues: {
@@ -78,6 +85,7 @@ const AgentPostChatTab = ({ agent, updateAgent }: AgentPostChatTabProps) => {
 
   const { isSaving, setDirty } = useAutoSave({
     onSave: async () => {
+      if (!initialFormValues) return;
       const emailData = emailForm.getValues();
       const webhookData = webhookForm.getValues();
       const thankYouData = thankYouForm.getValues();
@@ -90,15 +98,6 @@ const AgentPostChatTab = ({ agent, updateAgent }: AgentPostChatTabProps) => {
         ...autoCloseData,
       };
 
-      // Check if there are actual changes before updating
-      const hasChanges = Object.entries(data).some(
-        ([key, value]) => agent[key] !== value,
-      );
-
-      if (!hasChanges) {
-        return; // Skip update if no changes detected
-      }
-
       return await updateAgent(data);
     },
     successMessage: "Post chat settings saved automatically",
@@ -107,18 +106,44 @@ const AgentPostChatTab = ({ agent, updateAgent }: AgentPostChatTabProps) => {
 
   // Set up form change subscriptions for auto-save
   useEffect(() => {
-    const emailSubscription = emailForm.watch(() => setDirty());
-    const webhookSubscription = webhookForm.watch(() => setDirty());
-    const thankYouSubscription = thankYouForm.watch(() => setDirty());
-    const autoCloseSubscription = autoCloseForm.watch(() => setDirty());
-
+    if (!initialFormValues) return;
+    const handleChange = () => {
+      const emailData = emailForm.getValues();
+      const webhookData = webhookForm.getValues();
+      const thankYouData = thankYouForm.getValues();
+      const autoCloseData = autoCloseForm.getValues();
+      const currentValues = {
+        ...emailData,
+        ...webhookData,
+        ...thankYouData,
+        ...autoCloseData,
+      };
+      const hasChanges = Object.keys(currentValues).some(
+        (key) => currentValues[key] !== initialFormValues[key]
+      );
+      if (hasChanges) {
+        setInitialFormValues(currentValues);
+        setDirty();
+      }
+    };
+    const emailSubscription = emailForm.watch(handleChange);
+    const webhookSubscription = webhookForm.watch(handleChange);
+    const thankYouSubscription = thankYouForm.watch(handleChange);
+    const autoCloseSubscription = autoCloseForm.watch(handleChange);
     return () => {
       emailSubscription.unsubscribe();
       webhookSubscription.unsubscribe();
       thankYouSubscription.unsubscribe();
       autoCloseSubscription.unsubscribe();
     };
-  }, [emailForm, webhookForm, thankYouForm, autoCloseForm, setDirty]);
+  }, [
+    emailForm,
+    webhookForm,
+    thankYouForm,
+    autoCloseForm,
+    setDirty,
+    initialFormValues,
+  ]);
 
   return (
     <div className="w-full space-y-6">

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -35,6 +35,13 @@ const SplashPageCustomizationForm = ({
   agent,
   updateAgent,
 }: SplashPageCustomizationFormProps) => {
+  const [initialFormValues, setInitialFormValues] =
+    useState<SplashPageFormValues | null>({
+      splash_title: agent.splash_title || "",
+      splash_subtitle: agent.splash_subtitle || "",
+      splash_button_text: agent.splash_button_text || "Start Chat",
+    });
+
   /* ---------- form ---------- */
   const form = useForm<SplashPageFormValues>({
     resolver: zodResolver(splashPageSchema),
@@ -57,12 +64,22 @@ const SplashPageCustomizationForm = ({
 
   /* ---------- watch for changes ---------- */
   useEffect(() => {
+    if (!initialFormValues) return;
     const subscription = form.watch(() => {
-      setDirty();
+      // Only set dirty if there are actual changes
+      const currentValues = form.getValues();
+      const hasChanges = Object.keys(currentValues).some(
+        (key) =>
+          currentValues[key as keyof SplashPageFormValues] !==
+          initialFormValues[key as keyof SplashPageFormValues]
+      );
+      if (hasChanges) {
+        setInitialFormValues(currentValues);
+        setDirty();
+      }
     });
-
     return () => subscription.unsubscribe();
-  }, [form, setDirty]);
+  }, [form, setDirty, initialFormValues]);
 
   /* ──────────────────────────────── render ──────────────────────────────── */
   return (
