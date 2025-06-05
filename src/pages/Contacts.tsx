@@ -3,6 +3,7 @@ import MainLayout from "@/components/layout/MainLayout";
 import PageHeader from "@/components/layout/PageHeader";
 import { contactService, Contact } from "@/services/contactService";
 import { ContactDetailsSidebar, ContactDetailsData } from "@/components/ContactDetailsSidebar";
+import { supabase } from "@/integrations/supabase/client";
 import {
   Table,
   TableBody,
@@ -328,26 +329,100 @@ export default function Contacts() {
     setLoadingContactDetails(true);
     setSidebarOpen(true);
     
-    // Map contact data to sidebar format
-    const contactDetailsData: ContactDetailsData = {
-      id: contact.id,
-      user_name: contact.name || "Anonymous",
-      user_email: contact.email,
-      user_phone: contact.user_phone,
-      user_type: contact.user_type,
-      priority: contact.priority,
-      sentiment: contact.sentiment,
-      intent: contact.intent,
-      next_step: contact.next_step,
-      summary: null, // Not available in contact data
-      tags: contact.tags,
-      estimated_time_saved: contact.estimated_time_saved, // Now properly passed from contact service
-      message_count: contact.message_count || 0 // Now properly passed from contact service
-    };
-    
-    console.log("Setting contact data:", contactDetailsData);
-    setSelectedContact(contactDetailsData);
-    setLoadingContactDetails(false);
+    try {
+      // Fetch form fields for this conversation, including pre-session fields
+      let allFormFields: Array<{
+        field_id: string;
+        title: string;
+        value: string;
+        field_type?: string;
+      }> = [];
+
+      // Fetch regular form field values from the conversation
+      const { data: fieldValues, error: fieldError } = await supabase
+        .from("conversation_field_values")
+        .select(`
+          id,
+          value,
+          field_id,
+          form_fields(title, field_type)
+        `)
+        .eq("conversation_id", contact.conversation_id);
+
+      if (!fieldError && fieldValues) {
+        const formattedFields = fieldValues.map((fv) => ({
+          field_id: fv.field_id || "",
+          title: fv.form_fields?.title || "Unknown Field",
+          value: fv.value || "",
+          field_type: fv.form_fields?.field_type || 'in_conversation'
+        }));
+        allFormFields.push(...formattedFields);
+      }
+
+      // Fetch pre-session fields from agent_chat_users table
+      const { data: userData, error: userError } = await supabase
+        .from('agent_chat_users')
+        .select('pre_session_fields')
+        .eq('id', contact.id)
+        .single();
+        
+      if (!userError && userData?.pre_session_fields) {
+        // Convert JSONB pre_session_fields to display format
+        const preSessionData = userData.pre_session_fields as Record<string, any>;
+        const formattedPreSessionFields = Object.entries(preSessionData)
+          .filter(([key, value]) => key !== '_timestamp' && value !== null && value !== undefined && value !== '')
+          .map(([key, value]) => ({
+            field_id: `pre_session_${key}`,
+            title: key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()), // Convert snake_case to Title Case
+            value: String(value),
+            field_type: 'pre-session'
+          }));
+        // Add pre-session fields at the beginning
+        allFormFields.unshift(...formattedPreSessionFields);
+      }
+
+      // Map contact data to sidebar format with form fields
+      const contactDetailsData: ContactDetailsData = {
+        id: contact.id,
+        user_name: contact.name || "Anonymous",
+        user_email: contact.email,
+        user_phone: contact.user_phone,
+        user_type: contact.user_type,
+        priority: contact.priority,
+        sentiment: contact.sentiment,
+        intent: contact.intent,
+        next_step: contact.next_step,
+        summary: null, // Not available in contact data
+        tags: contact.tags,
+        estimated_time_saved: contact.estimated_time_saved,
+        message_count: contact.message_count || 0,
+        form_fields: allFormFields.length > 0 ? allFormFields : undefined
+      };
+      
+      console.log("Setting contact data with form fields:", contactDetailsData);
+      setSelectedContact(contactDetailsData);
+    } catch (error) {
+      console.error("Error fetching contact details:", error);
+      // Still show contact data even if form fields fail to load
+      const contactDetailsData: ContactDetailsData = {
+        id: contact.id,
+        user_name: contact.name || "Anonymous",
+        user_email: contact.email,
+        user_phone: contact.user_phone,
+        user_type: contact.user_type,
+        priority: contact.priority,
+        sentiment: contact.sentiment,
+        intent: contact.intent,
+        next_step: contact.next_step,
+        summary: null,
+        tags: contact.tags,
+        estimated_time_saved: contact.estimated_time_saved,
+        message_count: contact.message_count || 0
+      };
+      setSelectedContact(contactDetailsData);
+    } finally {
+      setLoadingContactDetails(false);
+    }
     
     console.log("Sidebar should be open now. sidebarOpen:", true);
   };

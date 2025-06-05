@@ -59,7 +59,9 @@ serve(async (req) => {
       ),
       agent_chat_user:agent_chat_users (
         name,
-        email
+        email,
+        phone,
+        pre_session_fields
       )
     `
       )
@@ -132,6 +134,16 @@ serve(async (req) => {
       console.error("Error fetching discovered values:", discoveredError);
     }
 
+    // Fetch message count for this conversation
+    const { count: messageCount, error: messageCountError } = await supabase
+      .from("messages")
+      .select("*", { count: 'exact', head: true })
+      .eq("conversation_id", conversationId);
+
+    if (messageCountError) {
+      console.error("Error fetching message count:", messageCountError);
+    }
+
     // Organize form fields and discovered values into a structured format
     const formattedFieldValues = formFieldValues ? formFieldValues.reduce((acc, item) => {
       if (item.field) {
@@ -187,8 +199,18 @@ serve(async (req) => {
         event: "chat.completed",
         conversation: {
           id: conversation.id,
-          summary: conversation.summary,
+          summary: conversation.summary || null,
           completed_at: conversation.updated_at,
+          created_at: conversation.created_at,
+          message_count: messageCount || 0,
+          priority: conversation.priority || null,
+          sentiment: conversation.sentiment || null,
+          intent: conversation.intent || null,
+          next_step: conversation.next_step || null,
+          status: conversation.status || null,
+          user_type: conversation.user_type || null,
+          estimated_time_saved: conversation.estimated_time_saved || null,
+          tags: conversation.tags || []
         },
         agent: {
           id: conversation.agent.id,
@@ -197,6 +219,8 @@ serve(async (req) => {
         client: {
           name: conversation.agent_chat_user?.name || "Anonymous",
           email: conversation.agent_chat_user?.email || "Not provided",
+          phone: conversation.agent_chat_user?.phone || null,
+          pre_session_fields: conversation.agent_chat_user?.pre_session_fields || {}
         },
         organization: {
           name: conversation.agent.organization?.name || "Unknown Organization",

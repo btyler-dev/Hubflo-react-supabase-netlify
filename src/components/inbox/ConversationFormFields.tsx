@@ -12,6 +12,7 @@ interface ConversationFormFieldsProps {
 
 const ConversationFormFields = ({ conversation }: ConversationFormFieldsProps) => {
   const [formFields, setFormFields] = useState<{ key: string; title: string; value: string; field_type: string }[]>([]);
+  const [preSessionFields, setPreSessionFields] = useState<{ key: string; title: string; value: string; field_type: string }[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   
   useEffect(() => {
@@ -48,6 +49,33 @@ const ConversationFormFields = ({ conversation }: ConversationFormFieldsProps) =
         }) || [];
         
         setFormFields(formattedFields);
+        
+        // Fetch pre-session fields from agent_chat_users table
+        const { data: userData, error: userError } = await supabase
+          .from('agent_chat_users')
+          .select('pre_session_fields')
+          .eq('id', conversation.agent_chat_user_id)
+          .single();
+          
+        if (userError) {
+          console.error("Error fetching user pre-session fields:", userError);
+          setPreSessionFields([]);
+        } else if (userData?.pre_session_fields) {
+          // Convert JSONB pre_session_fields to display format
+          const preSessionData = userData.pre_session_fields as Record<string, any>;
+          const formattedPreSessionFields = Object.entries(preSessionData)
+            .filter(([key, value]) => key !== '_timestamp' && value !== null && value !== undefined && value !== '')
+            .map(([key, value]) => ({
+              key,
+              title: key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()), // Convert snake_case to Title Case
+              value: String(value),
+              field_type: 'pre-session'
+            }));
+          setPreSessionFields(formattedPreSessionFields);
+        } else {
+          setPreSessionFields([]);
+        }
+        
       } catch (error) {
         console.error("Error fetching form fields:", error);
       } finally {
@@ -76,8 +104,13 @@ const ConversationFormFields = ({ conversation }: ConversationFormFieldsProps) =
     hasUserPhone: !!conversation.user_phone,
     userEmailType: typeof conversation.user_email,
     userPhoneType: typeof conversation.user_phone,
-    entireConversation: conversation
+    entireConversation: conversation,
+    preSessionFieldsCount: preSessionFields.length,
+    formFieldsCount: formFields.length
   });
+
+  // Combine pre-session fields with form fields for display logic
+  const allFields = [...preSessionFields, ...formFields];
 
   return (
     <div className="flex flex-col h-full bg-[#fafbfc]">
@@ -117,23 +150,21 @@ const ConversationFormFields = ({ conversation }: ConversationFormFieldsProps) =
           </div>
           
           {/* Form Fields */}
-          {formFields.length > 0 ? (
+          {allFields.length > 0 ? (
             <>
               {/* Pre-Session Fields */}
-              {formFields.some(field => field.field_type === 'pre-session') && (
+              {preSessionFields.length > 0 && (
                 <div className="space-y-3 mb-6">
                   <div className="text-sm font-medium text-muted-foreground">Pre-Chat Information</div>
                   <div className="space-y-2">
-                    {formFields
-                      .filter(field => field.field_type === 'pre-session')
-                      .map((field, index) => (
-                        <div key={index} className="space-y-1">
-                          <div className="text-xs text-muted-foreground">{field.title}</div>
-                          <div className="text-sm bg-blue-50 p-2 rounded-md break-words">
-                            {field.value || '-'}
-                          </div>
+                    {preSessionFields.map((field, index) => (
+                      <div key={index} className="space-y-1">
+                        <div className="text-xs text-muted-foreground">{field.title}</div>
+                        <div className="text-sm bg-blue-50 p-2 rounded-md break-words">
+                          {field.value || '-'}
                         </div>
-                      ))}
+                      </div>
+                    ))}
                   </div>
                 </div>
               )}
