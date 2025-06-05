@@ -33,10 +33,29 @@ interface ConversationStep {
     | "text"
     | "branding"
     | "ai-pitch"
-    | "welcome-form";
+    | "welcome-form"
+    | "persona-cards";
   options?: Array<{ value: string; label: string }>;
   placeholder?: string;
 }
+
+// Hardcoded persona data for onboarding
+const ONBOARDING_PERSONAS = [
+  {
+    id: "lexi",
+    name: "Lexi",
+    title: "Lead Generation Wizard",
+    description: "Engage your website visitors 24/7, qualifies them, schedules appointments, etc.",
+    avatar: "https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/avatars/Lexi%20micro%20gif.gif"
+  },
+  {
+    id: "cory",
+    name: "Cory", 
+    title: "Customer Support Mastermind",
+    description: "Supports your customers by answering their questions 24/7",
+    avatar: "https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/avatars/Codi%20-%20micro%20gif.gif"
+  }
+];
 
 // Utility function to extract domain from email and prepopulate website
 const getDomainFromEmail = (email: string): string | null => {
@@ -125,6 +144,9 @@ export function ModernOnboardingFlow() {
   const timeoutIds = useRef<NodeJS.Timeout[]>([]);
   // Store current preview URL for proper cleanup
   const currentPreviewUrl = useRef<string | null>(null);
+
+  // Add persona selection state
+  const [selectedPersona, setSelectedPersona] = useState<string | null>(null);
 
   // Modular validation functions
   const validateWelcomeForm = (data: { firstName: string; lastName: string; organizationName: string }) => {
@@ -421,12 +443,18 @@ export function ModernOnboardingFlow() {
           "Let's set up your brand! Choose a color and upload your logo.",
         type: "branding",
       },
+      // AI Pitch step - commented out but preserved for future use
+      // {
+      //   id: "ai_pitch",
+      //   message:
+      //     aiPitchMessage ||
+      //     "Analyzing your business and creating your personalized plan...",
+      //   type: "ai-pitch",
+      // },
       {
-        id: "ai_pitch",
-        message:
-          aiPitchMessage ||
-          "Analyzing your business and creating your personalized plan...",
-        type: "ai-pitch",
+        id: "persona_selection",
+        message: "Perfect! Now choose your first AI employee. Select the persona that best fits your business needs.",
+        type: "persona-cards",
       },
       // Temporarily hidden - can be restored later
       // {
@@ -907,6 +935,7 @@ Ready to unlock the power of AI for your business? ✨`;
           firstName?: string;
           lastName?: string;
           organizationName?: string;
+          selectedPersona?: string | null;
         },
   ) => {
     // Safety check - ensure currentStep exists
@@ -921,6 +950,21 @@ Ready to unlock the power of AI for your business? ✨`;
     if (submissionStates[stepId]) {
       console.log(`Step ${stepId} is already being submitted, ignoring duplicate request`);
       return;
+    }
+
+    // Handle persona selection
+    if (currentStep.id === "persona_selection") {
+      if (typeof value === "string") {
+        // Direct persona selection (clicking on a card)
+        setSelectedPersona(value);
+        return;
+      } else if (typeof value === "object" && !Array.isArray(value) && value?.continue) {
+        // Continue button clicked - proceed with selected persona
+        if (selectedPersona) {
+          await saveStepData(currentStep.id, selectedPersona, { ...responses, [currentStep.id]: selectedPersona });
+        }
+        return;
+      }
     }
 
     // Handle welcome form input
@@ -1180,6 +1224,12 @@ Ready to unlock the power of AI for your business? ✨`;
             console.log("Branding updated successfully");
           }
         }
+      }
+
+      // Handle persona selection - no database saving, just visual selection
+      if (stepId === "persona_selection" && typeof valueToSave === "string") {
+        console.log("Selected persona for onboarding:", valueToSave);
+        // No database saving - this is just for the visual onboarding experience
       }
 
       // Handle welcome form separately - use the new atomic service
@@ -1558,6 +1608,11 @@ Ready to unlock the power of AI for your business? ✨`;
                 }
                 welcomeFormData={
                   currentStep.type === "welcome-form" ? welcomeForm : undefined
+                }
+                personaData={
+                  currentStep.type === "persona-cards" 
+                    ? { personas: ONBOARDING_PERSONAS, selectedPersona }
+                    : undefined
                 }
                 disabled={submissionStates[currentStep.id] || false}
                 isSubmitting={
