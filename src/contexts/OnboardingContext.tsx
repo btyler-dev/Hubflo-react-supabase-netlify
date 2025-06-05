@@ -24,25 +24,72 @@ interface OnboardingProviderProps {
   children: React.ReactNode;
 }
 
-// Define the steps configuration - externalized for maintainability
+// Define the steps configuration - updated to match ModernOnboardingFlow
 const ONBOARDING_STEPS: OnboardingStep[] = [
   { 
-    id: 'business_profile', 
-    title: 'Business Profile',
-    description: 'Tell us about your business',
+    id: 'welcome', 
+    title: 'Welcome',
+    description: 'Welcome to Hubflo Agents',
     stepNumber: 1,
     isRequired: true,
     canSkip: false
   },
   { 
-    id: 'main_goals', 
-    title: 'Main Goals',
-    description: 'What are your main objectives?',
+    id: 'company_size', 
+    title: 'Company Size',
+    description: 'Tell us about your company size',
     stepNumber: 2,
     isRequired: true,
     canSkip: false
   },
-  // Future steps will be added here
+  { 
+    id: 'industry', 
+    title: 'Industry',
+    description: 'What industry is your business in?',
+    stepNumber: 3,
+    isRequired: true,
+    canSkip: false
+  },
+  { 
+    id: 'crm_systems', 
+    title: 'CRM Systems',
+    description: 'What CRM/ticketing system do you use?',
+    stepNumber: 4,
+    isRequired: true,
+    canSkip: false
+  },
+  { 
+    id: 'daily_contact_volume', 
+    title: 'Contact Volume',
+    description: 'How many contacts do you receive daily?',
+    stepNumber: 5,
+    isRequired: true,
+    canSkip: false
+  },
+  { 
+    id: 'website', 
+    title: 'Website',
+    description: 'Your website URL',
+    stepNumber: 6,
+    isRequired: true,
+    canSkip: false
+  },
+  { 
+    id: 'branding', 
+    title: 'Branding',
+    description: 'Set up your brand colors and logo',
+    stepNumber: 7,
+    isRequired: true,
+    canSkip: false
+  },
+  { 
+    id: 'ai_pitch', 
+    title: 'AI Pitch',
+    description: 'Generate your personalized AI pitch',
+    stepNumber: 8,
+    isRequired: true,
+    canSkip: false
+  }
 ];
 
 export function OnboardingProvider({ children }: OnboardingProviderProps) {
