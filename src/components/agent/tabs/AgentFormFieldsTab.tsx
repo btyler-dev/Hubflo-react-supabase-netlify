@@ -871,7 +871,7 @@ const AgentFormFieldsTab = ({
                         <Input
                           placeholder="Enter field label"
                           {...field}
-                          className="border-gray-200 focus:border-blue-400 focus:ring-blue-400/20"
+                          className="border-gray-200 focus:border-[#8aa3d9] focus:ring-0"
                         />
                       </FormControl>
                       <FormMessage className="text-xs" />
@@ -890,7 +890,7 @@ const AgentFormFieldsTab = ({
                           onValueChange={field.onChange}
                           defaultValue={field.value}
                         >
-                          <SelectTrigger className="border-gray-200 focus:border-blue-400 focus:ring-blue-400/20">
+                          <SelectTrigger className="border-gray-200 focus:border-[#8aa3d9] focus:ring-0">
                             <SelectValue placeholder="Select answer type" />
                           </SelectTrigger>
                           <SelectContent>
@@ -927,7 +927,7 @@ const AgentFormFieldsTab = ({
                             : "Enter instructions for this field"
                         }
                         {...field}
-                        className="border-gray-200 focus:border-blue-400 focus:ring-blue-400/20"
+                        className="border-gray-200 focus:border-[#8aa3d9] focus:ring-0"
                       />
                     </FormControl>
                     <FormMessage className="text-xs" />
@@ -946,7 +946,7 @@ const AgentFormFieldsTab = ({
                         <Textarea
                           placeholder="Enter options, one per line"
                           {...field}
-                          className="border-gray-300 focus:border-blue-500 focus:ring-blue-500/30 resize-none bg-white"
+                          className="border-gray-300 focus:border-[#8aa3d9] focus:ring-0 resize-none bg-white"
                           style={{
                             minHeight: 60,
                             maxHeight: 140,
