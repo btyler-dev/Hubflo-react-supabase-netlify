@@ -24,18 +24,23 @@ export default function ThankYouPage() {
   // Load first name from profile
   useEffect(() => {
     const loadFirstName = async () => {
-      // First try to get from userProfile if available
-      if (userProfile?.first_name) {
-        setFirstName(userProfile.first_name);
-        return;
-      }
-
-      // Otherwise fetch from profileService
-      if (user?.id) {
-        const result = await profileService.getUserProfile(user.id);
-        if (result.success && result.data?.firstName) {
-          setFirstName(result.data.firstName);
+      try {
+        // First try to get from userProfile if available (snake_case from database)
+        if (userProfile?.first_name) {
+          setFirstName(userProfile.first_name);
+          return;
         }
+
+        // Otherwise fetch from profileService (camelCase from service interface)
+        if (user?.id) {
+          const result = await profileService.getUserProfile(user.id);
+          if (result.success && result.data?.firstName) {
+            setFirstName(result.data.firstName);
+          }
+        }
+      } catch (error) {
+        console.error('Error loading first name:', error);
+        // Silently fail - firstName will remain empty string and fallback to "friend"
       }
     };
 
@@ -81,7 +86,7 @@ export default function ThankYouPage() {
 
   const thankYouMessage = `🎉 Congratulations, ${firstName || 'friend'}!
 
-Your subscription has been successfully activated. We're exciting to be partnering with ${organization?.name || 'your organization'}.
+Your subscription has been successfully activated. We're excited to be partnering with ${organization?.name || 'your organization'}.
 
 You now have full access to all the features in your plan. Your AI agents are ready to help you grow your business.
 
