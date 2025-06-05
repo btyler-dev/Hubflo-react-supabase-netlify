@@ -43,7 +43,7 @@ interface ConversationStep {
 const ONBOARDING_PERSONAS = [
   {
     id: "lexi",
-    name: "Lexi",
+    name: "Lexi (☺️ Myself )",
     title: "Lead Generation Wizard",
     description: "Engage your website visitors 24/7, qualifies them, schedules appointments, etc.",
     avatar: "https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/avatars/Lexi%20micro%20gif.gif"
