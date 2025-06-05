@@ -70,7 +70,7 @@ export default function SpecialOfferBanner() {
           </span>
         </div>
         
-        <div className="flex items-center gap-2 bg-white/10 rounded-lg px-3 py-1 backdrop-blur-sm">
+        <div className="flex items-center gap-2 bg-black/30 rounded-lg px-3 py-1 backdrop-blur-sm">
           <span className="text-white text-xs sm:text-sm font-medium">Expires in:</span>
           <div className="flex items-center gap-1 text-white font-bold text-sm sm:text-base">
             <span className="min-w-[2rem] text-center">
