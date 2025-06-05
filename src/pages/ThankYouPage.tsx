@@ -5,19 +5,42 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Navigate, useNavigate } from 'react-router-dom';
 import confetti from 'canvas-confetti';
 import { ChatBubble } from '@/components/onboarding/ChatBubble';
+import { profileService } from '@/services/profileService';
 
 export default function ThankYouPage() {
-  const { user, organization } = useAuth();
+  const { user, organization, userProfile } = useAuth();
   const navigate = useNavigate();
   const [showMessage, setShowMessage] = useState(false);
   const [showButton, setShowButton] = useState(false);
   const [isTyping, setIsTyping] = useState(true);
+  const [firstName, setFirstName] = useState<string>('');
   const timeoutIdRef = useRef<NodeJS.Timeout | null>(null);
 
   // Redirect to login if not authenticated
   if (!user) {
     return <Navigate to="/login" replace />;
   }
+
+  // Load first name from profile
+  useEffect(() => {
+    const loadFirstName = async () => {
+      // First try to get from userProfile if available
+      if (userProfile?.first_name) {
+        setFirstName(userProfile.first_name);
+        return;
+      }
+
+      // Otherwise fetch from profileService
+      if (user?.id) {
+        const result = await profileService.getUserProfile(user.id);
+        if (result.success && result.data?.firstName) {
+          setFirstName(result.data.firstName);
+        }
+      }
+    };
+
+    loadFirstName();
+  }, [user?.id, userProfile]);
 
   useEffect(() => {
     // Trigger confetti animation on mount
@@ -56,9 +79,9 @@ export default function ThankYouPage() {
     navigate('/');
   };
 
-  const thankYouMessage = `🎉 Congratulations, ${user?.email?.split('@')[0] || 'friend'}!
+  const thankYouMessage = `🎉 Congratulations, ${firstName || 'friend'}!
 
-Your subscription has been successfully activated. Welcome to the ${organization?.name || 'Hubflo'} family!
+Your subscription has been successfully activated. We're exciting to be partnering with ${organization?.name || 'your organization'}.
 
 You now have full access to all the features in your plan. Your AI agents are ready to help you grow your business.
 
