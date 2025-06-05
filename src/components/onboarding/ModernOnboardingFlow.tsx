@@ -603,29 +603,15 @@ export function ModernOnboardingFlow() {
         // Use database as source of truth, but fallback to data analysis if org not loaded
         let calculatedStep = 0;
 
-        // DEBUG: Log organization object structure
-        console.log("[DEBUG] Organization object:", organization);
-        console.log("[DEBUG] Organization type:", typeof organization);
-        console.log("[DEBUG] Organization keys:", organization ? Object.keys(organization) : "null");
-        console.log("[DEBUG] Organization onboarding_meta raw:", organization?.onboarding_meta);
-        console.log("[DEBUG] Organization onboarding_meta type:", typeof organization?.onboarding_meta);
-
         if (organization?.onboarding_meta) {
-          console.log("[DEBUG] ✅ organization.onboarding_meta exists, using database approach");
           // Use database current_step as source of truth
           const onboardingMeta = organization.onboarding_meta as { current_step?: number } || {};
-          console.log("[DEBUG] Casted onboardingMeta:", onboardingMeta);
           const dbCurrentStep = onboardingMeta.current_step || 1;
           calculatedStep = Math.max(0, dbCurrentStep - 1); // Convert to 0-based index
-          console.log("[DEBUG] Using database current_step:", dbCurrentStep);
-          console.log("[DEBUG] Calculated step index:", calculatedStep);
+          console.log("[ModernOnboardingFlow] Using database current_step:", dbCurrentStep);
         } else {
-          console.log("[DEBUG] ❌ organization.onboarding_meta is falsy, using fallback logic");
-          console.log("[DEBUG] organization exists:", !!organization);
-          console.log("[DEBUG] organization.onboarding_meta value:", organization?.onboarding_meta);
-          
           // Fallback to original logic if organization data not ready
-          console.log("[DEBUG] Organization not ready, using fallback logic");
+          console.log("[ModernOnboardingFlow] Organization not ready, using fallback logic");
           
           // Check each step to see if it's completed
           CONVERSATION_STEPS.forEach((step, index) => {
