@@ -96,8 +96,8 @@ export function buildFormFieldsInstruction(formFields: FormField[]): string {
     instruction += `${index + 1}. ${field.title}${
       field.is_required ? " (REQUIRED)" : " (Optional)"
     }: ${field.field_key || field.id}\n`;
-    if (field.description) {
-      instruction += `   Description: ${field.description}\n`;
+    if (field.instructions) {
+      instruction += `   Instructions: ${field.instructions}\n`;
     }
     logger.debug(
       `Added field to AI instructions: ${field.title} (${field.field_key || field.id})`,
