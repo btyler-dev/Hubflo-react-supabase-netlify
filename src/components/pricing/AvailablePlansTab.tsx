@@ -18,6 +18,7 @@ interface AvailablePlansTabProps {
   hideRedX?: boolean; // Option to hide red X marks for missing features
   hiddenPlans?: string[]; // Array of plan names to hide
   showGuarantee?: boolean; // Option to show money-back guarantee text
+  showDiscountPricing?: boolean; // Option to show discounted pricing with original price crossed out
 }
 
 const renderFeature = (
@@ -77,6 +78,19 @@ const getMaxFiles = (plan: Plan): number => {
   return plan.features.max_files;
 };
 
+// Helper function to get discounted price for specific plans
+const getDiscountedPrice = (plan: Plan): number => {
+  const planName = plan.name.toLowerCase();
+  if (planName.includes("starter")) {
+    return 48;
+  }
+  if (planName.includes("pro")) {
+    return 90;
+  }
+  // For other plans, calculate 30% discount
+  return Math.round(plan.monthly_price * 0.7);
+};
+
 const AvailablePlansTab = ({
   plans,
   organization,
@@ -85,6 +99,7 @@ const AvailablePlansTab = ({
   hideRedX = false,
   hiddenPlans = [],
   showGuarantee = false,
+  showDiscountPricing = false,
 }: AvailablePlansTabProps) => {
   // Filter out Business+ plan for now (will enable later) and any additional hidden plans
   const filteredPlans = plans.filter((plan) => {
@@ -125,15 +140,34 @@ const AvailablePlansTab = ({
               {plan.name}
             </CardTitle>
             <div className="mt-3 sm:mt-4 flex items-baseline">
-              <span
-                className="text-3xl sm:text-4xl font-bold tracking-tight"
-                style={{ color: "#8aa3d9" }}
-              >
-                ${plan.monthly_price}
-              </span>
-              <span className="ml-1 text-lg sm:text-xl text-gray-500">
-                /month
-              </span>
+              {showDiscountPricing ? (
+                <>
+                  <span
+                    className="text-3xl sm:text-4xl font-bold tracking-tight"
+                    style={{ color: "#3b82f6" }}
+                  >
+                    ${getDiscountedPrice(plan)}
+                  </span>
+                  <span className="ml-1 text-lg sm:text-xl text-gray-500">
+                    /month
+                  </span>
+                  <span className="ml-2 text-lg text-gray-400 line-through">
+                    ${plan.monthly_price}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span
+                    className="text-3xl sm:text-4xl font-bold tracking-tight"
+                    style={{ color: "#8aa3d9" }}
+                  >
+                    ${plan.monthly_price}
+                  </span>
+                  <span className="ml-1 text-lg sm:text-xl text-gray-500">
+                    /month
+                  </span>
+                </>
+              )}
             </div>
             <CardDescription
               className="mt-3 sm:mt-4 text-sm sm:text-base"
