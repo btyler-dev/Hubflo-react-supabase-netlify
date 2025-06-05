@@ -33,10 +33,29 @@ interface ConversationStep {
     | "text"
     | "branding"
     | "ai-pitch"
-    | "welcome-form";
+    | "welcome-form"
+    | "persona-cards";
   options?: Array<{ value: string; label: string }>;
   placeholder?: string;
 }
+
+// Hardcoded persona data for onboarding
+const ONBOARDING_PERSONAS = [
+  {
+    id: "lexi",
+    name: "Lexi (☺️ Myself )",
+    title: "Lead Generation Wizard",
+    description: "Engage your website visitors 24/7, qualifies them, schedules appointments, etc.",
+    avatar: "https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/avatars/Lexi%20micro%20gif.gif"
+  },
+  {
+    id: "cory",
+    name: "Cory", 
+    title: "Customer Support Mastermind",
+    description: "Supports your customers by answering their questions 24/7",
+    avatar: "https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/avatars/Codi%20-%20micro%20gif.gif"
+  }
+];
 
 // Utility function to extract domain from email and prepopulate website
 const getDomainFromEmail = (email: string): string | null => {
@@ -67,7 +86,7 @@ const getDomainFromEmail = (email: string): string | null => {
 
 export function ModernOnboardingFlow() {
   const { completeOnboarding } = useOnboarding();
-  const { organization, user } = useAuth();
+  const { organization, user, refreshProfile } = useAuth();
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [showMessage, setShowMessage] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
@@ -125,6 +144,9 @@ export function ModernOnboardingFlow() {
   const timeoutIds = useRef<NodeJS.Timeout[]>([]);
   // Store current preview URL for proper cleanup
   const currentPreviewUrl = useRef<string | null>(null);
+
+  // Add persona selection state
+  const [selectedPersona, setSelectedPersona] = useState<string | null>(null);
 
   // Modular validation functions
   const validateWelcomeForm = (data: { firstName: string; lastName: string; organizationName: string }) => {
@@ -421,12 +443,18 @@ export function ModernOnboardingFlow() {
           "Let's set up your brand! Choose a color and upload your logo.",
         type: "branding",
       },
+      // AI Pitch step - commented out but preserved for future use
+      // {
+      //   id: "ai_pitch",
+      //   message:
+      //     aiPitchMessage ||
+      //     "Analyzing your business and creating your personalized plan...",
+      //   type: "ai-pitch",
+      // },
       {
-        id: "ai_pitch",
-        message:
-          aiPitchMessage ||
-          "Analyzing your business and creating your personalized plan...",
-        type: "ai-pitch",
+        id: "persona_selection",
+        message: "Perfect! Now choose your first AI employee. Select the persona that best fits your business needs.",
+        type: "persona-cards",
       },
       // Temporarily hidden - can be restored later
       // {
@@ -599,28 +627,40 @@ export function ModernOnboardingFlow() {
           }
         }
 
-        // Determine current step based on completed data
+        // Determine current step based on database current_step (simplified approach)
+        // Use database as source of truth, but fallback to data analysis if org not loaded
         let calculatedStep = 0;
 
-        // Check each step to see if it's completed
-        CONVERSATION_STEPS.forEach((step, index) => {
-          if (existingResponses[step.id] !== undefined) {
-            calculatedStep = Math.max(calculatedStep, index + 1);
-          }
-        });
+        if (organization?.onboarding_meta) {
+          // Use database current_step as source of truth
+          const onboardingMeta = organization.onboarding_meta as { current_step?: number } || {};
+          const dbCurrentStep = onboardingMeta.current_step || 1;
+          calculatedStep = Math.max(0, dbCurrentStep - 1); // Convert to 0-based index
+          console.log("[ModernOnboardingFlow] Using database current_step:", dbCurrentStep);
+        } else {
+          // Fallback to original logic if organization data not ready
+          console.log("[ModernOnboardingFlow] Organization not ready, using fallback logic");
+          
+          // Check each step to see if it's completed
+          CONVERSATION_STEPS.forEach((step, index) => {
+            if (existingResponses[step.id] !== undefined) {
+              calculatedStep = Math.max(calculatedStep, index + 1);
+            }
+          });
 
-        // If we have some data but haven't completed all steps, stay on the next incomplete step
-        if (calculatedStep < CONVERSATION_STEPS.length) {
-          // Find the first incomplete step
-          for (let i = 0; i < CONVERSATION_STEPS.length; i++) {
-            if (existingResponses[CONVERSATION_STEPS[i].id] === undefined) {
-              calculatedStep = i;
-              break;
+          // If we have some data but haven't completed all steps, stay on the next incomplete step
+          if (calculatedStep < CONVERSATION_STEPS.length) {
+            // Find the first incomplete step
+            for (let i = 0; i < CONVERSATION_STEPS.length; i++) {
+              if (existingResponses[CONVERSATION_STEPS[i].id] === undefined) {
+                calculatedStep = i;
+                break;
+              }
             }
           }
         }
 
-        console.log("[ModernOnboardingFlow] Calculated step:", calculatedStep);
+        console.log("[ModernOnboardingFlow] Final calculated step index:", calculatedStep);
         console.log("[ModernOnboardingFlow] Existing responses:", existingResponses);
         console.log("[ModernOnboardingFlow] Existing multi-select:", existingMultiSelect);
 
@@ -895,6 +935,7 @@ Ready to unlock the power of AI for your business? ✨`;
           firstName?: string;
           lastName?: string;
           organizationName?: string;
+          selectedPersona?: string | null;
         },
   ) => {
     // Safety check - ensure currentStep exists
@@ -909,6 +950,16 @@ Ready to unlock the power of AI for your business? ✨`;
     if (submissionStates[stepId]) {
       console.log(`Step ${stepId} is already being submitted, ignoring duplicate request`);
       return;
+    }
+
+    // Handle persona selection
+    if (currentStep.id === "persona_selection") {
+      if (typeof value === "string") {
+        // Direct persona selection (clicking on a card) - auto advance
+        setSelectedPersona(value);
+        await saveStepData(currentStep.id, value, { ...responses, [currentStep.id]: value });
+        return;
+      }
     }
 
     // Handle welcome form input
@@ -1170,6 +1221,12 @@ Ready to unlock the power of AI for your business? ✨`;
         }
       }
 
+      // Handle persona selection - no database saving, just visual selection
+      if (stepId === "persona_selection" && typeof valueToSave === "string") {
+        console.log("Selected persona for onboarding:", valueToSave);
+        // No database saving - this is just for the visual onboarding experience
+      }
+
       // Handle welcome form separately - use the new atomic service
       if (
         stepId === "welcome" &&
@@ -1247,22 +1304,39 @@ Ready to unlock the power of AI for your business? ✨`;
         );
       }
 
-      // Save the data if we have any
-      if (Object.keys(partialData).length > 0) {
+      // Always update step to ensure current_step advances (double protection)
+      const shouldUpdateStep = true;
+      
+      if (shouldUpdateStep) {
         console.log("Saving partial onboarding data:", partialData);
-        // Call the service directly with proper step numbers for ModernOnboardingFlow
-        const result = await onboardingService.updateOnboardingData(
-          organization.id,
-          partialData,
-          currentStepIndex + 1, // Use the actual step index from ModernOnboardingFlow
-          CONVERSATION_STEPS.length, // Use the actual total steps from ModernOnboardingFlow
-          false,
-        );
+        
+        // Get current step from database to prevent going backwards
+        const currentDbStep = (organization?.onboarding_meta as { current_step?: number })?.current_step || 1;
+        const newStepNumber = currentStepIndex + 1; // Simply advance to next step
+        
+        // Only update if we're advancing or staying on the same step, never go backwards
+        if (newStepNumber >= currentDbStep) {
+          console.log(`Advancing from DB step ${currentDbStep} to step ${newStepNumber}`);
+          
+          // Call the service directly with proper step numbers for ModernOnboardingFlow
+          const result = await onboardingService.updateOnboardingData(
+            organization.id,
+            partialData,
+            newStepNumber, // Use the corrected step calculation
+            CONVERSATION_STEPS.length, // Use the actual total steps from ModernOnboardingFlow
+            false,
+          );
 
-        if (result.error) {
-          console.error("Error saving onboarding data:", result.error);
+          if (result.error) {
+            console.error("Error saving onboarding data:", result.error);
+          } else {
+            console.log("Onboarding data saved successfully:", result.data);
+            // Refresh organization data to prevent stale data issues
+            await refreshProfile();
+          }
         } else {
-          console.log("Onboarding data saved successfully:", result.data);
+          console.log(`Prevented going backwards: DB step ${currentDbStep} > new step ${newStepNumber}`);
+          // Don't update the database, but still advance the UI
         }
       }
     } catch (error) {
@@ -1529,6 +1603,11 @@ Ready to unlock the power of AI for your business? ✨`;
                 }
                 welcomeFormData={
                   currentStep.type === "welcome-form" ? welcomeForm : undefined
+                }
+                personaData={
+                  currentStep.type === "persona-cards" 
+                    ? { personas: ONBOARDING_PERSONAS, selectedPersona }
+                    : undefined
                 }
                 disabled={submissionStates[currentStep.id] || false}
                 isSubmitting={
