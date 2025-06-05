@@ -14,20 +14,23 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useAutoSave } from "@/hooks/useAutoSave";
+import { Database } from "@/types/database.types";
 
 /* ───────────────────────────────────────── schema ───────────────────────────────────────── */
 const splashPageSchema = z.object({
-  splash_title: z.string().optional(),
-  splash_subtitle: z.string().optional(),
-  splash_button_text: z.string().optional(),
+  splash_page_title: z.string().optional(),
+  splash_page_subtitle: z.string().optional(),
+  start_button_text: z.string().optional(),
 });
 
 type SplashPageFormValues = z.infer<typeof splashPageSchema>;
 
 /* ───────────────────────────────────────── props ───────────────────────────────────────── */
 interface SplashPageCustomizationFormProps {
-  agent: any;
-  updateAgent: (data: Partial<any>) => Promise<boolean>;
+  agent: Database["public"]["Tables"]["agents"]["Row"];
+  updateAgent: (
+    data: Partial<Database["public"]["Tables"]["agents"]["Row"]>
+  ) => Promise<boolean>;
 }
 
 /* ───────────────────────────────────────── component ───────────────────────────────────────── */
@@ -37,18 +40,18 @@ const SplashPageCustomizationForm = ({
 }: SplashPageCustomizationFormProps) => {
   const [initialFormValues, setInitialFormValues] =
     useState<SplashPageFormValues | null>({
-      splash_title: agent.splash_title || "",
-      splash_subtitle: agent.splash_subtitle || "",
-      splash_button_text: agent.splash_button_text || "Start Chat",
+      splash_page_title: agent.splash_page_title || "",
+      splash_page_subtitle: agent.splash_page_subtitle || "",
+      start_button_text: agent.start_button_text || "Start Chat",
     });
 
   /* ---------- form ---------- */
   const form = useForm<SplashPageFormValues>({
     resolver: zodResolver(splashPageSchema),
     defaultValues: {
-      splash_title: agent.splash_title || "",
-      splash_subtitle: agent.splash_subtitle || "",
-      splash_button_text: agent.splash_button_text || "Start Chat",
+      splash_page_title: agent.splash_page_title || "",
+      splash_page_subtitle: agent.splash_page_subtitle || "",
+      start_button_text: agent.start_button_text || "Start Chat",
     },
   });
 
@@ -87,7 +90,7 @@ const SplashPageCustomizationForm = ({
       <form className="space-y-6">
         <FormField
           control={form.control}
-          name="splash_title"
+          name="splash_page_title"
           render={({ field }) => (
             <FormItem>
               <FormLabel className="text-sm font-medium text-gray-700">
@@ -111,7 +114,7 @@ const SplashPageCustomizationForm = ({
 
         <FormField
           control={form.control}
-          name="splash_subtitle"
+          name="splash_page_subtitle"
           render={({ field }) => (
             <FormItem>
               <FormLabel className="text-sm font-medium text-gray-700">
@@ -135,7 +138,7 @@ const SplashPageCustomizationForm = ({
 
         <FormField
           control={form.control}
-          name="splash_button_text"
+          name="start_button_text"
           render={({ field }) => (
             <FormItem>
               <FormLabel className="text-sm font-medium text-gray-700">

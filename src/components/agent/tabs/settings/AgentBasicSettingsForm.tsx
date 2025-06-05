@@ -111,27 +111,6 @@ const AgentBasicSettingsForm = ({
               .filter((s) => s.trim() !== "")
           : [],
       };
-      // Check if there are actual changes before updating
-      const hasChanges = Object.entries(formattedData).some(([key, value]) => {
-        if (key === "conversation_starters") {
-          const originalStarters = (
-            initialFormValues.conversation_starters || ""
-          )
-            .split("\n")
-            .filter((s) => s.trim() !== "");
-          const newStarters = formattedData.conversation_starters || [];
-          if (originalStarters.length !== newStarters.length) return true;
-          return newStarters.some(
-            (item, index) => item !== originalStarters[index]
-          );
-        }
-        return (
-          initialFormValues[key as keyof BasicSettingsFormValues] !== value
-        );
-      });
-      if (!hasChanges) {
-        return; // Skip update if no changes detected
-      }
       return await updateAgent(formattedData);
     },
     successMessage: "Basic settings saved automatically",
