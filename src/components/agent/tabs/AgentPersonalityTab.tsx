@@ -38,6 +38,11 @@ const AgentPersonalityTab = ({
   agent,
   updateAgent,
 }: AgentPersonalityTabProps) => {
+  const [initialFormValues, setInitialFormValues] = useState<any | null>({
+    ai_temperature: agent.ai_temperature ?? 0.15,
+    restrictions: agent.restrictions || "",
+  });
+
   const creativityForm = useForm<CreativityFormValues>({
     resolver: zodResolver(creativitySchema),
     defaultValues: {
@@ -54,18 +59,10 @@ const AgentPersonalityTab = ({
 
   const { isSaving, setDirty } = useAutoSave({
     onSave: async () => {
+      if (!initialFormValues) return;
       const creativityData = creativityForm.getValues();
       const restrictionsData = restrictionsForm.getValues();
       const data = { ...creativityData, ...restrictionsData };
-
-      // Check if there are actual changes before updating
-      const hasChanges = Object.entries(data).some(
-        ([key, value]) => agent[key] !== value,
-      );
-
-      if (!hasChanges) {
-        return; // Skip update if no changes detected
-      }
 
       return await updateAgent(data);
     },
@@ -75,19 +72,30 @@ const AgentPersonalityTab = ({
 
   // Set up form change subscriptions for auto-save
   useEffect(() => {
-    const creativitySubscription = creativityForm.watch(() => {
-      setDirty();
-    });
+    if (!initialFormValues) return;
 
-    const restrictionsSubscription = restrictionsForm.watch(() => {
-      setDirty();
-    });
-
+    const handleChange = () => {
+      const emailData = creativityForm.getValues();
+      const webhookData = restrictionsForm.getValues();
+      const currentValues = {
+        ...emailData,
+        ...webhookData,
+      };
+      const hasChanges = Object.keys(currentValues).some(
+        (key) => currentValues[key] !== initialFormValues[key]
+      );
+      if (hasChanges) {
+        setInitialFormValues(currentValues);
+        setDirty();
+      }
+    };
+    const creativitySubscription = creativityForm.watch(handleChange);
+    const restrictionsSubscription = restrictionsForm.watch(handleChange);
     return () => {
       creativitySubscription.unsubscribe();
       restrictionsSubscription.unsubscribe();
     };
-  }, [creativityForm, restrictionsForm, setDirty]);
+  }, [creativityForm, restrictionsForm, setDirty, initialFormValues]);
 
   return (
     <div className="w-full space-y-6">

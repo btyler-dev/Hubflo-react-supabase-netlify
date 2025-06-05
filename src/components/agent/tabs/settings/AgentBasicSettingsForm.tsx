@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -67,6 +67,19 @@ const AgentBasicSettingsForm = ({
   enableAutoSave = false,
   showOnly,
 }: AgentBasicSettingsFormProps) => {
+  const [initialFormValues, setInitialFormValues] =
+    useState<BasicSettingsFormValues | null>({
+      title: agent.title || "",
+      description: agent.description || "",
+      agent_name: agent.agent_name || "",
+      welcome_message: agent.welcome_message || "",
+      conversation_starters: agent.conversation_starters
+        ? agent.conversation_starters.join("\n")
+        : "",
+      notification_email: agent.notification_email || "",
+      notification_webhook_url: agent.notification_webhook_url || "",
+      allow_web_search: agent.allow_web_search || "disabled",
+    });
   /* ---------- form ---------- */
   const basicForm = useForm<BasicSettingsFormValues>({
     resolver: zodResolver(basicSettingsSchema),
@@ -87,9 +100,8 @@ const AgentBasicSettingsForm = ({
   /* ---------- autosave ---------- */
   const { isSaving, setDirty } = useAutoSave({
     onSave: async () => {
-      if (!enableAutoSave) return;
+      if (!enableAutoSave || !initialFormValues) return;
       const data = basicForm.getValues();
-
       // Split starters into an array (one per line)
       const formattedData = {
         ...data,
@@ -99,28 +111,27 @@ const AgentBasicSettingsForm = ({
               .filter((s) => s.trim() !== "")
           : [],
       };
-      
       // Check if there are actual changes before updating
       const hasChanges = Object.entries(formattedData).some(([key, value]) => {
-        // Special handling for conversation_starters which is an array
-        if (key === 'conversation_starters') {
-          const originalStarters = agent.conversation_starters || [];
+        if (key === "conversation_starters") {
+          const originalStarters = (
+            initialFormValues.conversation_starters || ""
+          )
+            .split("\n")
+            .filter((s) => s.trim() !== "");
           const newStarters = formattedData.conversation_starters || [];
-          
           if (originalStarters.length !== newStarters.length) return true;
-          
-          // Check if array contents are the same
-          return newStarters.some((item, index) => item !== originalStarters[index]);
+          return newStarters.some(
+            (item, index) => item !== originalStarters[index]
+          );
         }
-        
-        // Regular field comparison
-        return agent[key] !== value;
+        return (
+          initialFormValues[key as keyof BasicSettingsFormValues] !== value
+        );
       });
-      
       if (!hasChanges) {
         return; // Skip update if no changes detected
       }
-
       return await updateAgent(formattedData);
     },
     successMessage: "Basic settings saved automatically",
@@ -129,10 +140,34 @@ const AgentBasicSettingsForm = ({
 
   /* ---------- watch for changes ---------- */
   useEffect(() => {
-    if (!enableAutoSave) return;
-    const subscription = basicForm.watch(() => setDirty());
+    if (!enableAutoSave || !initialFormValues) return;
+    const handleChange = () => {
+      const data = basicForm.getValues();
+      const currentValues = {
+        ...data,
+        conversation_starters: data.conversation_starters || "",
+      };
+      // Compare as string for conversation_starters
+      const hasChanges = Object.keys(currentValues).some((key) => {
+        if (key === "conversation_starters") {
+          return (
+            currentValues.conversation_starters !==
+            initialFormValues.conversation_starters
+          );
+        }
+        return (
+          currentValues[key as keyof BasicSettingsFormValues] !==
+          initialFormValues[key as keyof BasicSettingsFormValues]
+        );
+      });
+      if (hasChanges) {
+        setDirty();
+        setInitialFormValues(currentValues);
+      }
+    };
+    const subscription = basicForm.watch(handleChange);
     return () => subscription.unsubscribe();
-  }, [basicForm, enableAutoSave, setDirty]);
+  }, [basicForm, enableAutoSave, setDirty, initialFormValues]);
 
   /* ---------- util ---------- */
   const shouldShowField = (fieldName: string) =>
@@ -324,10 +359,7 @@ const AgentBasicSettingsForm = ({
                   </TooltipProvider>
                 </div>
                 <FormControl>
-                  <Select
-                    value={field.value}
-                    onValueChange={field.onChange}
-                  >
+                  <Select value={field.value} onValueChange={field.onChange}>
                     <SelectTrigger>
                       <SelectValue placeholder="Web search setting" />
                     </SelectTrigger>
