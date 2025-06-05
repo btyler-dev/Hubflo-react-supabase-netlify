@@ -70,18 +70,18 @@ export default function SpecialOfferBanner() {
           </span>
         </div>
         
-        <div className="flex items-center gap-2 bg-white/20 rounded-lg px-3 py-1 backdrop-blur-sm">
+        <div className="flex items-center gap-2 bg-white/30 rounded-lg px-3 py-1 backdrop-blur-sm">
           <span className="text-white text-xs sm:text-sm font-medium">Expires in:</span>
           <div className="flex items-center gap-1 text-white font-bold text-sm sm:text-base">
-            <span className="bg-white/30 rounded px-2 py-1 min-w-[2rem] text-center">
+            <span className="min-w-[2rem] text-center">
               {formatNumber(timeLeft.hours)}
             </span>
             <span>:</span>
-            <span className="bg-white/30 rounded px-2 py-1 min-w-[2rem] text-center">
+            <span className="min-w-[2rem] text-center">
               {formatNumber(timeLeft.minutes)}
             </span>
             <span>:</span>
-            <span className="bg-white/30 rounded px-2 py-1 min-w-[2rem] text-center">
+            <span className="min-w-[2rem] text-center">
               {formatNumber(timeLeft.seconds)}
             </span>
           </div>

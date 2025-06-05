@@ -144,7 +144,7 @@ const AvailablePlansTab = ({
                 <>
                   <span
                     className="text-3xl sm:text-4xl font-bold tracking-tight"
-                    style={{ color: "#3b82f6" }}
+                    style={{ color: "#8aa3d9" }}
                   >
                     ${getDiscountedPrice(plan)}
                   </span>
