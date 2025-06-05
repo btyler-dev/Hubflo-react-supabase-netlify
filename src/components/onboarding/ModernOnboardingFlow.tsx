@@ -1259,8 +1259,8 @@ Ready to unlock the power of AI for your business? ✨`;
         );
       }
 
-      // Save the data if we have any OR if we need to advance current_step
-      const shouldUpdateStep = Object.keys(partialData).length > 0 || stepId === "industry";
+      // Always update step to ensure current_step advances (double protection)
+      const shouldUpdateStep = true;
       
       if (shouldUpdateStep) {
         console.log("Saving partial onboarding data:", partialData);
