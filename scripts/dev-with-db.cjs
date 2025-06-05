@@ -48,6 +48,32 @@ async function startSupabase() {
   try {
     execSync("supabase start", { stdio: "inherit", timeout: 60000 });
     log("Supabase started successfully", "success");
+
+    // Automatically start functions with environment variables
+    if (fs.existsSync("supabase/.env")) {
+      log("Starting Edge Functions with environment variables...", "step");
+
+      // Start functions serve with env file in background
+      setTimeout(() => {
+        const functionsProcess = spawn(
+          "supabase",
+          ["functions", "serve", "--env-file", "supabase/.env"],
+          {
+            stdio: ["ignore", "pipe", "pipe"],
+            detached: true,
+          }
+        );
+
+        functionsProcess.unref();
+        log("Edge Functions started with environment variables", "success");
+      }, 3000); // Wait for Supabase to fully start
+    } else {
+      log(
+        "No supabase/.env file found - Edge Functions will use default environment",
+        "warning"
+      );
+    }
+
     return true;
   } catch (error) {
     log(`Failed to start Supabase: ${error.message}`, "error");
@@ -328,6 +354,31 @@ async function checkDatabaseHealth() {
   }
 }
 
+async function runCompleteSetup() {
+  log(
+    "Running complete development setup (gets everything from remote)...",
+    "step"
+  );
+  try {
+    execSync("npm run dev:setup:complete -- --skip-seed", {
+      stdio: "inherit",
+      timeout: 600000, // 10 minutes for complete setup
+    });
+    log("Complete development setup completed", "success");
+    return true;
+  } catch (error) {
+    log("Complete setup failed, trying smart sync fallback...", "warning");
+    try {
+      execSync("npm run db:sync:smart", { stdio: "inherit", timeout: 120000 });
+      log("Fallback smart sync completed", "success");
+      return true;
+    } catch (fallbackError) {
+      log("All setup methods failed", "error");
+      return false;
+    }
+  }
+}
+
 async function runSmartDatabaseSync() {
   log("Running smart database sync (checks for differences first)...", "step");
   try {
@@ -490,41 +541,36 @@ async function main() {
         console.log("\n🔧 ATTEMPTING AUTO-FIX with smart sync...");
         console.log("💡 This will only update what's needed (fast!)");
 
-        // Try to auto-fix with smart sync
-        const autoFixSuccess = await runSmartDatabaseSync();
+        // Try to auto-fix with complete setup (most reliable)
+        console.log("🔧 RUNNING COMPLETE SETUP to fix all issues...");
+        console.log("💡 This will get everything from remote (recommended!)");
+
+        const autoFixSuccess = await runCompleteSetup();
         if (autoFixSuccess) {
           // Re-check health after auto-fix
           const retryHealthCheck = await checkDatabaseHealth();
           if (retryHealthCheck.healthy) {
             log("✅ Auto-fix successful! Database is now healthy.", "success");
           } else {
-            console.log("\n❌ Auto-fix failed. Manual setup required:");
             console.log(
-              "   npm run db:setup:dev     # Complete setup (recommended)"
+              "\n❌ Complete setup didn't fix all issues. Manual intervention required:"
             );
-            console.log("   npm run db:sync:smart    # Smart sync");
             console.log(
-              "\n💡 Without them, user signup, profiles, and organizations won't work!"
+              "   npm run dev:setup:complete    # Try complete setup again"
             );
-            console.log("⚠️ ".repeat(25));
             console.log(
-              "🛑 STOPPING DEVELOPMENT SERVER - Please run setup manually"
+              "   npm run dev:check             # Check what's still missing"
             );
             console.log("⚠️ ".repeat(25));
             process.exit(1);
           }
         } else {
-          console.log("\n❌ Auto-fix failed. Manual setup required:");
+          console.log("\n❌ Complete setup failed. Manual setup required:");
           console.log(
-            "   npm run db:setup:dev     # Complete setup (recommended)"
+            "   npm run dev:setup:complete    # Complete setup (recommended)"
           );
-          console.log("   npm run db:sync:smart    # Smart sync");
           console.log(
-            "\n💡 Without them, user signup, profiles, and organizations won't work!"
-          );
-          console.log("⚠️ ".repeat(25));
-          console.log(
-            "🛑 STOPPING DEVELOPMENT SERVER - Please run setup manually"
+            "   npm run dev:check             # Check what's missing"
           );
           console.log("⚠️ ".repeat(25));
           process.exit(1);
