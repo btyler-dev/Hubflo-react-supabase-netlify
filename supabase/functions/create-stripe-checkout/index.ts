@@ -12,38 +12,6 @@ const supabaseClient = createClient(
   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
 );
 
-// Smart domain configuration - prevents open redirect attacks
-// Automatically detects environment and uses appropriate domain
-const getRedirectDomain = () => {
-  // Check if explicitly set via environment variable
-  const explicitDomain = Deno.env.get("ALLOWED_REDIRECT_DOMAIN");
-  if (explicitDomain) {
-    console.log(`🔧 Using explicit redirect domain: ${explicitDomain}`);
-    return explicitDomain;
-  }
-
-  // Detect environment based on Supabase URL
-  const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
-  
-  // Local development detection
-  if (supabaseUrl.includes("localhost") || supabaseUrl.includes("127.0.0.1")) {
-    console.log("🏠 Local development detected, using localhost:3000");
-    return "http://localhost:3000";
-  }
-  
-  // Staging environment detection (if you have staging)
-  if (supabaseUrl.includes("staging")) {
-    console.log("🧪 Staging environment detected");
-    return "https://staging.hubflo.ai"; // Adjust if you have staging
-  }
-  
-  // Production environment (default)
-  console.log("🚀 Production environment detected, using app.hubflo.ai");
-  return "https://app.hubflo.ai";
-};
-
-const redirectDomain = getRedirectDomain();
-
 serve(async (req) => {
   // Handle CORS preflight requests
   if (req.method === "OPTIONS") {
@@ -64,6 +32,9 @@ serve(async (req) => {
         }
       );
     }
+
+    // Get the origin from the request headers for redirect URLs
+    const origin = req.headers.get("origin") || "https://app.hubflo.ai";
     // Get organization details
     const { data: organization, error: orgError } = await supabaseClient
       .from("organizations")
@@ -122,8 +93,8 @@ serve(async (req) => {
             quantity: 1,
           },
         ],
-        success_url: `${redirectDomain}/thank-you`,
-        cancel_url: `${redirectDomain}/payment`,
+        success_url: `${origin}/thank-you`,
+        cancel_url: `${origin}/payment`,
         mode: "subscription",
         allow_promotion_codes: true,
         subscription_data: {
@@ -180,7 +151,7 @@ serve(async (req) => {
           after_completion: {
             type: "redirect",
             redirect: {
-              return_url: `${redirectDomain}/thank-you`,
+              return_url: `${origin}/thank-you`,
             },
           },
         },
