@@ -16,18 +16,21 @@ function buildFieldExtractionPrompt(
 
   const fieldsDescription = formFields
     .map((field) => {
-      let description = `"${field.title}": `;
-      if (field.description) {
-        description += field.description;
+      let description = `- "${field.title}" (ID: ${field.id})`;
+      if (field.instructions) {
+        description += `: ${field.instructions}`;
       }
       if (field.answer_type) {
-        description += ` (Expected type: ${field.answer_type})`;
+        description += ` (Type: ${field.answer_type})`;
+      }
+      if (field.options && field.options.length > 0) {
+        description += ` (Options: ${field.options.join(', ')})`;
       }
       return description;
     })
     .join("\n");
 
-  return `Extract the following form field values from this conversation:
+  return `Extract form field values from this conversation and return them as structured data.
 
 CONVERSATION:
 ${conversationText}
@@ -37,88 +40,49 @@ ${fieldsDescription}
 
 INSTRUCTIONS:
 - Extract values ONLY if they are explicitly mentioned in the conversation
-- If a field value is not found or unclear, return null for that field
-- Return values in the exact format requested
+- For each extracted field, return an object with field_id, field_name, and value
+- Use the exact field_id provided above for each field
+- If a field value is not found or unclear, set value to null
 - Be conservative - only extract what you're confident about
+- For select fields, only use the provided options
 - For arrays/lists, extract all mentioned items
 - For booleans, extract only if explicitly stated
 
-Return a JSON object with the extracted field values.`;
+Return a JSON object with an "extracted_fields" array containing the extracted field objects.`;
 }
 
 /**
  * Generate JSON Schema for form fields dynamically
  */
 function generateFormFieldsSchema(formFields: FormField[]): any {
-  const properties: Record<string, any> = {};
-  const required: string[] = [];
-
-  for (const field of formFields) {
-    let fieldSchema: any;
-
-    // Convert field answer_type to JSON Schema type - all fields can be null
-    switch (field.answer_type) {
-      case "text":
-      case "textarea":
-      case "email": 
-      case "phone":
-        fieldSchema = { 
-          type: ["string", "null"],
-          description: field.description || `Extracted ${field.title} value`
-        };
-        break;
-      case "number":
-        fieldSchema = {
-          type: ["number", "null"],
-          description: field.description || `Extracted ${field.title} value`
-        };
-        break;
-      case "boolean":
-        fieldSchema = {
-          type: ["boolean", "null"],
-          description: field.description || `Extracted ${field.title} value`
-        };
-        break;
-      case "select":
-        if (field.options && field.options.length > 0) {
-          fieldSchema = {
-            type: ["string", "null"],
-            enum: [...field.options, null],
-            description: field.description || `Extracted ${field.title} value`
-          };
-        } else {
-          fieldSchema = {
-            type: ["string", "null"],
-            description: field.description || `Extracted ${field.title} value`
-          };
-        }
-        break;
-      case "multiselect":
-        fieldSchema = {
-          type: ["array", "null"],
-          items: field.options && field.options.length > 0 
-            ? { type: "string", enum: field.options }
-            : { type: "string" },
-          description: field.description || `Extracted ${field.title} values`
-        };
-        break;
-      default:
-        fieldSchema = {
-          type: ["string", "null"],
-          description: field.description || `Extracted ${field.title} value`
-        };
-    }
-
-    // Use field.id as the property key
-    properties[field.id] = fieldSchema;
-    // Make all fields required in schema but they can return null values in the prompt instructions
-    required.push(field.id);
-  }
-
   return {
     type: "object",
-    properties,
-    required,
+    properties: {
+      extracted_fields: {
+        type: "array",
+        description: "Array of extracted form field values",
+        items: {
+          type: "object",
+          properties: {
+            field_id: {
+              type: "string",
+              description: "Database field ID from the form fields list"
+            },
+            field_name: {
+              type: "string", 
+              description: "Human readable field name/title"
+            },
+            value: {
+              type: ["string", "null"],
+              description: "Extracted field value as string, null if not found or unclear"
+            }
+          },
+          required: ["field_id", "field_name", "value"],
+          additionalProperties: false
+        }
+      }
+    },
+    required: ["extracted_fields"],
     additionalProperties: false
   };
 }
@@ -203,21 +167,36 @@ export async function extractFormFields(
       throw new Error("No text content in assistant message");
     }
 
-    let extractedFields = {};
+    let extractedData: any;
     try {
-      extractedFields = JSON.parse(textContent.text);
+      extractedData = JSON.parse(textContent.text);
+      
+      // Convert the new array format back to the expected field_id: value format
+      const extractedFields: Record<string, unknown> = {};
+      
+      if (extractedData.extracted_fields && Array.isArray(extractedData.extracted_fields)) {
+        for (const fieldObj of extractedData.extracted_fields) {
+          if (fieldObj.field_id && fieldObj.value !== undefined) {
+            extractedFields[fieldObj.field_id] = fieldObj.value;
+          }
+        }
+        
       logger.info("Successfully extracted form fields", "FORM_EXTRACTION", {
-        fieldsCount: Object.keys(extractedFields).length
+          fieldsCount: extractedData.extracted_fields.length,
+          extractedFieldIds: Object.keys(extractedFields)
       });
+      } else {
+        logger.warn("No extracted_fields array found in response", "FORM_EXTRACTION");
+      }
+      
+      return {
+        extractedFields,
+        success: true
+      };
     } catch (parseError) {
       logger.error("Failed to parse OpenAI response as JSON", "FORM_EXTRACTION", parseError);
       throw new Error("Failed to parse extraction response");
     }
-
-    return {
-      extractedFields,
-      success: true
-    };
 
   } catch (error) {
     logger.error("Form field extraction failed", "FORM_EXTRACTION", error);
