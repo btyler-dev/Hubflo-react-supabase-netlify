@@ -978,7 +978,7 @@ const AgentFormFieldsTab = ({
                         type="checkbox"
                         checked={field.value}
                         onChange={field.onChange}
-                        className="mt-1 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                        className="mt-1 h-4 w-4 rounded border-gray-300 text-[#8aa3d9] focus:ring-[#8aa3d9] focus:ring-2"
                       />
                     </FormControl>
                     <div className="space-y-1 leading-none">
