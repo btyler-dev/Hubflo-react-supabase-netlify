@@ -67,7 +67,7 @@ const getDomainFromEmail = (email: string): string | null => {
 
 export function ModernOnboardingFlow() {
   const { completeOnboarding } = useOnboarding();
-  const { organization, user } = useAuth();
+  const { organization, user, refreshProfile } = useAuth();
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [showMessage, setShowMessage] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
@@ -1286,6 +1286,8 @@ Ready to unlock the power of AI for your business? ✨`;
             console.error("Error saving onboarding data:", result.error);
           } else {
             console.log("Onboarding data saved successfully:", result.data);
+            // Refresh organization data to prevent stale data issues
+            await refreshProfile();
           }
         } else {
           console.log(`Prevented going backwards: DB step ${currentDbStep} > new step ${newStepNumber}`);

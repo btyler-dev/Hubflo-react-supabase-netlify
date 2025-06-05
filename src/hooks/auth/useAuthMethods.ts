@@ -129,12 +129,7 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
         });
       }
 
-      toast({
-        variant: "success",
-        title: "Account created",
-        description: "Please check your email to confirm your account.",
-      });
-
+      // Note: Toast notification is handled by useRegisterForm to avoid duplicates
       return { error: null };
     } catch (error) {
       toast({
