@@ -111,7 +111,7 @@ export const ContactDetailsSidebar = ({
                                 </p>
                             </div>
                         </div>
-                    ) :
+                    ) : (
                         <div className="flex flex-col h-full">
                             <div className="flex-1 overflow-auto min-h-0">
                                 {/* User Info Section */}
