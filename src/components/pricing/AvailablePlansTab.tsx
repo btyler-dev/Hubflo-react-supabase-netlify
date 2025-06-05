@@ -7,7 +7,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Check, Loader2, X, ShieldCheck } from "lucide-react";
+import { Check, Loader2, X, ShieldCheck, XCircle } from "lucide-react";
 import { Plan, Organization } from "@/types/supabase";
 
 interface AvailablePlansTabProps {
@@ -66,6 +66,15 @@ const isStarterPlan = (plan: Plan): boolean => {
   return (
     plan.name.toLowerCase().includes("starter") || plan.monthly_price === 0
   );
+};
+
+// Helper function to get the correct number of max files for a plan
+const getMaxFiles = (plan: Plan): number => {
+  // Override for Pro plan to show 5 files instead of database value
+  if (plan.name.toLowerCase().includes("pro")) {
+    return 5;
+  }
+  return plan.features.max_files;
 };
 
 const AvailablePlansTab = ({
@@ -166,14 +175,25 @@ const AvailablePlansTab = ({
 
               {/* Money-back guarantee text - only show if showGuarantee prop is true */}
               {showGuarantee && (
-                <div className="flex items-center justify-center mt-2">
-                  <ShieldCheck
-                    className="h-3 w-3 sm:h-4 sm:w-4 mr-1"
-                    style={{ color: "#8aa3d9" }}
-                  />
-                  <span className="text-xs sm:text-sm text-gray-500">
-                    Full 14 days money back guarantee
-                  </span>
+                <div className="space-y-1 mt-2">
+                  <div className="flex items-center justify-center">
+                    <ShieldCheck
+                      className="h-3 w-3 sm:h-4 sm:w-4 mr-1"
+                      style={{ color: "#8aa3d9" }}
+                    />
+                    <span className="text-xs sm:text-sm text-gray-500">
+                      Full 14 days money back guarantee
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-center">
+                    <XCircle
+                      className="h-3 w-3 sm:h-4 sm:w-4 mr-1"
+                      style={{ color: "#8aa3d9" }}
+                    />
+                    <span className="text-xs sm:text-sm text-gray-500">
+                      Cancel anytime
+                    </span>
+                  </div>
                 </div>
               )}
             </div>
@@ -210,19 +230,15 @@ const AvailablePlansTab = ({
               {/* Files & Storage Combined */}
               {renderFeature(
                 true,
-                `Up to ${plan.features.max_files} files (Max ${plan.features.max_storage_mb}MB)`,
+                `Up to ${getMaxFiles(plan)} files (Max ${plan.features.max_storage_mb}MB)`,
                 hideRedX,
               )}
 
               {/* Train agents on any website - Available on all plans */}
               {renderFeature(true, "Train agents on any website", hideRedX)}
 
-              {/* Multi-language support */}
-              {renderFeature(
-                plan.features.can_multi_language,
-                "Multi-language support",
-                hideRedX,
-              )}
+              {/* AI sentiment analysis - Available on all plans */}
+              {renderFeature(true, "AI sentiment analysis ✨", hideRedX)}
 
               {/* Google/Site Search - Not available on Starter */}
               {renderFeature(
@@ -231,10 +247,10 @@ const AvailablePlansTab = ({
                 hideRedX,
               )}
 
-              {/* Connect to 5,000+ tools - Not available on Starter */}
+              {/* Connect to your CRM and 5,000 other tools - Not available on Starter */}
               {renderFeature(
                 plan.name.toLowerCase() !== "starter",
-                "Connect to 5,000+ tools",
+                "Connect to your CRM and 5,000 other tools",
                 hideRedX,
               )}
 
