@@ -15,10 +15,10 @@ export const AuthGuard = ({ children }: AuthGuardProps) => {
     return null;
   }
 
-  // If user is not authenticated, redirect to login page
-  // Pass the attempted location so we can redirect back after login
+  // If user is not authenticated, redirect to register page
+  // Pass the attempted location so we can redirect back after registration
   if (!user) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
+    return <Navigate to="/register" state={{ from: location }} replace />;
   }
 
   // If user is authenticated, render the children

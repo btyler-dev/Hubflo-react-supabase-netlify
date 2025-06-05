@@ -57,8 +57,8 @@ const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
       );
     }
 
-    // Redirect to login
-    return <Navigate to="/login" replace />;
+    // Redirect to register
+    return <Navigate to="/register" replace />;
   }
 
   // If we have no user but haven't triggered redirect yet, show loading
