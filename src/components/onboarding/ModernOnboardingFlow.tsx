@@ -600,13 +600,53 @@ export function ModernOnboardingFlow() {
         }
 
         // Determine current step based on database current_step (simplified approach)
-        // Use database as source of truth instead of complex data calculations
-        const onboardingMeta = organization.onboarding_meta as { current_step?: number } || {};
-        const dbCurrentStep = onboardingMeta.current_step || 1;
-        let calculatedStep = Math.max(0, dbCurrentStep - 1); // Convert to 0-based index
+        // Use database as source of truth, but fallback to data analysis if org not loaded
+        let calculatedStep = 0;
 
-        console.log("[ModernOnboardingFlow] Database current_step:", dbCurrentStep);
-        console.log("[ModernOnboardingFlow] Calculated step index:", calculatedStep);
+        // DEBUG: Log organization object structure
+        console.log("[DEBUG] Organization object:", organization);
+        console.log("[DEBUG] Organization type:", typeof organization);
+        console.log("[DEBUG] Organization keys:", organization ? Object.keys(organization) : "null");
+        console.log("[DEBUG] Organization onboarding_meta raw:", organization?.onboarding_meta);
+        console.log("[DEBUG] Organization onboarding_meta type:", typeof organization?.onboarding_meta);
+
+        if (organization?.onboarding_meta) {
+          console.log("[DEBUG] ✅ organization.onboarding_meta exists, using database approach");
+          // Use database current_step as source of truth
+          const onboardingMeta = organization.onboarding_meta as { current_step?: number } || {};
+          console.log("[DEBUG] Casted onboardingMeta:", onboardingMeta);
+          const dbCurrentStep = onboardingMeta.current_step || 1;
+          calculatedStep = Math.max(0, dbCurrentStep - 1); // Convert to 0-based index
+          console.log("[DEBUG] Using database current_step:", dbCurrentStep);
+          console.log("[DEBUG] Calculated step index:", calculatedStep);
+        } else {
+          console.log("[DEBUG] ❌ organization.onboarding_meta is falsy, using fallback logic");
+          console.log("[DEBUG] organization exists:", !!organization);
+          console.log("[DEBUG] organization.onboarding_meta value:", organization?.onboarding_meta);
+          
+          // Fallback to original logic if organization data not ready
+          console.log("[DEBUG] Organization not ready, using fallback logic");
+          
+          // Check each step to see if it's completed
+          CONVERSATION_STEPS.forEach((step, index) => {
+            if (existingResponses[step.id] !== undefined) {
+              calculatedStep = Math.max(calculatedStep, index + 1);
+            }
+          });
+
+          // If we have some data but haven't completed all steps, stay on the next incomplete step
+          if (calculatedStep < CONVERSATION_STEPS.length) {
+            // Find the first incomplete step
+            for (let i = 0; i < CONVERSATION_STEPS.length; i++) {
+              if (existingResponses[CONVERSATION_STEPS[i].id] === undefined) {
+                calculatedStep = i;
+                break;
+              }
+            }
+          }
+        }
+
+        console.log("[ModernOnboardingFlow] Final calculated step index:", calculatedStep);
         console.log("[ModernOnboardingFlow] Existing responses:", existingResponses);
         console.log("[ModernOnboardingFlow] Existing multi-select:", existingMultiSelect);
 
@@ -1233,22 +1273,37 @@ Ready to unlock the power of AI for your business? ✨`;
         );
       }
 
-      // Save the data if we have any
-      if (Object.keys(partialData).length > 0) {
+      // Save the data if we have any OR if we need to advance current_step
+      const shouldUpdateStep = Object.keys(partialData).length > 0 || stepId === "industry";
+      
+      if (shouldUpdateStep) {
         console.log("Saving partial onboarding data:", partialData);
-        // Call the service directly with proper step numbers for ModernOnboardingFlow
-        const result = await onboardingService.updateOnboardingData(
-          organization.id,
-          partialData,
-          currentStepIndex + 1, // Use the actual step index from ModernOnboardingFlow
-          CONVERSATION_STEPS.length, // Use the actual total steps from ModernOnboardingFlow
-          false,
-        );
+        
+        // Get current step from database to prevent going backwards
+        const currentDbStep = (organization?.onboarding_meta as { current_step?: number })?.current_step || 1;
+        const newStepNumber = currentStepIndex + 1;
+        
+        // Only update if we're advancing or staying on the same step, never go backwards
+        if (newStepNumber >= currentDbStep) {
+          console.log(`Advancing from DB step ${currentDbStep} to step ${newStepNumber}`);
+          
+          // Call the service directly with proper step numbers for ModernOnboardingFlow
+          const result = await onboardingService.updateOnboardingData(
+            organization.id,
+            partialData,
+            newStepNumber, // Use the actual step index from ModernOnboardingFlow
+            CONVERSATION_STEPS.length, // Use the actual total steps from ModernOnboardingFlow
+            false,
+          );
 
-        if (result.error) {
-          console.error("Error saving onboarding data:", result.error);
+          if (result.error) {
+            console.error("Error saving onboarding data:", result.error);
+          } else {
+            console.log("Onboarding data saved successfully:", result.data);
+          }
         } else {
-          console.log("Onboarding data saved successfully:", result.data);
+          console.log(`Prevented going backwards: DB step ${currentDbStep} > new step ${newStepNumber}`);
+          // Don't update the database, but still advance the UI
         }
       }
     } catch (error) {
