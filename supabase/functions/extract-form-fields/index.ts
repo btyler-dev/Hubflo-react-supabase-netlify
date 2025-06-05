@@ -8,7 +8,8 @@ import {
 import { 
   getAgentIdFromConversation, 
   getConversationMessages, 
-  getFormFields 
+  getFormFields,
+  saveFieldValue
 } from "./lib/database.ts";
 import { extractFormFields } from "./lib/form-extraction.ts";
 import { analyzeConversation } from "./lib/conversation-analysis.ts";
@@ -94,7 +95,43 @@ async function handler(req: Request): Promise<Response> {
       sentiment: analysisResult.analytics.sentiment
     });
 
-    // Step 5: Update database with all extracted data
+    // Step 5: Save extracted form field values to database
+    let savedFieldsCount = 0;
+    if (formResult.success && Object.keys(formResult.extractedFields).length > 0) {
+      logger.info("Saving extracted form field values to database", "MAIN", {
+        fieldsToSave: Object.keys(formResult.extractedFields).length
+      });
+
+      for (const [fieldId, value] of Object.entries(formResult.extractedFields)) {
+        if (value !== null && value !== undefined && value !== "") {
+          try {
+            const savedValue = await saveFieldValue(
+              conversationId,
+              fieldId,
+              String(value)
+            );
+            
+            if (savedValue) {
+              savedFieldsCount++;
+              logger.info(`Saved field value for field ${fieldId}`, "MAIN");
+            } else {
+              logger.error(`Failed to save field value for field ${fieldId}`, "MAIN");
+            }
+          } catch (error) {
+            logger.error(`Error saving field value for field ${fieldId}`, "MAIN", error);
+          }
+        } else {
+          logger.info(`Skipping empty value for field ${fieldId}`, "MAIN");
+        }
+      }
+
+      logger.info("Completed saving form field values", "MAIN", {
+        totalExtracted: Object.keys(formResult.extractedFields).length,
+        savedToDatabase: savedFieldsCount
+      });
+    }
+
+    // Step 6: Update conversation with analytics data
     try {
       await updateConversationData(conversationId, {
         formFields: formResult,
@@ -106,7 +143,7 @@ async function handler(req: Request): Promise<Response> {
       // Continue with notifications even if database update fails
     }
 
-    // Step 6: Send notifications (always attempt, regardless of extraction success)
+    // Step 7: Send notifications (always attempt, regardless of extraction success)
     try {
       await sendNotifications(conversationId);
       logger.info("Notifications sent successfully", "MAIN");
@@ -115,7 +152,7 @@ async function handler(req: Request): Promise<Response> {
       // Don't fail the whole process if notifications fail
     }
 
-    // Step 7: Build and return response
+    // Step 8: Build and return response
     const response: ExtractResponse = {
       success: true,
       extractedFields: formResult.extractedFields,
@@ -133,7 +170,8 @@ async function handler(req: Request): Promise<Response> {
     logger.info("Complete extraction process finished", "MAIN", {
       conversationId,
       totalTimeMs: Date.now() - startTime,
-      overallSuccess: response.extraction_success.overall
+      overallSuccess: response.extraction_success.overall,
+      savedFieldsCount: savedFieldsCount
     });
 
     return new Response(JSON.stringify(response), {
