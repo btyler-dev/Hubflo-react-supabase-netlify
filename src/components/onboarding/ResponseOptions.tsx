@@ -366,7 +366,7 @@ export function ResponseOptions({
                     <h3 className="text-xl font-bold text-[#ecb22d] mb-1">
                       {persona.name}
                     </h3>
-                    <p className="text-gray-900 font-medium">
+                    <p className="text-gray-900 font-normal">
                       {persona.title}
                     </p>
                   </div>
