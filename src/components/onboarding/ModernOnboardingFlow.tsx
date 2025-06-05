@@ -1267,7 +1267,7 @@ Ready to unlock the power of AI for your business? ✨`;
         
         // Get current step from database to prevent going backwards
         const currentDbStep = (organization?.onboarding_meta as { current_step?: number })?.current_step || 1;
-        const newStepNumber = currentStepIndex + 2; // Fix: +1 for 1-based indexing, +1 to advance
+        const newStepNumber = currentStepIndex + 1; // Simply advance to next step
         
         // Only update if we're advancing or staying on the same step, never go backwards
         if (newStepNumber >= currentDbStep) {
