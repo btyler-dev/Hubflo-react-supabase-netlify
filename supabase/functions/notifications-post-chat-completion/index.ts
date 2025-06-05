@@ -59,7 +59,9 @@ serve(async (req) => {
       ),
       agent_chat_user:agent_chat_users (
         name,
-        email
+        email,
+        phone,
+        pre_session_fields
       )
     `
       )
@@ -132,6 +134,57 @@ serve(async (req) => {
       console.error("Error fetching discovered values:", discoveredError);
     }
 
+    // Resolve pre-session field IDs to their titles if we have pre-session fields
+    let resolvedPreSessionFields = {};
+    if (conversation.agent_chat_user?.pre_session_fields) {
+      const preSessionData = conversation.agent_chat_user.pre_session_fields as Record<string, any>;
+      
+      // Get the field IDs that need to be resolved
+      const fieldIds = Object.keys(preSessionData).filter(key => key !== '_timestamp');
+      
+      if (fieldIds.length > 0) {
+        // Fetch the form field titles for these IDs
+        const { data: formFields, error: formFieldsError } = await supabase
+          .from("form_fields")
+          .select("id, title")
+          .in("id", fieldIds);
+        
+        if (!formFieldsError && formFields) {
+          // Create a mapping of field ID to title
+          const fieldIdToTitle = formFields.reduce((acc, field) => {
+            acc[field.id] = field.title;
+            return acc;
+          }, {});
+          
+          // Build the resolved pre-session fields object using titles as keys
+          Object.entries(preSessionData).forEach(([fieldId, value]) => {
+            if (fieldId !== '_timestamp' && value !== null && value !== undefined && value !== '') {
+              const title = fieldIdToTitle[fieldId] || fieldId.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+              resolvedPreSessionFields[title] = value;
+            }
+          });
+        } else {
+          console.error("Error fetching form field titles:", formFieldsError);
+          // Fallback: use the original approach with field ID formatting
+          Object.entries(preSessionData).forEach(([key, value]) => {
+            if (key !== '_timestamp' && value !== null && value !== undefined && value !== '') {
+              resolvedPreSessionFields[key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())] = value;
+            }
+          });
+        }
+      }
+    }
+
+    // Fetch message count for this conversation
+    const { count: messageCount, error: messageCountError } = await supabase
+      .from("messages")
+      .select("*", { count: 'exact', head: true })
+      .eq("conversation_id", conversationId);
+
+    if (messageCountError) {
+      console.error("Error fetching message count:", messageCountError);
+    }
+
     // Organize form fields and discovered values into a structured format
     const formattedFieldValues = formFieldValues ? formFieldValues.reduce((acc, item) => {
       if (item.field) {
@@ -160,12 +213,26 @@ serve(async (req) => {
           agentName: conversation.agent.agent_name || conversation.agent.title || "Unknown Agent",
           clientName: conversation.agent_chat_user?.name || "Anonymous",
           clientEmail: conversation.agent_chat_user?.email || "Not provided",
+          clientPhone: conversation.agent_chat_user?.phone || null,
           summary: conversation.summary || "No summary available",
           conversationId: conversation.id,
           organizationName: conversation.agent.organization?.name || "Unknown Organization",
           dashboardUrl: conversation.agent.organization?.website || "https://app.hubflo.app",
           formFieldValues: formattedFieldValues,
-          discoveredValues: formattedDiscoveredValues
+          discoveredValues: formattedDiscoveredValues,
+          preSessionFields: resolvedPreSessionFields,
+          conversationAnalytics: {
+            priority: conversation.priority,
+            sentiment: conversation.sentiment,
+            intent: conversation.intent,
+            next_step: conversation.next_step,
+            status: conversation.status,
+            user_type: conversation.user_type,
+            estimated_time_saved: conversation.estimated_time_saved,
+            tags: conversation.tags
+          },
+          messageCount: messageCount || 0,
+          completedAt: conversation.updated_at
         })
       );
       
@@ -187,8 +254,18 @@ serve(async (req) => {
         event: "chat.completed",
         conversation: {
           id: conversation.id,
-          summary: conversation.summary,
+          summary: conversation.summary || null,
           completed_at: conversation.updated_at,
+          created_at: conversation.created_at,
+          message_count: messageCount || 0,
+          priority: conversation.priority || null,
+          sentiment: conversation.sentiment || null,
+          intent: conversation.intent || null,
+          next_step: conversation.next_step || null,
+          status: conversation.status || null,
+          user_type: conversation.user_type || null,
+          estimated_time_saved: conversation.estimated_time_saved || null,
+          tags: conversation.tags || []
         },
         agent: {
           id: conversation.agent.id,
@@ -197,6 +274,8 @@ serve(async (req) => {
         client: {
           name: conversation.agent_chat_user?.name || "Anonymous",
           email: conversation.agent_chat_user?.email || "Not provided",
+          phone: conversation.agent_chat_user?.phone || null,
+          pre_session_fields: conversation.agent_chat_user?.pre_session_fields || {}
         },
         organization: {
           name: conversation.agent.organization?.name || "Unknown Organization",

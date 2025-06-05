@@ -18,11 +18,12 @@ export interface ContactDetailsData {
     tags?: string[] | null;
     estimated_time_saved?: number | null;
     message_count?: number;
-    // Additional fields for form data
+    // Additional fields for form data with field_type support
     form_fields?: Array<{
         field_id: string;
         title: string;
         value: string;
+        field_type?: string;
     }>;
 }
 
@@ -234,15 +235,56 @@ export const ContactDetailsSidebar = ({
                                 {/* Form Fields Section */}
                                 {contactData.form_fields && contactData.form_fields.length > 0 && (
                                     <div className="p-6 border-b">
-                                        <h3 className="text-sm font-semibold text-slate-900 mb-3">Form Fields</h3>
-                                        <div className="space-y-3">
-                                            {contactData.form_fields.map((field) => (
-                                                <div key={field.field_id} className="bg-slate-50 rounded-md p-3">
-                                                    <h4 className="text-xs font-medium text-slate-600 mb-1">{field.title}</h4>
-                                                    <p className="text-sm text-slate-800 break-words">{field.value}</p>
+                                        {/* Pre-Session Fields */}
+                                        {contactData.form_fields.some(field => field.field_type === 'pre-session') && (
+                                            <div className="mb-6">
+                                                <h3 className="text-sm font-semibold text-slate-900 mb-3">Pre-Chat Information</h3>
+                                                <div className="space-y-3">
+                                                    {contactData.form_fields
+                                                        .filter(field => field.field_type === 'pre-session')
+                                                        .map((field) => (
+                                                            <div key={field.field_id} className="bg-blue-50 rounded-md p-3 border border-blue-100">
+                                                                <h4 className="text-xs font-medium text-blue-700 mb-1">{field.title}</h4>
+                                                                <p className="text-sm text-slate-800 break-words">{field.value}</p>
+                                                            </div>
+                                                        ))}
                                                 </div>
-                                            ))}
-                                        </div>
+                                            </div>
+                                        )}
+                                        
+                                        {/* In-Conversation Fields */}
+                                        {contactData.form_fields.some(field => field.field_type === 'in_conversation' || !field.field_type) && (
+                                            <div className="mb-6">
+                                                <h3 className="text-sm font-semibold text-slate-900 mb-3">Conversation Fields</h3>
+                                                <div className="space-y-3">
+                                                    {contactData.form_fields
+                                                        .filter(field => field.field_type === 'in_conversation' || !field.field_type)
+                                                        .map((field) => (
+                                                            <div key={field.field_id} className="bg-slate-50 rounded-md p-3">
+                                                                <h4 className="text-xs font-medium text-slate-600 mb-1">{field.title}</h4>
+                                                                <p className="text-sm text-slate-800 break-words">{field.value}</p>
+                                                            </div>
+                                                        ))}
+                                                </div>
+                                            </div>
+                                        )}
+                                        
+                                        {/* Post-Conversation Fields */}
+                                        {contactData.form_fields.some(field => field.field_type === 'post_conversation') && (
+                                            <div>
+                                                <h3 className="text-sm font-semibold text-slate-900 mb-3">Extracted Information</h3>
+                                                <div className="space-y-3">
+                                                    {contactData.form_fields
+                                                        .filter(field => field.field_type === 'post_conversation')
+                                                        .map((field) => (
+                                                            <div key={field.field_id} className="bg-purple-50 rounded-md p-3 border border-purple-100">
+                                                                <h4 className="text-xs font-medium text-purple-700 mb-1">{field.title}</h4>
+                                                                <p className="text-sm text-slate-800 break-words">{field.value}</p>
+                                                            </div>
+                                                        ))}
+                                                </div>
+                                            </div>
+                                        )}
                                     </div>
                                 )}
 

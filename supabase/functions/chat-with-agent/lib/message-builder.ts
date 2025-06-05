@@ -172,7 +172,7 @@ Apply these formatting naturally without explaining the formats.`,
       content: `FORM FIELDS TO COLLECT:\n${formFields
         .map(
           (field, index) =>
-            `${index + 1}. ${field.title}${field.is_required ? " (REQUIRED)" : " (Optional)"}: ${field.field_key || field.id}${field.description ? `\n   Description: ${field.description}` : ""}`
+            `${index + 1}. ${field.title}${field.is_required ? " (REQUIRED)" : " (Optional)"}: ${field.field_key || field.id}${field.instructions ? `\n   Instructions: ${field.instructions}` : ""}`
         )
         .join(
           "\n"

@@ -7,6 +7,7 @@ interface FormField {
   field_id: string;
   title: string;
   value: string;
+  field_type?: string; // Add field_type to distinguish between different types of fields
 }
 
 /**
@@ -310,7 +311,7 @@ export const inboxService = {
           id,
           value,
           field_id,
-          form_fields(title)
+          form_fields(title, field_type)
         `
         )
         .eq("conversation_id", conversationId);
@@ -329,34 +330,57 @@ export const inboxService = {
         // Continue without agent data
       }
 
-      // Fetch user details if available
+      // Fetch user details if available (including pre_session_fields)
       let userData = null;
+      let preSessionFields: FormField[] = [];
       if (convData.agent_chat_user_id) {
         const { data: userInfo, error: userError } = await supabase
           .from("agent_chat_users")
-          .select("name, email, phone")
+          .select("name, email, phone, pre_session_fields")
           .eq("id", convData.agent_chat_user_id)
           .single();
 
-        if (!userError) {
+        if (!userError && userInfo) {
           userData = userInfo;
+          
+          // Process pre-session fields if they exist
+          if (userInfo.pre_session_fields) {
+            const preSessionData = userInfo.pre_session_fields as Record<string, any>;
+            preSessionFields = Object.entries(preSessionData)
+              .filter(([key, value]) => key !== '_timestamp' && value !== null && value !== undefined && value !== '')
+              .map(([key, value]) => ({
+                field_id: `pre_session_${key}`,
+                title: key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()), // Convert snake_case to Title Case
+                value: String(value),
+                field_type: 'pre-session'
+              }));
+          }
         }
       }
 
+      // Format regular form fields
       const formattedFields = (fieldValues || []).map((fv) => ({
         field_id: fv.field_id || "",
         title: fv.form_fields?.title || "Unknown Field",
         value: fv.value || "",
+        field_type: fv.form_fields?.field_type || 'in_conversation'
       }));
+
+      // Combine pre-session fields with regular form fields (pre-session fields first)
+      const allFormFields = [...preSessionFields, ...formattedFields];
 
       return {
         data: {
           conversation: convData as Tables<"conversations">,
           // Use Partial to account for possible missing fields in the actual data
           messages: messageData || [],
-          formFields: formattedFields,
+          formFields: allFormFields,
           agentInfo: agentData || undefined,
-          userInfo: userData || undefined,
+          userInfo: userData ? {
+            name: userData.name,
+            email: userData.email,
+            phone: userData.phone
+          } : undefined,
         },
         error: null,
       };

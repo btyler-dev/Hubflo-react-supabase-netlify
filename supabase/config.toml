@@ -76,4 +76,16 @@ verify_jwt = true # Assume this needs protection
 [functions.get-public-agent]
 verify_jwt = false # Needs to be public
 
+[functions.create-stripe-checkout]
+verify_jwt = false # Allow local development without JWT
+
+[functions.stripe-webhook]
+verify_jwt = false # Webhooks don't use JWT, they use signature verification
+
+[functions.create-billing-portal]
+verify_jwt = false # Customer portal access, JWT verification handled internally
+
+[functions.create-stripe-customer]
+verify_jwt = false # Customer creation, JWT verification handled internally
+
 # Add other function configs below if needed
