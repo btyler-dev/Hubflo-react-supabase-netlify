@@ -134,6 +134,7 @@ const GeneralSetupPage = () => {
 
       // Only trigger auto-save if there are actual changes
       if (hasChanges) {
+        setInitialFormValues(currentValues);
         setDirty();
       }
     });
