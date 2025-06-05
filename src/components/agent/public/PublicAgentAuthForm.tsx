@@ -377,6 +377,10 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
     ? supabase.storage.from('image_library').getPublicUrl(`chat_backgrounds/${organization.chat_background}`).data.publicUrl
     : null;
 
+  useEffect(() => {
+    document.title = `Chat with ${agent?.title} from ${organization?.name}`;
+  }, [agent?.title, organization?.name]);
+
   return (
     <div 
       className={`relative flex ${actuallyEmbedded ? 'h-full min-h-0' : 'min-h-[100dvh]'} flex-col`}

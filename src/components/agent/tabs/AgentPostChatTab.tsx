@@ -13,59 +13,62 @@ import {
 } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
+// import { Switch } from "@/components/ui/switch";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import { MessageCircle, Mail } from "lucide-react";
 import SectionHeader from "../shared/SectionHeader";
+import { Database } from "@/types/database.types";
 
 interface AgentPostChatTabProps {
-  agent: any;
-  updateAgent: (data: Partial<any>) => Promise<boolean>;
+  agent: Database["public"]["Tables"]["agents"]["Row"];
+  updateAgent: (
+    data: Partial<Database["public"]["Tables"]["agents"]["Row"]>
+  ) => Promise<boolean>;
 }
 
 // Create schemas for different form sections
 const emailSchema = z.object({
-  notifications_email: z.string().optional(),
+  notification_email: z.string().optional(),
 });
 
 const webhookSchema = z.object({
-  webhook_url: z.string().optional(),
+  notification_webhook_url: z.string().optional(),
 });
 
 const thankYouSchema = z.object({
   thank_you_message: z.string().optional(),
 });
 
-const autoCloseSchema = z.object({
-  auto_close_conversations: z.boolean().default(false),
-});
+// const autoCloseSchema = z.object({
+//   auto_close_conversations: z.boolean().default(false),
+// });
 
 type EmailFormValues = z.infer<typeof emailSchema>;
 type WebhookFormValues = z.infer<typeof webhookSchema>;
 type ThankYouFormValues = z.infer<typeof thankYouSchema>;
-type AutoCloseFormValues = z.infer<typeof autoCloseSchema>;
+// type AutoCloseFormValues = z.infer<typeof autoCloseSchema>;
 
 const USE_UNIFIED_CHAT = true; // Enable to test new system
 
 const AgentPostChatTab = ({ agent, updateAgent }: AgentPostChatTabProps) => {
   const [initialFormValues, setInitialFormValues] = useState<any | null>({
-    notifications_email: agent.notifications_email || "",
-    webhook_url: agent.webhook_url || "",
+    notification_email: agent.notification_email || "",
+    notification_webhook_url: agent.notification_webhook_url || "",
     thank_you_message: agent.thank_you_message || "",
-    auto_close_conversations: agent.auto_close_conversations || false,
+    // auto_close_conversations: agent.auto_close_conversations || false,
   });
 
   const emailForm = useForm<EmailFormValues>({
     resolver: zodResolver(emailSchema),
     defaultValues: {
-      notifications_email: agent.notifications_email || "",
+      notification_email: agent.notification_email || "",
     },
   });
 
   const webhookForm = useForm<WebhookFormValues>({
     resolver: zodResolver(webhookSchema),
     defaultValues: {
-      webhook_url: agent.webhook_url || "",
+      notification_webhook_url: agent.notification_webhook_url || "",
     },
   });
 
@@ -76,12 +79,12 @@ const AgentPostChatTab = ({ agent, updateAgent }: AgentPostChatTabProps) => {
     },
   });
 
-  const autoCloseForm = useForm<AutoCloseFormValues>({
-    resolver: zodResolver(autoCloseSchema),
-    defaultValues: {
-      auto_close_conversations: agent.auto_close_conversations || false,
-    },
-  });
+  // const autoCloseForm = useForm<AutoCloseFormValues>({
+  //   resolver: zodResolver(autoCloseSchema),
+  //   defaultValues: {
+  //     auto_close_conversations: agent.auto_close_conversations || false,
+  //   },
+  // });
 
   const { isSaving, setDirty } = useAutoSave({
     onSave: async () => {
@@ -89,13 +92,13 @@ const AgentPostChatTab = ({ agent, updateAgent }: AgentPostChatTabProps) => {
       const emailData = emailForm.getValues();
       const webhookData = webhookForm.getValues();
       const thankYouData = thankYouForm.getValues();
-      const autoCloseData = autoCloseForm.getValues();
+      // const autoCloseData = autoCloseForm.getValues();
 
       const data = {
         ...emailData,
         ...webhookData,
         ...thankYouData,
-        ...autoCloseData,
+        // ...autoCloseData,
       };
 
       return await updateAgent(data);
@@ -111,12 +114,12 @@ const AgentPostChatTab = ({ agent, updateAgent }: AgentPostChatTabProps) => {
       const emailData = emailForm.getValues();
       const webhookData = webhookForm.getValues();
       const thankYouData = thankYouForm.getValues();
-      const autoCloseData = autoCloseForm.getValues();
+      // const autoCloseData = autoCloseForm.getValues();
       const currentValues = {
         ...emailData,
         ...webhookData,
         ...thankYouData,
-        ...autoCloseData,
+        // ...autoCloseData,
       };
       const hasChanges = Object.keys(currentValues).some(
         (key) => currentValues[key] !== initialFormValues[key]
@@ -129,18 +132,18 @@ const AgentPostChatTab = ({ agent, updateAgent }: AgentPostChatTabProps) => {
     const emailSubscription = emailForm.watch(handleChange);
     const webhookSubscription = webhookForm.watch(handleChange);
     const thankYouSubscription = thankYouForm.watch(handleChange);
-    const autoCloseSubscription = autoCloseForm.watch(handleChange);
+    // const autoCloseSubscription = autoCloseForm.watch(handleChange);
     return () => {
       emailSubscription.unsubscribe();
       webhookSubscription.unsubscribe();
       thankYouSubscription.unsubscribe();
-      autoCloseSubscription.unsubscribe();
+      // autoCloseSubscription.unsubscribe();
     };
   }, [
     emailForm,
     webhookForm,
     thankYouForm,
-    autoCloseForm,
+    // autoCloseForm,
     setDirty,
     initialFormValues,
   ]);
@@ -160,7 +163,7 @@ const AgentPostChatTab = ({ agent, updateAgent }: AgentPostChatTabProps) => {
               <form className="space-y-4">
                 <FormField
                   control={emailForm.control}
-                  name="notifications_email"
+                  name="notification_email"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel className="text-sm font-medium text-gray-700">
@@ -189,7 +192,7 @@ const AgentPostChatTab = ({ agent, updateAgent }: AgentPostChatTabProps) => {
               <form className="space-y-4">
                 <FormField
                   control={webhookForm.control}
-                  name="webhook_url"
+                  name="notification_webhook_url"
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel className="text-sm font-medium text-gray-700">
@@ -253,7 +256,7 @@ const AgentPostChatTab = ({ agent, updateAgent }: AgentPostChatTabProps) => {
               </form>
             </Form>
 
-            <Form {...autoCloseForm}>
+            {/* <Form {...autoCloseForm}>
               <form className="space-y-4">
                 <FormField
                   control={autoCloseForm.control}
@@ -278,7 +281,7 @@ const AgentPostChatTab = ({ agent, updateAgent }: AgentPostChatTabProps) => {
                   )}
                 />
               </form>
-            </Form>
+            </Form> */}
           </div>
         </CardContent>
       </Card>
