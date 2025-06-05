@@ -204,10 +204,10 @@ export default function PaymentPage() {
               </span>
             </span>
           </h1>
-          <p className="text-lg text-gray-600">
+          <p className="text-base text-gray-600">
             10x your workforce - Scale your business
           </p>
-          <p className="text-lg text-gray-600">
+          <p className="text-base text-gray-600">
             You're almost ready to launch your AI agent. Choose your plan to get
             started.
           </p>
