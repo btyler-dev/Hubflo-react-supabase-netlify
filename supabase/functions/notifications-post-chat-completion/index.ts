@@ -172,12 +172,26 @@ serve(async (req) => {
           agentName: conversation.agent.agent_name || conversation.agent.title || "Unknown Agent",
           clientName: conversation.agent_chat_user?.name || "Anonymous",
           clientEmail: conversation.agent_chat_user?.email || "Not provided",
+          clientPhone: conversation.agent_chat_user?.phone || null,
           summary: conversation.summary || "No summary available",
           conversationId: conversation.id,
           organizationName: conversation.agent.organization?.name || "Unknown Organization",
           dashboardUrl: conversation.agent.organization?.website || "https://app.hubflo.app",
           formFieldValues: formattedFieldValues,
-          discoveredValues: formattedDiscoveredValues
+          discoveredValues: formattedDiscoveredValues,
+          preSessionFields: conversation.agent_chat_user?.pre_session_fields || {},
+          conversationAnalytics: {
+            priority: conversation.priority,
+            sentiment: conversation.sentiment,
+            intent: conversation.intent,
+            next_step: conversation.next_step,
+            status: conversation.status,
+            user_type: conversation.user_type,
+            estimated_time_saved: conversation.estimated_time_saved,
+            tags: conversation.tags
+          },
+          messageCount: messageCount || 0,
+          completedAt: conversation.updated_at
         })
       );
       
