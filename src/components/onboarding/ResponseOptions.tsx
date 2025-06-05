@@ -344,9 +344,9 @@ export function ResponseOptions({
             return (
               <div
                 key={persona.id}
-                className={`p-6 rounded-xl border-2 cursor-pointer transition-all duration-300 hover:shadow-lg ${
+                className={`p-6 bg-white rounded-2xl border-2 cursor-pointer transition-all duration-300 hover:shadow-lg ${
                   isSelected
-                    ? "border-[#ecb22d] bg-[#ecb22d]/10 shadow-lg"
+                    ? "border-[#ecb22d] shadow-lg"
                     : "border-gray-200 hover:border-gray-300"
                 }`}
                 onClick={() => onSelect(persona.id)}
@@ -363,14 +363,11 @@ export function ResponseOptions({
                   
                   {/* Content Column */}
                   <div className="flex-1">
-                    <h3 className="text-xl font-bold text-gray-900 mb-1">
+                    <h3 className="text-xl font-bold text-[#ecb22d] mb-1">
                       {persona.name}
                     </h3>
-                    <p className="text-[#ecb22d] font-medium mb-2">
+                    <p className="text-gray-900 font-medium">
                       {persona.title}
-                    </p>
-                    <p className="text-gray-600 text-sm leading-relaxed">
-                      {persona.description}
                     </p>
                   </div>
                   
