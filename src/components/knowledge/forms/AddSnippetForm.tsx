@@ -3,27 +3,58 @@ import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useCreateKnowledgeItem } from "@/hooks/knowledge/useKnowledgeItems";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { AlertCircle, RefreshCw } from "lucide-react";
+import { AlertCircle, RefreshCw, User, Building } from "lucide-react";
 import fileService, { KnowledgeItem } from "@/services/fileService";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
+import { useAgentList } from "@/hooks/agent/useAgentList";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 
 const snippetSchema = z.object({
   title: z.string().min(1, "Title is required"),
-  description: z.string().min(1, "Content is required"),
+  description: z.string().optional(),
+  content: z.string().min(1, "Content is required"),
 });
 
 interface AddSnippetFormProps {
   onSuccess: (item?: KnowledgeItem) => void;
+  agentId?: string | null;
+  renderButton?: (props: {
+    isLoading: boolean;
+    isAgentSpecific: boolean;
+    selectedAgentId: string | null;
+    getSelectedAgentName: () => string | null;
+    isAiProcessing: boolean;
+  }) => React.ReactNode;
 }
 
-const AddSnippetForm = ({ onSuccess }: AddSnippetFormProps) => {
+const AddSnippetForm = ({
+  onSuccess,
+  agentId: initialAgentId,
+  renderButton,
+}: AddSnippetFormProps) => {
   const { createItem, isLoading: isCreatingItem } = useCreateKnowledgeItem();
+  const { agents, isLoading: isAgentsLoading } = useAgentList();
   const { organization, currentOrganization } = useAuth();
   const { toast } = useToast();
   const [isAiProcessing, setIsAiProcessing] = useState(false);
@@ -35,6 +66,12 @@ const AddSnippetForm = ({ onSuccess }: AddSnippetFormProps) => {
   } | null>(null);
   const [isRetrying, setIsRetrying] = useState(false);
 
+  // Agent selection state
+  const [isAgentSpecific, setIsAgentSpecific] = useState(!!initialAgentId);
+  const [selectedAgentId, setSelectedAgentId] = useState<string | null>(
+    initialAgentId || null,
+  );
+
   // Get the organization ID from either organization or currentOrganization
   const orgId = organization?.id || currentOrganization?.id;
 
@@ -43,10 +80,22 @@ const AddSnippetForm = ({ onSuccess }: AddSnippetFormProps) => {
     defaultValues: {
       title: "",
       description: "",
+      content: "",
     },
   });
 
-  const processSnippetForAI = async (title: string, content: string, itemId: string) => {
+  const handleAgentSpecificToggle = (checked: boolean) => {
+    setIsAgentSpecific(checked);
+    if (!checked) {
+      setSelectedAgentId(null);
+    }
+  };
+
+  const processSnippetForAI = async (
+    title: string,
+    content: string,
+    itemId: string,
+  ) => {
     if (!orgId) return false;
 
     try {
@@ -95,17 +144,41 @@ const AddSnippetForm = ({ onSuccess }: AddSnippetFormProps) => {
     await processSnippetForAI(
       savedItemData.title,
       savedItemData.content,
-      savedItemData.id
+      savedItemData.id,
     );
   };
 
   const onSubmit = async (values: z.infer<typeof snippetSchema>) => {
+    if (!orgId) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "No organization found",
+      });
+      return;
+    }
+
+    // Validate agent selection if agent-specific is enabled
+    if (isAgentSpecific && !selectedAgentId) {
+      toast({
+        variant: "destructive",
+        title: "Agent required",
+        description:
+          "Please select an agent or switch to organization-level snippet",
+      });
+      return;
+    }
+
+    // Determine final agent ID
+    const finalAgentId = isAgentSpecific ? selectedAgentId : null;
+
     // First, create the knowledge item in the database
     const result = await createItem({
       title: values.title,
-      description: values.description,
-      content: values.description,
+      description: values.description || null,
+      content: values.content,
       type: "snippet",
+      agent_id: finalAgentId,
     });
 
     if (result) {
@@ -113,19 +186,21 @@ const AddSnippetForm = ({ onSuccess }: AddSnippetFormProps) => {
       const item: KnowledgeItem = {
         id: result.id,
         title: values.title,
+        description: values.description || null,
         type: "snippet",
-        content: values.description,
-        organization_id: orgId || '',
+        content: values.content,
+        organization_id: orgId || "",
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
         ai_processed: false,
+        agent_id: finalAgentId,
       };
 
       // Store data for possible retry
       setSavedItemData({
         id: result.id,
         title: values.title,
-        content: values.description,
+        content: values.content,
       });
 
       // Always process for AI searchability (default enabled)
@@ -133,7 +208,11 @@ const AddSnippetForm = ({ onSuccess }: AddSnippetFormProps) => {
         setIsAiProcessing(true);
 
         try {
-          const success = await processSnippetForAI(values.title, values.description, result.id);
+          const success = await processSnippetForAI(
+            values.title,
+            values.content,
+            result.id,
+          );
 
           // Update the ai_processed status
           if (success) {
@@ -141,12 +220,13 @@ const AddSnippetForm = ({ onSuccess }: AddSnippetFormProps) => {
 
             toast({
               title: "Snippet created and indexed",
-              description: "Your snippet has been created and made searchable by AI agents.",
+              description: `Your snippet has been created and made searchable by ${finalAgentId ? "your agent" : "all agents in your organization"}.`,
             });
           } else {
             toast({
               title: "Snippet created",
-              description: "Your snippet was saved but couldn't be indexed for AI search. You can retry later.",
+              description:
+                "Your snippet was saved but couldn't be indexed for AI search. You can retry later.",
             });
           }
         } catch (error) {
@@ -154,7 +234,8 @@ const AddSnippetForm = ({ onSuccess }: AddSnippetFormProps) => {
           setAiProcessingFailed(true);
           toast({
             title: "Snippet created",
-            description: "Your snippet was saved but couldn't be indexed for AI search. You can retry later.",
+            description:
+              "Your snippet was saved but couldn't be indexed for AI search. You can retry later.",
           });
         } finally {
           setIsAiProcessing(false);
@@ -167,8 +248,16 @@ const AddSnippetForm = ({ onSuccess }: AddSnippetFormProps) => {
       }
 
       form.reset();
+      setIsAgentSpecific(!!initialAgentId);
+      setSelectedAgentId(initialAgentId || null);
       onSuccess(item);
     }
+  };
+
+  const getSelectedAgentName = () => {
+    if (!selectedAgentId) return null;
+    const agent = agents.find((a) => a.id === selectedAgentId);
+    return agent ? agent.title : "Unknown Agent";
   };
 
   const isLoading = isCreatingItem || isAiProcessing;
@@ -181,7 +270,8 @@ const AddSnippetForm = ({ onSuccess }: AddSnippetFormProps) => {
             <AlertCircle className="h-4 w-4" />
             <AlertTitle>AI Processing Failed</AlertTitle>
             <AlertDescription>
-              Your snippet was saved but couldn't be processed for AI search. This means our AI agents won't be able to search its contents.
+              Your snippet was saved but couldn't be processed for AI search.
+              This means our AI agents won't be able to search its contents.
               <div className="mt-2">
                 <Button
                   variant="outline"
@@ -207,6 +297,63 @@ const AddSnippetForm = ({ onSuccess }: AddSnippetFormProps) => {
           </Alert>
         )}
 
+        {/* Agent Selection Section */}
+        <div className="space-y-4 p-4 border rounded-lg bg-muted/30">
+          <div className="flex items-center justify-between">
+            <div className="space-y-1">
+              <Label htmlFor="agent-specific" className="text-sm font-medium">
+                Create for specific agent
+              </Label>
+              <p className="text-xs text-muted-foreground">
+                Choose whether this snippet should be available to all agents or
+                just one specific agent
+              </p>
+            </div>
+            <Switch
+              id="agent-specific"
+              checked={isAgentSpecific}
+              onCheckedChange={handleAgentSpecificToggle}
+              disabled={isAgentsLoading}
+            />
+          </div>
+
+          {isAgentSpecific ? (
+            <div className="space-y-2">
+              <Label className="text-sm">Select Agent</Label>
+              <Select
+                value={selectedAgentId || ""}
+                onValueChange={setSelectedAgentId}
+                disabled={isAgentsLoading}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Choose an agent..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {agents.map((agent) => (
+                    <SelectItem key={agent.id} value={agent.id}>
+                      <div className="flex items-center">
+                        <User className="mr-2 h-4 w-4" />
+                        {agent.title}
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {selectedAgentId && (
+                <p className="text-xs text-muted-foreground flex items-center">
+                  <User className="mr-1 h-3 w-3" />
+                  Will be available only to: {getSelectedAgentName()}
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className="flex items-center text-xs text-muted-foreground">
+              <Building className="mr-1 h-3 w-3" />
+              Will be available to all agents in your organization
+            </div>
+          )}
+        </div>
+
         <FormField
           control={form.control}
           name="title"
@@ -214,7 +361,10 @@ const AddSnippetForm = ({ onSuccess }: AddSnippetFormProps) => {
             <FormItem>
               <FormLabel>Title</FormLabel>
               <FormControl>
-                <Input placeholder="Enter a title for this snippet" {...field} />
+                <Input
+                  placeholder="Enter a title for this snippet"
+                  {...field}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -224,6 +374,24 @@ const AddSnippetForm = ({ onSuccess }: AddSnippetFormProps) => {
         <FormField
           control={form.control}
           name="description"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Description (Optional)</FormLabel>
+              <FormControl>
+                <Textarea
+                  placeholder="Add a brief description of this snippet"
+                  className="h-20"
+                  {...field}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="content"
           render={({ field }) => (
             <FormItem>
               <FormLabel>Content</FormLabel>
@@ -239,18 +407,15 @@ const AddSnippetForm = ({ onSuccess }: AddSnippetFormProps) => {
           )}
         />
 
-        <div className="flex justify-end pt-4">
-          <Button type="submit" disabled={isLoading}>
-            {isLoading ? (
-              <>
-                <span className="h-4 w-4 mr-2 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                {isAiProcessing ? "Processing..." : "Creating..."}
-              </>
-            ) : (
-              "Create Snippet"
-            )}
-          </Button>
-        </div>
+        {/* Render button if renderButton prop is provided */}
+        {renderButton &&
+          renderButton({
+            isLoading,
+            isAgentSpecific,
+            selectedAgentId,
+            getSelectedAgentName,
+            isAiProcessing,
+          })}
       </form>
     </Form>
   );

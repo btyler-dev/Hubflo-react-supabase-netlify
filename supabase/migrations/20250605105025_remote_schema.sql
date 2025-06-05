@@ -26,7 +26,7 @@ CREATE EXTENSION IF NOT EXISTS "pg_net" WITH SCHEMA "extensions";
 
 
 
-CREATE EXTENSION IF NOT EXISTS "pgsodium";
+CREATE EXTENSION IF NOT EXISTS "pgsodium" WITH SCHEMA "pgsodium";
 
 
 
@@ -108,17 +108,12 @@ CREATE OR REPLACE FUNCTION "public"."create_org_on_user_creation"() RETURNS "tri
     AS $$DECLARE
   org_name text := 'Firstname Corp';
   new_org_id uuid;
-  auth_provider text;
 BEGIN
-  -- Check if auth provider is google
-  SELECT raw_app_meta_data->>'provider' INTO auth_provider FROM auth.users WHERE id = NEW.id;
-  IF auth_provider = 'google' THEN
-    -- Create the organization
-    INSERT INTO public.organizations (name) VALUES (org_name) RETURNING id INTO new_org_id;
+  -- Create the organization
+  INSERT INTO public.organizations (name) VALUES (org_name) RETURNING id INTO new_org_id;
 
-    -- Link the organization to the user's profile
-    UPDATE public.profiles SET organization_id = new_org_id WHERE id = NEW.id;
-  END IF;
+  -- Link the organization to the user's profile
+  UPDATE public.profiles SET organization_id = new_org_id WHERE id = NEW.id;
 
   RETURN NEW;
 
@@ -1872,8 +1867,10 @@ CREATE POLICY "update_rules" ON "public"."behaviors" FOR UPDATE USING (("organiz
 ALTER PUBLICATION "supabase_realtime" OWNER TO "postgres";
 
 
+CREATE PUBLICATION "supabase_realtime_messages_publication" WITH (publish = 'insert, update, delete, truncate');
 
 
+-- ALTER PUBLICATION "supabase_realtime_messages_publication" OWNER TO "supabase_admin"; -- Commented out for local development
 
 
 

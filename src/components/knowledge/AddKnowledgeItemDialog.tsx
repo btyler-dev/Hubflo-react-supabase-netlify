@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { FileText, Link as LinkIcon, File } from "lucide-react";
 import AddSnippetForm from "./forms/AddSnippetForm";
@@ -20,15 +26,22 @@ interface AddKnowledgeItemDialogProps {
   };
 }
 
-const AddKnowledgeItemDialog = ({ open, onOpenChange, itemType, onSuccess, agentId, initialLinkValues }: AddKnowledgeItemDialogProps) => {
+const AddKnowledgeItemDialog = ({
+  open,
+  onOpenChange,
+  itemType,
+  onSuccess,
+  agentId,
+  initialLinkValues,
+}: AddKnowledgeItemDialogProps) => {
   const [activeTab, setActiveTab] = useState(
-    initialLinkValues ? "links" : (
-      itemType === "snippets"
+    initialLinkValues
+      ? "links"
+      : itemType === "snippets"
         ? "snippets"
         : itemType === "links"
           ? "links"
-          : "files"
-    )
+          : "files",
   );
 
   const handleTabChange = (value: string) => {
@@ -49,7 +62,8 @@ const AddKnowledgeItemDialog = ({ open, onOpenChange, itemType, onSuccess, agent
         <DialogHeader>
           <DialogTitle>Add to Knowledge Base</DialogTitle>
           <DialogDescription>
-            Add a new item to your {agentId ? "agent's" : "organization's"} knowledge base
+            Add a new item to your {agentId ? "agent's" : "organization's"}{" "}
+            knowledge base
           </DialogDescription>
         </DialogHeader>
 
@@ -70,11 +84,15 @@ const AddKnowledgeItemDialog = ({ open, onOpenChange, itemType, onSuccess, agent
           </TabsList>
 
           <TabsContent value="snippets">
-            <AddSnippetForm onSuccess={handleSuccess} />
+            <AddSnippetForm onSuccess={handleSuccess} agentId={agentId} />
           </TabsContent>
 
           <TabsContent value="links">
-            <AddLinkForm onSuccess={handleSuccess} agentId={agentId} initialValues={initialLinkValues} />
+            <AddLinkForm
+              onSuccess={handleSuccess}
+              agentId={agentId}
+              initialValues={initialLinkValues}
+            />
           </TabsContent>
 
           <TabsContent value="files">
