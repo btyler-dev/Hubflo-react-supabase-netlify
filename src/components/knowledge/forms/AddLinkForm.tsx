@@ -3,7 +3,14 @@ import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Slider } from "@/components/ui/slider";
@@ -12,14 +19,31 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import fileService from "@/services/fileService";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { AlertCircle, RefreshCw, CheckCircle2, Globe } from "lucide-react";
+import {
+  AlertCircle,
+  RefreshCw,
+  CheckCircle2,
+  Globe,
+  Building,
+  User,
+} from "lucide-react";
 import { Progress } from "@/components/ui/progress";
+import { useAgentList } from "@/hooks/agent/useAgentList";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 
 // URL validation function
 const isValidUrl = (string: string) => {
   try {
     const url = new URL(string);
-    return url.protocol === 'http:' || url.protocol === 'https:';
+    return url.protocol === "http:" || url.protocol === "https:";
   } catch (_) {
     return false;
   }
@@ -27,10 +51,11 @@ const isValidUrl = (string: string) => {
 
 const linkSchema = z.object({
   title: z.string().min(1, "Title is required"),
-  url: z.string()
+  url: z
+    .string()
     .min(1, "URL is required")
     .refine((url) => isValidUrl(url), {
-      message: "Please enter a valid URL (must start with http:// or https://)"
+      message: "Please enter a valid URL (must start with http:// or https://)",
     }),
   description: z.string().min(1, "Description is required"),
   pages: z.number().min(1).max(100).default(1),
@@ -46,19 +71,36 @@ interface AddLinkFormProps {
   };
 }
 
-type CrawlStage = 'INITIATING' | 'CRAWLING' | 'PROCESSING' | 'FINALIZING' | 'COMPLETED' | null;
+type CrawlStage =
+  | "INITIATING"
+  | "CRAWLING"
+  | "PROCESSING"
+  | "FINALIZING"
+  | "COMPLETED"
+  | null;
 
-const stageMessages: Record<Exclude<CrawlStage, null>, { message: string; progress: number }> = {
-  'INITIATING': { message: '🔍 Analyzing website...', progress: 25 },
-  'CRAWLING': { message: '📄 Starting content extraction...', progress: 75 },
-  'PROCESSING': { message: '🧠 Preparing for AI search...', progress: 75 },
-  'FINALIZING': { message: '✅ Finalizing...', progress: 90 },
-  'COMPLETED': { message: '✅ Crawl initiated! Content will be processed in the background.', progress: 100 }
+const stageMessages: Record<
+  Exclude<CrawlStage, null>,
+  { message: string; progress: number }
+> = {
+  INITIATING: { message: "🔍 Analyzing website...", progress: 25 },
+  CRAWLING: { message: "📄 Starting content extraction...", progress: 75 },
+  PROCESSING: { message: "🧠 Preparing for AI search...", progress: 75 },
+  FINALIZING: { message: "✅ Finalizing...", progress: 90 },
+  COMPLETED: {
+    message: "✅ Crawl initiated! Content will be processed in the background.",
+    progress: 100,
+  },
 };
 
-const AddLinkForm = ({ onSuccess, agentId, initialValues }: AddLinkFormProps) => {
+const AddLinkForm = ({
+  onSuccess,
+  agentId: initialAgentId,
+  initialValues,
+}: AddLinkFormProps) => {
   const { createItem, isLoading } = useCreateKnowledgeItem();
   const { organization } = useAuth();
+  const { agents, isLoading: isAgentsLoading } = useAgentList();
   const [isCrawling, setIsCrawling] = useState(false);
   const [crawlStage, setCrawlStage] = useState<CrawlStage>(null);
   const [crawlError, setCrawlError] = useState<string | null>(null);
@@ -70,6 +112,12 @@ const AddLinkForm = ({ onSuccess, agentId, initialValues }: AddLinkFormProps) =>
     description: string | null;
     pages: number;
   } | null>(null);
+
+  // Agent selection state
+  const [isAgentSpecific, setIsAgentSpecific] = useState(!!initialAgentId);
+  const [selectedAgentId, setSelectedAgentId] = useState<string | null>(
+    initialAgentId || null,
+  );
 
   const form = useForm<z.infer<typeof linkSchema>>({
     resolver: zodResolver(linkSchema),
@@ -88,55 +136,75 @@ const AddLinkForm = ({ onSuccess, agentId, initialValues }: AddLinkFormProps) =>
     }
   };
 
+  const handleAgentSpecificToggle = (checked: boolean) => {
+    setIsAgentSpecific(checked);
+    if (!checked) {
+      setSelectedAgentId(null);
+    }
+  };
+
+  const getSelectedAgentName = () => {
+    if (!selectedAgentId) return null;
+    const agent = agents.find((a) => a.id === selectedAgentId);
+    return agent ? agent.title : "Unknown Agent";
+  };
+
   const processLinkForAI = async (linkData: typeof savedItemData) => {
     if (!linkData || !organization) return;
 
     setIsCrawling(true);
     setCrawlError(null);
-    setCrawlStage('INITIATING');
+    setCrawlStage("INITIATING");
 
     try {
-      setCrawlStage('CRAWLING');
+      setCrawlStage("CRAWLING");
 
       // Get the user session for authentication
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       if (!session?.access_token) {
         throw new Error("Authentication required");
       }
 
-      const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/firecrawl-crawl`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${session.access_token}`
+      const response = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/firecrawl-crawl`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${session.access_token}`,
+          },
+          body: JSON.stringify({
+            url: linkData.url,
+            linkId: linkData.id,
+            title: linkData.title,
+            description: linkData.description,
+            organizationId: organization.id,
+            agentId: selectedAgentId, // Use selected agent ID
+            limit: linkData.pages || 1,
+            scrapeOptions: {
+              timeout: 30000,
+              formats: ["markdown"],
+              removeBase64Images: true,
+              onlyMainContent: true,
+              blockAds: true,
+              waitFor: 2000,
+              mobile: false,
+            },
+          }),
         },
-        body: JSON.stringify({
-          url: linkData.url,
-          linkId: linkData.id,
-          title: linkData.title,
-          description: linkData.description,
-          organizationId: organization.id,
-          agentId: agentId,
-          limit: linkData.pages || 1,
-          scrapeOptions: {
-            timeout: 30000,
-            formats: ["markdown"],
-            removeBase64Images: true,
-            onlyMainContent: true,
-            blockAds: true,
-            waitFor: 2000,
-            mobile: false
-          }
-        })
-      });
+      );
 
       if (!response.ok) {
         const errorText = await response.text();
-        throw new Error(`Failed to initiate crawl: ${response.status} ${errorText}`);
+        throw new Error(
+          `Failed to initiate crawl: ${response.status} ${errorText}`,
+        );
       }
 
       const result = await response.json();
-      
+
       if (result.id) {
         // Crawl initiated successfully - update database with crawl_id
         const { error: updateError } = await supabase
@@ -144,7 +212,7 @@ const AddLinkForm = ({ onSuccess, agentId, initialValues }: AddLinkFormProps) =>
           .update({
             crawl_id: result.id,
             crawl_status: "crawling",
-            updated_at: new Date().toISOString()
+            updated_at: new Date().toISOString(),
           })
           .eq("id", linkData.id);
 
@@ -154,10 +222,10 @@ const AddLinkForm = ({ onSuccess, agentId, initialValues }: AddLinkFormProps) =>
         }
 
         console.log(`Crawl initiated successfully with ID: ${result.id}`);
-        
+
         // Show completion message - the webhook will handle the actual content processing
-        setCrawlStage('COMPLETED');
-        
+        setCrawlStage("COMPLETED");
+
         // Success - clear form and close modal after showing completion
         setTimeout(() => {
           form.reset();
@@ -165,13 +233,14 @@ const AddLinkForm = ({ onSuccess, agentId, initialValues }: AddLinkFormProps) =>
           setCrawlStage(null);
           onSuccess();
         }, 2000);
-        
       } else {
         throw new Error("No crawl ID returned from Firecrawl");
       }
     } catch (error) {
       console.error("Error processing link for AI:", error);
-      setCrawlError(error instanceof Error ? error.message : "Failed to initiate crawl");
+      setCrawlError(
+        error instanceof Error ? error.message : "Failed to initiate crawl",
+      );
     } finally {
       setIsCrawling(false);
     }
@@ -180,14 +249,14 @@ const AddLinkForm = ({ onSuccess, agentId, initialValues }: AddLinkFormProps) =>
   const onSubmit = async (values: z.infer<typeof linkSchema>) => {
     try {
       setFormError(null); // Clear any previous form errors
-      
+
       // First, save the link to the database with agent_id if provided
       const result = await createItem({
         title: values.title,
         url: values.url,
         description: values.description || null,
         type: "link",
-        agent_id: agentId || undefined, // Include agent_id if provided
+        agent_id: selectedAgentId || undefined, // Use selected agent ID
       });
 
       if (result) {
@@ -205,12 +274,20 @@ const AddLinkForm = ({ onSuccess, agentId, initialValues }: AddLinkFormProps) =>
         await processLinkForAI(itemData);
       } else {
         // Handle the case where createItem returns null
-        setFormError("Failed to save the link. Please check your permissions and try again.");
-        console.error("createItem returned null - possible permission or validation issue");
+        setFormError(
+          "Failed to save the link. Please check your permissions and try again.",
+        );
+        console.error(
+          "createItem returned null - possible permission or validation issue",
+        );
       }
     } catch (error) {
       console.error("Error in form submission:", error);
-      setFormError(error instanceof Error ? error.message : "An unexpected error occurred while saving the link.");
+      setFormError(
+        error instanceof Error
+          ? error.message
+          : "An unexpected error occurred while saving the link.",
+      );
     }
   };
 
@@ -220,11 +297,78 @@ const AddLinkForm = ({ onSuccess, agentId, initialValues }: AddLinkFormProps) =>
     }
   };
 
-  const currentStage = crawlStage && crawlStage !== 'COMPLETED' ? stageMessages[crawlStage] : null;
+  const currentStage =
+    crawlStage && crawlStage !== "COMPLETED" ? stageMessages[crawlStage] : null;
 
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        {/* Agent Selection Section */}
+        <div className="space-y-4 p-4 border rounded-lg bg-muted/30">
+          <div className="flex items-center justify-between">
+            <div className="space-y-1">
+              <Label htmlFor="agent-specific" className="text-sm font-medium">
+                Upload for specific agent
+              </Label>
+              <p className="text-xs text-muted-foreground">
+                Choose whether this website should be available to all agents or
+                just one specific agent
+              </p>
+            </div>
+            <Switch
+              id="agent-specific"
+              checked={isAgentSpecific}
+              onCheckedChange={handleAgentSpecificToggle}
+              disabled={isAgentsLoading || isLoading || isCrawling}
+            />
+          </div>
+
+          {isAgentSpecific ? (
+            <div className="space-y-2">
+              <Label className="text-sm">Select Agent</Label>
+              <Select
+                value={selectedAgentId || ""}
+                onValueChange={setSelectedAgentId}
+                disabled={isAgentsLoading || isLoading || isCrawling}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Choose an agent..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {agents.map((agent) => (
+                    <SelectItem key={agent.id} value={agent.id}>
+                      <div className="flex items-center">
+                        <User className="mr-2 h-4 w-4" />
+                        {agent.title}
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {selectedAgentId && (
+                <Alert className="mt-2">
+                  <User className="h-4 w-4" />
+                  <AlertTitle>Agent-Specific Website</AlertTitle>
+                  <AlertDescription>
+                    This website will be crawled for{" "}
+                    <strong>{getSelectedAgentName()}</strong> and will only be
+                    accessible to that agent.
+                  </AlertDescription>
+                </Alert>
+              )}
+            </div>
+          ) : (
+            <Alert>
+              <Building className="h-4 w-4" />
+              <AlertTitle>Organization Website</AlertTitle>
+              <AlertDescription>
+                This website will be crawled for the organization and will be
+                accessible to all agents.
+              </AlertDescription>
+            </Alert>
+          )}
+        </div>
+
         <FormField
           control={form.control}
           name="title"
@@ -232,9 +376,9 @@ const AddLinkForm = ({ onSuccess, agentId, initialValues }: AddLinkFormProps) =>
             <FormItem>
               <FormLabel>Title *</FormLabel>
               <FormControl>
-                <Input 
-                  placeholder="Enter a title for this link" 
-                  {...field} 
+                <Input
+                  placeholder="Enter a title for this link"
+                  {...field}
                   disabled={isLoading || isCrawling}
                   onChange={(e) => {
                     field.onChange(e);
@@ -254,9 +398,9 @@ const AddLinkForm = ({ onSuccess, agentId, initialValues }: AddLinkFormProps) =>
             <FormItem>
               <FormLabel>URL *</FormLabel>
               <FormControl>
-                <Input 
-                  placeholder="https://example.com" 
-                  {...field} 
+                <Input
+                  placeholder="https://example.com"
+                  {...field}
                   disabled={isLoading || isCrawling}
                   onChange={(e) => {
                     field.onChange(e);
@@ -317,7 +461,8 @@ const AddLinkForm = ({ onSuccess, agentId, initialValues }: AddLinkFormProps) =>
                 </div>
               </FormControl>
               <p className="text-xs text-muted-foreground">
-                More pages = more content but longer crawling time. Most websites need 1-10 pages.
+                More pages = more content but longer crawling time. Most
+                websites need 1-10 pages.
               </p>
               <FormMessage />
             </FormItem>
@@ -329,17 +474,20 @@ const AddLinkForm = ({ onSuccess, agentId, initialValues }: AddLinkFormProps) =>
           <div className="space-y-3 rounded-lg border p-4 bg-muted/50">
             <div className="flex items-center gap-2">
               <Globe className="h-4 w-4 animate-pulse text-primary" />
-              <span className="text-sm font-medium">{currentStage.message}</span>
+              <span className="text-sm font-medium">
+                {currentStage.message}
+              </span>
             </div>
             <Progress value={currentStage.progress} className="h-2" />
             <p className="text-xs text-muted-foreground">
-              Crawling {form.getValues('pages')} page(s). This usually takes 30-90 seconds per page.
+              Crawling {form.getValues("pages")} page(s). This usually takes
+              30-90 seconds per page.
             </p>
           </div>
         )}
 
         {/* Success Message */}
-        {crawlStage === 'COMPLETED' && (
+        {crawlStage === "COMPLETED" && (
           <Alert className="border-green-200 bg-green-50">
             <CheckCircle2 className="h-4 w-4 text-green-600" />
             <AlertTitle className="text-green-800">Success!</AlertTitle>
@@ -384,7 +532,12 @@ const AddLinkForm = ({ onSuccess, agentId, initialValues }: AddLinkFormProps) =>
         )}
 
         <div className="flex justify-end pt-4">
-          <Button type="submit" disabled={isLoading || isCrawling}>
+          <Button
+            type="submit"
+            disabled={
+              isLoading || isCrawling || (isAgentSpecific && !selectedAgentId)
+            }
+          >
             {isLoading ? (
               <>
                 <span className="h-4 w-4 mr-2 animate-spin rounded-full border-2 border-current border-t-transparent" />
