@@ -83,11 +83,12 @@ serve(async (req) => {
       .eq("organization_id", organizationId);
 
     if (agentsError || !agentsData || agentsData.length === 0) {
-      console.error("Error fetching organization agents:", agentsError);
+      console.log("No agents found for organization:", organizationId);
+      // Return empty conversations array instead of error - having 0 agents is normal
       return new Response(
-        JSON.stringify({ error: "No agents found for organization" }),
+        JSON.stringify([]),
         {
-          status: 404,
+          status: 200,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         }
       );
