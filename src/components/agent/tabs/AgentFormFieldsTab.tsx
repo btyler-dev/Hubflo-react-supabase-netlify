@@ -34,12 +34,7 @@ import {
 } from "lucide-react";
 import { Tables } from "@/types/database.types";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+
 import * as SwitchPrimitives from "@radix-ui/react-switch";
 import { cn } from "@/lib/utils";
 import { InfoBanner } from "@/components/ui/info-banner";
@@ -113,13 +108,13 @@ const FieldToggle: React.FC<FieldToggleProps> = ({
       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
       "disabled:cursor-not-allowed disabled:opacity-50",
       enabled ? "bg-[rgb(236,178,45)]" : "bg-gray-300",
-      className
+      className,
     )}
   >
     <SwitchPrimitives.Thumb
       className={cn(
         "pointer-events-none block h-6 w-6 rounded-full bg-white shadow-lg ring-0 transition-transform",
-        enabled ? "translate-x-7" : "translate-x-0"
+        enabled ? "translate-x-7" : "translate-x-0",
       )}
     />
   </SwitchPrimitives.Root>
@@ -177,7 +172,9 @@ const FieldCard: React.FC<FieldCardProps> = ({
     className={`flex items-center justify-between p-4 border rounded-lg bg-white ${
       isSystemField ? "bg-gray-50" : "hover:shadow cursor-pointer shadow-sm"
     } transition-all duration-200`}
-    onClick={() => !isSystemField && typeof index === "number" && onEdit?.(index)}
+    onClick={() =>
+      !isSystemField && typeof index === "number" && onEdit?.(index)
+    }
   >
     <div className="space-y-1 flex-1">
       <div className="flex items-center gap-2">
@@ -194,19 +191,16 @@ const FieldCard: React.FC<FieldCardProps> = ({
           <span className="inline-block w-2 h-2 rounded-full bg-[#060520] mr-1.5" />
           {("fieldType" in field && field.fieldType) || "Text"}
         </span>
-        {!isSystemField &&
-          "instructions" in field &&
-          field.instructions && (
-            <span className="text-sm text-muted-foreground flex items-center">
-              <Info className="h-3 w-3 mr-1 text-gray-400" />
-              Has instructions
-            </span>
-          )}
-      </div>
-      {"description" in field &&
-        typeof field.description === "string" && (
-          <p className="text-sm text-gray-500">{field.description}</p>
+        {!isSystemField && "instructions" in field && field.instructions && (
+          <span className="text-sm text-muted-foreground flex items-center">
+            <Info className="h-3 w-3 mr-1 text-gray-400" />
+            Has instructions
+          </span>
         )}
+      </div>
+      {"description" in field && typeof field.description === "string" && (
+        <p className="text-sm text-gray-500">{field.description}</p>
+      )}
     </div>
     {!isSystemField &&
       typeof index === "number" &&
@@ -320,7 +314,7 @@ const AgentFormFieldsTab = ({
   const [formFields, setFormFields] = useState<FormField[]>([]);
   const [isEditing, setIsEditing] = useState(false);
   const [currentFieldIndex, setCurrentFieldIndex] = useState<number | null>(
-    null
+    null,
   );
   const [isLoading, setIsLoading] = useState(true);
   const [requirePhoneNumber, setRequirePhoneNumber] = useState(false);
@@ -384,7 +378,6 @@ const AgentFormFieldsTab = ({
 
   const toggleFieldRequirement = async (key: string, checked: boolean) => {
     try {
-      setIsLoading(true);
       const current =
         (agent.contact_info as {
           requirePhoneNumber?: boolean;
@@ -421,8 +414,6 @@ const AgentFormFieldsTab = ({
         title: "Error",
         description: `Failed to update ${key.replace("require", "")}.`,
       });
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -511,7 +502,11 @@ const AgentFormFieldsTab = ({
   };
 
   const moveField = async (idx: number, dir: "up" | "down") => {
-    if ((dir === "up" && idx === 0) || (dir === "down" && idx === formFields.length - 1)) return;
+    if (
+      (dir === "up" && idx === 0) ||
+      (dir === "down" && idx === formFields.length - 1)
+    )
+      return;
     const newIdx = dir === "up" ? idx - 1 : idx + 1;
     const updated = [...formFields];
     [updated[idx], updated[newIdx]] = [updated[newIdx], updated[idx]];
@@ -545,7 +540,7 @@ const AgentFormFieldsTab = ({
 
   const upsertFormField = async (
     values: FormFieldValues,
-    id?: string | null
+    id?: string | null,
   ) => {
     const opts =
       values.fieldType === "select" && values.options
@@ -564,11 +559,7 @@ const AgentFormFieldsTab = ({
     } as any;
 
     if (id) {
-      return supabase
-        .from("form_fields")
-        .update(payload)
-        .eq("id", id)
-        .select();
+      return supabase.from("form_fields").update(payload).eq("id", id).select();
     }
     return supabase.from("form_fields").insert(payload).select();
   };
@@ -579,7 +570,7 @@ const AgentFormFieldsTab = ({
       if (currentFieldIndex !== null && formFields[currentFieldIndex].id) {
         res = await upsertFormField(
           data,
-          formFields[currentFieldIndex].id as string
+          formFields[currentFieldIndex].id as string,
         );
       } else {
         res = await upsertFormField(data, null);
@@ -592,9 +583,17 @@ const AgentFormFieldsTab = ({
           : undefined;
       const updated = [...formFields];
       if (currentFieldIndex !== null && currentFieldIndex < updated.length) {
-        updated[currentFieldIndex] = { ...returnedField, fieldType: data.fieldType, options: opts };
+        updated[currentFieldIndex] = {
+          ...returnedField,
+          fieldType: data.fieldType,
+          options: opts,
+        };
       } else {
-        updated.push({ ...returnedField, fieldType: data.fieldType, options: opts });
+        updated.push({
+          ...returnedField,
+          fieldType: data.fieldType,
+          options: opts,
+        });
       }
       setFormFields(updated);
       toast({ title: "Saved", description: "Field saved successfully." });
@@ -806,7 +805,7 @@ const AgentFormFieldsTab = ({
         </div>
       ) : (
         /* ------------------------ edit/add form ------------------------ */
-        <div className="border rounded-lg p-6 bg-white shadow-sm">
+        <div className="p-6 bg-white">
           <h3 className="text-lg font-medium mb-6 flex items-center text-gray-900">
             {currentFieldIndex !== null ? (
               <>
@@ -856,10 +855,7 @@ const AgentFormFieldsTab = ({
           </h3>
 
           <Form {...form}>
-            <form
-              onSubmit={form.handleSubmit(onSubmit)}
-              className="space-y-5"
-            >
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
               <div className="grid gap-5 md:grid-cols-2">
                 <FormField
                   control={form.control}
@@ -1021,8 +1017,8 @@ const AgentFormFieldsTab = ({
                       ? "Update Extraction Field"
                       : "Update Field"
                     : activeSection === "post_conversation"
-                    ? "Add Extraction Field"
-                    : "Add Field"}
+                      ? "Add Extraction Field"
+                      : "Add Field"}
                 </Button>
                 <Button
                   type="button"

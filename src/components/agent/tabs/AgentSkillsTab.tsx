@@ -1,15 +1,34 @@
 import { useState, useEffect } from "react";
-import { Globe, Calendar, Video, FileText, Mail, AlertCircle, Settings, Languages, PhoneCall, BellRing, MessageSquarePlus } from "lucide-react";
+import {
+  Globe,
+  Calendar,
+  Video,
+  FileText,
+  Mail,
+  AlertCircle,
+  Settings,
+  Languages,
+  PhoneCall,
+  BellRing,
+  MessageSquarePlus,
+} from "lucide-react";
 import SkillCard from "../skills/SkillCard";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import SchedulingSkillModal from "../skills/SchedulingSkillModal";
 import WebSearchModal from "../skills/WebSearchModal";
-import { WebSearchSettings, isWebSearchEnabled, convertLegacyWebSearchSetting } from "@/types/webSearchSettings";
+import {
+  WebSearchSettings,
+  isWebSearchEnabled,
+  convertLegacyWebSearchSetting,
+} from "@/types/webSearchSettings";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { SchedulingSkillConfig, parseSchedulingConfig } from "@/types/scheduling.types";
+import {
+  SchedulingSkillConfig,
+  parseSchedulingConfig,
+} from "@/types/scheduling.types";
 
 interface AgentSkillsTabProps {
   agent: any;
@@ -18,11 +37,11 @@ interface AgentSkillsTabProps {
 
 const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
   const { organization } = useAuth();
-  
+
   // State for modals
   const [isSchedulingModalOpen, setIsSchedulingModalOpen] = useState(false);
   const [isWebSearchModalOpen, setIsWebSearchModalOpen] = useState(false);
-  
+
   // Plan features state
   const [planFeatures, setPlanFeatures] = useState<any | null>(null);
   const [featuresLoading, setFeaturesLoading] = useState(true);
@@ -51,10 +70,15 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
   }, [organization?.plan_id]);
 
   // Web search skill state
-  const webSearchSettings = typeof agent.allow_web_search === 'string'
-    ? convertLegacyWebSearchSetting(agent.allow_web_search)
-    : agent.allow_web_search || { google_search: false, company_website: false, links: [] };
-    
+  const webSearchSettings =
+    typeof agent.allow_web_search === "string"
+      ? convertLegacyWebSearchSetting(agent.allow_web_search)
+      : agent.allow_web_search || {
+          google_search: false,
+          company_website: false,
+          links: [],
+        };
+
   // Ensure links is always an array if webSearchSettings is defined
   if (webSearchSettings && !webSearchSettings.links) {
     webSearchSettings.links = [];
@@ -65,11 +89,11 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
   }
 
   const isWebSearchActive = isWebSearchEnabled(webSearchSettings);
-  
+
   // Scheduling skill state - use proper type parsing
   const schedulingConfig = parseSchedulingConfig(agent.skills_scheduling);
   const isSchedulingEnabled = schedulingConfig?.enabled ?? false;
-  
+
   // Web search toggle handler
   const handleWebSearchToggle = async (enabled: boolean) => {
     if (enabled) {
@@ -82,13 +106,13 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
           google_search: false,
           company_website: false,
           links: [],
-          selected_links: []
+          selected_links: [],
         };
-        
+
         const success = await updateAgent({
-          allow_web_search: newSettings
+          allow_web_search: newSettings,
         });
-        
+
         if (success) {
           toast.success("Web search disabled");
         } else {
@@ -102,16 +126,18 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
   };
 
   // Save web search settings
-  const handleWebSearchSave = async (settings: WebSearchSettings): Promise<boolean> => {
+  const handleWebSearchSave = async (
+    settings: WebSearchSettings,
+  ): Promise<boolean> => {
     try {
       const success = await updateAgent({
-        allow_web_search: settings
+        allow_web_search: settings,
       });
-      
+
       if (success) {
         toast.success("Web search settings saved");
       }
-      
+
       return success;
     } catch (error) {
       console.error("Error saving web search settings:", error);
@@ -126,22 +152,58 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
         setIsSchedulingModalOpen(true);
         return;
       }
-      
-      // Otherwise, just update the enabled state
+
+      // If enabling, validate that Calendly has a URL
+      if (enabled && schedulingConfig?.booking_type === "Calendly") {
+        if (
+          !schedulingConfig.scheduling_link ||
+          schedulingConfig.scheduling_link.trim() === ""
+        ) {
+          toast.error(
+            "Calendly URL is required. Please configure your scheduling settings first.",
+          );
+          setIsSchedulingModalOpen(true);
+          return;
+        }
+      }
+
+      // If disabling, just update the enabled state
+      if (!enabled) {
+        const newConfig: SchedulingSkillConfig = {
+          ...schedulingConfig,
+          enabled: false,
+          booking_type: schedulingConfig?.booking_type || "Calendly",
+          scheduling_link: schedulingConfig?.scheduling_link || "",
+          instructions: schedulingConfig?.instructions || "",
+        };
+
+        const success = await updateAgent({
+          skills_scheduling: newConfig,
+        });
+
+        if (success) {
+          toast.success("Scheduling skill disabled");
+        } else {
+          toast.error("Failed to update scheduling setting");
+        }
+        return;
+      }
+
+      // If enabling and validation passes, update the enabled state
       const newConfig: SchedulingSkillConfig = {
         ...schedulingConfig,
-        enabled,
+        enabled: true,
         booking_type: schedulingConfig?.booking_type || "Calendly",
         scheduling_link: schedulingConfig?.scheduling_link || "",
-        instructions: schedulingConfig?.instructions || ""
+        instructions: schedulingConfig?.instructions || "",
       };
-      
+
       const success = await updateAgent({
-        skills_scheduling: newConfig
+        skills_scheduling: newConfig,
       });
-      
+
       if (success) {
-        toast.success(`Scheduling skill ${enabled ? "enabled" : "disabled"}`);
+        toast.success("Scheduling skill enabled");
       } else {
         toast.error("Failed to update scheduling setting");
       }
@@ -150,40 +212,40 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
       toast.error("An error occurred while updating scheduling");
     }
   };
-  
+
   const handleSchedulingConfigSave = async (config: SchedulingSkillConfig) => {
     try {
       // Use the enabled state from the config, don't override it
       const success = await updateAgent({
-        skills_scheduling: config
+        skills_scheduling: config,
       });
-      
+
       if (success) {
         toast.success("Scheduling settings saved successfully");
       }
-      
+
       return success;
     } catch (error) {
       console.error("Error saving scheduling configuration:", error);
       return false;
     }
   };
-  
+
   // Disabled skill component with badge
-  const DisabledSkill = ({ 
-    icon, 
-    title, 
+  const DisabledSkill = ({
+    icon,
+    title,
     subtitle,
-    comingSoonMessage = "Coming soon" 
-  }: { 
-    icon: React.ReactNode; 
-    title: string; 
+    comingSoonMessage = "Coming soon",
+  }: {
+    icon: React.ReactNode;
+    title: string;
     subtitle: string;
     comingSoonMessage?: string;
   }) => (
     <div className="relative h-full">
-      <Badge 
-        className="absolute -top-2 right-6 z-10 bg-gray-500 text-white font-semibold" 
+      <Badge
+        className="absolute -top-2 right-6 z-10 bg-gray-500 text-white font-semibold"
         variant="secondary"
       >
         Coming Soon
@@ -194,30 +256,32 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
           title={title}
           subtitle={subtitle}
           enabled={false}
-          onToggle={() => toast.info(`${title} skill coming soon: ${comingSoonMessage}`)}
+          onToggle={() =>
+            toast.info(`${title} skill coming soon: ${comingSoonMessage}`)
+          }
           disabled={true}
           vertical={true}
         />
       </div>
     </div>
   );
-  
+
   // Format web search config section for display
   const renderWebSearchConfigSection = () => {
     const sections = [];
-    
+
     if (webSearchSettings.google_search) {
       sections.push("Google Search");
     }
-    
+
     if (webSearchSettings.company_website && organization?.website) {
       sections.push("Company Website");
     }
-    
+
     if (webSearchSettings.links && webSearchSettings.links.length > 0) {
       sections.push(`${webSearchSettings.links.length} external links`);
     }
-    
+
     return (
       <div className="flex justify-between items-center mt-3">
         <p className="text-sm text-gray-500">
@@ -227,8 +291,8 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
             <span className="text-amber-600">Configuration required</span>
           )}
         </p>
-        <Button 
-          size="sm" 
+        <Button
+          size="sm"
           variant="outline"
           className="flex items-center gap-1"
           onClick={() => setIsWebSearchModalOpen(true)}
@@ -239,7 +303,7 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
       </div>
     );
   };
-  
+
   // Render loading state while fetching features
   if (featuresLoading) {
     return (
@@ -256,23 +320,31 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
   return (
     <div className="space-y-6 py-2">
       <div className="mb-6">
-        <p className="text-base text-gray-500">Enable skills to enhance your agent's capabilities</p>
+        <p className="text-base text-gray-500">
+          Enable skills to enhance your agent's capabilities
+        </p>
       </div>
-      
+
       {/* All Skills Grid Layout */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {/* Web Search Skill */}
         {canWebSearch && (
           <div className={isWebSearchActive ? "relative" : ""}>
             {isWebSearchActive && (
-              <Badge 
-                className="absolute -top-2 right-6 z-10 bg-green-500 text-white font-semibold" 
+              <Badge
+                className="absolute -top-2 right-6 z-10 bg-green-500 text-white font-semibold"
                 variant="secondary"
               >
                 Active
               </Badge>
             )}
-            <div className={isWebSearchActive ? "ring-1 ring-green-300 rounded-lg h-full" : "h-full"}>
+            <div
+              className={
+                isWebSearchActive
+                  ? "ring-1 ring-green-300 rounded-lg h-full"
+                  : "h-full"
+              }
+            >
               <SkillCard
                 icon={<Globe className="h-5 w-5" />}
                 title="Web Search"
@@ -280,23 +352,31 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
                 enabled={isWebSearchActive}
                 onToggle={handleWebSearchToggle}
                 vertical={true}
-                configSection={isWebSearchActive ? renderWebSearchConfigSection() : undefined}
+                configSection={
+                  isWebSearchActive ? renderWebSearchConfigSection() : undefined
+                }
               />
             </div>
           </div>
         )}
-        
+
         {/* Scheduling Skill */}
         <div className={isSchedulingEnabled ? "relative" : ""}>
           {isSchedulingEnabled && (
-            <Badge 
-              className="absolute -top-2 right-6 z-10 bg-green-500 text-white font-semibold" 
+            <Badge
+              className="absolute -top-2 right-6 z-10 bg-green-500 text-white font-semibold"
               variant="secondary"
             >
               Active
             </Badge>
           )}
-          <div className={isSchedulingEnabled ? "ring-1 ring-green-300 rounded-lg h-full" : "h-full"}>
+          <div
+            className={
+              isSchedulingEnabled
+                ? "ring-1 ring-green-300 rounded-lg h-full"
+                : "h-full"
+            }
+          >
             <SkillCard
               icon={<Calendar className="h-5 w-5" />}
               title="Scheduling"
@@ -311,11 +391,13 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
                       {schedulingConfig?.booking_type ? (
                         <>Type: {schedulingConfig.booking_type}</>
                       ) : (
-                        <span className="text-amber-600">Configuration required</span>
+                        <span className="text-amber-600">
+                          Configuration required
+                        </span>
                       )}
                     </p>
-                    <Button 
-                      size="sm" 
+                    <Button
+                      size="sm"
                       variant="outline"
                       className="flex items-center gap-1"
                       onClick={() => setIsSchedulingModalOpen(true)}
@@ -329,7 +411,7 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
             />
           </div>
         </div>
-        
+
         {/* Talk to Human */}
         {canHumanEscalation && (
           <DisabledSkill
@@ -339,7 +421,7 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
             comingSoonMessage="Seamless handoff to human support coming soon"
           />
         )}
-        
+
         {/* Slack Notifications */}
         <DisabledSkill
           icon={<BellRing className="h-5 w-5" />}
@@ -347,7 +429,7 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
           subtitle="Get notified in Slack when users interact with your agent or require attention"
           comingSoonMessage="Connect your Slack workspace for real-time notifications"
         />
-        
+
         {/* Suggested Replies */}
         <DisabledSkill
           icon={<MessageSquarePlus className="h-5 w-5" />}
@@ -355,7 +437,7 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
           subtitle="Present users with smart reply suggestions to streamline conversation flow"
           comingSoonMessage="AI-powered conversation suggestions coming soon"
         />
-        
+
         {/* Video */}
         <DisabledSkill
           icon={<Video className="h-5 w-5" />}
@@ -363,7 +445,7 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
           subtitle="Allow your agent to display relevant videos in responses"
           comingSoonMessage="Embed videos from YouTube and other platforms in agent responses"
         />
-        
+
         {/* File Analysis */}
         <DisabledSkill
           icon={<FileText className="h-5 w-5" />}
@@ -371,7 +453,7 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
           subtitle="Enable your agent to analyze uploaded documents and provide insights"
           comingSoonMessage="Upload and analyze PDFs, spreadsheets, and other documents"
         />
-        
+
         {/* Email Someone */}
         <DisabledSkill
           icon={<Mail className="h-5 w-5" />}
@@ -380,7 +462,7 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
           comingSoonMessage="Send emails to contacts directly from conversations"
         />
       </div>
-      
+
       {/* Modals */}
       <WebSearchModal
         isOpen={isWebSearchModalOpen}
@@ -388,7 +470,7 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
         initialSettings={webSearchSettings}
         onSave={handleWebSearchSave}
       />
-      
+
       <SchedulingSkillModal
         isOpen={isSchedulingModalOpen}
         onClose={() => setIsSchedulingModalOpen(false)}
@@ -399,4 +481,4 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
   );
 };
 
-export default AgentSkillsTab; 
+export default AgentSkillsTab;
