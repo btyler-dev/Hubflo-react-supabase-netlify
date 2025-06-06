@@ -32,14 +32,13 @@ import {
   Phone,
   Wand2,
 } from "lucide-react";
-import { Tables } from "@/types/database.types";
-import { supabase } from "@/integrations/supabase/client";
+import { Tables } from "@/integrations/supabase/types";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+  formFieldsService,
+  FormFieldInput,
+  ContactInfoSettings,
+} from "@/services/formFieldsService";
+
 import * as SwitchPrimitives from "@radix-ui/react-switch";
 import { cn } from "@/lib/utils";
 import { InfoBanner } from "@/components/ui/info-banner";
@@ -53,9 +52,7 @@ type DbFormField = Tables<"form_fields">;
 
 interface FormField extends DbFormField {
   fieldType?: string;
-  options?: string[];
-  field_type: string;
-  description?: string;
+  field_type?: string;
 }
 
 interface SystemField {
@@ -113,13 +110,13 @@ const FieldToggle: React.FC<FieldToggleProps> = ({
       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
       "disabled:cursor-not-allowed disabled:opacity-50",
       enabled ? "bg-[rgb(236,178,45)]" : "bg-gray-300",
-      className
+      className,
     )}
   >
     <SwitchPrimitives.Thumb
       className={cn(
         "pointer-events-none block h-6 w-6 rounded-full bg-white shadow-lg ring-0 transition-transform",
-        enabled ? "translate-x-7" : "translate-x-0"
+        enabled ? "translate-x-7" : "translate-x-0",
       )}
     />
   </SwitchPrimitives.Root>
@@ -171,88 +168,117 @@ const FieldCard: React.FC<FieldCardProps> = ({
   onMoveDown,
   onDelete,
   totalFields = 0,
-}) => (
-  <div
-    key={field.id}
-    className={`flex items-center justify-between p-4 border rounded-lg bg-white ${
-      isSystemField ? "bg-gray-50" : "hover:shadow cursor-pointer shadow-sm"
-    } transition-all duration-200`}
-    onClick={() => !isSystemField && typeof index === "number" && onEdit?.(index)}
-  >
-    <div className="space-y-1 flex-1">
-      <div className="flex items-center gap-2">
-        {isSystemField && "icon" in field && field.icon}
-        <h3 className="font-medium text-gray-900 text-sm">{field.title}</h3>
-        {"isDefault" in field && field.isDefault && (
-          <span className="text-xs bg-gray-200 text-gray-600 px-2 py-0.5 rounded">
-            Default
+}) => {
+  const handleCardClick = (e: React.MouseEvent) => {
+    // Only trigger edit if the click is on the card itself, not on buttons
+    if (
+      e.target === e.currentTarget ||
+      (e.target as Element).closest(".field-content")
+    ) {
+      if (!isSystemField && typeof index === "number" && onEdit) {
+        onEdit(index);
+      }
+    }
+  };
+
+  const handleMoveUp = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (onMoveUp && typeof index === "number") {
+      onMoveUp(index);
+    }
+  };
+
+  const handleMoveDown = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (onMoveDown && typeof index === "number") {
+      onMoveDown(index);
+    }
+  };
+
+  const handleDelete = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (onDelete && typeof index === "number") {
+      onDelete(index);
+    }
+  };
+
+  return (
+    <div
+      key={field.id}
+      className={`flex items-center justify-between p-4 border rounded-lg bg-white ${
+        isSystemField ? "bg-gray-50" : "hover:shadow cursor-pointer shadow-sm"
+      } transition-all duration-200`}
+      onClick={handleCardClick}
+    >
+      <div className="space-y-1 flex-1 field-content">
+        <div className="flex items-center gap-2">
+          {isSystemField && "icon" in field && field.icon}
+          <h3 className="font-medium text-gray-900 text-sm">{field.title}</h3>
+          {"isDefault" in field && field.isDefault && (
+            <span className="text-xs bg-gray-200 text-gray-600 px-2 py-0.5 rounded">
+              Default
+            </span>
+          )}
+        </div>
+        <div className="flex gap-3">
+          <span className="text-sm text-muted-foreground flex items-center">
+            <span className="inline-block w-2 h-2 rounded-full bg-[#060520] mr-1.5" />
+            {("fieldType" in field && field.fieldType) || "Text"}
           </span>
-        )}
-      </div>
-      <div className="flex gap-3">
-        <span className="text-sm text-muted-foreground flex items-center">
-          <span className="inline-block w-2 h-2 rounded-full bg-[#060520] mr-1.5" />
-          {("fieldType" in field && field.fieldType) || "Text"}
-        </span>
-        {!isSystemField &&
-          "instructions" in field &&
-          field.instructions && (
+          {!isSystemField && "instructions" in field && field.instructions && (
             <span className="text-sm text-muted-foreground flex items-center">
               <Info className="h-3 w-3 mr-1 text-gray-400" />
               Has instructions
             </span>
           )}
-      </div>
-      {"description" in field &&
-        typeof field.description === "string" && (
+        </div>
+        {"description" in field && typeof field.description === "string" && (
           <p className="text-sm text-gray-500">{field.description}</p>
         )}
+      </div>
+      {!isSystemField &&
+        typeof index === "number" &&
+        onMoveUp &&
+        onMoveDown &&
+        onDelete && (
+          <div className="flex gap-2 ml-4" onClick={(e) => e.stopPropagation()}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleMoveUp}
+              disabled={index === 0}
+              className="text-gray-500 hover:text-gray-700"
+              type="button"
+            >
+              <ChevronUp className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleMoveDown}
+              disabled={index === totalFields - 1}
+              className="text-gray-500 hover:text-gray-700"
+              type="button"
+            >
+              <ChevronDown className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleDelete}
+              className="bg-red-50 hover:bg-red-100 border-red-200 text-red-600 hover:text-red-700 transition-colors"
+              type="button"
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </div>
+        )}
     </div>
-    {!isSystemField &&
-      typeof index === "number" &&
-      onMoveUp &&
-      onMoveDown &&
-      onDelete && (
-        <div className="flex gap-2 ml-4">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={(e) => {
-              e.stopPropagation();
-              onMoveUp(index);
-            }}
-            disabled={index === 0}
-            className="text-gray-500 hover:text-gray-700"
-          >
-            <ChevronUp className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={(e) => {
-              e.stopPropagation();
-              onMoveDown(index);
-            }}
-            disabled={index === totalFields - 1}
-            className="text-gray-500 hover:text-gray-700"
-          >
-            <ChevronDown className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={(e) => {
-              e.stopPropagation();
-              onDelete(index);
-            }}
-            className="bg-red-50 hover:bg-red-100 border-red-200 text-red-600 hover:text-red-700 transition-colors"
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
-        </div>
-      )}
-  </div>
-);
+  );
+};
 
 interface EmptyStateBlockProps {
   icon: React.ReactNode;
@@ -320,7 +346,7 @@ const AgentFormFieldsTab = ({
   const [formFields, setFormFields] = useState<FormField[]>([]);
   const [isEditing, setIsEditing] = useState(false);
   const [currentFieldIndex, setCurrentFieldIndex] = useState<number | null>(
-    null
+    null,
   );
   const [isLoading, setIsLoading] = useState(true);
   const [requirePhoneNumber, setRequirePhoneNumber] = useState(false);
@@ -337,14 +363,10 @@ const AgentFormFieldsTab = ({
     const fetchFields = async () => {
       setIsLoading(true);
       try {
-        const { data, error } = await supabase
-          .from("form_fields")
-          .select("*")
-          .eq("agent_id", agent.id)
-          .order("position", { ascending: true });
+        const { data, error } = await formFieldsService.getFormFields(agent.id);
         if (error) throw error;
 
-        const formatted: FormField[] = data.map((f, idx) => ({
+        const formatted: FormField[] = (data || []).map((f, idx) => ({
           ...f,
           fieldType: (f as any).answer_type ?? "text",
           options: (f as any).options ?? undefined,
@@ -384,18 +406,13 @@ const AgentFormFieldsTab = ({
 
   const toggleFieldRequirement = async (key: string, checked: boolean) => {
     try {
-      setIsLoading(true);
-      const current =
-        (agent.contact_info as {
-          requirePhoneNumber?: boolean;
-          requireName?: boolean;
-          requireEmail?: boolean;
-        }) ?? {};
+      const current = (agent.contact_info as ContactInfoSettings) ?? {};
       const updated = { ...current, [key]: checked };
-      const { error } = await supabase
-        .from("agents")
-        .update({ contact_info: updated })
-        .eq("id", agent.id);
+
+      const { error } = await formFieldsService.updateContactInfoSettings(
+        agent.id,
+        updated,
+      );
       if (error) throw error;
 
       if (key === "requirePhoneNumber") setRequirePhoneNumber(checked);
@@ -421,8 +438,6 @@ const AgentFormFieldsTab = ({
         title: "Error",
         description: `Failed to update ${key.replace("require", "")}.`,
       });
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -483,22 +498,23 @@ const AgentFormFieldsTab = ({
       return;
     }
     try {
-      const { error } = await supabase
-        .from("form_fields")
-        .delete()
-        .eq("id", f.id);
+      const { error } = await formFieldsService.deleteFormField(f.id);
       if (error) throw error;
+
       const tmp = [...formFields];
       tmp.splice(idx, 1);
       const reindexed = tmp.map((ft, i) => ({ ...ft, position: i }));
       setFormFields(reindexed);
-      for (const r of reindexed) {
-        if (r.id)
-          await supabase
-            .from("form_fields")
-            .update({ position: r.position })
-            .eq("id", r.id);
+
+      // Update positions for remaining fields
+      const positionUpdates = reindexed
+        .filter((r) => r.id)
+        .map((r) => ({ id: r.id!, position: r.position }));
+
+      if (positionUpdates.length > 0) {
+        await formFieldsService.updateFieldPositions(positionUpdates);
       }
+
       toast({ title: "Field deleted", description: "Deleted successfully." });
     } catch (err) {
       console.error(err);
@@ -511,7 +527,11 @@ const AgentFormFieldsTab = ({
   };
 
   const moveField = async (idx: number, dir: "up" | "down") => {
-    if ((dir === "up" && idx === 0) || (dir === "down" && idx === formFields.length - 1)) return;
+    if (
+      (dir === "up" && idx === 0) ||
+      (dir === "down" && idx === formFields.length - 1)
+    )
+      return;
     const newIdx = dir === "up" ? idx - 1 : idx + 1;
     const updated = [...formFields];
     [updated[idx], updated[newIdx]] = [updated[newIdx], updated[idx]];
@@ -522,16 +542,15 @@ const AgentFormFieldsTab = ({
     try {
       const f1 = updated[idx];
       const f2 = updated[newIdx];
-      if (f1.id)
-        await supabase
-          .from("form_fields")
-          .update({ position: idx })
-          .eq("id", f1.id);
-      if (f2.id)
-        await supabase
-          .from("form_fields")
-          .update({ position: newIdx })
-          .eq("id", f2.id);
+
+      const positionUpdates = [];
+      if (f1.id) positionUpdates.push({ id: f1.id, position: idx });
+      if (f2.id) positionUpdates.push({ id: f2.id, position: newIdx });
+
+      if (positionUpdates.length > 0) {
+        await formFieldsService.updateFieldPositions(positionUpdates);
+      }
+
       toast({ title: "Field moved", description: `Moved ${dir}.` });
     } catch (err) {
       console.error(err);
@@ -545,32 +564,28 @@ const AgentFormFieldsTab = ({
 
   const upsertFormField = async (
     values: FormFieldValues,
-    id?: string | null
+    id?: string | null,
   ) => {
     const opts =
       values.fieldType === "select" && values.options
         ? values.options.split("\n").filter((o) => o.trim() !== "")
         : undefined;
 
-    const payload = {
+    const payload: FormFieldInput = {
       title: values.title,
-      instructions: values.instructions || null,
+      instructions: values.instructions || undefined,
       is_required: values.is_required || false,
       position: values.position ?? 0,
       field_type: values.field_type,
       answer_type: values.fieldType,
       options: opts ?? null,
       agent_id: agent.id,
-    } as any;
+    };
 
     if (id) {
-      return supabase
-        .from("form_fields")
-        .update(payload)
-        .eq("id", id)
-        .select();
+      return await formFieldsService.updateFormField(id, payload);
     }
-    return supabase.from("form_fields").insert(payload).select();
+    return await formFieldsService.createFormField(payload);
   };
 
   const onSubmit = async (data: FormFieldValues) => {
@@ -579,22 +594,30 @@ const AgentFormFieldsTab = ({
       if (currentFieldIndex !== null && formFields[currentFieldIndex].id) {
         res = await upsertFormField(
           data,
-          formFields[currentFieldIndex].id as string
+          formFields[currentFieldIndex].id as string,
         );
       } else {
         res = await upsertFormField(data, null);
       }
       if (res.error) throw res.error;
-      const returnedField = res.data![0];
+      const returnedField = res.data!;
       const opts =
         data.fieldType === "select" && data.options
           ? data.options.split("\n").filter((o) => o.trim() !== "")
           : undefined;
       const updated = [...formFields];
       if (currentFieldIndex !== null && currentFieldIndex < updated.length) {
-        updated[currentFieldIndex] = { ...returnedField, fieldType: data.fieldType, options: opts };
+        updated[currentFieldIndex] = {
+          ...returnedField,
+          fieldType: data.fieldType,
+          options: opts,
+        };
       } else {
-        updated.push({ ...returnedField, fieldType: data.fieldType, options: opts });
+        updated.push({
+          ...returnedField,
+          fieldType: data.fieldType,
+          options: opts,
+        });
       }
       setFormFields(updated);
       toast({ title: "Saved", description: "Field saved successfully." });
@@ -806,7 +829,7 @@ const AgentFormFieldsTab = ({
         </div>
       ) : (
         /* ------------------------ edit/add form ------------------------ */
-        <div className="border rounded-lg p-6 bg-white shadow-sm">
+        <div className="p-6 bg-white">
           <h3 className="text-lg font-medium mb-6 flex items-center text-gray-900">
             {currentFieldIndex !== null ? (
               <>
@@ -856,10 +879,7 @@ const AgentFormFieldsTab = ({
           </h3>
 
           <Form {...form}>
-            <form
-              onSubmit={form.handleSubmit(onSubmit)}
-              className="space-y-5"
-            >
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
               <div className="grid gap-5 md:grid-cols-2">
                 <FormField
                   control={form.control}
@@ -1021,8 +1041,8 @@ const AgentFormFieldsTab = ({
                       ? "Update Extraction Field"
                       : "Update Field"
                     : activeSection === "post_conversation"
-                    ? "Add Extraction Field"
-                    : "Add Field"}
+                      ? "Add Extraction Field"
+                      : "Add Field"}
                 </Button>
                 <Button
                   type="button"
