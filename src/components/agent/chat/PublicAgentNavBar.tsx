@@ -1,8 +1,6 @@
 import React, { useState } from "react";
 import { Phone, Mail } from "lucide-react";
-import { Database } from "@/integrations/supabase/types";
-
-type Tables<T extends keyof Database['public']['Tables']> = Database['public']['Tables'][T]['Row'];
+import { Tables } from "@/types/database.types";
 import { sanitizeBrandColor } from "@/lib/utils";
 
 // Define custom organization type for UI-specific properties
