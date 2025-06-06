@@ -328,8 +328,9 @@ const TemplateSelectionStep = ({
           filtered = filtered.filter((t) => {
             const matchesPersona = t.persona_id === selectedPersona.id;
             const matchesIndustry =
-              organization.industry_id && t.industry_id === organization.industry_id;
-            return matchesPersona || matchesIndustry;
+              (organization.industry_id && t.industry_id === organization.industry_id) ||
+              t.industry_id === null;
+            return matchesPersona && matchesIndustry;
           });
         } else if (organization.industry_id) {
           filtered = filtered.filter((t) => t.industry_id === organization.industry_id);
