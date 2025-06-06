@@ -89,7 +89,7 @@ const BrandColorSelector = ({ value, onChange, disabled = false }: BrandColorSel
                   {[
                     "#FF6B6B", "#4ECDC4", "#45B7D1", "#96CEB4", "#FFEAA7", 
                     "#DDA0DD", "#98D8C8", "#F7DC6F", "#BB8FCE", "#85C1E9",
-                    "#F8C471", "#82E0AA", "#F1948A", "#85C1E9", "#D2B4DE",
+                    "#F8C471", "#82E0AA", "#F1948A", "#D2B4DE",
                     "#AED6F1", "#A3E4D7", "#F9E79F", "#FADBD8", "#D5DBDB",
                     "#2C3E50", "#34495E", "#7F8C8D", "#95A5A6", "#BDC3C7",
                     "#ECF0F1", "#FFFFFF"
