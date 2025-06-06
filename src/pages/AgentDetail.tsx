@@ -13,6 +13,7 @@ import AgentPreviewTab from "@/components/agent/tabs/AgentPreviewTab";
 import AgentFormFieldsTab from "@/components/agent/tabs/AgentFormFieldsTab";
 import AgentPublishTab from "@/components/agent/tabs/AgentPublishTab";
 import AgentAdminTab from "@/components/agent/tabs/AgentAdminTab";
+import AgentPublishModal from "@/components/agent/modals/AgentPublishModal";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import AgentStats from "@/components/agent/detail/AgentStats";
 import { useAgentConversations } from "@/hooks/chat/useAgentConversations";
@@ -125,6 +126,9 @@ const AgentDetail = () => {
   >(null);
   const [isCreatingNewConversation, setIsCreatingNewConversation] =
     useState(false);
+
+  // Publish modal state
+  const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
 
   // Auto-select first conversation when switching to chat tab, but don't override manual selections
   useEffect(() => {
@@ -266,6 +270,12 @@ const AgentDetail = () => {
   /* ----------------------- tab change logic ----------------------- */
 
   const handleBuildTabChange = (tab: string) => {
+    // If someone tries to navigate to the publish tab (which no longer exists), redirect to behavior
+    if (tab === "publish") {
+      setActiveBuildTab("behavior");
+      return;
+    }
+    
     if (tab === "form") {
       setActiveBuildTab("fields-in-chat");
       setActiveFieldTab("fields-in-chat");
@@ -717,17 +727,6 @@ const AgentDetail = () => {
                   <Mail className="h-4 w-4" />
                   Post chat
                 </button>
-                <button
-                  onClick={() => handleBuildTabChange("publish")}
-                  className={`w-full text-left px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 flex items-center gap-3 ${
-                    activeBuildTab === "publish"
-                      ? "bg-[#8aa3d9] text-white"
-                      : "text-gray-700 hover:text-[#8aa3d9] hover:bg-[#8aa3d9] hover:bg-opacity-5"
-                  }`}
-                >
-                  <Share className="h-4 w-4" />
-                  Publish
-                </button>
                 {isAdmin && (
                   <button
                     onClick={() => handleBuildTabChange("admin")}
@@ -847,7 +846,7 @@ const AgentDetail = () => {
         <div className="flex-1 flex flex-col h-full min-h-0">
           {/* Top Navigation with Tabs - Fixed */}
           <div className="border-b border-gray-200 bg-white flex-shrink-0">
-            <div className="flex justify-center">
+            <div className="flex justify-center relative">
               <div className="flex space-x-8">
                 <button
                   onClick={() => setActiveTab("build")}
@@ -871,6 +870,18 @@ const AgentDetail = () => {
                   <MessageCircle className="h-4 w-4" />
                   Chat
                 </button>
+              </div>
+              
+              {/* Share Button - Top Right */}
+              <div className="absolute top-1/2 right-6 transform -translate-y-1/2">
+                <Button
+                  onClick={() => setIsPublishModalOpen(true)}
+                  className="text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 shadow-sm hover:opacity-90 transition-opacity"
+                  style={{ backgroundColor: 'rgb(138, 163, 217)' }}
+                >
+                  <Share className="h-4 w-4" />
+                  Share
+                </Button>
               </div>
             </div>
           </div>
@@ -954,11 +965,6 @@ const AgentDetail = () => {
                     <AgentPostChatTab agent={agent} updateAgent={updateAgent} />
                   </TabsContent>
 
-                  {/* PUBLISH -------------------------------------------------- */}
-                  <TabsContent value="publish" className="h-full w-full mt-0">
-                    <AgentPublishTab agent={agent} updateAgent={updateAgent} />
-                  </TabsContent>
-
                   {/* ADMIN TAB - Only show for super admins ------------------ */}
                   {isAdmin && (
                     <TabsContent value="admin" className="h-full w-full mt-0">
@@ -1013,6 +1019,14 @@ const AgentDetail = () => {
             )}
           </div>
         )}
+
+        {/* Publish Modal */}
+        <AgentPublishModal
+          isOpen={isPublishModalOpen}
+          onClose={() => setIsPublishModalOpen(false)}
+          agent={agent}
+          updateAgent={updateAgent}
+        />
       </div>
     </MainLayout>
   );
