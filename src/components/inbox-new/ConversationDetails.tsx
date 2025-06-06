@@ -342,7 +342,13 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
                     <div className="whitespace-pre-wrap text-sm">
                         {isAgent ? (
                             <div className="prose prose-sm max-w-none prose-headings:text-blue-800 prose-a:text-blue-600">
-                                <ReactMarkdown>
+                                <ReactMarkdown
+                                    components={{
+                                        a: ({ node, ...props }) => (
+                                            <a {...props} target="_blank" rel="noopener noreferrer" />
+                                        ),
+                                    }}
+                                >
                                     {message.content}
                                 </ReactMarkdown>
                             </div>

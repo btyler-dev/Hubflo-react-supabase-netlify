@@ -340,6 +340,7 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
           {message.sender === "agent" ? (
             <div className="prose prose-sm max-w-none dark:prose-invert">
               <ReactMarkdown components={{
+                a: ({ node, ...props }) => <a {...props} target="_blank" rel="noopener noreferrer" />,
                 p: ({ node, ...props }) => <p className="mb-2 last:mb-0 text-[#060520]" {...props} />,
                 ul: ({ node, ...props }) => <ul className="list-disc pl-5 mb-2 space-y-1 text-[#060520]" {...props} />,
                 ol: ({ node, ...props }) => <ol className="list-decimal pl-5 mb-2 space-y-1 text-[#060520]" {...props} />,
