@@ -105,7 +105,7 @@ const Register = () => {
       <div className="flex-1 flex flex-col items-center p-4 pt-8">
         <div className="max-w-md w-full mx-auto pb-8">
           <div className="text-center mb-8">
-            <h1 className="text-2xl font-bold">Get started for free</h1>
+            <h1 className="text-2xl font-bold">Let's get started</h1>
             <p className="text-gray-600 mt-2 text-sm">
               You're just a few steps away from automating your work and growing
               your business with AI Agents.

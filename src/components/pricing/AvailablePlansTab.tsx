@@ -7,7 +7,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Check, Loader2, X, ShieldCheck } from "lucide-react";
+import { Check, Loader2, X, ShieldCheck, XCircle } from "lucide-react";
 import { Plan, Organization } from "@/types/supabase";
 
 interface AvailablePlansTabProps {
@@ -18,6 +18,7 @@ interface AvailablePlansTabProps {
   hideRedX?: boolean; // Option to hide red X marks for missing features
   hiddenPlans?: string[]; // Array of plan names to hide
   showGuarantee?: boolean; // Option to show money-back guarantee text
+  showDiscountPricing?: boolean; // Option to show discounted pricing with original price crossed out
 }
 
 const renderFeature = (
@@ -68,6 +69,28 @@ const isStarterPlan = (plan: Plan): boolean => {
   );
 };
 
+// Helper function to get the correct number of max files for a plan
+const getMaxFiles = (plan: Plan): number => {
+  // Override for Pro plan to show 5 files instead of database value
+  if (plan.name.toLowerCase().includes("pro")) {
+    return 5;
+  }
+  return plan.features.max_files;
+};
+
+// Helper function to get discounted price for specific plans
+const getDiscountedPrice = (plan: Plan): number => {
+  const planName = plan.name.toLowerCase();
+  if (planName.includes("starter")) {
+    return 48;
+  }
+  if (planName.includes("pro")) {
+    return 90;
+  }
+  // For other plans, calculate 30% discount
+  return Math.round(plan.monthly_price * 0.7);
+};
+
 const AvailablePlansTab = ({
   plans,
   organization,
@@ -76,6 +99,7 @@ const AvailablePlansTab = ({
   hideRedX = false,
   hiddenPlans = [],
   showGuarantee = false,
+  showDiscountPricing = false,
 }: AvailablePlansTabProps) => {
   // Filter out Business+ plan for now (will enable later) and any additional hidden plans
   const filteredPlans = plans.filter((plan) => {
@@ -116,15 +140,34 @@ const AvailablePlansTab = ({
               {plan.name}
             </CardTitle>
             <div className="mt-3 sm:mt-4 flex items-baseline">
-              <span
-                className="text-3xl sm:text-4xl font-bold tracking-tight"
-                style={{ color: "#8aa3d9" }}
-              >
-                ${plan.monthly_price}
-              </span>
-              <span className="ml-1 text-lg sm:text-xl text-gray-500">
-                /month
-              </span>
+              {showDiscountPricing ? (
+                <>
+                  <span
+                    className="text-3xl sm:text-4xl font-bold tracking-tight"
+                    style={{ color: "#8aa3d9" }}
+                  >
+                    ${getDiscountedPrice(plan)}
+                  </span>
+                  <span className="ml-1 text-lg sm:text-xl text-gray-500">
+                    /month
+                  </span>
+                  <span className="ml-2 text-lg text-gray-400 line-through">
+                    ${plan.monthly_price}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span
+                    className="text-3xl sm:text-4xl font-bold tracking-tight"
+                    style={{ color: "#8aa3d9" }}
+                  >
+                    ${plan.monthly_price}
+                  </span>
+                  <span className="ml-1 text-lg sm:text-xl text-gray-500">
+                    /month
+                  </span>
+                </>
+              )}
             </div>
             <CardDescription
               className="mt-3 sm:mt-4 text-sm sm:text-base"
@@ -166,14 +209,25 @@ const AvailablePlansTab = ({
 
               {/* Money-back guarantee text - only show if showGuarantee prop is true */}
               {showGuarantee && (
-                <div className="flex items-center justify-center mt-2">
-                  <ShieldCheck
-                    className="h-3 w-3 sm:h-4 sm:w-4 mr-1"
-                    style={{ color: "#8aa3d9" }}
-                  />
-                  <span className="text-xs sm:text-sm text-gray-500">
-                    Full 14 days money back guarantee
-                  </span>
+                <div className="space-y-1 mt-2">
+                  <div className="flex items-center justify-center">
+                    <ShieldCheck
+                      className="h-3 w-3 sm:h-4 sm:w-4 mr-1"
+                      style={{ color: "#8aa3d9" }}
+                    />
+                    <span className="text-xs sm:text-sm text-gray-500">
+                      Full 14 days money back guarantee
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-center">
+                    <XCircle
+                      className="h-3 w-3 sm:h-4 sm:w-4 mr-1"
+                      style={{ color: "#8aa3d9" }}
+                    />
+                    <span className="text-xs sm:text-sm text-gray-500">
+                      Cancel anytime
+                    </span>
+                  </div>
                 </div>
               )}
             </div>
@@ -210,19 +264,15 @@ const AvailablePlansTab = ({
               {/* Files & Storage Combined */}
               {renderFeature(
                 true,
-                `Up to ${plan.features.max_files} files (Max ${plan.features.max_storage_mb}MB)`,
+                `Up to ${getMaxFiles(plan)} files (Max ${plan.features.max_storage_mb}MB)`,
                 hideRedX,
               )}
 
               {/* Train agents on any website - Available on all plans */}
               {renderFeature(true, "Train agents on any website", hideRedX)}
 
-              {/* Multi-language support */}
-              {renderFeature(
-                plan.features.can_multi_language,
-                "Multi-language support",
-                hideRedX,
-              )}
+              {/* AI sentiment analysis - Available on all plans */}
+              {renderFeature(true, "AI sentiment analysis ✨", hideRedX)}
 
               {/* Google/Site Search - Not available on Starter */}
               {renderFeature(
@@ -231,10 +281,10 @@ const AvailablePlansTab = ({
                 hideRedX,
               )}
 
-              {/* Connect to 5,000+ tools - Not available on Starter */}
+              {/* Connect to your CRM and 5,000 other tools - Not available on Starter */}
               {renderFeature(
                 plan.name.toLowerCase() !== "starter",
-                "Connect to 5,000+ tools",
+                "Connect to your CRM and 5,000 other tools",
                 hideRedX,
               )}
 

@@ -111,16 +111,132 @@ serve(async (req) => {
         const crawlData = await crawlStatusResponse.json();
         console.log(`Fetched crawl data for ${linkId}. Data length: ${crawlData.data ? crawlData.data.length : 0}`);
 
-        // Extract content from the actual crawl data
-        let content = "";
-        if (crawlData.data && Array.isArray(crawlData.data) && crawlData.data.length > 0 && crawlData.data[0].markdown) {
-          content = crawlData.data[0].markdown;
-          console.log(`Extracted content length: ${content.length} characters`);
-        }
+        // Extract content from ALL pages in the crawl data
+        if (crawlData.data && Array.isArray(crawlData.data) && crawlData.data.length > 0) {
+          console.log(`Processing ${crawlData.data.length} pages from crawl ${crawlId}`);
+          
+          let finalContent = "";
+          let validPages = [];
+          
+          // Filter pages with actual content
+          for (let i = 0; i < crawlData.data.length; i++) {
+            const pageData = crawlData.data[i];
+            
+            if (pageData.markdown && pageData.markdown.trim().length > 0) {
+              validPages.push({
+                content: pageData.markdown,
+                title: pageData.metadata?.title || `Page ${i + 1}`,
+                url: pageData.metadata?.sourceURL || ''
+              });
+            }
+          }
+          
+          if (validPages.length === 0) {
+            console.log(`No valid content found in any page for link ${linkId}`);
+            // Mark as failed crawl
+            const { error: updateError } = await supabase
+              .from("knowledge_items")
+              .update({
+                crawl_status: "failed",
+                updated_at: new Date().toISOString()
+              })
+              .eq("id", linkId);
 
-        if (!content) {
-          console.log(`No content found in crawl data for link ${linkId}`);
-          // Treat as failed crawl
+            if (updateError) {
+              console.error(`Failed to update knowledge item ${linkId} with failed status:`, updateError);
+            }
+
+            return new Response(
+              JSON.stringify({ 
+                success: true, 
+                message: "Crawl completed but no content extracted" 
+              }),
+              { headers: { "Content-Type": "application/json" } }
+            );
+            
+          } else if (validPages.length === 1) {
+            // Single page - store content directly without extra formatting
+            finalContent = validPages[0].content;
+            console.log(`Single page crawl: ${finalContent.length} characters`);
+            
+          } else {
+            // Multiple pages - concatenate with separators and page info
+            console.log(`Multi-page crawl: combining ${validPages.length} pages`);
+            
+            for (let i = 0; i < validPages.length; i++) {
+              const page = validPages[i];
+              
+              if (i > 0) {
+                finalContent += "\n\n---\n\n";
+              }
+              
+              // Add page header for multi-page content
+              finalContent += `# ${page.title}\n\n`;
+              if (page.url) {
+                finalContent += `**Source URL:** ${page.url}\n\n`;
+              }
+              finalContent += page.content;
+            }
+          }
+
+          // Update with final content
+          const { error: updateError } = await supabase
+            .from("knowledge_items")
+            .update({
+              content: finalContent,
+              crawl_status: "completed",
+              updated_at: new Date().toISOString()
+            })
+            .eq("id", linkId);
+
+          if (updateError) {
+            console.error("Failed to update knowledge item:", updateError);
+            return new Response(
+              JSON.stringify({ error: "Failed to update knowledge item" }),
+              { status: 500, headers: { "Content-Type": "application/json" } }
+            );
+          }
+
+          console.log(`Content updated for link ${linkId}: ${finalContent.length} characters from ${validPages.length} page(s)`);
+
+          // Trigger AI processing now that we have content
+          try {
+            const fileServiceUrl = `${Deno.env.get("SUPABASE_URL")}/functions/v1/file-service`;
+            const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+
+            const aiProcessResponse = await fetch(fileServiceUrl, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${serviceKey}`
+              },
+              body: JSON.stringify({
+                action: "processKnowledgeItem",
+                knowledgeItemId: linkId,
+                organizationId
+              })
+            });
+
+            if (!aiProcessResponse.ok) {
+              const errorText = await aiProcessResponse.text();
+              console.error(`AI processing failed for link ${linkId}:`, errorText);
+              // Don't fail the webhook for this - content was already stored
+            } else {
+              console.log(`AI processing completed successfully for link ${linkId}`);
+            }
+          } catch (error) {
+            console.error(`Error triggering AI processing for link ${linkId}:`, error);
+            // Don't fail the webhook for this - content was already stored
+          }
+
+          return new Response(
+            JSON.stringify({ success: true, message: "Content updated and AI processing triggered" }),
+            { headers: { "Content-Type": "application/json" } }
+          );
+
+        } else {
+          console.log(`No pages found in crawl data for link ${linkId}`);
+          // Mark as failed
           const { error: updateError } = await supabase
             .from("knowledge_items")
             .update({
@@ -136,66 +252,11 @@ serve(async (req) => {
           return new Response(
             JSON.stringify({ 
               success: true, 
-              message: "Crawl completed but no content extracted" 
+              message: "Crawl completed but no pages found" 
             }),
             { headers: { "Content-Type": "application/json" } }
           );
         }
-
-        // Update with actual content
-        const { error: updateError } = await supabase
-          .from("knowledge_items")
-          .update({
-            content: content,
-            crawl_status: "completed",
-            updated_at: new Date().toISOString()
-          })
-          .eq("id", linkId);
-
-        if (updateError) {
-          console.error("Failed to update knowledge item:", updateError);
-          return new Response(
-            JSON.stringify({ error: "Failed to update knowledge item" }),
-            { status: 500, headers: { "Content-Type": "application/json" } }
-          );
-        }
-
-        console.log(`Content updated for link ${linkId}, triggering AI processing...`);
-
-        // Trigger AI processing now that we have content
-        try {
-          const fileServiceUrl = `${Deno.env.get("SUPABASE_URL")}/functions/v1/file-service`;
-          const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-
-          const aiProcessResponse = await fetch(fileServiceUrl, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "Authorization": `Bearer ${serviceKey}`
-            },
-            body: JSON.stringify({
-              action: "processKnowledgeItem",
-              knowledgeItemId: linkId,
-              organizationId
-            })
-          });
-
-          if (!aiProcessResponse.ok) {
-            const errorText = await aiProcessResponse.text();
-            console.error(`AI processing failed for link ${linkId}:`, errorText);
-            // Don't fail the webhook for this - content was already stored
-          } else {
-            console.log(`AI processing completed successfully for link ${linkId}`);
-          }
-        } catch (error) {
-          console.error(`Error triggering AI processing for link ${linkId}:`, error);
-          // Don't fail the webhook for this - content was already stored
-        }
-
-        return new Response(
-          JSON.stringify({ success: true, message: "Content updated and AI processing triggered" }),
-          { headers: { "Content-Type": "application/json" } }
-        );
         
       } catch (fetchError) {
         console.error(`Failed to fetch crawl data for ${linkId}:`, fetchError);

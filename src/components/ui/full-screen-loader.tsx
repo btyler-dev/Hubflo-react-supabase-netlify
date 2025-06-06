@@ -72,7 +72,11 @@ export const FullScreenLoader: React.FC<FullScreenLoaderProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-background/95 backdrop-blur-sm transition-all duration-300">
       <div className="flex flex-col items-center gap-4 text-center p-6">
-        <div className="h-16 w-16 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+        <div className="flex space-x-2">
+          <div className="w-3 h-3 bg-[#ecb22d] rounded-full animate-bounce"></div>
+          <div className="w-3 h-3 bg-[#ecb22d] rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
+          <div className="w-3 h-3 bg-[#ecb22d] rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+        </div>
         <div className="space-y-2">
           <p className="text-xl font-medium text-foreground min-h-[28px] transition-opacity duration-300">
             {messages[currentMessageIndex]}

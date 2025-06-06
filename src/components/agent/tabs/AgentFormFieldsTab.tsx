@@ -871,7 +871,7 @@ const AgentFormFieldsTab = ({
                         <Input
                           placeholder="Enter field label"
                           {...field}
-                          className="border-gray-200 focus:border-blue-400 focus:ring-blue-400/20"
+                          className="border-gray-200 focus:shadow-[0_1px_2px_rgba(0,0,0,0.05),0_0_0_2px_rgba(138,163,217,0.5)]"
                         />
                       </FormControl>
                       <FormMessage className="text-xs" />
@@ -890,7 +890,7 @@ const AgentFormFieldsTab = ({
                           onValueChange={field.onChange}
                           defaultValue={field.value}
                         >
-                          <SelectTrigger className="border-gray-200 focus:border-blue-400 focus:ring-blue-400/20">
+                          <SelectTrigger className="border-gray-200 focus:shadow-[0_1px_2px_rgba(0,0,0,0.05),0_0_0_2px_rgba(138,163,217,0.5)]">
                             <SelectValue placeholder="Select answer type" />
                           </SelectTrigger>
                           <SelectContent>
@@ -927,7 +927,7 @@ const AgentFormFieldsTab = ({
                             : "Enter instructions for this field"
                         }
                         {...field}
-                        className="border-gray-200 focus:border-blue-400 focus:ring-blue-400/20"
+                        className="border-gray-200 focus:shadow-[0_1px_2px_rgba(0,0,0,0.05),0_0_0_2px_rgba(138,163,217,0.5)]"
                       />
                     </FormControl>
                     <FormMessage className="text-xs" />
@@ -946,7 +946,7 @@ const AgentFormFieldsTab = ({
                         <Textarea
                           placeholder="Enter options, one per line"
                           {...field}
-                          className="border-gray-300 focus:border-blue-500 focus:ring-blue-500/30 resize-none bg-white"
+                          className="border-gray-300 focus:shadow-[0_1px_2px_rgba(0,0,0,0.05),0_0_0_2px_rgba(138,163,217,0.5)] resize-none bg-white"
                           style={{
                             minHeight: 60,
                             maxHeight: 140,
@@ -978,7 +978,7 @@ const AgentFormFieldsTab = ({
                         type="checkbox"
                         checked={field.value}
                         onChange={field.onChange}
-                        className="mt-1 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                        className="mt-1 h-4 w-4 rounded border-gray-300 text-[#8aa3d9] focus:ring-2 focus:ring-[rgba(138,163,217,0.5)]"
                       />
                     </FormControl>
                     <div className="space-y-1 leading-none">

@@ -15,7 +15,7 @@ import { LogIn, Loader2 } from "lucide-react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Checkbox } from "@/components/ui/checkbox";
+
 import { PasswordField } from "@/components/auth/PasswordField";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
 
@@ -24,7 +24,6 @@ const loginSchema = z.object({
   password: z
     .string()
     .min(6, { message: "Password must be at least 6 characters" }),
-  rememberMe: z.boolean().default(true),
 });
 
 type LoginValues = z.infer<typeof loginSchema>;
@@ -43,7 +42,6 @@ const Login = () => {
     defaultValues: {
       email: "",
       password: "",
-      rememberMe: true,
     },
   });
 
@@ -59,8 +57,7 @@ const Login = () => {
     try {
       const { error } = await signIn(
         values.email,
-        values.password,
-        values.rememberMe
+        values.password
       );
 
       if (!error) {
@@ -171,25 +168,7 @@ const Login = () => {
                 disabled={isLoading}
               />
 
-              <div className="flex items-center justify-between">
-                <FormField
-                  control={form.control}
-                  name="rememberMe"
-                  render={({ field }) => (
-                    <FormItem className="flex flex-row items-center space-x-2 space-y-0">
-                      <FormControl>
-                        <Checkbox
-                          checked={field.value}
-                          onCheckedChange={field.onChange}
-                          disabled={isLoading}
-                        />
-                      </FormControl>
-                      <FormLabel className="text-sm font-normal cursor-pointer text-gray-600">
-                        Remember me
-                      </FormLabel>
-                    </FormItem>
-                  )}
-                />
+              <div className="flex justify-end">
                 <Link
                   to="/forgot-password"
                   className="text-sm text-[#ecb22d] hover:text-[#d9a429] hover:underline"

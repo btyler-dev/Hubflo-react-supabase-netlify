@@ -203,7 +203,10 @@ const KnowledgeItemCard = ({ item, onDelete, onEdit }: KnowledgeItemCardProps) =
               
               {/* View/Edit actions */}
               {item.type === "snippet" && (
-                <DropdownMenuItem onClick={() => setIsDetailOpen(true)}>
+                <DropdownMenuItem onClick={(e) => {
+                  e.stopPropagation();
+                  setIsDetailOpen(true);
+                }}>
                   <Edit className="mr-2 h-4 w-4" />
                   View/Edit
                 </DropdownMenuItem>
@@ -211,13 +214,16 @@ const KnowledgeItemCard = ({ item, onDelete, onEdit }: KnowledgeItemCardProps) =
               
               {item.type === "link" && (
                 <>
-                  <DropdownMenuItem onClick={() => setIsEditLinkOpen(true)}>
+                  <DropdownMenuItem onClick={(e) => {
+                    e.stopPropagation();
+                    setIsEditLinkOpen(true);
+                  }}>
                     <Edit className="mr-2 h-4 w-4" />
                     Edit Link
                   </DropdownMenuItem>
                   {item.url && (
                     <DropdownMenuItem asChild>
-                      <a href={item.url} target="_blank" rel="noopener noreferrer">
+                      <a href={item.url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
                         <ExternalLink className="mr-2 h-4 w-4" />
                         Visit Link
                       </a>
@@ -228,12 +234,18 @@ const KnowledgeItemCard = ({ item, onDelete, onEdit }: KnowledgeItemCardProps) =
               
               {item.type === "file" && (
                 <>
-                  <DropdownMenuItem onClick={() => setIsDetailOpen(true)}>
+                  <DropdownMenuItem onClick={(e) => {
+                    e.stopPropagation();
+                    setIsDetailOpen(true);
+                  }}>
                     <Edit className="mr-2 h-4 w-4" />
                     View Details
                   </DropdownMenuItem>
                   <DropdownMenuItem 
-                    onClick={downloadFile}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      downloadFile();
+                    }}
                     disabled={isDownloading}
                   >
                     <Download className="mr-2 h-4 w-4" />
@@ -244,7 +256,10 @@ const KnowledgeItemCard = ({ item, onDelete, onEdit }: KnowledgeItemCardProps) =
               
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                onClick={() => setIsDeleteDialogOpen(true)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsDeleteDialogOpen(true);
+                }}
                 className="text-destructive focus:text-destructive"
               >
                 <Trash className="mr-2 h-4 w-4" />
