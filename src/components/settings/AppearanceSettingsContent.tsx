@@ -374,6 +374,7 @@ const AppearanceSettingsContent = () => {
                 </p>
               </div>
               <ChatBackgroundSelector
+                organizationId={organization?.id || ""}
                 currentBackground={organization?.chat_background || "none"}
                 onBackgroundChange={handleChatBackgroundChange}
               />
