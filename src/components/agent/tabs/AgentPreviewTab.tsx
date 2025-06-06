@@ -6,8 +6,11 @@ import { ChatContainer } from "@/components/agent/chat/ChatContainer";
 import { ThankYouScreen } from "@/components/agent/chat/ThankYouScreen";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { DesktopChatLayout } from "@/components/agent/chat/DesktopChatLayout";
+import { PublicAgentNavBar } from "@/components/agent/chat/PublicAgentNavBar";
 import EdgeFunctionDebugView from "@/components/agent/debug/EdgeFunctionDebugView";
-import { Tables } from "@/types/database.types";
+import { Database } from "@/integrations/supabase/types";
+
+type Tables<T extends keyof Database['public']['Tables']> = Database['public']['Tables'][T]['Row'];
 import { UnifiedChatEngine } from "@/components/chat/ChatEngine";
 import { UnifiedChatHeader } from "@/components/chat/UnifiedChatHeader";
 
@@ -139,15 +142,23 @@ const AgentPreviewContent = ({
         ? "#000000"
         : "#ffffff"
     } as React.CSSProperties}>
-      {/* Only show header if not hidden */}
+      {/* Show navbar for public agents or header for internal */}
       {!hideHeader && (
         <div className="flex-shrink-0">
-          <ChatHeader
-            agent={agent}
-            brandColor={brandColor}
-            isPublic={isPublic}
-            organization={organization}
-          />
+          {isPublic ? (
+            <PublicAgentNavBar
+              organization={organization}
+              agent={agent}
+              brandColor={brandColor}
+            />
+          ) : (
+            <ChatHeader
+              agent={agent}
+              brandColor={brandColor}
+              isPublic={isPublic}
+              organization={organization}
+            />
+          )}
         </div>
       )}
 
