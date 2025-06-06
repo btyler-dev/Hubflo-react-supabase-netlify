@@ -102,19 +102,31 @@ const AppearanceSettingsContent = () => {
     
     try {
       // Validate the file
-      const maxSize = fileType === 'logo' ? 2 : 5; // 2MB for logo, 5MB for banner
+      const maxSize = 6; // 6MB max for all files
       
-      if (!file.type.startsWith('image/')) {
-        throw new Error('Please upload an image file (JPG, PNG, etc.)');
+      // Validate file type with specific MIME types
+      const allowedTypes = [
+        'image/jpeg', 
+        'image/jpg', 
+        'image/png', 
+        'image/gif', 
+        'image/svg+xml', 
+        'image/webp'
+      ];
+      
+      if (!allowedTypes.includes(file.type)) {
+        throw new Error('Invalid file type. Please upload JPG, PNG, GIF, SVG, or WebP images.');
       }
       
       if (file.size > maxSize * 1024 * 1024) {
         throw new Error(`File size exceeds ${maxSize}MB limit.`);
       }
       
-      // Upload the file to storage
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${organization.id}-${fileType}-${Date.now()}.${fileExt}`;
+      // Upload the file to storage with safe file extension handling
+      const fileExt = file.name.split('.').pop()?.toLowerCase();
+      const validExtensions = ['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp'];
+      const safeExtension = fileExt && validExtensions.includes(fileExt) ? fileExt : 'jpg';
+      const fileName = `${organization.id}-${fileType}-${Date.now()}.${safeExtension}`;
       
       const { data: uploadData, error: uploadError } = await supabase.storage
         .from('organization_logos')
@@ -225,7 +237,7 @@ const AppearanceSettingsContent = () => {
               Logo
             </label>
             <p className="text-sm text-gray-600 mt-1">
-              Recommended size: 200x80px, max 2MB (PNG, JPG, SVG)
+              Recommended size: 200x80px, max 6MB (PNG, JPG, SVG, WebP)
             </p>
           </div>
           <div className="flex items-center space-x-4">
@@ -268,7 +280,7 @@ const AppearanceSettingsContent = () => {
               Banner
             </label>
             <p className="text-sm text-gray-600 mt-1">
-              Recommended size: 1200x300px, max 5MB (PNG, JPG)
+              Recommended size: 1200x300px, max 6MB (PNG, JPG, SVG, WebP)
             </p>
           </div>
           <div className="flex items-center space-x-4">

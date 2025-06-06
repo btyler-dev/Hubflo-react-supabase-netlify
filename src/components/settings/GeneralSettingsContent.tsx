@@ -201,17 +201,34 @@ const GeneralSettingsContent = () => {
 
     setIsSubmitting(true);
     try {
-      // Handle file uploads first
+      // Handle file uploads first with validation
       let logoUrl = organization.logo_url;
       let bannerUrl = organization.banner_url;
 
       if (logoFile) {
-        const logoFileExt = logoFile.name.split('.').pop();
-        const logoFileName = `logo-${organization.id}.${logoFileExt}`;
+        // Validate logo file
+        const maxSize = 6; // 6MB
+        const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/svg+xml', 'image/webp'];
+        
+        if (!allowedTypes.includes(logoFile.type)) {
+          throw new Error('Invalid logo file type. Please upload JPG, PNG, GIF, SVG, or WebP images.');
+        }
+        
+        if (logoFile.size > maxSize * 1024 * 1024) {
+          throw new Error(`Logo file size exceeds ${maxSize}MB limit.`);
+        }
+        
+        const logoFileExt = logoFile.name.split('.').pop()?.toLowerCase();
+        const validExtensions = ['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp'];
+        const safeLogoExtension = logoFileExt && validExtensions.includes(logoFileExt) ? logoFileExt : 'jpg';
+        const logoFileName = `logo-${organization.id}.${safeLogoExtension}`;
         
         const { error: logoUploadError } = await supabase.storage
           .from('organization-assets')
-          .upload(logoFileName, logoFile, { upsert: true });
+          .upload(logoFileName, logoFile, { 
+            upsert: true,
+            contentType: logoFile.type,
+          });
 
         if (logoUploadError) throw logoUploadError;
 
@@ -223,12 +240,29 @@ const GeneralSettingsContent = () => {
       }
 
       if (bannerFile) {
-        const bannerFileExt = bannerFile.name.split('.').pop();
-        const bannerFileName = `banner-${organization.id}.${bannerFileExt}`;
+        // Validate banner file
+        const maxSize = 6; // 6MB
+        const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/svg+xml', 'image/webp'];
+        
+        if (!allowedTypes.includes(bannerFile.type)) {
+          throw new Error('Invalid banner file type. Please upload JPG, PNG, GIF, SVG, or WebP images.');
+        }
+        
+        if (bannerFile.size > maxSize * 1024 * 1024) {
+          throw new Error(`Banner file size exceeds ${maxSize}MB limit.`);
+        }
+        
+        const bannerFileExt = bannerFile.name.split('.').pop()?.toLowerCase();
+        const validExtensions = ['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp'];
+        const safeBannerExtension = bannerFileExt && validExtensions.includes(bannerFileExt) ? bannerFileExt : 'jpg';
+        const bannerFileName = `banner-${organization.id}.${safeBannerExtension}`;
         
         const { error: bannerUploadError } = await supabase.storage
           .from('organization-assets')
-          .upload(bannerFileName, bannerFile, { upsert: true });
+          .upload(bannerFileName, bannerFile, { 
+            upsert: true,
+            contentType: bannerFile.type,
+          });
 
         if (bannerUploadError) throw bannerUploadError;
 
