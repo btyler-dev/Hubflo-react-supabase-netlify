@@ -21,8 +21,7 @@ import PublicAgentChat from "@/components/PublicAgentChat";
 import PublicAgentAuth from "@/components/PublicAgentAuth";
 import EdgeFunctionDebug from "@/pages/EdgeFunctionDebug";
 import FirecrawlDebug from "@/pages/FirecrawlDebug";
-import GeneralSetupPage from "@/pages/settings/GeneralSetupPage";
-import AppearanceSettingsPage from "@/pages/settings/AppearanceSettingsPage";
+import SettingsPage from "@/pages/settings/SettingsPage";
 import AdminDashboardPage from "@/pages/settings/AdminDashboardPage";
 import AdminTemplatesPage from "@/pages/settings/AdminTemplatesPage";
 import SuperAdminPage from "@/pages/super-admin/SuperAdminPage";
@@ -112,13 +111,9 @@ export default function App() {
           />
           {/* Organization setup - no longer needed since orgs are created during registration */}
           {/* <Route path="/organization-setup" element={<OrganizationSetup />} /> */}
-          <Route path="/pricing" element={<PricingPage />} />
-          <Route path="/settings/general" element={<GeneralSetupPage />} />
-          <Route
-            path="/settings/appearance"
-            element={<AppearanceSettingsPage />}
-          />
-          <Route path="/settings/account" element={<AccountSettingsPage />} />
+          <Route path="/pricing" element={<Navigate to="/settings?tab=subscription" replace />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/settings/account" element={<Navigate to="/settings?tab=profile" replace />} />
           <Route path="/settings/admin" element={<AdminDashboardPage />} />
           <Route
             path="/settings/admin/templates"
@@ -147,27 +142,31 @@ export default function App() {
 
           <Route
             path="/organization-settings"
-            element={<Navigate to="/settings/general" replace />}
+            element={<Navigate to="/settings?tab=general" replace />}
           />
           <Route
             path="/settings/business"
-            element={<Navigate to="/settings/general" replace />}
+            element={<Navigate to="/settings?tab=general" replace />}
           />
           <Route
             path="/settings/website"
-            element={<Navigate to="/settings/general" replace />}
+            element={<Navigate to="/settings?tab=general" replace />}
           />
           <Route
             path="/settings/contact"
-            element={<Navigate to="/settings/general" replace />}
+            element={<Navigate to="/settings?tab=general" replace />}
           />
           <Route
             path="/instructions"
-            element={<Navigate to="/settings/general" replace />}
+            element={<Navigate to="/settings?tab=general" replace />}
           />
           <Route
-            path="/settings"
-            element={<Navigate to="/settings/general" replace />}
+            path="/settings/general"
+            element={<Navigate to="/settings?tab=general" replace />}
+          />
+          <Route
+            path="/settings/appearance"
+            element={<Navigate to="/settings?tab=appearance" replace />}
           />
 
           <Route path="/agents" element={<AgentList />} />

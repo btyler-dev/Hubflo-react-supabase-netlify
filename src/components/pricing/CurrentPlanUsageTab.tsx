@@ -1,6 +1,9 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { Button } from "@/components/ui/button";
 import { Plan } from "@/types/supabase";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 
 interface CurrentPlanUsageTabProps {
   currentPlan: Plan;
@@ -20,11 +23,50 @@ const renderLimit = (current: number, limit: number | null) => (
 );
 
 export const CurrentPlanUsageTab = ({ currentPlan, organization }: CurrentPlanUsageTabProps) => {
+  const { toast } = useToast();
+
+  const handleManageSubscription = async () => {
+    if (!organization?.id) return;
+
+    try {
+      const { data, error } = await supabase.functions.invoke('create-billing-portal', {
+        body: {
+          organizationId: organization.id,
+          returnUrl: window.location.href,
+        },
+      });
+
+      if (error) {
+        throw new Error(error.message || "Failed to create billing portal session");
+      }
+
+      if (data?.url) {
+        window.location.href = data.url;
+      } else {
+        throw new Error("No billing portal URL returned");
+      }
+    } catch (error) {
+      console.error("Error opening billing portal:", error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to open billing portal. Please try again.",
+      });
+    }
+  };
+
   return (
     <Card className="max-w-3xl mx-auto">
       <CardHeader>
-        <CardTitle>Current Plan: {currentPlan.name}</CardTitle>
-        <CardDescription>Your current usage and limits</CardDescription>
+        <div className="flex items-center justify-between">
+          <div>
+            <CardTitle>Current Plan: {currentPlan.name}</CardTitle>
+            <CardDescription>Your current usage and limits</CardDescription>
+          </div>
+          <Button onClick={handleManageSubscription} variant="outline">
+            Manage Subscription
+          </Button>
+        </div>
       </CardHeader>
       <CardContent>
         <div className="space-y-6">

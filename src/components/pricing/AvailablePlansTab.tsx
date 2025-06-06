@@ -106,10 +106,14 @@ const AvailablePlansTab = ({
     const isBusinessPlus =
       plan.name.toLowerCase().includes("business+") ||
       plan.name.toLowerCase().includes("business plus");
+    
+    // Also filter out regular "Business" plan for now
+    const isBusiness = plan.name.toLowerCase() === "business";
+    
     const isHiddenPlan = hiddenPlans.some((hiddenPlan) =>
       plan.name.toLowerCase().includes(hiddenPlan.toLowerCase()),
     );
-    return !isBusinessPlus && !isHiddenPlan;
+    return !isBusinessPlus && !isBusiness && !isHiddenPlan;
   });
 
   // Determine grid columns based on number of plans

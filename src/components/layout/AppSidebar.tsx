@@ -47,8 +47,7 @@ const navItems = [
 
 // Settings navigation items
 const settingsItems = [
-  { to: "/settings/general", label: "General", icon: Cog },
-  { to: "/settings/appearance", label: "Appearance", icon: Palette },
+  { to: "/settings", label: "Settings", icon: Cog },
 ];
 
 // Super Admin navigation items
@@ -82,9 +81,9 @@ const AppSidebar = () => {
       return true;
     }
 
-    // For settings section - exact match only
-    if (path.startsWith("/settings/")) {
-      return location.pathname === path;
+    // For settings section - match any settings path
+    if (path === "/settings" && location.pathname.startsWith("/settings")) {
+      return true;
     }
 
     // For super-admin main page and nested pages
@@ -103,7 +102,7 @@ const AppSidebar = () => {
   const isSuperAdminSection = location.pathname.startsWith("/super-admin");
 
   // Check if we're in the settings section to keep settings menu open
-  const isSettingsSection = location.pathname.startsWith("/settings/");
+  const isSettingsSection = location.pathname.startsWith("/settings");
 
   const getOrgInitials = (name: string) => {
     if (!name) return "FA";
@@ -121,7 +120,7 @@ const AppSidebar = () => {
   };
 
   const handleAvatarClick = () => {
-    navigate("/settings/account");
+    navigate("/settings?tab=profile");
   };
 
   const renderRegularNavigation = () => (
@@ -149,46 +148,24 @@ const AppSidebar = () => {
             </SidebarMenuItem>
           ))}
 
-          {/* Settings as a collapsible item */}
+          {/* Settings as a single item */}
           <SidebarMenuItem>
             <SidebarMenuButton
-              onClick={() => setSettingsOpen(!settingsOpen)}
-              className="flex flex-col items-center justify-center w-full h-16 py-2"
+              asChild
+              isActive={isActive("/settings")}
+              className="h-16 w-full"
             >
-              <Cog style={{ width: "1.2rem", height: "1.2rem" }} />
-              <span className="text-[10px] mt-0.5 text-center leading-tight">
-                Settings
-              </span>
+              <Link
+                to="/settings"
+                className="flex flex-col items-center justify-center w-full h-full py-2"
+              >
+                <Cog style={{ width: "1.2rem", height: "1.2rem" }} />
+                <span className="text-[10px] mt-0.5 text-center leading-tight">
+                  Settings
+                </span>
+              </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
-
-          {(settingsOpen || isSettingsSection) && (
-            <SidebarMenuSub className="mx-0 px-0 space-y-2 mt-3 border-l-0">
-              {settingsItems.map((item) => (
-                <SidebarMenuSubItem key={item.to}>
-
-                  <SidebarMenuSubButton
-                    asChild
-                    isActive={isActive(item.to)}
-                    className="h-16 w-full"
-                  >
-
-                    <Link
-                      to={item.to}
-                      className="flex flex-col items-center justify-center w-full h-full py-2"
-                    >
-                      <item.icon
-                        style={{ width: "1.2rem", height: "1.2rem" }}
-                      />
-                      <span className="text-[9px] mt-0.5 text-center leading-tight">
-                        {item.label}
-                      </span>
-                    </Link>
-                  </SidebarMenuSubButton>
-                </SidebarMenuSubItem>
-              ))}
-            </SidebarMenuSub>
-          )}
         </SidebarMenu>
       </SidebarGroup>
 
