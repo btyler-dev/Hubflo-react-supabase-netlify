@@ -168,31 +168,39 @@ const FormFieldForm: React.FC<FormFieldFormProps> = ({
             />
           </div>
 
-          <FormField
-            control={form.control}
-            name="instructions"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>
-                  {fieldSection === "post_conversation"
-                    ? "Extraction Instructions"
-                    : "Instructions"}
-                </FormLabel>
-                <FormControl>
-                  <Input
-                    placeholder={
-                      fieldSection === "post_conversation"
-                        ? "Instructions for how to extract this field"
-                        : "Enter instructions for this field"
-                    }
-                    {...field}
-                    className="border-gray-200 focus:shadow-[0_1px_2px_rgba(0,0,0,0.05),0_0_0_2px_rgba(138,163,217,0.5)]"
-                  />
-                </FormControl>
-                <FormMessage className="text-xs" />
-              </FormItem>
-            )}
-          />
+          {/* Only show instructions for in_conversation and post_conversation, not pre-session */}
+          {fieldSection !== "pre-session" && (
+            <FormField
+              control={form.control}
+              name="instructions"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    {fieldSection === "post_conversation"
+                      ? "Extraction Instructions"
+                      : "Instructions for your AI agent"}
+                  </FormLabel>
+                  {fieldSection === "in_conversation" && (
+                    <p className="text-sm text-gray-500 mb-2">
+                      Optional instructions to help your AI agent understand when and how to use this field during conversations.
+                    </p>
+                  )}
+                  <FormControl>
+                    <Input
+                      placeholder={
+                        fieldSection === "post_conversation"
+                          ? "Instructions for how to extract this field"
+                          : "Enter instructions for your AI agent"
+                      }
+                      {...field}
+                      className="border-gray-200 focus:shadow-[0_1px_2px_rgba(0,0,0,0.05),0_0_0_2px_rgba(138,163,217,0.5)]"
+                    />
+                  </FormControl>
+                  <FormMessage className="text-xs" />
+                </FormItem>
+              )}
+            />
+          )}
 
           {watchFieldType === "select" && (
             <FormField
