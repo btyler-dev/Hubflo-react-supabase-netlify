@@ -55,36 +55,7 @@ const Home = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  // Simple redirect check for users who might need to be elsewhere
-  useEffect(() => {
-    const checkRedirect = async () => {
-      if (isLoading || !user || !organization) return;
 
-      // Check if user needs to complete onboarding
-      const onboardingMeta = organization.onboarding_meta as {
-        completed?: boolean;
-      } | null;
-      if (!onboardingMeta?.completed) {
-        console.log("[Home] User needs to complete onboarding, redirecting...");
-        navigate("/user-onboarding", { replace: true });
-        return;
-      }
-
-      // Check subscription status for payment redirect
-      if (
-        organization.subscription_status &&
-        !["active", "trialing"].includes(organization.subscription_status)
-      ) {
-        console.log(
-          "[Home] User needs active subscription, redirecting to pricing...",
-        );
-        navigate("/pricing", { replace: true });
-        return;
-      }
-    };
-
-    checkRedirect();
-  }, [user, organization, isLoading, navigate]);
   const [agents, setAgents] = useState<Agent[]>([]);
   const [activeAgents, setActiveAgents] = useState<Agent[]>([]);
   const [isLoadingAgents, setIsLoadingAgents] = useState(true);
