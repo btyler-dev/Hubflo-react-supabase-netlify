@@ -102,19 +102,19 @@ export const redirectService = {
       };
     }
 
-    // 4. Has canceled or past_due subscription - go to pricing
-    if (
-      organization.subscription_status &&
-      ["canceled", "past_due", "incomplete", "incomplete_expired", "unpaid"].includes(organization.subscription_status)
-    ) {
-      console.log(
-        "[RedirectService] Inactive subscription, redirecting to pricing",
-      );
-      return {
-        path: "/pricing",
-        reason: "Inactive subscription",
-      };
-    }
+// 4. Has canceled or past_due subscription - go to pricing
+   if (
+     organization.subscription_status &&
+    ["canceled", "past_due", "incomplete", "incomplete_expired", "unpaid", "paused"].includes(organization.subscription_status)
+   ) {
+     console.log(
+       "[RedirectService] Inactive subscription, redirecting to pricing",
+     );
+     return {
+       path: "/pricing",
+       reason: "Inactive subscription",
+     };
+   }
 
     // 5. No subscription status - check onboarding completion
     interface OnboardingMeta {
