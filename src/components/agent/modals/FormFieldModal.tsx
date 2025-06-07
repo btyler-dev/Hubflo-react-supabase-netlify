@@ -6,7 +6,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import FormFieldForm from "./FormFieldForm";
+import FormFieldForm, { FormFieldValues } from "./FormFieldForm";
 import { Tables } from "@/integrations/supabase/types";
 
 type Agent = Tables<"agents">;
@@ -14,16 +14,6 @@ type DbFormField = Tables<"form_fields">;
 
 interface FormField extends DbFormField {
   fieldType?: string;
-}
-
-export interface FormFieldValues {
-  title: string;
-  fieldType: string;
-  instructions?: string;
-  is_required: boolean;
-  options?: string;
-  position?: number;
-  field_type: string;
 }
 
 type FieldSection = "in_conversation" | "post_conversation" | "pre-session";

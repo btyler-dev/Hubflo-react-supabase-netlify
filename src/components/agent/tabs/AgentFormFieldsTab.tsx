@@ -508,7 +508,7 @@ const AgentFormFieldsTab = ({
       title: values.title,
       instructions: values.instructions || undefined,
       is_required: values.is_required || false,
-      position: values.position ?? formFields.length,
+      position: values.position ?? Math.max(...formFields.map(f => f.position ?? 0), -1) + 1,
       field_type: values.field_type,
       answer_type: values.fieldType,
       options: opts ?? null,
