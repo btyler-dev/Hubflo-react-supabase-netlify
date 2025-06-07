@@ -235,7 +235,7 @@ const AgentBasicSettingsForm = ({
                 <FormControl>
                   <Textarea
                     placeholder="Shown to users when they first interact with your agent"
-                    className="min-h-[100px]"
+                    className="min-h-[60px]"
                     {...field}
                   />
                 </FormControl>
@@ -258,7 +258,7 @@ const AgentBasicSettingsForm = ({
                 <FormControl>
                   <Textarea
                     placeholder="One per line – displayed as buttons when the chat begins"
-                    className="min-h-[100px]"
+                    className="min-h-[60px]"
                     {...field}
                   />
                 </FormControl>
@@ -281,7 +281,7 @@ const AgentBasicSettingsForm = ({
                 <FormControl>
                   <Textarea
                     placeholder="Shown to users when they finish interacting with your agent"
-                    className="min-h-[100px]"
+                    className="min-h-[60px]"
                     {...field}
                   />
                 </FormControl>
