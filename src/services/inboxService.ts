@@ -346,14 +346,43 @@ export const inboxService = {
           // Process pre-session fields if they exist
           if (userInfo.pre_session_fields) {
             const preSessionData = userInfo.pre_session_fields as Record<string, any>;
-            preSessionFields = Object.entries(preSessionData)
-              .filter(([key, value]) => key !== '_timestamp' && value !== null && value !== undefined && value !== '')
-              .map(([key, value]) => ({
-                field_id: `pre_session_${key}`,
-                title: key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()), // Convert snake_case to Title Case
-                value: String(value),
-                field_type: 'pre-session'
-              }));
+            const fieldIds = Object.keys(preSessionData).filter(key => key !== '_timestamp');
+            
+            // Fetch actual field titles from form_fields table
+            if (fieldIds.length > 0) {
+              const { data: formFieldsData, error: fieldsError } = await supabase
+                .from("form_fields")
+                .select("id, title")
+                .in("id", fieldIds);
+              
+              if (!fieldsError && formFieldsData) {
+                // Create a map of field ID to title
+                const fieldTitleMap = formFieldsData.reduce((acc, field) => {
+                  acc[field.id] = field.title;
+                  return acc;
+                }, {} as Record<string, string>);
+                
+                // Process pre-session fields with actual titles
+                preSessionFields = Object.entries(preSessionData)
+                  .filter(([key, value]) => key !== '_timestamp' && value !== null && value !== undefined && value !== '')
+                  .map(([key, value]) => ({
+                    field_id: `pre_session_${key}`,
+                    title: fieldTitleMap[key] || key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()), // Use actual title or fallback
+                    value: String(value),
+                    field_type: 'pre-session'
+                  }));
+              } else {
+                // Fallback to formatting field IDs if lookup fails
+                preSessionFields = Object.entries(preSessionData)
+                  .filter(([key, value]) => key !== '_timestamp' && value !== null && value !== undefined && value !== '')
+                  .map(([key, value]) => ({
+                    field_id: `pre_session_${key}`,
+                    title: key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
+                    value: String(value),
+                    field_type: 'pre-session'
+                  }));
+              }
+            }
           }
         }
       }
