@@ -35,6 +35,7 @@ const basicSettingsSchema = z.object({
   agent_name: z.string().optional(),
   welcome_message: z.string().optional(),
   conversation_starters: z.string().optional(),
+  thank_you_message: z.string().optional(),
   notification_email: z
     .string()
     .email("Please enter a valid email")
@@ -76,6 +77,7 @@ const AgentBasicSettingsForm = ({
       conversation_starters: agent.conversation_starters
         ? agent.conversation_starters.join("\n")
         : "",
+      thank_you_message: agent.thank_you_message || "",
       notification_email: agent.notification_email || "",
       notification_webhook_url: agent.notification_webhook_url || "",
       allow_web_search: agent.allow_web_search || "disabled",
@@ -91,6 +93,7 @@ const AgentBasicSettingsForm = ({
       conversation_starters: agent.conversation_starters
         ? agent.conversation_starters.join("\n")
         : "",
+      thank_you_message: agent.thank_you_message || "",
       notification_email: agent.notification_email || "",
       notification_webhook_url: agent.notification_webhook_url || "",
       allow_web_search: agent.allow_web_search || "disabled",
@@ -255,6 +258,29 @@ const AgentBasicSettingsForm = ({
                 <FormControl>
                   <Textarea
                     placeholder="One per line – displayed as buttons when the chat begins"
+                    className="min-h-[100px]"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
+
+        {/* Thank you message */}
+        {shouldShowField("thank_you_message") && (
+          <FormField
+            control={basicForm.control}
+            name="thank_you_message"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="text-sm font-medium text-gray-700">
+                  Thank You Message
+                </FormLabel>
+                <FormControl>
+                  <Textarea
+                    placeholder="Shown to users when they finish interacting with your agent"
                     className="min-h-[100px]"
                     {...field}
                   />

@@ -51,7 +51,6 @@ import ImageLibraryPicker from "@/components/common/ImageLibraryPicker";
 import AgentSkillsTab from "@/components/agent/tabs/AgentSkillsTab";
 import AgentKnowledgeTab from "@/components/agent/tabs/AgentKnowledgeTab";
 import AgentInternalChatTab from "@/components/agent/tabs/AgentInternalChatTab";
-import AgentNotificationsTab from "@/components/agent/tabs/AgentNotificationsTab";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { formatDistanceToNow } from "date-fns";
 
@@ -708,17 +707,6 @@ const AgentDetail = () => {
                   <BookOpen className="h-4 w-4" />
                   Knowledge
                 </button>
-                <button
-                  onClick={() => handleBuildTabChange("post-chat")}
-                  className={`w-full text-left px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 flex items-center gap-3 ${
-                    activeBuildTab === "post-chat"
-                      ? "bg-[#8aa3d9] text-white"
-                      : "text-gray-700 hover:text-[#8aa3d9] hover:bg-[#8aa3d9] hover:bg-opacity-5"
-                  }`}
-                >
-                  <Mail className="h-4 w-4" />
-                  Post chat
-                </button>
 
                 {/* Advanced Section */}
                 <div className="pt-6">
@@ -983,14 +971,9 @@ const AgentDetail = () => {
                     <AgentKnowledgeTab agentId={agent.id} />
                   </TabsContent>
 
-                  {/* POST CHAT ------------------------------------------------ */}
-                  <TabsContent value="post-chat" className="h-full w-full mt-0">
-                    <AgentPostChatTab agent={agent} updateAgent={updateAgent} />
-                  </TabsContent>
-
-                  {/* NOTIFICATIONS TAB ---------------------------------------- */}
+                  {/* NOTIFICATIONS TAB (formerly post-chat) ------------------ */}
                   <TabsContent value="notifications" className="h-full w-full mt-0">
-                    <AgentNotificationsTab agent={agent} updateAgent={updateAgent} />
+                    <AgentPostChatTab agent={agent} updateAgent={updateAgent} />
                   </TabsContent>
 
                   {/* ADMIN TAB - Only show for super admins ------------------ */}
