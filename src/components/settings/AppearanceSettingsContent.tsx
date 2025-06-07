@@ -363,9 +363,9 @@ const AppearanceSettingsContent = () => {
               )}
             />
 
-            <div className="flex justify-end">
+            <div className="flex justify-start">
               <Button type="submit" disabled={isLoading}>
-                {isLoading ? "Saving..." : "Save Brand Color"}
+                {isLoading ? "Saving..." : "Update brand color"}
               </Button>
             </div>
           </form>
