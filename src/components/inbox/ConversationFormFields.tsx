@@ -6,6 +6,29 @@ import { ClipboardList, User, Mail, Calendar, Phone } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 
+// Helper function to format field values for display
+function formatFieldValue(value: any): string {
+  if (value === null || value === undefined || value === '') {
+    return '-';
+  }
+  
+  if (Array.isArray(value)) {
+    return value.join(', ');
+  }
+  
+  if (typeof value === 'object') {
+    // Extract meaningful value from objects
+    if (value.value !== undefined) return String(value.value);
+    if (value.name !== undefined) return String(value.name);
+    // Fallback to readable object representation
+    return Object.entries(value)
+      .map(([k, v]) => `${k}: ${v}`)
+      .join(', ');
+  }
+  
+  return String(value);
+}
+
 interface ConversationFormFieldsProps {
   conversation: Conversation | null;
 }
@@ -85,7 +108,7 @@ const ConversationFormFields = ({ conversation }: ConversationFormFieldsProps) =
                 .map(([key, value]) => ({
                   key,
                   title: fieldTitleMap[key] || key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()), // Use actual title or fallback
-                  value: String(value),
+                  value: formatFieldValue(value),
                   field_type: 'pre-session'
                 }));
               setPreSessionFields(formattedPreSessionFields);
@@ -96,7 +119,7 @@ const ConversationFormFields = ({ conversation }: ConversationFormFieldsProps) =
                 .map(([key, value]) => ({
                   key,
                   title: key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
-                  value: String(value),
+                  value: formatFieldValue(value),
                   field_type: 'pre-session'
                 }));
               setPreSessionFields(formattedPreSessionFields);

@@ -35,6 +35,7 @@ import {
 import { ConversationStatus, defaultVisibleStatuses } from "@/types/conversation";
 import { StatusFilter } from "@/components/ui/status-filter";
 import { StatusDropdown } from "@/components/ui/status-dropdown";
+import { format, formatDistanceToNow } from "date-fns";
 
 // Helper function to generate avatar background colors
 const getAvatarColor = (name: string) => {
@@ -165,6 +166,29 @@ const getUserTypeBadgeProps = (userType: string | null | undefined) => {
       };
   }
 };
+
+// Helper function to format field values for display
+function formatFieldValue(value: any): string {
+  if (value === null || value === undefined || value === '') {
+    return '-';
+  }
+  
+  if (Array.isArray(value)) {
+    return value.join(', ');
+  }
+  
+  if (typeof value === 'object') {
+    // Extract meaningful value from objects
+    if (value.value !== undefined) return String(value.value);
+    if (value.name !== undefined) return String(value.name);
+    // Fallback to readable object representation
+    return Object.entries(value)
+      .map(([k, v]) => `${k}: ${v}`)
+      .join(', ');
+  }
+  
+  return String(value);
+}
 
 type SortField = 'date' | 'type' | 'intent' | 'sentiment' | 'priority' | 'status';
 type SortDirection = 'asc' | 'desc' | null;
@@ -391,7 +415,7 @@ export default function Contacts() {
               .map(([key, value]) => ({
                 field_id: `pre_session_${key}`,
                 title: fieldTitleMap[key] || key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()), // Use actual title or fallback
-                value: String(value),
+                value: formatFieldValue(value),
                 field_type: 'pre-session'
               }));
             // Add pre-session fields at the beginning
@@ -403,7 +427,7 @@ export default function Contacts() {
               .map(([key, value]) => ({
                 field_id: `pre_session_${key}`,
                 title: key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
-                value: String(value),
+                value: formatFieldValue(value),
                 field_type: 'pre-session'
               }));
             // Add pre-session fields at the beginning
