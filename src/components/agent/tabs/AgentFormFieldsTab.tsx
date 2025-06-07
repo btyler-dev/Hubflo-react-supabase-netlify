@@ -1,25 +1,5 @@
 import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import {
   ChevronUp,
@@ -42,6 +22,7 @@ import {
 import * as SwitchPrimitives from "@radix-ui/react-switch";
 import { cn } from "@/lib/utils";
 import { InfoBanner } from "@/components/ui/info-banner";
+import FormFieldModal, { FormFieldValues } from "../modals/FormFieldModal";
 
 /* ------------------------------------------------------------------ */
 /* ----------------------------- types ------------------------------ */
@@ -66,17 +47,7 @@ interface SystemField {
   enabled?: boolean;
 }
 
-const formFieldSchema = z.object({
-  title: z.string().min(1, "Field title is required"),
-  fieldType: z.string().min(1, "Field type is required"),
-  instructions: z.string().optional(),
-  is_required: z.boolean().default(false),
-  options: z.string().optional(),
-  position: z.number().optional(),
-  field_type: z.string().default("in_conversation"),
-});
 
-type FormFieldValues = z.infer<typeof formFieldSchema>;
 type FieldSection = "in_conversation" | "post_conversation" | "pre-session";
 
 interface AgentFormFieldsTabProps {
@@ -344,16 +315,12 @@ const AgentFormFieldsTab = ({
   fieldSection = "in_conversation",
 }: AgentFormFieldsTabProps) => {
   const [formFields, setFormFields] = useState<FormField[]>([]);
-  const [isEditing, setIsEditing] = useState(false);
-  const [currentFieldIndex, setCurrentFieldIndex] = useState<number | null>(
-    null,
-  );
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingField, setEditingField] = useState<FormField | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [requirePhoneNumber, setRequirePhoneNumber] = useState(false);
   const [requireName, setRequireName] = useState(true);
   const [requireEmail, setRequireEmail] = useState(true);
-  const [activeSection, setActiveSection] =
-    useState<FieldSection>("in_conversation");
   const { toast } = useToast();
 
   /* ------------------------ data fetching ------------------------ */
@@ -441,52 +408,17 @@ const AgentFormFieldsTab = ({
     }
   };
 
-  /* --------------------------- react-hook-form --------------------------- */
-
-  const form = useForm<FormFieldValues>({
-    resolver: zodResolver(formFieldSchema),
-    defaultValues: {
-      title: "",
-      fieldType: "text",
-      instructions: "",
-      is_required: false,
-      options: "",
-      position: 0,
-      field_type: "in_conversation",
-    },
-  });
-
   /* ---------------------- convenience helpers ---------------------- */
 
   const handleAddField = () => {
-    setIsEditing(true);
-    setCurrentFieldIndex(null);
-    setActiveSection(fieldSection);
-    form.reset({
-      title: "",
-      fieldType: "text",
-      instructions: "",
-      is_required: false,
-      options: "",
-      position: formFields.length,
-      field_type: fieldSection,
-    });
+    setEditingField(null);
+    setIsModalOpen(true);
   };
 
   const handleEditField = (idx: number) => {
     const fld = formFields[idx];
-    setActiveSection(fld.field_type as FieldSection);
-    setIsEditing(true);
-    setCurrentFieldIndex(idx);
-    form.reset({
-      title: fld.title,
-      fieldType: fld.fieldType ?? "text",
-      instructions: fld.instructions ?? "",
-      is_required: fld.is_required ?? false,
-      options: fld.options?.join("\n") ?? "",
-      position: fld.position ?? idx,
-      field_type: fld.field_type ?? "in_conversation",
-    });
+    setEditingField(fld);
+    setIsModalOpen(true);
   };
 
   const handleDeleteField = async (idx: number) => {
@@ -575,7 +507,7 @@ const AgentFormFieldsTab = ({
       title: values.title,
       instructions: values.instructions || undefined,
       is_required: values.is_required || false,
-      position: values.position ?? 0,
+      position: values.position ?? formFields.length,
       field_type: values.field_type,
       answer_type: values.fieldType,
       options: opts ?? null,
@@ -588,42 +520,40 @@ const AgentFormFieldsTab = ({
     return await formFieldsService.createFormField(payload);
   };
 
-  const onSubmit = async (data: FormFieldValues) => {
+  const handleModalSubmit = async (data: FormFieldValues, id?: string | null) => {
     try {
-      let res;
-      if (currentFieldIndex !== null && formFields[currentFieldIndex].id) {
-        res = await upsertFormField(
-          data,
-          formFields[currentFieldIndex].id as string,
-        );
-      } else {
-        res = await upsertFormField(data, null);
-      }
+      const res = await upsertFormField(data, id);
       if (res.error) throw res.error;
+      
       const returnedField = res.data!;
       const opts =
         data.fieldType === "select" && data.options
           ? data.options.split("\n").filter((o) => o.trim() !== "")
           : undefined;
+          
       const updated = [...formFields];
-      if (currentFieldIndex !== null && currentFieldIndex < updated.length) {
-        updated[currentFieldIndex] = {
-          ...returnedField,
-          fieldType: data.fieldType,
-          options: opts,
-        };
+      
+      if (editingField) {
+        // Update existing field
+        const index = updated.findIndex(f => f.id === editingField.id);
+        if (index !== -1) {
+          updated[index] = {
+            ...returnedField,
+            fieldType: data.fieldType,
+            options: opts,
+          };
+        }
       } else {
+        // Add new field
         updated.push({
           ...returnedField,
           fieldType: data.fieldType,
           options: opts,
         });
       }
+      
       setFormFields(updated);
       toast({ title: "Saved", description: "Field saved successfully." });
-      setIsEditing(false);
-      setCurrentFieldIndex(null);
-      form.reset();
     } catch (err) {
       console.error(err);
       toast({
@@ -669,7 +599,7 @@ const AgentFormFieldsTab = ({
         <div className="py-10 text-center text-muted-foreground">
           Loading fields...
         </div>
-      ) : !isEditing ? (
+      ) : (
         <div className="space-y-6">
           {/* Info banner (always visible) */}
           <InfoBanner>
@@ -827,239 +757,20 @@ const AgentFormFieldsTab = ({
             </div>
           )}
         </div>
-      ) : (
-        /* ------------------------ edit/add form ------------------------ */
-        <div className="p-6 bg-white">
-          <h3 className="text-lg font-medium mb-6 flex items-center text-gray-900">
-            {currentFieldIndex !== null ? (
-              <>
-                <svg
-                  width="15"
-                  height="15"
-                  viewBox="0 0 15 15"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="mr-2 text-blue-500"
-                >
-                  <path
-                    d="M11.8536 1.14645C11.6583 0.951184 11.3417 0.951184 11.1465 1.14645L3.71455 8.57836C3.62459 8.66832 3.55263 8.77461 3.50251 8.89155L2.04044 12.303C1.9599 12.491 2.00189 12.709 2.14646 12.8536C2.29103 12.9981 2.50905 13.0401 2.69697 12.9596L6.10847 11.4975C6.2254 11.4474 6.33168 11.3754 6.42164 11.2855L13.8536 3.85355C14.0488 3.65829 14.0488 3.34171 13.8536 3.14645L11.8536 1.14645ZM4.42161 9.28547L11.5 2.20711L12.7929 3.5L5.71455 10.5784L4.21924 11.2192L3.78081 10.7808L4.42161 9.28547Z"
-                    fill="currentColor"
-                    fillRule="evenodd"
-                    clipRule="evenodd"
-                  />
-                </svg>
-                Edit{" "}
-                {activeSection === "post_conversation"
-                  ? "Extraction Field"
-                  : "Field"}
-              </>
-            ) : (
-              <>
-                <svg
-                  width="15"
-                  height="15"
-                  viewBox="0 0 15 15"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="mr-2 text-blue-500"
-                >
-                  <path
-                    d="M8 2.75C8 2.47386 7.77614 2.25 7.5 2.25C7.22386 2.25 7 2.47386 7 2.75V7H2.75C2.47386 7 2.25 7.22386 2.25 7.5C2.25 7.77614 2.47386 8 2.75 8H7V12.25C7 12.5261 7.22386 12.75 7.5 12.75C7.77614 12.75 8 12.5261 8 12.25V8H12.25C12.5261 8 12.75 7.77614 12.75 7.5C12.75 7.22386 12.5261 7 12.25 7H8V2.75Z"
-                    fill="currentColor"
-                    fillRule="evenodd"
-                    clipRule="evenodd"
-                  />
-                </svg>
-                Add{" "}
-                {activeSection === "post_conversation"
-                  ? "Extraction Field"
-                  : "Field"}
-              </>
-            )}
-          </h3>
-
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
-              <div className="grid gap-5 md:grid-cols-2">
-                <FormField
-                  control={form.control}
-                  name="title"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Field Label</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="Enter field label"
-                          {...field}
-                          className="border-gray-200 focus:shadow-[0_1px_2px_rgba(0,0,0,0.05),0_0_0_2px_rgba(138,163,217,0.5)]"
-                        />
-                      </FormControl>
-                      <FormMessage className="text-xs" />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="fieldType"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Answer Type</FormLabel>
-                      <FormControl>
-                        <Select
-                          onValueChange={field.onChange}
-                          defaultValue={field.value}
-                        >
-                          <SelectTrigger className="border-gray-200 focus:shadow-[0_1px_2px_rgba(0,0,0,0.05),0_0_0_2px_rgba(138,163,217,0.5)]">
-                            <SelectValue placeholder="Select answer type" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="text">Text</SelectItem>
-                            <SelectItem value="textarea">Text Area</SelectItem>
-                            <SelectItem value="email">Email</SelectItem>
-                            <SelectItem value="select">Dropdown</SelectItem>
-                            <SelectItem value="number">Number</SelectItem>
-                            <SelectItem value="phone">Phone</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </FormControl>
-                      <FormMessage className="text-xs" />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              <FormField
-                control={form.control}
-                name="instructions"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>
-                      {activeSection === "post_conversation"
-                        ? "Extraction Instructions"
-                        : "Instructions"}
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder={
-                          activeSection === "post_conversation"
-                            ? "Instructions for how to extract this field"
-                            : "Enter instructions for this field"
-                        }
-                        {...field}
-                        className="border-gray-200 focus:shadow-[0_1px_2px_rgba(0,0,0,0.05),0_0_0_2px_rgba(138,163,217,0.5)]"
-                      />
-                    </FormControl>
-                    <FormMessage className="text-xs" />
-                  </FormItem>
-                )}
-              />
-
-              {form.watch("fieldType") === "select" && (
-                <FormField
-                  control={form.control}
-                  name="options"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Options</FormLabel>
-                      <FormControl>
-                        <Textarea
-                          placeholder="Enter options, one per line"
-                          {...field}
-                          className="border-gray-300 focus:shadow-[0_1px_2px_rgba(0,0,0,0.05),0_0_0_2px_rgba(138,163,217,0.5)] resize-none bg-white"
-                          style={{
-                            minHeight: 60,
-                            maxHeight: 140,
-                            height: "auto",
-                            overflowY: "auto",
-                            padding: 10,
-                          }}
-                          rows={1}
-                          onInput={(e) => {
-                            const t = e.target as HTMLTextAreaElement;
-                            t.style.height = "auto";
-                            t.style.height = `${t.scrollHeight}px`;
-                          }}
-                        />
-                      </FormControl>
-                      <FormMessage className="text-xs" />
-                    </FormItem>
-                  )}
-                />
-              )}
-
-              <FormField
-                control={form.control}
-                name="is_required"
-                render={({ field }) => (
-                  <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4 bg-gray-50">
-                    <FormControl>
-                      <input
-                        type="checkbox"
-                        checked={field.value}
-                        onChange={field.onChange}
-                        className="mt-1 h-4 w-4 rounded border-gray-300 text-[#8aa3d9] focus:ring-2 focus:ring-[rgba(138,163,217,0.5)]"
-                      />
-                    </FormControl>
-                    <div className="space-y-1 leading-none">
-                      <FormLabel className="text-gray-700">
-                        Required field
-                      </FormLabel>
-                      <p className="text-sm text-gray-500">
-                        {activeSection === "post_conversation"
-                          ? "This field should always be provided by the agent"
-                          : "Users must answer this field before the conversation can be completed"}
-                      </p>
-                    </div>
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="field_type"
-                render={({ field }) => (
-                  <FormItem className="hidden">
-                    <FormControl>
-                      <input type="hidden" {...field} />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-
-              <div className="flex gap-3 pt-5">
-                <Button
-                  type="submit"
-                  className={
-                    activeSection === "post_conversation"
-                      ? "bg-purple-600 hover:bg-purple-700 text-white"
-                      : "bg-[#060520] hover:bg-[#0c0c37] text-white"
-                  }
-                >
-                  {currentFieldIndex !== null
-                    ? activeSection === "post_conversation"
-                      ? "Update Extraction Field"
-                      : "Update Field"
-                    : activeSection === "post_conversation"
-                      ? "Add Extraction Field"
-                      : "Add Field"}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    setIsEditing(false);
-                    setCurrentFieldIndex(null);
-                  }}
-                  className="border-gray-200 text-gray-700 hover:bg-gray-50"
-                >
-                  Cancel
-                </Button>
-              </div>
-            </form>
-          </Form>
-        </div>
       )}
+
+      {/* Modal for adding/editing fields */}
+      <FormFieldModal
+        isOpen={isModalOpen}
+        onClose={() => {
+          setIsModalOpen(false);
+          setEditingField(null);
+        }}
+        agent={agent}
+        fieldSection={fieldSection}
+        editingField={editingField}
+        onSubmit={handleModalSubmit}
+      />
     </div>
   );
 };
