@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -103,13 +103,19 @@ const FieldsTabs = ({
 
 const AgentDetail = () => {
   const { id } = useParams<{ id: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [agent, setAgent] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<string>("build");
-  const [activeBuildTab, setActiveBuildTab] = useState<string>("behavior");
-  const [activeFieldTab, setActiveFieldTab] =
-    useState<string>("fields-in-chat");
+  
+  // Get current tabs from URL params with defaults
+  const currentTab = searchParams.get("tab") || "build";
+  const currentBuildTab = searchParams.get("buildTab") || "behavior";
+  const currentFieldTab = searchParams.get("fieldTab") || "fields-in-chat";
+  
+  const [activeTab, setActiveTab] = useState<string>(currentTab);
+  const [activeBuildTab, setActiveBuildTab] = useState<string>(currentBuildTab);
+  const [activeFieldTab, setActiveFieldTab] = useState<string>(currentFieldTab);
   const { organization, isAdmin, user } = useAuth();
   const { toast } = useToast();
   const [previewExpanded, setPreviewExpanded] = useState(false);
@@ -138,6 +144,19 @@ const AgentDetail = () => {
 
   // Publish modal state
   const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
+
+  // Sync state with URL changes
+  useEffect(() => {
+    setActiveTab(currentTab);
+  }, [currentTab]);
+
+  useEffect(() => {
+    setActiveBuildTab(currentBuildTab);
+  }, [currentBuildTab]);
+
+  useEffect(() => {
+    setActiveFieldTab(currentFieldTab);
+  }, [currentFieldTab]);
 
   // Auto-select first conversation when switching to chat tab, but don't override manual selections
   useEffect(() => {
@@ -278,22 +297,45 @@ const AgentDetail = () => {
 
   /* ----------------------- tab change logic ----------------------- */
 
+  // Helper function to update URL params
+  const updateUrlParams = (updates: Record<string, string>) => {
+    const newParams = new URLSearchParams(searchParams);
+    Object.entries(updates).forEach(([key, value]) => {
+      newParams.set(key, value);
+    });
+    setSearchParams(newParams);
+  };
+
+  const handleTabChange = (tab: string) => {
+    setActiveTab(tab);
+    updateUrlParams({ tab });
+  };
+
   const handleBuildTabChange = (tab: string) => {
     // If someone tries to navigate to the publish tab (which no longer exists), redirect to behavior
     if (tab === "publish") {
       setActiveBuildTab("behavior");
+      updateUrlParams({ buildTab: "behavior" });
       return;
     }
     
     if (tab === "form") {
       setActiveBuildTab("fields-in-chat");
       setActiveFieldTab("fields-in-chat");
+      updateUrlParams({ buildTab: "fields-in-chat", fieldTab: "fields-in-chat" });
     } else if (tab.startsWith("fields")) {
       setActiveBuildTab(tab);
       setActiveFieldTab(tab);
+      updateUrlParams({ buildTab: tab, fieldTab: tab });
     } else {
       setActiveBuildTab(tab);
+      updateUrlParams({ buildTab: tab });
     }
+  };
+
+  const handleFieldTabChange = (tab: string) => {
+    setActiveFieldTab(tab);
+    updateUrlParams({ fieldTab: tab });
   };
 
   /* ----------------------- avatar pulse css ----------------------- */
@@ -521,7 +563,7 @@ const AgentDetail = () => {
     <>
       <FieldsTabs
         activeFieldTab={activeFieldTab}
-        onTabChange={handleBuildTabChange}
+                        onTabChange={handleFieldTabChange}
       />
     </>
   );
@@ -868,7 +910,7 @@ const AgentDetail = () => {
             <div className="flex justify-center relative">
               <div className="flex space-x-8">
                 <button
-                  onClick={() => setActiveTab("build")}
+                  onClick={() => handleTabChange("build")}
                   className={`py-4 px-6 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
                     activeTab === "build"
                       ? "border-[#8aa3d9] text-[#8aa3d9]"
@@ -879,7 +921,7 @@ const AgentDetail = () => {
                   Build
                 </button>
                 <button
-                  onClick={() => setActiveTab("chat")}
+                  onClick={() => handleTabChange("chat")}
                   className={`py-4 px-6 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
                     activeTab === "chat"
                       ? "border-[#8aa3d9] text-[#8aa3d9]"
