@@ -11,6 +11,8 @@ import {
   PhoneCall,
   BellRing,
   MessageSquarePlus,
+  FolderOpen,
+  Send,
 } from "lucide-react";
 import SkillCard from "../skills/SkillCard";
 import { toast } from "sonner";
@@ -412,22 +414,20 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
           </div>
         </div>
 
-        {/* Talk to Human */}
-        {canHumanEscalation && (
-          <DisabledSkill
-            icon={<PhoneCall className="h-5 w-5" />}
-            title="Talk to Human"
-            subtitle="Allow users to request escalation to a human agent when they need additional assistance"
-            comingSoonMessage="Seamless handoff to human support coming soon"
-          />
-        )}
-
-        {/* Slack Notifications */}
+        {/* File Collection */}
         <DisabledSkill
-          icon={<BellRing className="h-5 w-5" />}
-          title="Slack Notifications"
-          subtitle="Get notified in Slack when users interact with your agent or require attention"
-          comingSoonMessage="Connect your Slack workspace for real-time notifications"
+          icon={<FolderOpen className="h-5 w-5" />}
+          title="File Collection"
+          subtitle="Allow users to upload and share files with your agent during conversations"
+          comingSoonMessage="File upload and sharing capabilities coming soon"
+        />
+
+        {/* Send Emails */}
+        <DisabledSkill
+          icon={<Send className="h-5 w-5" />}
+          title="Send Emails"
+          subtitle="Your agent can decide to send emails to your users or yourself based on conversation context"
+          comingSoonMessage="Smart email sending capabilities coming soon"
         />
 
         {/* Suggested Replies */}
@@ -444,22 +444,6 @@ const AgentSkillsTab = ({ agent, updateAgent }: AgentSkillsTabProps) => {
           title="Show Video"
           subtitle="Allow your agent to display relevant videos in responses"
           comingSoonMessage="Embed videos from YouTube and other platforms in agent responses"
-        />
-
-        {/* File Analysis */}
-        <DisabledSkill
-          icon={<FileText className="h-5 w-5" />}
-          title="File Analysis"
-          subtitle="Enable your agent to analyze uploaded documents and provide insights"
-          comingSoonMessage="Upload and analyze PDFs, spreadsheets, and other documents"
-        />
-
-        {/* Email Someone */}
-        <DisabledSkill
-          icon={<Mail className="h-5 w-5" />}
-          title="Email Someone"
-          subtitle="Let your agent send emails to contacts on your behalf"
-          comingSoonMessage="Send emails to contacts directly from conversations"
         />
       </div>
 
