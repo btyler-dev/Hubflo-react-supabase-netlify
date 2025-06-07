@@ -203,12 +203,12 @@ const WebSearchModal: React.FC<WebSearchModalProps> = ({
   return (
     <>
       <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-        <DialogContent className="sm:max-w-[600px] max-h-[85vh] flex flex-col">
-          <DialogHeader>
+        <DialogContent className="sm:max-w-[600px] h-[90vh] max-h-[90vh] flex flex-col">
+          <DialogHeader className="flex-shrink-0">
             <DialogTitle className="text-xl">Configure Web Search</DialogTitle>
           </DialogHeader>
           
-          <ScrollArea className="flex-1 pr-4 -mr-4">
+          <ScrollArea className="flex-1 pr-4 -mr-4 min-h-0">
             <div className="space-y-6 py-2">
               {/* Google Web Search Toggle */}
               <div className="flex flex-col space-y-4">
@@ -389,7 +389,7 @@ const WebSearchModal: React.FC<WebSearchModalProps> = ({
             </div>
           </ScrollArea>
           
-          <DialogFooter className="mt-6">
+          <DialogFooter className="flex-shrink-0 mt-6">
             <Button 
               variant="outline" 
               onClick={onClose}

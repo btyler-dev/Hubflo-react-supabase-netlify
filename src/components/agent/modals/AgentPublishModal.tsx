@@ -53,9 +53,9 @@ const AgentPublishModal: React.FC<AgentPublishModalProps> = ({
         </DialogHeader>
         <div className="mt-6">
           <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="link">With a link</TabsTrigger>
-              <TabsTrigger value="website">On your website</TabsTrigger>
+            <TabsList className="flex w-full">
+              <TabsTrigger value="link" className="flex-1">With a link</TabsTrigger>
+              <TabsTrigger value="website" className="flex-1">On your website</TabsTrigger>
             </TabsList>
 
             <TabsContent value="link" className="mt-6">

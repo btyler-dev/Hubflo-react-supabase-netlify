@@ -109,12 +109,12 @@ const AgentBehaviorTab = ({ agent, updateAgent }: AgentBehaviorTabProps) => {
         </CardContent>
       </Card>
 
-      {/* Conversation Starters Section */}
+      {/* Greeting & Closing Messages Section */}
       <Card className="border rounded-2xl">
         <CardContent className="p-5">
           <SectionHeader
             icon={<MessageSquareIcon className="h-5 w-5" />}
-            title="Conversation Starters"
+            title="Greeting & closing messages"
           />
 
           <AgentBasicSettingsForm
@@ -122,7 +122,7 @@ const AgentBehaviorTab = ({ agent, updateAgent }: AgentBehaviorTabProps) => {
             updateAgent={updateAgent}
             hideTitle={true}
             enableAutoSave={true}
-            showOnly={["welcome_message", "conversation_starters"]}
+            showOnly={["welcome_message", "conversation_starters", "thank_you_message"]}
           />
         </CardContent>
       </Card>

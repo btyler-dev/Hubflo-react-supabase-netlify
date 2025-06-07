@@ -27,7 +27,7 @@ const InstructionsTab = ({ form }: InstructionsTabProps) => {
               <FormControl>
                 <Textarea 
                   placeholder="Specific instructions for how the agent should respond"
-                  className="min-h-32"
+                  className="min-h-[160px]"
                   {...field}
                   value={field.value || ''}
                 />

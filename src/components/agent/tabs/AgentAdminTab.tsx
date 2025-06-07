@@ -26,17 +26,40 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Tables, TablesUpdate } from "@/types/database.types";
+// Note: Using simpler types since database.types.ts export may be unavailable
 import { Shield, Save } from "lucide-react";
 
-type Agent = Tables<"agents">;
-type Industry = Tables<"industries">;
-type Persona = Tables<"personas">;
+interface Agent {
+    id: string;
+    title?: string | null;
+    description?: string | null;
+    is_template?: boolean | null;
+    hidden_template_instructions?: string | null;
+    industry_id?: string | null;
+    persona_id?: string | null;
+    [key: string]: any;
+}
+
+interface Industry {
+    id: string;
+    name: string;
+    emoji?: string | null;
+}
+
+interface Persona {
+    id: string;
+    avatar_name: string | null;
+    type: string | null;
+}
 
 // Define the update data type for better type safety
-type AgentUpdateData = Pick<TablesUpdate<"agents">, 
-    "is_template" | "hidden_template_instructions" | "industry_id" | "persona_id"
->;
+type AgentUpdateData = Partial<{
+    is_template: boolean;
+    hidden_template_instructions: string | null;
+    industry_id: string | null;
+    persona_id: string | null;
+    description: string | null;
+}>;
 
 interface AgentAdminTabProps {
     agent: Agent;
@@ -49,6 +72,7 @@ const adminFormSchema = z.object({
     hidden_template_instructions: z.string().optional(),
     industry_id: z.string().optional(),
     persona_id: z.string().optional(),
+    description: z.string().optional(),
 });
 
 type AdminFormValues = z.infer<typeof adminFormSchema>;
@@ -67,6 +91,7 @@ const AgentAdminTab: React.FC<AgentAdminTabProps> = ({ agent, updateAgent }) => 
             hidden_template_instructions: agent.hidden_template_instructions || "",
             industry_id: agent.industry_id || "",
             persona_id: agent.persona_id || "",
+            description: agent.description || "",
         },
     });
 
@@ -115,6 +140,7 @@ const AgentAdminTab: React.FC<AgentAdminTabProps> = ({ agent, updateAgent }) => 
             hidden_template_instructions: agent.hidden_template_instructions || "",
             industry_id: agent.industry_id || "",
             persona_id: agent.persona_id || "",
+            description: agent.description || "",
         });
     }, [agent, form]);
 
@@ -126,6 +152,7 @@ const AgentAdminTab: React.FC<AgentAdminTabProps> = ({ agent, updateAgent }) => 
                 hidden_template_instructions: values.hidden_template_instructions || null,
                 industry_id: values.industry_id || null,
                 persona_id: values.persona_id || null,
+                description: values.description || null,
             };
 
             const success = await updateAgent(updateData);
@@ -203,6 +230,28 @@ const AgentAdminTab: React.FC<AgentAdminTabProps> = ({ agent, updateAgent }) => 
                                                 onCheckedChange={field.onChange}
                                             />
                                         </FormControl>
+                                    </FormItem>
+                                )}
+                            />
+
+                            {/* Description Field */}
+                            <FormField
+                                control={form.control}
+                                name="description"
+                                render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Description</FormLabel>
+                                        <FormControl>
+                                            <Textarea
+                                                placeholder="Agent description visible to users"
+                                                className="min-h-[100px]"
+                                                {...field}
+                                            />
+                                        </FormControl>
+                                        <FormDescription>
+                                            This description will be visible to users when they view or select this agent
+                                        </FormDescription>
+                                        <FormMessage />
                                     </FormItem>
                                 )}
                             />
