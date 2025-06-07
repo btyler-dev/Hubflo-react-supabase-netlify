@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Plus, RefreshCw, Search, Pencil, Trash2, Eye, Check, X, MoreHorizontal, Users } from "lucide-react";
+import { Plus, RefreshCw, Search, Pencil, Trash2, Eye, Check, X, MoreHorizontal, Users, ExternalLink } from "lucide-react";
 import MainLayout from "@/components/layout/MainLayout";
 import { SuperAdminLayout } from "@/components/super-admin/SuperAdminLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,8 +8,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { fetchTemplateAgents, clearTemplateCache } from "@/services/templateService";
-import { Tables } from "@/types/database.types";
+// Note: Database types import may be unavailable
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 import {
     Table,
     TableBody,
@@ -27,9 +28,28 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 
-type TemplateAgent = Tables<"agents"> & {
-    industries?: Tables<"industries"> | null;
-    personas?: Tables<"personas"> | null;
+type TemplateAgent = {
+    id: string;
+    title: string | null;
+    description: string | null;
+    organization_id: string;
+    is_template: boolean | null;
+    is_active: boolean | null;
+    created_at: string;
+    industries?: {
+        id: string;
+        name: string;
+        emoji: string | null;
+    } | null;
+    personas?: {
+        id: string;
+        avatar_name: string | null;
+        type: string | null;
+    } | null;
+    organizations?: {
+        id: string;
+        name: string;
+    } | null;
 };
 
 const TemplateManagerPage = () => {
@@ -38,8 +58,9 @@ const TemplateManagerPage = () => {
     const [isLoading, setIsLoading] = useState(true);
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [searchTerm, setSearchTerm] = useState("");
-    const [industries, setIndustries] = useState<Tables<"industries">[]>([]);
+    const [industries, setIndustries] = useState<{id: string; name: string; emoji: string | null; description?: string}[]>([]);
     const { toast } = useToast();
+    const { organization } = useAuth();
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -55,13 +76,14 @@ const TemplateManagerPage = () => {
             setIsLoading(true);
             console.log("Fetching template agents...");
 
-            // Fetch templates with industry and persona relationships
+            // Fetch templates with industry, persona, and organization relationships
             const { data, error } = await supabase
                 .from("agents")
                 .select(`
                     *,
                     industries (id, name, emoji),
-                    personas (id, avatar_name, type)
+                    personas (id, avatar_name, type),
+                    organizations (id, name)
                 `)
                 .eq("is_template", true)
                 .order("created_at", { ascending: false });
@@ -71,7 +93,8 @@ const TemplateManagerPage = () => {
             const templatesWithDefaults = (data || []).map((template: any) => ({
                 ...template,
                 industries: template.industries || null,
-                personas: template.personas || null
+                personas: template.personas || null,
+                organizations: template.organizations || null
             })) as TemplateAgent[];
 
             // Extract unique industries
@@ -172,6 +195,17 @@ const TemplateManagerPage = () => {
         // such as navigate("/super-admin/templates/create")
     };
 
+    const handleAgentNameClick = (template: TemplateAgent) => {
+        // Only redirect if the template belongs to the same organization as the current user
+        if (organization && template.organization_id === organization.id) {
+            navigate(`/agents/${template.id}`);
+        }
+    };
+
+    const isClickable = (template: TemplateAgent) => {
+        return organization && template.organization_id === organization.id;
+    };
+
     return (
         <MainLayout>
             <SuperAdminLayout
@@ -233,16 +267,17 @@ const TemplateManagerPage = () => {
                                 ) : (
                                     <div className="rounded-md border">
                                         <Table>
-                                            <TableHeader>
-                                                <TableRow>
-                                                    <TableHead>Name</TableHead>
-                                                    <TableHead>Persona</TableHead>
-                                                    <TableHead>Industry</TableHead>
-                                                    <TableHead>Created</TableHead>
-                                                    <TableHead>Status</TableHead>
-                                                    <TableHead className="text-right">Actions</TableHead>
-                                                </TableRow>
-                                            </TableHeader>
+                                                                                    <TableHeader>
+                                            <TableRow>
+                                                <TableHead>Name</TableHead>
+                                                <TableHead>Organization</TableHead>
+                                                <TableHead>Persona</TableHead>
+                                                <TableHead>Industry</TableHead>
+                                                <TableHead>Created</TableHead>
+                                                <TableHead>Status</TableHead>
+                                                <TableHead className="text-right">Actions</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
                                             <TableBody>
                                                 {filteredTemplates.map((template) => (
                                                     <TableRow key={template.id}>
@@ -252,12 +287,27 @@ const TemplateManagerPage = () => {
                                                                     <Users className="h-4 w-4 text-primary" />
                                                                 </div>
                                                                 <div>
-                                                                    <div className="font-medium">{template.title}</div>
+                                                                    <div 
+                                                                        className={`font-medium ${isClickable(template) ? 'text-primary cursor-pointer hover:underline flex items-center gap-1' : ''}`}
+                                                                        onClick={() => handleAgentNameClick(template)}
+                                                                    >
+                                                                        {template.title}
+                                                                        {isClickable(template) && <ExternalLink className="h-3 w-3" />}
+                                                                    </div>
                                                                     <div className="text-xs text-muted-foreground truncate max-w-[300px]">
                                                                         {template.description || "No description"}
                                                                     </div>
                                                                 </div>
                                                             </div>
+                                                        </TableCell>
+                                                        <TableCell>
+                                                            {template.organizations ? (
+                                                                <Badge variant="outline" className="bg-gray-50 text-gray-700">
+                                                                    {template.organizations.name}
+                                                                </Badge>
+                                                            ) : (
+                                                                <Badge variant="secondary">Unknown Organization</Badge>
+                                                            )}
                                                         </TableCell>
                                                         <TableCell>
                                                             {template.personas ? (
