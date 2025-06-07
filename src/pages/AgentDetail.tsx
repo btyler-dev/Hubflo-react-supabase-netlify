@@ -37,6 +37,7 @@ import {
   Mail,
   Heart,
   Plus,
+  BellRing,
 } from "lucide-react";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
@@ -50,6 +51,7 @@ import ImageLibraryPicker from "@/components/common/ImageLibraryPicker";
 import AgentSkillsTab from "@/components/agent/tabs/AgentSkillsTab";
 import AgentKnowledgeTab from "@/components/agent/tabs/AgentKnowledgeTab";
 import AgentInternalChatTab from "@/components/agent/tabs/AgentInternalChatTab";
+import AgentNotificationsTab from "@/components/agent/tabs/AgentNotificationsTab";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { formatDistanceToNow } from "date-fns";
 
@@ -650,6 +652,7 @@ const AgentDetail = () => {
             {/* Build Tabs - Vertical Layout */}
             {activeTab === "build" && (
               <nav className="space-y-1">
+                {/* Main Section */}
                 <button
                   onClick={() => handleBuildTabChange("behavior")}
                   className={`w-full text-left px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 flex items-center gap-3 ${
@@ -695,17 +698,6 @@ const AgentDetail = () => {
                   Splash page
                 </button>
                 <button
-                  onClick={() => handleBuildTabChange("personality")}
-                  className={`w-full text-left px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 flex items-center gap-3 ${
-                    activeBuildTab === "personality"
-                      ? "bg-[#8aa3d9] text-white"
-                      : "text-gray-700 hover:text-[#8aa3d9] hover:bg-[#8aa3d9] hover:bg-opacity-5"
-                  }`}
-                >
-                  <User className="h-4 w-4" />
-                  Personality
-                </button>
-                <button
                   onClick={() => handleBuildTabChange("knowledge")}
                   className={`w-full text-left px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 flex items-center gap-3 ${
                     activeBuildTab === "knowledge"
@@ -727,19 +719,50 @@ const AgentDetail = () => {
                   <Mail className="h-4 w-4" />
                   Post chat
                 </button>
-                {isAdmin && (
-                  <button
-                    onClick={() => handleBuildTabChange("admin")}
-                    className={`w-full text-left px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 flex items-center gap-3 ${
-                      activeBuildTab === "admin"
-                        ? "bg-[#8aa3d9] text-white"
-                        : "text-gray-700 hover:text-[#8aa3d9] hover:bg-[#8aa3d9] hover:bg-opacity-5"
-                    }`}
-                  >
-                    <Shield className="h-4 w-4" />
-                    Admin
-                  </button>
-                )}
+
+                {/* Advanced Section */}
+                <div className="pt-6">
+                  <h3 className="text-xs font-medium text-gray-500 uppercase tracking-wider px-3 mb-3">
+                    ADVANCED
+                  </h3>
+                  <div className="space-y-1">
+                    <button
+                      onClick={() => handleBuildTabChange("personality")}
+                      className={`w-full text-left px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 flex items-center gap-3 ${
+                        activeBuildTab === "personality"
+                          ? "bg-[#8aa3d9] text-white"
+                          : "text-gray-700 hover:text-[#8aa3d9] hover:bg-[#8aa3d9] hover:bg-opacity-5"
+                      }`}
+                    >
+                      <User className="h-4 w-4" />
+                      Personality
+                    </button>
+                    <button
+                      onClick={() => handleBuildTabChange("notifications")}
+                      className={`w-full text-left px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 flex items-center gap-3 ${
+                        activeBuildTab === "notifications"
+                          ? "bg-[#8aa3d9] text-white"
+                          : "text-gray-700 hover:text-[#8aa3d9] hover:bg-[#8aa3d9] hover:bg-opacity-5"
+                      }`}
+                    >
+                      <BellRing className="h-4 w-4" />
+                      Notifications
+                    </button>
+                    {isAdmin && (
+                      <button
+                        onClick={() => handleBuildTabChange("admin")}
+                        className={`w-full text-left px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 flex items-center gap-3 ${
+                          activeBuildTab === "admin"
+                            ? "bg-[#8aa3d9] text-white"
+                            : "text-gray-700 hover:text-[#8aa3d9] hover:bg-[#8aa3d9] hover:bg-opacity-5"
+                        }`}
+                      >
+                        <Shield className="h-4 w-4" />
+                        Admin
+                      </button>
+                    )}
+                  </div>
+                </div>
               </nav>
             )}
 
@@ -963,6 +986,11 @@ const AgentDetail = () => {
                   {/* POST CHAT ------------------------------------------------ */}
                   <TabsContent value="post-chat" className="h-full w-full mt-0">
                     <AgentPostChatTab agent={agent} updateAgent={updateAgent} />
+                  </TabsContent>
+
+                  {/* NOTIFICATIONS TAB ---------------------------------------- */}
+                  <TabsContent value="notifications" className="h-full w-full mt-0">
+                    <AgentNotificationsTab agent={agent} updateAgent={updateAgent} />
                   </TabsContent>
 
                   {/* ADMIN TAB - Only show for super admins ------------------ */}
