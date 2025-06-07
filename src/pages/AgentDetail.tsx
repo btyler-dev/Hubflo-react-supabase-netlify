@@ -940,13 +940,21 @@ const AgentDetail = () => {
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <Button
-                        onClick={() => {
-                          const agentUrl = `${window.location.origin}/agent/${agent.slug}`;
-                          navigator.clipboard.writeText(agentUrl);
-                          toast({
-                            title: "Link copied",
-                            description: "Agent link has been copied to clipboard",
-                          });
+                        onClick={async () => {
+                          const agentUrl = `${window.location.origin}/chat/${agent.public_id}`;
+                          try {
+                            await navigator.clipboard.writeText(agentUrl);
+                            toast({
+                              title: "Link copied",
+                              description: "Agent link has been copied to clipboard",
+                            });
+                          } catch (err) {
+                            toast({
+                              variant: "destructive",
+                              title: "Copy failed",
+                              description: "Unable to access clipboard",
+                            });
+                          }
                         }}
                         variant="ghost"
                         size="sm"
@@ -965,7 +973,7 @@ const AgentDetail = () => {
                     <TooltipTrigger asChild>
                       <Button
                         onClick={() => {
-                          const agentUrl = `${window.location.origin}/agent/${agent.slug}`;
+                          const agentUrl = `${window.location.origin}/chat/${agent.public_id}`;
                           window.open(agentUrl, '_blank');
                         }}
                         variant="ghost"
