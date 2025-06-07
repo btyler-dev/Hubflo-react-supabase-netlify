@@ -259,62 +259,89 @@ const PersonaSelectionStep = ({
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
         </div>
       ) : (
-        <div className="relative">
-          <button
-            className="absolute left-0 top-1/2 transform -translate-y-1/2 bg-white shadow-lg rounded-full p-2 z-10 hidden sm:block"
+        <div className="relative w-full pb-2">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="absolute left-0 top-1/2 -translate-y-1/2 z-20 bg-white/80 hover:bg-white shadow-sm rounded-full h-10 w-10 p-2 hidden sm:flex"
             onClick={() => scroll("left")}
           >
-            <ChevronLeft className="h-5 w-5" />
-          </button>
-          <button
-            className="absolute right-0 top-1/2 transform -translate-y-1/2 bg-white shadow-lg rounded-full p-2 z-10 hidden sm:block"
-            onClick={() => scroll("right")}
-          >
-            <ChevronRight className="h-5 w-5" />
-          </button>
+            <ChevronLeft className="h-6 w-6" />
+          </Button>
+
           <div
             ref={scrollRef}
-            className="flex gap-4 overflow-x-auto pb-4 scrollbar-hide sm:px-12"
-            style={{ scrollSnapType: "x mandatory" }}
+            className="flex overflow-x-auto pb-6 pt-2 snap-x snap-mandatory space-x-5 no-scrollbar px-3 sm:px-10 justify-center sm:justify-start"
           >
             {personas.map((persona) => (
               <div
                 key={persona.id}
-                className={`flex-shrink-0 w-72 p-6 rounded-xl border-2 cursor-pointer transition-all hover:shadow-lg ${
+                className={`snap-center flex-shrink-0 w-[220px] sm:w-[230px] h-[320px] rounded-xl persona-card-shadow transition-all duration-300 cursor-pointer 
+                ${
                   selectedPersona?.id === persona.id
-                    ? "border-[#ecb22d] bg-[#ecb22d]/10"
-                    : "border-gray-200 hover:border-gray-300"
-                }`}
-                style={{ scrollSnapAlign: "start" }}
+                    ? "ring-4 ring-white shadow-xl scale-105 z-10"
+                    : "hover:shadow-xl hover:scale-102"
+                } ${getPersonaColor(persona)}`}
                 onClick={() => handleSelect(persona)}
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    handleSelect(persona);
+                    e.preventDefault();
+                  }
+                }}
               >
-                <div className="text-center">
-                  <div
-                    className={`w-20 h-20 rounded-full mx-auto mb-4 flex items-center justify-center text-white text-2xl font-bold ${getPersonaColor(
-                      persona
-                    )}`}
-                  >
-                    {persona.id === "custom" 
-                      ? "✨" 
-                      : persona.id === "more_templates" 
-                        ? "📁" 
-                        : persona.type?.[0] || "🤖"}
+                {selectedPersona?.id === persona.id && (
+                  <div className="absolute top-3 right-3 z-10">
+                    <CheckCircle className="h-6 w-6 text-white fill-white drop-shadow-md" />
                   </div>
-                  <h3 className="text-lg font-semibold mb-2">
-                    {persona.avatar_name || persona.type}
-                  </h3>
-                  <p className="text-gray-600 text-sm mb-3">
-                    {persona.catch_phrase || persona.internal_description}
-                  </p>
-                  <div className="text-xs text-gray-500 uppercase font-medium">
-                    {persona.id === "custom" ? "CUSTOM BUILD" 
-                     : persona.id === "more_templates" ? "BROWSE ALL" 
-                     : persona.type}
+                )}
+
+                <div className="flex flex-col h-full relative overflow-hidden">
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-70" />
+                  {/* avatar */}
+                  <div className="flex justify-center items-center pt-6 pb-3 relative z-10">
+                    {persona.avatar_image_url ? (
+                      <div className="w-32 h-32 rounded-full border-4 border-white/90 shadow-lg overflow-hidden bg-white/10">
+                        <img
+                          src={persona.avatar_image_url}
+                          alt={persona.avatar_name || "Persona"}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    ) : (
+                      <div className="w-32 h-32 rounded-full bg-white/20 flex items-center justify-center text-white text-3xl font-bold border-4 border-white/90 shadow-lg">
+                        {persona.id === "custom" 
+                          ? "✨" 
+                          : persona.id === "more_templates" 
+                            ? "📁" 
+                            : persona.avatar_name?.substring(0, 2).toUpperCase() || "P"}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="px-5 text-white z-10 text-center mt-2">
+                    <h3 className="text-2xl font-bold drop-shadow-sm mb-1">
+                      {persona.avatar_name}
+                    </h3>
+                    <p className="text-white/90 text-sm mb-2">{persona.type}</p>
+                    <p className="text-white/80 text-xs italic line-clamp-3">
+                      "{persona.catch_phrase}"
+                    </p>
                   </div>
                 </div>
               </div>
             ))}
           </div>
+
+          <Button
+            variant="ghost"
+            size="icon"
+            className="absolute right-0 top-1/2 -translate-y-1/2 z-20 bg-white/80 hover:bg-white shadow-sm rounded-full h-10 w-10 p-2 hidden sm:flex"
+            onClick={() => scroll("right")}
+          >
+            <ChevronRight className="h-6 w-6" />
+          </Button>
         </div>
       )}
     </div>
@@ -451,14 +478,13 @@ const TemplateSelectionStep = ({
                 >
                   <div className="flex items-start gap-3">
                     <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-sm font-bold">
-                      {t.industries?.emoji || "🤖"}
+                      🤖
                     </div>
                     <div className="flex-1">
                       <h3 className="text-base font-semibold mb-1">{t.title}</h3>
                       <p className="text-gray-600 text-sm mb-2 line-clamp-2">
                         {t.description || "No description"}
                       </p>
-                      <div className="text-xs text-gray-500">{t.industries?.name || "Other"}</div>
                     </div>
                   </div>
                 </div>
