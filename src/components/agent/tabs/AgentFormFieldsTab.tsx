@@ -538,10 +538,10 @@ const AgentFormFieldsTab = ({
         const index = updated.findIndex(f => f.id === editingField.id);
         if (index !== -1) {
           updated[index] = {
-            ...returnedField,
-            fieldType: data.fieldType,
-            options: opts,
-          };
+          ...returnedField,
+          fieldType: data.fieldType,
+          options: opts,
+        };
         }
       } else {
         // Add new field
@@ -571,17 +571,79 @@ const AgentFormFieldsTab = ({
     description?: string;
   }
 
-  const conversationSummaryField: DefaultField = {
-    id: "default-summary",
-    title: "Conversation Summary",
-    fieldType: "text",
-    icon: <Wand2 className="h-4 w-4 mr-2 text-purple-500" />,
-    is_required: true,
-    isSystem: true,
-    isDefault: true,
-    description:
-      "By default, your agent will provide you with a summary of all conversations.",
-  };
+  // Default system fields that are automatically extracted
+  const systemAnalyticsFields: DefaultField[] = [
+    {
+      id: "default-user-type",
+      title: "User Type",
+      fieldType: "text",
+      icon: <User className="h-4 w-4 text-purple-500" />,
+      is_required: true,
+      isSystem: true,
+      isDefault: true,
+      description: "Automatically identifies if the user is a lead, client, or unknown based on conversation context.",
+    },
+    {
+      id: "default-intent",
+      title: "Intent",
+      fieldType: "text", 
+      icon: <Wand2 className="h-4 w-4 text-purple-500" />,
+      is_required: true,
+      isSystem: true,
+      isDefault: true,
+      description: "Identifies the primary goal or purpose of the user (e.g., seeking pricing, reporting issue, requesting demo).",
+    },
+    {
+      id: "default-priority",
+      title: "Priority",
+      fieldType: "text",
+      icon: <Wand2 className="h-4 w-4 text-purple-500" />,
+      is_required: true,
+      isSystem: true,
+      isDefault: true,
+      description: "Assesses conversation urgency: low (general inquiries), medium (standard requests), high (sales opportunities), urgent (critical issues).",
+    },
+    {
+      id: "default-summary",
+      title: "Conversation Summary",
+      fieldType: "text",
+      icon: <Wand2 className="h-4 w-4 text-purple-500" />,
+      is_required: true,
+      isSystem: true,
+      isDefault: true,
+      description: "Provides a concise summary of key conversation content, including specific facts and requirements mentioned.",
+    },
+    {
+      id: "default-sentiment",
+      title: "Sentiment",
+      fieldType: "text",
+      icon: <Wand2 className="h-4 w-4 text-purple-500" />,
+      is_required: true,
+      isSystem: true,
+      isDefault: true,
+      description: "Analyzes the user's emotional tone: positive (satisfied), neutral (professional), negative (frustrated), or unknown.",
+    },
+    {
+      id: "default-next-steps",
+      title: "Next Steps",
+      fieldType: "text",
+      icon: <Wand2 className="h-4 w-4 text-purple-500" />,
+      is_required: true,
+      isSystem: true,
+      isDefault: true,
+      description: "Suggests specific actionable next steps for follow-up (e.g., 'Schedule demo call', 'Send pricing proposal').",
+    },
+    {
+      id: "default-tags",
+      title: "Tags/Topics",
+      fieldType: "text",
+      icon: <Wand2 className="h-4 w-4 text-purple-500" />,
+      is_required: true,
+      isSystem: true,
+      isDefault: true,
+      description: "Identifies relevant business tags for categorization (e.g., pricing, demo, support, billing) to help organize conversations.",
+    },
+  ];
 
   /* ----------------------- filtered list ----------------------- */
 
@@ -719,41 +781,62 @@ const AgentFormFieldsTab = ({
           {/* POST-CONVERSATION TAB --------------------------------------- */}
           {fieldSection === "post_conversation" && (
             <div>
-              <div className="mb-4">
-                <FieldCard field={conversationSummaryField} isSystemField />
-              </div>
-              {filteredFields.length ? (
+              {/* System Analytics Fields */}
+              <div className="mb-6">
+                <div className="mb-4">
+                  <h3 className="text-lg font-medium text-gray-900 mb-2">System Analytics Fields</h3>
+                  <p className="text-sm text-gray-600 mb-4">
+                    These fields are automatically extracted from every conversation using AI analysis. No configuration needed.
+                  </p>
+                </div>
                 <div className="grid gap-3">
-                  {filteredFields.map((f, i) => (
-                    <FieldCard
-                      key={f.id}
-                      field={f}
-                      index={i}
-                      onEdit={handleEditField}
-                      onMoveUp={(idx) => moveField(idx, "up")}
-                      onMoveDown={(idx) => moveField(idx, "down")}
-                      onDelete={handleDeleteField}
-                      totalFields={filteredFields.length}
-                    />
+                  {systemAnalyticsFields.map((field) => (
+                    <FieldCard key={field.id} field={field} isSystemField />
                   ))}
                 </div>
-              ) : (
-                <EmptyStateBlock
-                  icon={<Wand2 className="h-8 w-8 text-purple-600" />}
-                  title="No additional extraction fields defined"
-                  description="Define additional fields to extract from conversations after they end."
-                  buttonText="Add Extraction Field"
-                  buttonColor="bg-purple-600 hover:bg-purple-700"
-                  onAdd={handleAddField}
-                />
-              )}
-              {filteredFields.length > 0 && (
-                <AddFieldButton
-                  buttonText="Add New Extraction Field"
-                  buttonColor="bg-purple-600 hover:bg-purple-700"
-                  onAdd={handleAddField}
-                />
-              )}
+              </div>
+
+              {/* Custom Extraction Fields */}
+              <div>
+                <div className="mb-4">
+                  <h3 className="text-lg font-medium text-gray-900 mb-2">Custom Extraction Fields</h3>
+                  <p className="text-sm text-gray-600 mb-4">
+                    Define additional business-specific fields to extract from conversations using AI.
+                  </p>
+                </div>
+                {filteredFields.length ? (
+                  <div className="grid gap-3">
+                    {filteredFields.map((f, i) => (
+                      <FieldCard
+                        key={f.id}
+                        field={f}
+                        index={i}
+                        onEdit={handleEditField}
+                        onMoveUp={(idx) => moveField(idx, "up")}
+                        onMoveDown={(idx) => moveField(idx, "down")}
+                        onDelete={handleDeleteField}
+                        totalFields={filteredFields.length}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <EmptyStateBlock
+                    icon={<Wand2 className="h-8 w-8 text-purple-600" />}
+                    title="No custom extraction fields defined"
+                    description="Define additional fields to extract specific business information from conversations."
+                    buttonText="Add Custom Extraction Field"
+                    buttonColor="bg-purple-600 hover:bg-purple-700"
+                    onAdd={handleAddField}
+                  />
+                )}
+                {filteredFields.length > 0 && (
+                  <AddFieldButton
+                    buttonText="Add New Custom Extraction Field"
+                    buttonColor="bg-purple-600 hover:bg-purple-700"
+                    onAdd={handleAddField}
+                  />
+                )}
+              </div>
             </div>
           )}
         </div>
@@ -765,7 +848,7 @@ const AgentFormFieldsTab = ({
         onClose={() => {
           setIsModalOpen(false);
           setEditingField(null);
-        }}
+                          }}
         agent={agent}
         fieldSection={fieldSection}
         editingField={editingField}
