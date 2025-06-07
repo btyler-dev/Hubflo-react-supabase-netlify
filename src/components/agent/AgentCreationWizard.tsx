@@ -159,10 +159,10 @@ const PersonaSelectionStep = ({
   const moreTemplatesPersona: Persona = {
     id: "more_templates",
     avatar_image_url: null,
-    avatar_name: "More templates",
+    avatar_name: "Explore more templates",
     internal_description: "Browse all available templates without persona filtering",
-    type: "Browse",
-    catch_phrase: "Explore our complete template library",
+    type: null,
+    catch_phrase: null,
     client_facing_description: "Access all templates across different personas and industries",
     organization_id: null,
     created_by: null,
@@ -173,10 +173,10 @@ const PersonaSelectionStep = ({
   const customPersona: Persona = {
     id: "custom",
     avatar_image_url: null,
-    avatar_name: "Create from scratch",
+    avatar_name: "Start from scratch",
     internal_description: "Create a fully custom agent from scratch",
-    type: "Custom",
-    catch_phrase: "Build your perfect agent tailored to your needs",
+    type: null,
+    catch_phrase: null,
     client_facing_description:
       "A custom AI agent designed specifically for your business requirements",
     organization_id: null,
@@ -271,12 +271,12 @@ const PersonaSelectionStep = ({
 
           <div
             ref={scrollRef}
-            className="flex overflow-x-auto pb-6 pt-2 snap-x snap-mandatory space-x-5 no-scrollbar px-3 sm:px-10 justify-center sm:justify-start"
+            className="flex overflow-x-auto pt-2 snap-x snap-mandatory space-x-5 no-scrollbar px-3 sm:px-10 justify-center sm:justify-start"
           >
             {personas.map((persona) => (
               <div
                 key={persona.id}
-                className={`snap-center flex-shrink-0 w-[220px] sm:w-[230px] h-[320px] rounded-xl persona-card-shadow transition-all duration-300 cursor-pointer 
+                className={`snap-center flex-shrink-0 w-[220px] sm:w-[230px] h-[320px] rounded-xl transition-all duration-300 cursor-pointer 
                 ${
                   selectedPersona?.id === persona.id
                     ? "ring-4 ring-white shadow-xl scale-105 z-10"
@@ -297,8 +297,8 @@ const PersonaSelectionStep = ({
                   </div>
                 )}
 
-                <div className="flex flex-col h-full relative overflow-hidden">
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-70" />
+                <div className="flex flex-col h-full relative overflow-hidden rounded-xl">
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent opacity-60 rounded-xl" />
                   {/* avatar */}
                   <div className="flex justify-center items-center pt-6 pb-3 relative z-10">
                     {persona.avatar_image_url ? (
@@ -324,10 +324,12 @@ const PersonaSelectionStep = ({
                     <h3 className="text-2xl font-bold drop-shadow-sm mb-1">
                       {persona.avatar_name}
                     </h3>
-                    <p className="text-white/90 text-sm mb-2">{persona.type}</p>
-                    <p className="text-white/80 text-xs italic line-clamp-3">
-                      "{persona.catch_phrase}"
-                    </p>
+                    <p className="text-white/90 text-sm mb-3">{persona.type}</p>
+                    {persona.catch_phrase && (
+                      <p className="text-white/80 text-sm italic line-clamp-3">
+                        "{persona.catch_phrase}"
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>
@@ -408,7 +410,7 @@ const TemplateSelectionStep = ({
 
   const getStepTitle = () => {
     if (selectedPersona?.id === "more_templates") {
-      return "Browse All Templates";
+      return "Additional Templates";
     }
     if (selectedPersona?.id === "custom") {
       return "Choose a Template";
@@ -418,7 +420,7 @@ const TemplateSelectionStep = ({
 
   const getStepDescription = () => {
     if (selectedPersona?.id === "more_templates") {
-      return "All available templates, organized by your industry first.";
+      return "Additional available templates, organized by your industry first.";
     }
     if (selectedPersona?.id === "custom") {
       return "Select a template to start from, or build completely from scratch.";
@@ -476,16 +478,11 @@ const TemplateSelectionStep = ({
                   }`}
                   onClick={() => select(t)}
                 >
-                  <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-sm font-bold">
-                      🤖
-                    </div>
-                    <div className="flex-1">
-                      <h3 className="text-base font-semibold mb-1">{t.title}</h3>
-                      <p className="text-gray-600 text-sm mb-2 line-clamp-2">
-                        {t.description || "No description"}
-                      </p>
-                    </div>
+                  <div>
+                    <h3 className="text-base font-semibold mb-2">{t.title}</h3>
+                    <p className="text-gray-600 text-sm line-clamp-3">
+                      {t.description || "No description"}
+                    </p>
                   </div>
                 </div>
               ))}
@@ -494,7 +491,7 @@ const TemplateSelectionStep = ({
             <div className="text-center py-8">
               <p className="text-gray-600 mb-4">
                 {selectedPersona?.id === "more_templates" 
-                  ? "No templates available without persona assignments."
+                  ? "No additional templates available without persona assignments."
                   : "No templates found for this persona and industry."}
               </p>
               {selectedPersona?.id === "custom" && (
