@@ -663,10 +663,12 @@ const AgentFormFieldsTab = ({
         </div>
       ) : (
         <div className="space-y-6">
-          {/* Info banner (always visible) */}
+          {/* Info banner (conditional based on section) */}
           <InfoBanner>
-            Fields can be collected by the AI during a conversation with a user.
-            The AI will ask for these fields to gather information.
+            {fieldSection === "post_conversation" 
+              ? "Your agent automatically extracts standard conversation analytics (shown below). Add custom business-specific fields that your agent can extract from conversations without explicitly asking users for this information."
+              : "Fields can be collected by the AI during a conversation with a user. The AI will ask for these fields to gather information."
+            }
           </InfoBanner>
 
           {/* PRE-CHAT TAB -------------------------------------------------- */}
@@ -800,9 +802,6 @@ const AgentFormFieldsTab = ({
               <div>
                 <div className="mb-4">
                   <h3 className="text-lg font-medium text-gray-900 mb-2">Custom Extraction Fields</h3>
-                  <p className="text-sm text-gray-600 mb-4">
-                    Your agent automatically extracts standard conversation analytics (shown above). Add custom business-specific fields here that your agent can extract from conversations without explicitly asking users for this information.
-                  </p>
                 </div>
                 {filteredFields.length ? (
                   <div className="grid gap-3">
