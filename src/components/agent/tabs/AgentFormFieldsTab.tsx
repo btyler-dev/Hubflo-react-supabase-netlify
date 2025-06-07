@@ -33,7 +33,6 @@ type DbFormField = Tables<"form_fields">;
 
 interface FormField extends DbFormField {
   fieldType?: string;
-  field_type?: string;
 }
 
 interface SystemField {
@@ -540,10 +539,10 @@ const AgentFormFieldsTab = ({
         const index = updated.findIndex(f => f.id === editingField.id);
         if (index !== -1) {
           updated[index] = {
-          ...returnedField,
-          fieldType: data.fieldType,
-          options: opts,
-        };
+            ...returnedField,
+            fieldType: data.fieldType,
+            options: opts,
+          };
         }
       } else {
         // Add new field

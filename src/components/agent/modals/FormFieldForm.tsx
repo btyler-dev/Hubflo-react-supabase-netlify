@@ -27,20 +27,18 @@ type DbFormField = Tables<"form_fields">;
 
 interface FormField extends DbFormField {
   fieldType?: string;
-  field_type?: string;
 }
 
-const formFieldSchema = z.object({
-  title: z.string().min(1, "Field title is required"),
-  fieldType: z.string().min(1, "Field type is required"),
-  instructions: z.string().optional(),
-  is_required: z.boolean().default(false),
-  options: z.string().optional(),
-  position: z.number().optional(),
-  field_type: z.string().default("in_conversation"),
-});
+export interface FormFieldValues {
+  title: string;
+  fieldType: string;
+  instructions?: string;
+  is_required: boolean;
+  options?: string;
+  position?: number;
+  field_type: string;
+}
 
-export type FormFieldValues = z.infer<typeof formFieldSchema>;
 type FieldSection = "in_conversation" | "post_conversation" | "pre-session";
 
 interface FormFieldFormProps {
@@ -68,7 +66,15 @@ const FormFieldForm: React.FC<FormFieldFormProps> = ({
   const [isLoading, setIsLoading] = useState(false);
 
   const form = useForm<FormFieldValues>({
-    resolver: zodResolver(formFieldSchema),
+    resolver: zodResolver(z.object({
+      title: z.string().min(1, "Field title is required"),
+      fieldType: z.string().min(1, "Field type is required"),
+      instructions: z.string().optional(),
+      is_required: z.boolean().default(false),
+      options: z.string().optional(),
+      position: z.number().optional(),
+      field_type: z.string().default("in_conversation"),
+    })),
     defaultValues: {
       title: "",
       fieldType: "text",
@@ -83,12 +89,16 @@ const FormFieldForm: React.FC<FormFieldFormProps> = ({
   // Set form values when editing a field
   useEffect(() => {
     if (editingField) {
+      const optionsValue = Array.isArray(editingField.options) 
+        ? editingField.options.join('\n') 
+        : editingField.options || '';
+        
       form.reset({
         title: editingField.title || "",
         fieldType: editingField.fieldType || editingField.field_type || "text",
         instructions: editingField.instructions || "",
         is_required: editingField.is_required || false,
-        options: editingField.options || "",
+        options: optionsValue,
         position: editingField.position || 0,
         field_type: fieldSection,
       });
@@ -244,7 +254,7 @@ const FormFieldForm: React.FC<FormFieldFormProps> = ({
                   <input
                     type="checkbox"
                     checked={field.value}
-                    onChange={field.onChange}
+                    onChange={(e) => field.onChange(e.target.checked)}
                     className="mt-1 h-4 w-4 rounded border-gray-300 text-[#8aa3d9] focus:ring-2 focus:ring-[rgba(138,163,217,0.5)]"
                   />
                 </FormControl>

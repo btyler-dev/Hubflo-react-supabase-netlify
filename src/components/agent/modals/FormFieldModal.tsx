@@ -14,7 +14,6 @@ type DbFormField = Tables<"form_fields">;
 
 interface FormField extends DbFormField {
   fieldType?: string;
-  field_type?: string;
 }
 
 export interface FormFieldValues {
@@ -55,12 +54,17 @@ const FormFieldModal: React.FC<FormFieldModalProps> = ({
   };
 
   const handleSubmit = async (values: FormFieldValues) => {
-    await onSubmit(values, editingField?.id || null);
-    onClose();
+    try {
+      await onSubmit(values, editingField?.id || null);
+      onClose();
+    } catch (error) {
+      // Don't close modal on error, let the form handle error display
+      console.error('Form submission error:', error);
+    }
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-[600px] my-8 max-h-[calc(100vh-4rem)] flex flex-col p-0">
         <div className="flex-shrink-0 p-6 pb-4">
           <DialogHeader>
