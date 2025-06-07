@@ -38,6 +38,8 @@ import {
   Heart,
   Plus,
   BellRing,
+  Copy,
+  ExternalLink,
 } from "lucide-react";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
@@ -47,6 +49,12 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import ImageLibraryPicker from "@/components/common/ImageLibraryPicker";
 import AgentSkillsTab from "@/components/agent/tabs/AgentSkillsTab";
 import AgentKnowledgeTab from "@/components/agent/tabs/AgentKnowledgeTab";
@@ -525,7 +533,7 @@ const AgentDetail = () => {
       <div className="w-full flex flex-1 bg-white min-h-0">
         {/* Left Sidebar */}
         <div className="w-64 bg-[#fafbfc] border-r border-gray-200 flex flex-col">
-          <div className="p-4 space-y-6">
+          <div className="p-4 space-y-6 pt-12">
             {/* Avatar */}
             <div className="flex justify-center">
               <div className="relative group">
@@ -583,39 +591,15 @@ const AgentDetail = () => {
               </div>
             </div>
 
-            {/* Title & Name */}
+            {/* Agent Name & Title */}
             <div className="text-center space-y-1">
-              {/* Title - Primary (Test knowledge) */}
-              {isEditingTitle ? (
-                <div className="flex items-center space-x-2">
-                  <Input
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    className="text-center text-[22px] font-semibold h-9"
-                    onBlur={handleTitleSave}
-                    onKeyDown={(e) => e.key === "Enter" && handleTitleSave()}
-                    autoFocus
-                  />
-                  <Button size="sm" variant="ghost" onClick={handleTitleSave}>
-                    <Check className="h-4 w-4" />
-                  </Button>
-                </div>
-              ) : (
-                <div className="group cursor-pointer" onClick={handleTitleEdit}>
-                  <h1 className="text-[22px] font-semibold text-gray-900 group-hover:text-gray-700 flex items-center justify-center gap-1">
-                    {agent.title || "Untitled Agent"}
-                    <Edit className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
-                  </h1>
-                </div>
-              )}
-
-              {/* Agent Name - Secondary (Lexi) */}
+              {/* Agent Name - Primary (Lexi) */}
               {isEditingName ? (
                 <div className="flex items-center space-x-2">
                   <Input
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="text-center text-base h-8"
+                    className="text-center text-[22px] font-semibold h-9"
                     onBlur={handleNameSave}
                     onKeyDown={(e) => e.key === "Enter" && handleNameSave()}
                     autoFocus
@@ -626,8 +610,32 @@ const AgentDetail = () => {
                 </div>
               ) : (
                 <div className="group cursor-pointer" onClick={handleNameEdit}>
-                  <p className="text-base text-gray-600 group-hover:text-gray-500 flex items-center justify-center gap-1">
+                  <h1 className="text-[22px] font-semibold text-gray-900 group-hover:text-gray-700 flex items-center justify-center gap-1">
                     {agent.agent_name || "Agent Name"}
+                    <Edit className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  </h1>
+                </div>
+              )}
+
+              {/* Title - Secondary (Test knowledge) */}
+              {isEditingTitle ? (
+                <div className="flex items-center space-x-2">
+                  <Input
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    className="text-center text-base h-8 text-gray-500"
+                    onBlur={handleTitleSave}
+                    onKeyDown={(e) => e.key === "Enter" && handleTitleSave()}
+                    autoFocus
+                  />
+                  <Button size="sm" variant="ghost" onClick={handleTitleSave}>
+                    <Check className="h-4 w-4" />
+                  </Button>
+                </div>
+              ) : (
+                <div className="group cursor-pointer" onClick={handleTitleEdit}>
+                  <p className="text-base text-gray-500 group-hover:text-gray-400 flex items-center justify-center gap-1">
+                    {agent.title || "Untitled Agent"}
                     <Edit className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
                   </p>
                 </div>
@@ -883,11 +891,58 @@ const AgentDetail = () => {
                 </button>
               </div>
               
-              {/* Share Button - Top Right */}
-              <div className="absolute top-1/2 right-6 transform -translate-y-1/2">
+              {/* Action Buttons - Top Right */}
+              <div className="absolute top-1/2 right-6 transform -translate-y-1/2 flex items-center gap-2">
+                <TooltipProvider>
+                  {/* Copy Agent Link Button */}
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        onClick={() => {
+                          const agentUrl = `${window.location.origin}/agent/${agent.slug}`;
+                          navigator.clipboard.writeText(agentUrl);
+                          toast({
+                            title: "Link copied",
+                            description: "Agent link has been copied to clipboard",
+                          });
+                        }}
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 w-8 p-0 bg-gray-50 hover:bg-gray-100 transition-colors rounded-lg"
+                      >
+                        <Copy className="h-4 w-4 text-gray-600" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>Copy agent link</p>
+                    </TooltipContent>
+                  </Tooltip>
+
+                  {/* Open Public Page Button */}
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        onClick={() => {
+                          const agentUrl = `${window.location.origin}/agent/${agent.slug}`;
+                          window.open(agentUrl, '_blank');
+                        }}
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 w-8 p-0 bg-gray-50 hover:bg-gray-100 transition-colors rounded-lg"
+                      >
+                        <ExternalLink className="h-4 w-4 text-gray-600" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>Open agent page</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+
+                {/* Share Button */}
                 <Button
                   onClick={() => setIsPublishModalOpen(true)}
-                  className="text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 shadow-sm hover:opacity-90 transition-opacity"
+                  className="text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 shadow-sm hover:opacity-90 transition-opacity ml-2"
                   style={{ backgroundColor: 'rgb(138, 163, 217)' }}
                 >
                   <Share className="h-4 w-4" />
