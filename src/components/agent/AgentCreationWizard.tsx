@@ -598,6 +598,7 @@ const AgentCreationWizard = ({ onClose }: { onClose: () => void }) => {
             thank_you_message: "Thank you for your time!",
             instructions: "You are a helpful AI assistant.",
             restrictions: "Please be professional and helpful.",
+            notification_email: user.email || "",
             is_template: false,
             is_active: true,
           })
