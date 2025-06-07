@@ -195,10 +195,12 @@ const FieldCard: React.FC<FieldCardProps> = ({
           )}
         </div>
         <div className="flex gap-3">
-          <span className="text-sm text-muted-foreground flex items-center">
-            <span className="inline-block w-2 h-2 rounded-full bg-[#060520] mr-1.5" />
-            {("fieldType" in field && field.fieldType) || "Text"}
-          </span>
+          {!isSystemField && (
+            <span className="text-sm text-muted-foreground flex items-center">
+              <span className="inline-block w-2 h-2 rounded-full bg-[#060520] mr-1.5" />
+              {("fieldType" in field && field.fieldType) || "Text"}
+            </span>
+          )}
           {!isSystemField && "instructions" in field && field.instructions && (
             <span className="text-sm text-muted-foreground flex items-center">
               <Info className="h-3 w-3 mr-1 text-gray-400" />
@@ -787,9 +789,6 @@ const AgentFormFieldsTab = ({
               <div className="mb-6">
                 <div className="mb-4">
                   <h3 className="text-lg font-medium text-gray-900 mb-2">System Analytics Fields</h3>
-                  <p className="text-sm text-gray-600 mb-4">
-                    These fields are automatically extracted from every conversation using AI analysis. No configuration needed.
-                  </p>
                 </div>
                 <div className="grid gap-3">
                   {systemAnalyticsFields.map((field) => (
