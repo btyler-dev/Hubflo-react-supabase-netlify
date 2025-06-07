@@ -1,18 +1,91 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { z } from "zod";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { Upload, Image, Palette } from "lucide-react";
 import BrandColorSelector from "@/components/settings/BrandColorSelector";
 import ChatBackgroundSelector from "@/components/settings/ChatBackgroundSelector";
 import { updateOrganizationChatBackground } from "@/services/organization";
+import { Switch } from "@/components/ui/switch";
 import SettingsContentWrapper, { SettingsBlock } from "./SettingsContentWrapper";
+
+// Appearance settings schema
+const appearanceSchema = z.object({
+  brand_color: z.string().regex(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/, {
+    message: "Please enter a valid hex color code (e.g., #3B82F6)",
+  }).default("#3B82F6").optional(),
+  display_hubflo_branding: z.boolean().default(true),
+});
+
+type FormValues = z.infer<typeof appearanceSchema>;
 
 const AppearanceSettingsContent = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isUploading, setIsUploading] = useState<'logo' | 'banner' | null>(null);
   const { organization, refreshProfile } = useAuth();
   const { toast } = useToast();
+
+  const form = useForm<FormValues>({
+    resolver: zodResolver(appearanceSchema),
+    defaultValues: {
+      brand_color: organization?.brand_color || "#3B82F6",
+      display_hubflo_branding: organization?.display_hubflo_branding !== false, // default to true if undefined
+    },
+  });
+
+  // Update form values when organization data changes
+  useEffect(() => {
+    if (organization) {
+      form.reset({
+        brand_color: organization.brand_color || "#3B82F6",
+        display_hubflo_branding: organization.display_hubflo_branding !== false, // default to true if undefined
+      });
+    }
+  }, [organization, form]);
+
+  const onSubmit = async (data: FormValues) => {
+    if (!organization?.id) return false;
+    
+    setIsLoading(true);
+    try {
+      // Only update the brand color, not the logo/banner files here
+      const { error: updateError } = await supabase
+        .from("organizations")
+        .update({ 
+          brand_color: data.brand_color || null,
+          display_hubflo_branding: data.display_hubflo_branding,
+        })
+        .eq("id", organization.id);
+
+      if (updateError) throw updateError;
+
+      // Refresh the profile to get the updated organization data
+      await refreshProfile();
+      
+      toast({
+        title: "Appearance updated",
+        description: "Your appearance settings have been saved successfully.",
+      });
+      
+      return true;
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Failed to update appearance",
+        description: error.message || "An unexpected error occurred.",
+      });
+      return false;
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   // Handle file uploads for logo and banner
   const handleFileUpload = async (fileType: 'logo' | 'banner', file: File) => {
@@ -145,36 +218,6 @@ const AppearanceSettingsContent = () => {
     }
   };
 
-  const handleBrandColorChange = async (color: string) => {
-    if (!organization?.id) return;
-    
-    try {
-      const { error: updateError } = await supabase
-        .from("organizations")
-        .update({ 
-          brand_color: color || null,
-        })
-        .eq("id", organization.id);
-
-      if (updateError) throw updateError;
-
-      // Refresh the profile to get the updated organization data
-      await refreshProfile();
-      
-      toast({
-        title: "Brand color updated",
-        description: "Your brand color has been updated successfully.",
-      });
-    } catch (error: any) {
-      console.error("Error updating brand color:", error);
-      toast({
-        variant: "destructive",
-        title: "Failed to update brand color",
-        description: error.message || "An unexpected error occurred.",
-      });
-    }
-  };
-
   return (
     <SettingsContentWrapper 
       title="Chat Appearance" 
@@ -194,7 +237,7 @@ const AppearanceSettingsContent = () => {
               Logo
             </label>
             <p className="text-sm text-gray-600 mt-1">
-              Recommended size: 200x80px, max 6MB (PNG, JPG, SVG, WebP)
+              Recommended size: 200x200px (square), max 6MB (PNG, JPG, SVG, WebP)
             </p>
           </div>
           <div className="flex items-center space-x-4">
@@ -234,7 +277,7 @@ const AppearanceSettingsContent = () => {
         <div className="space-y-4">
           <div>
             <label className="text-sm font-medium text-gray-700">
-              Banner
+              Add a banner to your agent chat interface (optional)
             </label>
             <p className="text-sm text-gray-600 mt-1">
               Recommended size: 1200x300px, max 6MB (PNG, JPG, SVG, WebP)
@@ -284,35 +327,65 @@ const AppearanceSettingsContent = () => {
         <p className="text-sm text-gray-600 mb-4">
           Customize colors and branding options
         </p>
-        <div className="space-y-6">
-          <div>
-            <label className="text-sm font-medium text-gray-700 block mb-3">Brand Color</label>
-            <BrandColorSelector
-              value={organization?.brand_color || "#3B82F6"}
-              onChange={handleBrandColorChange}
-              disabled={isLoading}
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <FormField
+              control={form.control}
+              name="brand_color"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-sm font-medium text-gray-700">Brand Color</FormLabel>
+                  <FormControl>
+                    <BrandColorSelector
+                      value={field.value || "#3B82F6"}
+                      onChange={field.onChange}
+                      disabled={isLoading}
+                    />
+                  </FormControl>
+                  <p className="text-sm text-gray-500 mt-2">
+                    Used for buttons, links, and accent elements
+                  </p>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-            <p className="text-sm text-gray-500 mt-2">
-              Used for buttons, links, and accent elements
+
+            {/* Hidden Hubflo Branding field - keeping for data persistence but not showing to user */}
+            <FormField
+              control={form.control}
+              name="display_hubflo_branding"
+              render={({ field }) => (
+                <input
+                  type="hidden"
+                  value={field.value ? "true" : "false"}
+                  onChange={() => {}}
+                />
+              )}
+            />
+
+            <div className="flex justify-end">
+              <Button type="submit" disabled={isLoading}>
+                {isLoading ? "Saving..." : "Save Brand Color"}
+              </Button>
+            </div>
+          </form>
+        </Form>
+
+        {/* Chat Background - Outside of form since it auto-saves */}
+        <div className="space-y-3 mt-6">
+          <div>
+            <label className="text-sm font-medium text-gray-700">
+              Chat Background
+            </label>
+            <p className="text-sm text-gray-600 mt-1">
+              Choose a background pattern for your chat interfaces
             </p>
           </div>
-
-          {/* Chat Background */}
-          <div className="space-y-3">
-            <div>
-              <label className="text-sm font-medium text-gray-700">
-                Chat Background
-              </label>
-              <p className="text-sm text-gray-600 mt-1">
-                Choose a background pattern for your chat interfaces
-              </p>
-            </div>
-            <ChatBackgroundSelector
-              organizationId={organization?.id || ""}
-              currentBackground={organization?.chat_background || "none"}
-              onBackgroundChange={handleChatBackgroundChange}
-            />
-          </div>
+          <ChatBackgroundSelector
+            organizationId={organization?.id || ""}
+            currentBackground={organization?.chat_background || "none"}
+            onBackgroundChange={handleChatBackgroundChange}
+          />
         </div>
       </SettingsBlock>
     </SettingsContentWrapper>
