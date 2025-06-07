@@ -114,7 +114,6 @@ serve(async (req) => {
         field:form_fields (
           id,
           title,
-          field_key,
           field_type
         )
       `)
@@ -188,7 +187,7 @@ serve(async (req) => {
     // Organize form fields and discovered values into a structured format
     const formattedFieldValues = formFieldValues ? formFieldValues.reduce((acc, item) => {
       if (item.field) {
-        acc[item.field.field_key || item.field.id] = {
+        acc[item.field.id] = {
           title: item.field.title,
           value: item.value,
           type: item.field.field_type
@@ -237,9 +236,9 @@ serve(async (req) => {
       );
       
       const { error } = await resend.emails.send({
-        from: "completed@chatflow-updates.hubflo-app.com",
+        from: `${conversation.agent.agent_name || conversation.agent.title || "Agent"} (Hubflo Agents) <notifications@agents.hubflo-app.com>`,
         to: conversation.agent.notification_email,
-        subject: `Chat Completed with ${conversation.agent.agent_name || conversation.agent.title || "Agent"}`,
+        subject: `📥 New conversation completed - w/ ${conversation.agent_chat_user?.name || "Anonymous"} (${conversation.agent.agent_name || conversation.agent.title || "Agent"})`,
         html,
       });
       

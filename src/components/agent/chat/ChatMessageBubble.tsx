@@ -116,7 +116,13 @@ const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
           }}
         >
           {/* Markdown content */}
-          <ReactMarkdown>
+          <ReactMarkdown
+            components={{
+              a: ({ node, ...props }) => (
+                <a {...props} target="_blank" rel="noopener noreferrer" />
+              ),
+            }}
+          >
             {displayContent}
           </ReactMarkdown>
 

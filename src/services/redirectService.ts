@@ -88,7 +88,7 @@ export const redirectService = {
       };
     }
 
-    // 3. Active or trialing subscription - go to home
+    // 3. Has active or trialing subscription - go to home
     if (
       organization.subscription_status === "active" ||
       organization.subscription_status === "trialing"
@@ -102,22 +102,21 @@ export const redirectService = {
       };
     }
 
-    // 4. Cancelled/inactive subscription - go to pricing
-    if (
-      organization.subscription_status &&
-      !["active", "trialing"].includes(organization.subscription_status)
-    ) {
-      console.log(
-        "[RedirectService] Inactive subscription, redirecting to pricing",
-      );
-      return {
-        path: "/pricing",
-        reason: "Inactive subscription",
-      };
-    }
+// 4. Has canceled or past_due subscription - go to pricing
+   if (
+     organization.subscription_status &&
+    ["canceled", "past_due", "incomplete", "incomplete_expired", "unpaid", "paused"].includes(organization.subscription_status)
+   ) {
+     console.log(
+       "[RedirectService] Inactive subscription, redirecting to pricing",
+     );
+     return {
+       path: "/pricing",
+       reason: "Inactive subscription",
+     };
+   }
 
-    // 5. No subscription - check onboarding status
-    // First check the onboarding_meta JSON field
+    // 5. No subscription status - check onboarding completion
     interface OnboardingMeta {
       completed?: boolean;
       current_step?: number;
@@ -128,12 +127,20 @@ export const redirectService = {
       organization.onboarding_meta as OnboardingMeta | null;
     const isOnboardingCompleted = onboardingMeta?.completed === true;
 
-    console.log("[RedirectService] Checking onboarding status:", {
+    console.log("[RedirectService] No subscription status, checking onboarding:", {
       onboardingMeta,
       isCompleted: isOnboardingCompleted,
     });
 
-    if (!isOnboardingCompleted) {
+    if (isOnboardingCompleted) {
+      console.log(
+        "[RedirectService] Onboarding complete but no subscription, redirecting to payment",
+      );
+      return {
+        path: "/payment",
+        reason: "Onboarding complete, no subscription",
+      };
+    } else {
       console.log(
         "[RedirectService] Incomplete onboarding, redirecting to onboarding",
       );
@@ -142,15 +149,6 @@ export const redirectService = {
         reason: "Incomplete onboarding",
       };
     }
-
-    // 6. Completed onboarding but no subscription - go to payment
-    console.log(
-      "[RedirectService] Onboarding complete but no subscription, redirecting to payment",
-    );
-    return {
-      path: "/payment",
-      reason: "Onboarding complete, no subscription",
-    };
   },
 
   /**

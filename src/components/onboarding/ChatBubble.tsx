@@ -40,6 +40,7 @@ export function ChatBubble({ message, isTyping = false, onTypingComplete, showAv
           <div className="text-gray-800 text-base prose prose-sm max-w-none prose-headings:text-gray-800 prose-a:text-blue-600 prose-p:text-gray-800 prose-strong:text-gray-800">
             <ReactMarkdown
               components={{
+                a: ({ node, ...props }) => <a {...props} target="_blank" rel="noopener noreferrer" />,
                 p: ({ node, ...props }) => <p className="mb-2 last:mb-0 text-gray-800" {...props} />,
                 strong: ({ node, ...props }) => <strong className="font-bold text-gray-800" {...props} />,
                 br: ({ node, ...props }) => <br {...props} />,

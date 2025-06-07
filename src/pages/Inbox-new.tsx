@@ -173,7 +173,13 @@ const ChatMessageBubble = ({
                 )}
             </Avatar>
             <div className="bg-[#f2f2f2] p-3 rounded-[7px] max-w-[80%] text-black prose prose-sm border-none">
-                <ReactMarkdown>
+                <ReactMarkdown
+                    components={{
+                        a: ({ node, ...props }) => (
+                            <a {...props} target="_blank" rel="noopener noreferrer" />
+                        ),
+                    }}
+                >
                     {content}
                 </ReactMarkdown>
             </div>

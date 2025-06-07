@@ -18,6 +18,37 @@ interface AgentChatBubbleTabProps {
   updateAgent: (data: Partial<any>) => Promise<boolean>;
 }
 
+// Simple block component that matches agent details styling
+const DetailBlock: React.FC<{
+  icon: React.ReactNode;
+  title: string;
+  iconBgColor?: string;
+  iconTextColor?: string;
+  children: React.ReactNode;
+}> = ({
+  icon,
+  title,
+  iconBgColor = "bg-amber-100",
+  iconTextColor = "text-amber-500",
+  children
+}) => {
+  return (
+    <Card className="border rounded-lg">
+      <CardContent className="p-6">
+        <div className="space-y-6">
+          <div className="flex items-center gap-2 mb-4">
+            <div className={`p-2 ${iconBgColor} rounded-md ${iconTextColor}`}>
+              {icon}
+            </div>
+            <h3 className="text-lg font-medium">{title}</h3>
+          </div>
+          {children}
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
 const AgentChatBubbleTab: React.FC<AgentChatBubbleTabProps> = ({
   agent,
   organization,
@@ -93,50 +124,49 @@ const AgentChatBubbleTab: React.FC<AgentChatBubbleTabProps> = ({
   return (
     <div className="space-y-6">
       {/* Welcome Message Configuration */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <Settings className="h-4 w-4" />
-            <CardTitle className="text-lg">Customize Chat Bubble</CardTitle>
+      <DetailBlock 
+        icon={<Settings className="h-5 w-5" />}
+        title="Customize Chat Bubble"
+        iconBgColor="bg-blue-100"
+        iconTextColor="text-blue-500"
+      >
+        <div className="space-y-2">
+          <Label htmlFor="welcomeMessage" className="text-sm font-medium text-gray-700">Welcome Message</Label>
+          <div className="flex gap-2">
+            <Input
+              id="welcomeMessage"
+              value={welcomeMessage}
+              onChange={(e) => setWelcomeMessage(e.target.value)}
+              placeholder="Hi! How can I assist you?"
+              className="flex-1"
+            />
+            <Button
+              onClick={handleUpdateWelcomeMessage}
+              disabled={isUpdating}
+            >
+              {isUpdating ? "Saving..." : "Save"}
+            </Button>
           </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="welcomeMessage">Welcome Message</Label>
-            <div className="flex gap-2">
-              <Input
-                id="welcomeMessage"
-                value={welcomeMessage}
-                onChange={(e) => setWelcomeMessage(e.target.value)}
-                placeholder="Hi! How can I assist you?"
-                className="flex-1"
-              />
-              <Button
-                onClick={handleUpdateWelcomeMessage}
-                disabled={isUpdating}
-              >
-                {isUpdating ? "Saving..." : "Save"}
-              </Button>
-            </div>
-            <p className="text-sm text-muted-foreground">
-              This message will appear when users first open the chat bubble.
-            </p>
-          </div>
-        </CardContent>
-      </Card>
+          <p className="text-sm text-gray-600">
+            This message will appear when users first open the chat bubble.
+          </p>
+        </div>
+      </DetailBlock>
 
       {/* Embed Code Section */}
-      <Card>
-        <CardHeader>
+      <DetailBlock 
+        icon={<Code className="h-5 w-5" />}
+        title="Embed Code"
+        iconBgColor="bg-green-100"
+        iconTextColor="text-green-500"
+      >
+        <div className="space-y-4">
           <div className="flex items-center gap-2">
-            <Code className="h-4 w-4" />
-            <CardTitle className="text-lg">Embed Code</CardTitle>
             <Badge variant="secondary" className="text-xs">
               HTML
             </Badge>
           </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
+          
           <div className="relative">
             <pre className="bg-gray-900 text-gray-100 p-4 rounded-lg overflow-x-auto text-sm font-mono border">
               <code className="language-html">{generateEmbedCode()}</code>
@@ -219,10 +249,8 @@ const AgentChatBubbleTab: React.FC<AgentChatBubbleTabProps> = ({
               </li>
             </ol>
           </div>
-        </CardContent>
-      </Card>
-
-
+        </div>
+      </DetailBlock>
     </div>
   );
 };
