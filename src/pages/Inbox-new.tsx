@@ -26,6 +26,7 @@ import MainLayout from "@/components/layout/MainLayout";
 import PageHeader from "@/components/layout/PageHeader";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
+import { removeSourcesFooter } from "@/utils/messageFilters";
 
 // Define a set of vibrant, modern colors for UI elements
 const colors = {
@@ -160,6 +161,9 @@ const ChatMessageBubble = ({
         );
     }
 
+    // For agent messages, filter out source references
+    const displayContent = removeSourcesFooter(content);
+
     // For agent messages
     return (
         <div className="flex items-start gap-2">
@@ -180,7 +184,7 @@ const ChatMessageBubble = ({
                         ),
                     }}
                 >
-                    {content}
+                    {displayContent}
                 </ReactMarkdown>
             </div>
         </div>

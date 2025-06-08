@@ -13,6 +13,7 @@ import { Conversation } from "@/pages/Inbox-new";
 import ReactMarkdown from 'react-markdown';
 import { format } from "date-fns";
 import { inboxService } from "@/services/inboxService";
+import { removeSourcesFooter } from "@/utils/messageFilters";
 
 // Define different colors for message types
 const colors = {
@@ -309,6 +310,9 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
 
         const isAgent = message.sender === 'agent';
 
+        // Filter out source references for agent messages
+        const displayContent = isAgent ? removeSourcesFooter(message.content) : message.content;
+
         return (
             <div
                 key={message.id}
@@ -349,11 +353,11 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
                                         ),
                                     }}
                                 >
-                                    {message.content}
+                                    {displayContent}
                                 </ReactMarkdown>
                             </div>
                         ) : (
-                            <p className="break-words">{message.content}</p>
+                            <p className="break-words">{displayContent}</p>
                         )}
                     </div>
 
@@ -363,34 +367,11 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
                     </div>
 
                     {/* Chat bubble pointer */}
-                    {!isConsecutive && (
-                        <div
-                            className={`absolute -top-2 ${isAgent ? "left-[-8px]" : "right-[-8px]"} w-4 h-4 overflow-hidden`}
-                        >
-                            <div
-                                className={`absolute ${isAgent
-                                    ? `${colors.agentBubble} border border-blue-200`
-                                    : colors.userBubble
-                                    }`}
-                                style={{
-                                    top: '50%',
-                                    left: '50%',
-                                    transform: 'translate(-50%, -50%) rotate(45deg)',
-                                    width: '12px',
-                                    height: '12px'
-                                }}
-                            />
-                        </div>
-                    )}
+                    <div className={`absolute bottom-1 ${isAgent ? "left-[-6px]" : "right-[-6px]"} w-0 h-0 ${isAgent
+                            ? "border-t-[6px] border-t-blue-50 border-r-[6px] border-r-transparent"
+                            : "border-t-[6px] border-t-indigo-600 border-l-[6px] border-l-transparent"
+                        } ${isConsecutive ? 'hidden' : ''}`} />
                 </div>
-
-                {/* User avatar */}
-                {!isAgent && !isConsecutive && (
-                    <div className={`w-8 h-8 rounded-full ${colors.userIcon} ml-2 flex items-center justify-center mt-2`}>
-                        <span className="text-xs font-medium">U</span>
-                    </div>
-                )}
-                {!isAgent && isConsecutive && <div className="w-8 ml-2"></div>}
             </div>
         );
     };

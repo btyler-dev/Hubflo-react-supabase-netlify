@@ -16,6 +16,7 @@ import MessageBubble from '@/components/inbox/MessageBubble';
 import ConversationList from "@/components/inbox/ConversationList";
 import { Conversation } from "@/pages/Inbox";
 import { Tables } from "@/types/database.types";
+import { removeSourcesFooter } from "@/utils/messageFilters";
 
 // Define a set of vibrant, modern colors for UI elements
 const colors = {
@@ -181,7 +182,7 @@ const AgentChatHistoryTab = ({ agent }: AgentChatHistoryTabProps) => {
                   return (
                     <MessageBubble
                       key={message.id}
-                      content={message.content}
+                      content={message.sender_type === "ai" ? removeSourcesFooter(message.content) : message.content}
                       sender={message.sender_type === "ai" ? "agent" : "user"}
                       timestamp={message.created_at}
                       isConsecutive={isConsecutive}

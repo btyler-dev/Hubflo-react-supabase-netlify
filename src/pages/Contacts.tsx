@@ -35,6 +35,7 @@ import {
 import { ConversationStatus, defaultVisibleStatuses } from "@/types/conversation";
 import { StatusFilter } from "@/components/ui/status-filter";
 import { StatusDropdown } from "@/components/ui/status-dropdown";
+import { format, formatDistanceToNow } from "date-fns";
 
 // Helper function to generate avatar background colors
 const getAvatarColor = (name: string) => {
@@ -165,6 +166,29 @@ const getUserTypeBadgeProps = (userType: string | null | undefined) => {
       };
   }
 };
+
+// Helper function to format field values for display
+function formatFieldValue(value: any): string {
+  if (value === null || value === undefined || value === '') {
+    return '-';
+  }
+  
+  if (Array.isArray(value)) {
+    return value.join(', ');
+  }
+  
+  if (typeof value === 'object') {
+    // Extract meaningful value from objects
+    if (value.value !== undefined) return String(value.value);
+    if (value.name !== undefined) return String(value.name);
+    // Fallback to readable object representation
+    return Object.entries(value)
+      .map(([k, v]) => `${k}: ${v}`)
+      .join(', ');
+  }
+  
+  return String(value);
+}
 
 type SortField = 'date' | 'type' | 'intent' | 'sentiment' | 'priority' | 'status';
 type SortDirection = 'asc' | 'desc' | null;
@@ -369,16 +393,47 @@ export default function Contacts() {
       if (!userError && userData?.pre_session_fields) {
         // Convert JSONB pre_session_fields to display format
         const preSessionData = userData.pre_session_fields as Record<string, any>;
+        const fieldIds = Object.keys(preSessionData).filter(key => key !== '_timestamp');
+        
+        // Fetch actual field titles from form_fields table
+        if (fieldIds.length > 0) {
+          const { data: formFieldsData, error: fieldsError } = await supabase
+            .from("form_fields")
+            .select("id, title")
+            .in("id", fieldIds);
+          
+          if (!fieldsError && formFieldsData) {
+            // Create a map of field ID to title
+            const fieldTitleMap = formFieldsData.reduce((acc, field) => {
+              acc[field.id] = field.title;
+              return acc;
+            }, {} as Record<string, string>);
+            
+            // Process pre-session fields with actual titles
+            const formattedPreSessionFields = Object.entries(preSessionData)
+              .filter(([key, value]) => key !== '_timestamp' && value !== null && value !== undefined && value !== '')
+              .map(([key, value]) => ({
+                field_id: `pre_session_${key}`,
+                title: fieldTitleMap[key] || key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()), // Use actual title or fallback
+                value: formatFieldValue(value),
+                field_type: 'pre-session'
+              }));
+            // Add pre-session fields at the beginning
+            allFormFields.unshift(...formattedPreSessionFields);
+          } else {
+            // Fallback to formatting field IDs if lookup fails
         const formattedPreSessionFields = Object.entries(preSessionData)
           .filter(([key, value]) => key !== '_timestamp' && value !== null && value !== undefined && value !== '')
           .map(([key, value]) => ({
             field_id: `pre_session_${key}`,
-            title: key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()), // Convert snake_case to Title Case
-            value: String(value),
+                title: key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
+                value: formatFieldValue(value),
             field_type: 'pre-session'
           }));
         // Add pre-session fields at the beginning
         allFormFields.unshift(...formattedPreSessionFields);
+          }
+        }
       }
 
       // Map contact data to sidebar format with form fields

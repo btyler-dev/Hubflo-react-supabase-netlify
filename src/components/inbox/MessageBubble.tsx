@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
 import { format } from 'date-fns';
+import { removeSourcesFooter } from '@/utils/messageFilters';
 
 // Define a set of vibrant, modern colors for UI elements
 const colors = {
@@ -46,6 +47,9 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
 
     const isAgent = sender === 'agent';
 
+    // Filter out source references for agent messages
+    const displayContent = isAgent ? removeSourcesFooter(content) : content;
+
     return (
         <div className={`flex ${isAgent ? "justify-start" : "justify-end"}`}>
             {/* Agent avatar - only shown for agent messages */}
@@ -79,11 +83,11 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
                                     ),
                                 }}
                             >
-                                {content}
+                                {displayContent}
                             </ReactMarkdown>
                         </div>
                     ) : (
-                        content
+                        displayContent
                     )}
                 </div>
 
@@ -92,25 +96,12 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({
                 </div>
 
                 {/* Chat bubble tail */}
-                {!isConsecutive && (
-                    <div
-                        className={`absolute -top-2 ${isAgent ? "left-[-8px]" : "right-[-8px]"} w-4 h-4 overflow-hidden`}
-                    >
-                        <div
-                            className={`absolute ${isAgent
-                                ? `${colors.agentBubble} border border-blue-200`
-                                : colors.userBubble
-                                }`}
-                            style={{
-                                top: '50%',
-                                left: '50%',
-                                transform: 'translate(-50%, -50%) rotate(45deg)',
-                                width: '12px',
-                                height: '12px'
-                            }}
-                        />
-                    </div>
-                )}
+                <div
+                    className={`absolute ${isAgent
+                            ? `bottom-0 left-0 w-0 h-0 border-r-8 border-r-transparent border-t-8 ${colors.agentBubble.includes('bg-blue-50') ? 'border-t-blue-50' : 'border-t-gray-100'}`
+                            : `bottom-0 right-0 w-0 h-0 border-l-8 border-l-transparent border-t-8 ${colors.userBubble.includes('bg-indigo-600') ? 'border-t-indigo-600' : 'border-t-blue-500'}`
+                        } ${isConsecutive ? 'hidden' : ''}`}
+                />
             </div>
 
             {/* User avatar */}
