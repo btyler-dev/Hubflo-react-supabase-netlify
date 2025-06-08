@@ -11,7 +11,7 @@
 export function removeSourcesFooter(content: string): string {
   // Pattern to match "Sources:" followed by file references
   // This handles various formats of source citations with file IDs
-  const sourcesPattern = /\n?\s*Sources:\s*\[[\d\][\s\S]*?\(File:\s*file-[^\)]+\)[\s\S]*?$/i;
+  const sourcesPattern = /\n?\s*Sources:\s*\[\d+\][\s\S]*?\(File:\s*file-[^\)]+\)[\s\S]*?$/i;
   
   // Also handle cases where it might start on a new line without "Sources:" prefix
   const fileReferencesPattern = /\n?\s*\[\d+\]\s+.*?\(File:\s*file-[^\)]+\).*$/i;
@@ -29,7 +29,12 @@ export function removeSourcesFooter(content: string): string {
  * @returns True if content contains source references
  */
 export function hasSourceReferences(content: string): boolean {
-  const sourcesPattern = /Sources:\s*\[[\d\]]/i;
+  // Input validation
+  if (!content || typeof content !== 'string') {
+    return false;
+  }
+  
+  const sourcesPattern = /Sources:\s*\[\d+\]/i;
   const filePattern = /\(File:\s*file-[^\)]+\)/i;
   
   return sourcesPattern.test(content) || filePattern.test(content);

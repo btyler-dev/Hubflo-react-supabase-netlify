@@ -22,7 +22,8 @@ import {
 import * as SwitchPrimitives from "@radix-ui/react-switch";
 import { cn } from "@/lib/utils";
 import { InfoBanner } from "@/components/ui/info-banner";
-import FormFieldModal, { FormFieldValues } from "../modals/FormFieldModal";
+import FormFieldModal from "../modals/FormFieldModal";
+import { FormFieldValues } from "../modals/FormFieldForm";
 
 /* ------------------------------------------------------------------ */
 /* ----------------------------- types ------------------------------ */
@@ -508,7 +509,7 @@ const AgentFormFieldsTab = ({
       title: values.title,
       instructions: values.instructions || undefined,
       is_required: values.is_required || false,
-      position: values.position ?? Math.max(...formFields.map(f => f.position ?? 0), -1) + 1,
+      position: values.position ?? formFields.reduce((max, f) => Math.max(max, f.position ?? 0), -1) + 1,
       field_type: values.field_type,
       answer_type: values.fieldType,
       options: opts ?? null,
