@@ -422,16 +422,16 @@ export default function Contacts() {
             allFormFields.unshift(...formattedPreSessionFields);
           } else {
             // Fallback to formatting field IDs if lookup fails
-            const formattedPreSessionFields = Object.entries(preSessionData)
-              .filter(([key, value]) => key !== '_timestamp' && value !== null && value !== undefined && value !== '')
-              .map(([key, value]) => ({
-                field_id: `pre_session_${key}`,
+        const formattedPreSessionFields = Object.entries(preSessionData)
+          .filter(([key, value]) => key !== '_timestamp' && value !== null && value !== undefined && value !== '')
+          .map(([key, value]) => ({
+            field_id: `pre_session_${key}`,
                 title: key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
                 value: formatFieldValue(value),
-                field_type: 'pre-session'
-              }));
-            // Add pre-session fields at the beginning
-            allFormFields.unshift(...formattedPreSessionFields);
+            field_type: 'pre-session'
+          }));
+        // Add pre-session fields at the beginning
+        allFormFields.unshift(...formattedPreSessionFields);
           }
         }
       }
