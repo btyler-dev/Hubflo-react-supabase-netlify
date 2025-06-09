@@ -24,6 +24,7 @@ const AgentSplashPageTab = ({
     buttonText: agent?.start_button_text || "Start Chat"
   });
   const [previewFields, setPreviewFields] = useState<any[]>([]);
+  const [previewContactInfo, setPreviewContactInfo] = useState<any>(null);
 
   const handleFormChange = (values: any) => {
     setPreviewSettings({
@@ -35,6 +36,10 @@ const AgentSplashPageTab = ({
 
   const handleFieldsChange = (fields: any[]) => {
     setPreviewFields(fields);
+  };
+
+  const handleContactInfoChange = (contactInfo: any) => {
+    setPreviewContactInfo(contactInfo);
   };
 
   return (
@@ -59,6 +64,7 @@ const AgentSplashPageTab = ({
                 agent={agent} 
                 fieldSection="pre-session"
                 onFieldsChange={handleFieldsChange}
+                onContactInfoChange={handleContactInfoChange}
               />
             </CardContent>
           </Card>
@@ -84,7 +90,10 @@ const AgentSplashPageTab = ({
         <div className="lg:col-span-1">
           <div className="sticky top-6">
             <SplashPagePreview
-              agent={agent}
+              agent={{
+                ...agent,
+                contact_info: previewContactInfo || agent.contact_info
+              }}
               organization={organization}
               previewSettings={previewSettings}
               previewFields={previewFields}

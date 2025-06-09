@@ -54,6 +54,7 @@ interface AgentFormFieldsTabProps {
   agent: Agent;
   fieldSection?: FieldSection;
   onFieldsChange?: (fields: FormField[]) => void;
+  onContactInfoChange?: (contactInfo: any) => void;
 }
 
 /* ------------------------------------------------------------------ */
@@ -328,6 +329,7 @@ const AgentFormFieldsTab = ({
   agent,
   fieldSection = "in_conversation",
   onFieldsChange,
+  onContactInfoChange,
 }: AgentFormFieldsTabProps) => {
   const [formFields, setFormFields] = useState<FormField[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -342,7 +344,9 @@ const AgentFormFieldsTab = ({
   const updateFormFields = (newFields: FormField[]) => {
     setFormFields(newFields);
     if (onFieldsChange) {
-      onFieldsChange(newFields);
+      // Filter fields by current section before passing to preview
+      const sectionFields = newFields.filter(field => field.field_type === fieldSection);
+      onFieldsChange(sectionFields);
     }
   };
 
@@ -409,6 +413,16 @@ const AgentFormFieldsTab = ({
       if (key === "requireName") setRequireName(checked);
       if (key === "requireEmail") setRequireEmail(checked);
 
+      // Notify preview of contact info changes
+      if (onContactInfoChange && fieldSection === "pre-session") {
+        onContactInfoChange(updated);
+      }
+      // Also notify of form fields changes
+      if (onFieldsChange && fieldSection === "pre-session") {
+        const sectionFields = formFields.filter(field => field.field_type === fieldSection);
+        onFieldsChange(sectionFields);
+      }
+
       toast({
         title: `${key.replace("require", "")} ${
           checked ? "enabled" : "disabled"
@@ -439,16 +453,18 @@ const AgentFormFieldsTab = ({
   };
 
   const handleEditField = (idx: number) => {
-    const fld = formFields[idx];
+    // Get field from filtered list, not full list
+    const fld = filteredFields[idx];
     setEditingField(fld);
     setIsModalOpen(true);
   };
 
   const handleDeleteField = async (idx: number) => {
-    const f = formFields[idx];
+    // Get field from filtered list, not full list
+    const f = filteredFields[idx];
     if (!f.id) {
-      const tmp = [...formFields];
-      tmp.splice(idx, 1);
+      // Find and remove from full formFields array
+      const tmp = formFields.filter(field => field !== f);
       updateFormFields(tmp);
       return;
     }
@@ -456,8 +472,8 @@ const AgentFormFieldsTab = ({
       const { error } = await formFieldsService.deleteFormField(f.id);
       if (error) throw error;
 
-      const tmp = [...formFields];
-      tmp.splice(idx, 1);
+      // Remove from full formFields array by ID
+      const tmp = formFields.filter(field => field.id !== f.id);
       const reindexed = tmp.map((ft, i) => ({ ...ft, position: i }));
       updateFormFields(reindexed);
 
@@ -484,36 +500,46 @@ const AgentFormFieldsTab = ({
   const moveField = async (idx: number, dir: "up" | "down") => {
     if (
       (dir === "up" && idx === 0) ||
-      (dir === "down" && idx === formFields.length - 1)
+      (dir === "down" && idx === filteredFields.length - 1)
     )
       return;
+    
     const newIdx = dir === "up" ? idx - 1 : idx + 1;
+    const currentField = filteredFields[idx];
+    const swapField = filteredFields[newIdx];
+    
+    // Find these fields in the full formFields array and swap them
     const updated = [...formFields];
-    [updated[idx], updated[newIdx]] = [updated[newIdx], updated[idx]];
-    updated[idx].position = idx;
-    updated[newIdx].position = newIdx;
-    updateFormFields(updated);
+    const currentFullIdx = updated.findIndex(f => f.id === currentField.id);
+    const swapFullIdx = updated.findIndex(f => f.id === swapField.id);
+    
+    if (currentFullIdx !== -1 && swapFullIdx !== -1) {
+      [updated[currentFullIdx], updated[swapFullIdx]] = [updated[swapFullIdx], updated[currentFullIdx]];
+      updated[currentFullIdx].position = currentFullIdx;
+      updated[swapFullIdx].position = swapFullIdx;
+      updateFormFields(updated);
 
-    try {
-      const f1 = updated[idx];
-      const f2 = updated[newIdx];
+      try {
+        const f1 = updated[currentFullIdx];
+        const f2 = updated[swapFullIdx];
 
-      const positionUpdates = [];
-      if (f1.id) positionUpdates.push({ id: f1.id, position: idx });
-      if (f2.id) positionUpdates.push({ id: f2.id, position: newIdx });
+        const positionUpdates = [];
+        if (f1.id) positionUpdates.push({ id: f1.id, position: currentFullIdx });
+        if (f2.id) positionUpdates.push({ id: f2.id, position: swapFullIdx });
 
-      if (positionUpdates.length > 0) {
-        await formFieldsService.updateFieldPositions(positionUpdates);
+        if (positionUpdates.length > 0) {
+          await formFieldsService.updateFieldPositions(positionUpdates);
+        }
+
+        toast({ title: "Field moved", description: `Moved ${dir}.` });
+      } catch (err) {
+        console.error(err);
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: `Failed to move ${dir}.`,
+        });
       }
-
-      toast({ title: "Field moved", description: `Moved ${dir}.` });
-    } catch (err) {
-      console.error(err);
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: `Failed to move ${dir}.`,
-      });
     }
   };
 
@@ -687,12 +713,14 @@ const AgentFormFieldsTab = ({
       ) : (
         <div className="space-y-6">
           {/* Info banner (conditional based on section) */}
-          <InfoBanner>
-            {fieldSection === "post_conversation" 
-              ? "Your agent automatically extracts standard conversation analytics (shown below). Add custom business-specific fields that your agent can extract from conversations without explicitly asking users for this information."
-              : "Fields can be collected by the AI during a conversation with a user. The AI will ask for these fields to gather information."
-            }
-          </InfoBanner>
+          {fieldSection !== "pre-session" && (
+            <InfoBanner>
+              {fieldSection === "post_conversation" 
+                ? "Your agent automatically extracts standard conversation analytics (shown below). Add custom business-specific fields that your agent can extract from conversations without explicitly asking users for this information."
+                : "Fields can be collected by the AI during a conversation with a user. The AI will ask for these fields to gather information."
+              }
+            </InfoBanner>
+          )}
 
           {/* PRE-CHAT TAB -------------------------------------------------- */}
           {fieldSection === "pre-session" && (
@@ -747,18 +775,18 @@ const AgentFormFieldsTab = ({
                 </div>
               ) : (
                 <EmptyStateBlock
-                  icon={<Plus className="h-8 w-8 text-blue-600" />}
+                  icon={<Plus className="h-8 w-8 text-[#060520]" />}
                   title="No pre-chat fields"
                   description="Add fields for the AI to collect from users before the conversation starts."
                   buttonText="Add Pre-Chat Field"
-                  buttonColor="bg-blue-600 hover:bg-blue-700"
+                  buttonColor="bg-[#060520] hover:bg-[#0c0c37]"
                   onAdd={handleAddField}
                 />
               )}
               {filteredFields.length > 0 && (
                 <AddFieldButton
                   buttonText="Add Pre-Chat Field"
-                  buttonColor="bg-blue-600 hover:bg-blue-700"
+                  buttonColor="bg-[#060520] hover:bg-[#0c0c37]"
                   onAdd={handleAddField}
                 />
               )}
