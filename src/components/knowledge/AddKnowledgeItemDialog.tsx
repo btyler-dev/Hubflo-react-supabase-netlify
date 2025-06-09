@@ -16,7 +16,7 @@ import { KnowledgeItem } from "@/services/fileService";
 interface AddKnowledgeItemDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  itemType: string;
+  itemType?: string;
   onSuccess?: (item?: KnowledgeItem) => void;
   agentId?: string | null;
   initialLinkValues?: {
@@ -24,6 +24,9 @@ interface AddKnowledgeItemDialogProps {
     url?: string;
     description?: string;
   };
+  defaultUrl?: string;
+  defaultType?: string;
+  organizationLevel?: boolean;
 }
 
 const AddKnowledgeItemDialog = ({

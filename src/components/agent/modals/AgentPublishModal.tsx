@@ -8,6 +8,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import AgentShareLinkTab from "@/components/agent/tabs/publish/AgentShareLinkTab";
 import AgentChatBubbleTab from "@/components/agent/tabs/publish/AgentChatBubbleTab";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface AgentPublishModalProps {
   isOpen: boolean;
@@ -23,6 +24,7 @@ const AgentPublishModal: React.FC<AgentPublishModalProps> = ({
   updateAgent,
 }) => {
   const [activeTab, setActiveTab] = useState("link");
+  const { organization } = useAuth();
 
   // Only show content if agent is active
   if (!agent?.is_active) {
@@ -59,7 +61,10 @@ const AgentPublishModal: React.FC<AgentPublishModalProps> = ({
             </TabsList>
 
             <TabsContent value="link" className="mt-6">
-              <AgentShareLinkTab agentPublicId={agent.public_id} />
+              <AgentShareLinkTab
+                agentPublicId={agent.public_id}
+                agentUrl={organization?.agent_url}
+              />
             </TabsContent>
 
             <TabsContent value="website" className="mt-6">
