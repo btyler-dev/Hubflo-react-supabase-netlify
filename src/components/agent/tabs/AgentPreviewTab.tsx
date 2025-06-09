@@ -41,6 +41,7 @@ const AgentPreviewContent = ({
     organization,
     isPublic,
     conversationState,
+    conversationId,
     handleResetConversation,
     handleReopenConversation,
     brandColor,
@@ -192,13 +193,7 @@ const AgentPreviewTab = ({
 }: AgentPreviewTabProps) => {
   const actualIsMobile = isMobile || useIsMobile();
 
-  // Enable debug mode for development
-  React.useEffect(() => {
-    if (import.meta.env.DEV) {
-      console.log("Agent Preview Tab mounted for agent:", agent?.id);
-      console.log("To enable debug mode, run localStorage.setItem('debug', 'true') in browser console");
-    }
-  }, [agent]);
+  // Component mounted - debug info available in dev tools if needed
 
   return (
     <ChatProvider

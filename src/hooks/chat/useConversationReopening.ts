@@ -38,7 +38,20 @@ export const useConversationReopening = (
   const [isReopening, setIsReopening] = useState(false);
 
   const handleReopenConversation = async () => {
-    if (!conversationId || isReopening) return;
+    if (!conversationId) {
+      if (onError) {
+        onError("Cannot resume conversation - no conversation ID found.");
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Cannot resume conversation",
+          description: "No conversation ID found. Please start a new conversation.",
+        });
+      }
+      return;
+    }
+
+    if (isReopening) return;
 
     setIsReopening(true);
 
@@ -49,9 +62,7 @@ export const useConversationReopening = (
         .update({ state: "open" })
         .eq("id", conversationId);
 
-      if (updateError) {
-        throw updateError;
-      }
+      if (updateError) throw updateError;
 
       // Add a system message indicating the conversation was reopened
       const systemMessage: ChatMessage = {
@@ -67,9 +78,7 @@ export const useConversationReopening = (
         .eq("conversation_id", conversationId)
         .order("created_at", { ascending: true });
 
-      if (messagesError) {
-        throw messagesError;
-      }
+      if (messagesError) throw messagesError;
 
       // Transform to ChatMessage format if data exists
       const currentMessages: ChatMessage[] = [];
@@ -121,9 +130,11 @@ export const useConversationReopening = (
       // Set conversation state to open
       setConversationState("open");
 
-      console.log("Conversation reopened successfully");
+      toast({
+        title: "Conversation resumed",
+        description: "You can now continue your conversation.",
+      });
     } catch (error) {
-      console.error("Error reopening conversation:", error);
       if (onError) {
         onError("Failed to reopen conversation. Please try again.");
       } else {

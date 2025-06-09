@@ -97,10 +97,21 @@ export function useSendMessage() {
       agent?.id  // Pass the agent ID as well
     );
 
-    let agentWithOrg = agent;
-    if (organization && !agent.organization_id) {
-      agentWithOrg = { ...agent, organization_id: organization.id };
-    }
+    // Embed organization data in agent object for edge function (only what's needed for context)
+    const contactInfo = organization?.contact_info as { website?: string; phone?: string; email?: string } | null;
+    let agentWithOrg = { 
+      ...agent, 
+      organization_id: organization?.id,
+      organization: organization ? {
+        name: organization.name,
+        industry: undefined, // TODO: Need to join industry table if needed
+        website: organization.website || contactInfo?.website,
+        phone: contactInfo?.phone,
+        email: contactInfo?.email,
+        business_overview: organization.business_overview,
+        services_overview: organization.services_overview,
+      } : undefined
+    };
 
     // If we have agentChatUser, debug log its properties
     if (agentChatUser) {
@@ -123,7 +134,6 @@ export function useSendMessage() {
       conversationId: conversationId,
       isPublic: isPublic,
       behaviors: behaviors || [],
-      knowledgeItems: knowledgeItems || [],
       agentChatUser: prepareAgentChatUserData(agentChatUser, null),
       previousResponseId: previousResponseId?.startsWith("resp_")
         ? previousResponseId
