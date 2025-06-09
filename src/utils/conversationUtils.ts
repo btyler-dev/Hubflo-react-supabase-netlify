@@ -120,6 +120,7 @@ export function normalizeConversationState(state: any): ConversationState {
 
 /**
  * Creates an enriched conversation object with normalized state and response ID
+ * Uses proper object construction instead of unsafe type assertions
  */
 export function createEnrichedConversation(
   conversationData: any,
@@ -127,9 +128,20 @@ export function createEnrichedConversation(
 ): ConversationData {
   const state = normalizeConversationState(conversationData.state);
   
-  return {
-    ...conversationData,
+  // Validate and construct the object safely
+  const enrichedConversation: ConversationData = {
+    id: conversationData.id,
+    agent_id: conversationData.agent_id,
+    created_at: conversationData.created_at,
+    updated_at: conversationData.updated_at,
     state,
+    summary: conversationData.summary,
+    user_id: conversationData.user_id,
+    agent_chat_user_id: conversationData.agent_chat_user_id,
+    messages: conversationData.messages || [],
+    agent: conversationData.agent,
     responseId,
-  } as unknown as ConversationData;
+  };
+  
+  return enrichedConversation;
 } 

@@ -85,17 +85,13 @@ const AgentPreviewContent = ({
 
         {/* Main content */}
         {isConversationCompleted ? (
-          (() => {
-                                     return (
-              <ThankYouScreen
-                message={thankYouMessage}
-                brandColor={brandColor}
-                textColor={textColor}
-                onStartNew={handleResetConversation}
-                onResumeConversation={handleReopenConversation}
-              />
-            );
-          })()
+          <ThankYouScreen
+            message={thankYouMessage}
+            brandColor={brandColor}
+            textColor={textColor}
+            onStartNew={handleResetConversation}
+            onResumeConversation={handleReopenConversation}
+          />
         ) : (
           <div className="flex-1 overflow-hidden">
             <UnifiedChatEngine

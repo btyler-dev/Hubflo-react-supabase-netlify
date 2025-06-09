@@ -78,6 +78,16 @@ export const useFetchSpecificInternalConversation = (
   };
 
   useEffect(() => {
+    if (!user?.id || !agentId || !conversationId) {
+      // Clear stale data when parameters are missing
+      setConversation(null);
+      setInitialMessages([]);
+      setPreviousResponseId(null);
+      setError(null);
+      setIsLoading(false);
+      return;
+    }
+    
     fetchSpecificInternalConversation();
   }, [user?.id, agentId, conversationId]);
 
