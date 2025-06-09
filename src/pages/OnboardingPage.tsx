@@ -54,6 +54,11 @@ export default function OnboardingPage() {
         <div className="absolute -left-16 -top-16 w-32 h-32 bg-gradient-to-t from-yellow-400 to-amber-300 rounded-full opacity-10 blur-2xl"></div>
         <div className="absolute -right-16 -bottom-16 w-32 h-32 bg-gradient-to-t from-amber-400 to-yellow-300 rounded-full opacity-10 blur-2xl"></div>
         
+        {/* Progress indicator */}
+        <div className="w-full h-1 bg-gray-100 relative z-10">
+          <div className="h-full bg-[#ecb22d] w-full transition-all duration-1000"></div>
+        </div>
+        
         <div className="flex-1 flex flex-col justify-center items-center px-4 relative z-10 min-h-screen">
           <div className="max-w-2xl w-full text-center">
             <div className="flex justify-center mb-8">
@@ -146,6 +151,11 @@ export default function OnboardingPage() {
         {/* Background elements */}
         <div className="absolute -left-16 -top-16 w-32 h-32 bg-gradient-to-t from-yellow-400 to-amber-300 rounded-full opacity-10 blur-2xl"></div>
         <div className="absolute -right-16 -bottom-16 w-32 h-32 bg-gradient-to-t from-amber-400 to-yellow-300 rounded-full opacity-10 blur-2xl"></div>
+        
+        {/* Progress indicator */}
+        <div className="w-full h-1 bg-gray-100 relative z-10">
+          <div className="h-full bg-[#ecb22d] w-full transition-all duration-1000"></div>
+        </div>
         
         <div className="flex-1 flex flex-col justify-center items-center px-4 relative z-10 min-h-screen">
           <div className="max-w-2xl w-full text-center">
