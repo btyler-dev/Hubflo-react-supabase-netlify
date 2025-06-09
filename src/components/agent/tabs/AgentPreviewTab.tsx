@@ -168,26 +168,13 @@ const AgentPreviewContent = ({
       )}
 
       {isConversationCompleted ? (
-        (() => {
-          console.log("�� THANK YOU SCREEN RENDERED - AgentPreviewTab", {
-            conversationId,
-            conversationState,
-            handleReopenConversation: !!handleReopenConversation,
-            handleReopenConversationType: typeof handleReopenConversation,
-            handleResetConversation: !!handleResetConversation,
-            thankYouMessage,
-            isConversationCompleted
-          });
-          return (
-            <ThankYouScreen
-              message={thankYouMessage}
-              brandColor={brandColor}
-              textColor={textColor}
-              onStartNew={handleResetConversation}
-              onResumeConversation={handleReopenConversation}
-            />
-          );
-        })()
+        <ThankYouScreen
+          message={thankYouMessage}
+          brandColor={brandColor}
+          textColor={textColor}
+          onStartNew={handleResetConversation}
+          onResumeConversation={handleReopenConversation}
+        />
       ) : (
         <ChatContainer isMobile={isMobile} />
       )}
@@ -210,13 +197,7 @@ const AgentPreviewTab = ({
 }: AgentPreviewTabProps) => {
   const actualIsMobile = isMobile || useIsMobile();
 
-  // Enable debug mode for development
-  React.useEffect(() => {
-    if (import.meta.env.DEV) {
-      console.log("Agent Preview Tab mounted for agent:", agent?.id);
-      console.log("To enable debug mode, run localStorage.setItem('debug', 'true') in browser console");
-    }
-  }, [agent]);
+  // Component mounted - debug info available in dev tools if needed
 
   return (
     <ChatProvider

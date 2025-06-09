@@ -173,50 +173,17 @@ export const ChatProvider = ({
   }, [conversationId, chatMessages.length]);
 
   useEffect(() => {
-    console.log(
-      "[CHAT CONTEXT] Received initialConversationId:",
-      initialConversationId,
-    );
-    console.log(
-      "[CHAT CONTEXT] Received initialMessages:",
-      initialMessages.length,
-    );
-
     if (initialConversationId) {
-      console.log(
-        "[CHAT CONTEXT] Setting conversationId to:",
-        initialConversationId,
-      );
       setConversationId(initialConversationId);
     }
 
     if (initialMessages.length > 0) {
-      console.log(
-        "[CHAT CONTEXT] Setting chatMessages with",
-        initialMessages.length,
-        "messages",
-      );
-      console.log("[CHAT CONTEXT] First message:", initialMessages[0]);
-      console.log(
-        "[CHAT CONTEXT] Last message:",
-        initialMessages[initialMessages.length - 1],
-      );
       setChatMessages(initialMessages);
+      setIsFirstInteraction(false);
     }
 
     if (initialPrevResponseId) {
-      console.log(
-        "[CHAT CONTEXT] Setting previousResponseId to:",
-        initialPrevResponseId,
-      );
       setPreviousResponseId(initialPrevResponseId);
-    }
-
-    if (initialMessages.length > 0) {
-      console.log(
-        "[CHAT CONTEXT] Setting isFirstInteraction to false (had initial messages)",
-      );
-      setIsFirstInteraction(false);
     }
   }, [initialConversationId, initialMessages, initialPrevResponseId]);
 
@@ -376,12 +343,7 @@ export const ChatProvider = ({
                     increment_by: 1,
                   },
                 );
-                if (!updateError) {
-                  console.log(
-                    "[CHAT CONTEXT] Incremented conversations_this_month for organization:",
-                    organization.id,
-                  );
-                } else {
+                if (updateError) {
                   throw updateError;
                 }
               } catch (err) {
@@ -486,7 +448,7 @@ export const ChatProvider = ({
     // Call the original reset function for any other cleanup
     originalHandleReset();
 
-    console.log("[CHAT CONTEXT] Conversation reset - all data cleared");
+
   }, [
     originalHandleReset,
     isPublic,
@@ -558,27 +520,7 @@ export const ChatProvider = ({
     setIsFirstInteraction,
   ]);
 
-  React.useEffect(() => {
-    console.log("ChatContext state:", {
-      isFirstInteraction,
-      userInfo: userInfo ? "provided" : "not provided",
-      agentChatUser: agentChatUser ? agentChatUser.id : "not set",
-      conversationId,
-      messageCount: chatMessages.length,
-      hasDisplayedWelcome,
-      agentWelcomeMessage: agent?.welcome_message ? "set" : "not set",
-      conversationState,
-    });
-  }, [
-    isFirstInteraction,
-    userInfo,
-    agentChatUser,
-    conversationId,
-    chatMessages.length,
-    hasDisplayedWelcome,
-    agent,
-    conversationState,
-  ]);
+  // ChatContext state tracking for debugging if needed
 
   const [debugMode, setDebugMode] = useState(false);
 
@@ -626,9 +568,6 @@ export const ChatProvider = ({
   // Store conversation ID in localStorage when it changes
   useEffect(() => {
     if (conversationId && isPublic && agent?.public_id) {
-      console.log(
-        `[CHAT CONTEXT] Storing conversationId ${conversationId} for agent ${agent.public_id}`,
-      );
       chatPersistenceService.storeConversationId(
         agent.public_id,
         conversationId,
@@ -639,10 +578,6 @@ export const ChatProvider = ({
   // Initialize conversation state from fetched conversation
   useEffect(() => {
     if (fetchedConversation?.state) {
-      console.log(
-        "[CHAT CONTEXT] Setting conversation state from fetched conversation:",
-        fetchedConversation.state,
-      );
       setConversationState(fetchedConversation.state);
     }
   }, [fetchedConversation?.state, setConversationState]);
