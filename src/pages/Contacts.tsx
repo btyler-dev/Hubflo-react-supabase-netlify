@@ -681,7 +681,7 @@ export default function Contacts() {
                         </span>
                       </Button>
                     </TableHead>
-                    <TableHead className="min-w-[150px] text-xs font-medium text-[#667085] hidden lg:table-cell">
+                    <TableHead className="min-w-[176px] text-xs font-medium text-[#667085] hidden lg:table-cell">
                       <Button
                         variant="ghost"
                         onClick={() => handleSort('status')}
