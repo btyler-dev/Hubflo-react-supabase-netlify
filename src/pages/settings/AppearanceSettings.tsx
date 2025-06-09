@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { z } from "zod";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,6 +15,7 @@ import BrandColorSelector from "@/components/settings/BrandColorSelector";
 import ChatBackgroundSelector from "@/components/settings/ChatBackgroundSelector";
 import { updateOrganizationChatBackground } from "@/services/organization";
 import { Switch } from "@/components/ui/switch";
+import ChatInterfacePreview from "@/components/previews/ChatInterfacePreview";
 
 // Appearance settings schema
 const appearanceSchema = z.object({
@@ -210,6 +211,31 @@ const AppearanceSettings = () => {
     errorMessage: "Failed to auto-save appearance settings",
   });
 
+  // State for live preview updates
+  const [previewSettings, setPreviewSettings] = useState({
+    brandColor: organization?.brand_color || "#3B82F6",
+    logoUrl: organization?.logo_url || "",
+    showHubfloBranding: (organization as any)?.display_hubflo_branding !== false
+  });
+
+  /* ---------- watch for live preview updates ---------- */
+  const watchedValues = useWatch({
+    control: form.control,
+    defaultValue: {
+      brand_color: organization?.brand_color || "#3B82F6",
+      display_hubflo_branding: (organization as any)?.display_hubflo_branding !== false,
+    }
+  });
+
+  // Update preview settings whenever watched values change
+  useEffect(() => {
+    setPreviewSettings({
+      brandColor: watchedValues.brand_color || "#3B82F6",
+      logoUrl: organization?.logo_url || "",
+      showHubfloBranding: watchedValues.display_hubflo_branding !== false
+    });
+  }, [watchedValues, organization?.logo_url]);
+
   // Watch for form changes to trigger auto-save
   useEffect(() => {
     const subscription = form.watch(() => {
@@ -219,9 +245,26 @@ const AppearanceSettings = () => {
     return () => subscription.unsubscribe();
   }, [form, setDirty]);
 
+
+
+  // Update preview when organization data changes (logo uploads)
+  useEffect(() => {
+    if (organization) {
+      setPreviewSettings(prev => ({
+        ...prev,
+        logoUrl: organization.logo_url || "",
+        showHubfloBranding: (organization as any)?.display_hubflo_branding !== false
+      }));
+    }
+  }, [organization]);
+
   return (
-    <Form {...form}>
-      <form className="space-y-6">
+    <div className="w-full">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Left Column - Configuration */}
+        <div className="lg:col-span-2">
+          <Form {...form}>
+            <form className="space-y-6">
         <Card>
           <CardContent className="p-6 space-y-4">
             <h3 className="text-lg font-medium">Brand Appearance</h3>
@@ -390,16 +433,40 @@ const AppearanceSettings = () => {
           </CardContent>
         </Card>
         
-        {(isSaving || isUploading) && (
-          <div className="flex justify-end">
-            <span className="text-sm text-muted-foreground">
-              {isSaving ? "Auto-saving..." : 
-               isUploading ? `Uploading ${isUploading}...` : ""}
-            </span>
+              {(isSaving || isUploading) && (
+                <div className="flex justify-end">
+                  <span className="text-sm text-muted-foreground">
+                    {isSaving ? "Auto-saving..." : 
+                     isUploading ? `Uploading ${isUploading}...` : ""}
+                  </span>
+                </div>
+              )}
+            </form>
+          </Form>
+        </div>
+
+        {/* Right Column - Preview */}
+        <div className="lg:col-span-1">
+          <div className="sticky top-6">
+            {/* Debug: Temporary visible block to test layout */}
+            <div className="mb-4 p-4 bg-blue-100 border border-blue-300 rounded-lg">
+              <h3 className="text-sm font-medium text-blue-800">Preview Debug</h3>
+              <p className="text-xs text-blue-600">Brand Color: {previewSettings.brandColor}</p>
+              <p className="text-xs text-blue-600">Logo: {previewSettings.logoUrl || "None"}</p>
+              <p className="text-xs text-blue-600">Branding: {previewSettings.showHubfloBranding ? "On" : "Off"}</p>
+            </div>
+            
+            <ChatInterfacePreview
+              brandColor={previewSettings.brandColor}
+              logoUrl={previewSettings.logoUrl}
+              agentName={organization?.name || "AI Assistant"}
+              organizationName={organization?.name || "Your Organization"}
+              showHubfloBranding={previewSettings.showHubfloBranding}
+            />
           </div>
-        )}
-      </form>
-    </Form>
+        </div>
+      </div>
+    </div>
   );
 };
 

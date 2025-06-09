@@ -1005,22 +1005,24 @@ const AgentDetail = () => {
           {/* Content Area - Scrollable */}
           <div className="flex-1 overflow-auto min-h-0">
             {activeTab === "build" ? (
-              <div className="max-w-[56rem] mx-auto px-6 py-8">
-                <Tabs
-                  value={activeBuildTab}
-                  onValueChange={handleBuildTabChange}
-                  className="w-full flex-1 flex flex-col h-full"
-                >
-                  {/* BEHAVIOR -------------------------------------------------- */}
-                  <TabsContent value="behavior" className="h-full w-full mt-0">
+              <Tabs
+                value={activeBuildTab}
+                onValueChange={handleBuildTabChange}
+                className="w-full flex-1 flex flex-col h-full"
+              >
+                {/* BEHAVIOR -------------------------------------------------- */}
+                <TabsContent value="behavior" className="h-full w-full mt-0">
+                  <div className="max-w-[56rem] mx-auto px-6 py-8">
                     <AgentBehaviorTab agent={agent} updateAgent={updateAgent} />
-                  </TabsContent>
+                  </div>
+                </TabsContent>
 
-                  {/* FORM FIELDS: IN-CHAT ------------------------------------ */}
-                  <TabsContent
-                    value="fields-in-chat"
-                    className="h-full w-full mt-0"
-                  >
+                {/* FORM FIELDS: IN-CHAT ------------------------------------ */}
+                <TabsContent
+                  value="fields-in-chat"
+                  className="h-full w-full mt-0"
+                >
+                  <div className="max-w-[56rem] mx-auto px-6 py-8">
                     <div className="space-y-6">
                       {renderFieldsSection()}
                       <AgentFormFieldsTab
@@ -1028,13 +1030,15 @@ const AgentDetail = () => {
                         fieldSection="in_conversation"
                       />
                     </div>
-                  </TabsContent>
+                  </div>
+                </TabsContent>
 
-                  {/* FORM FIELDS: POST-CHAT ---------------------------------- */}
-                  <TabsContent
-                    value="fields-post-chat"
-                    className="h-full w-full mt-0"
-                  >
+                {/* FORM FIELDS: POST-CHAT ---------------------------------- */}
+                <TabsContent
+                  value="fields-post-chat"
+                  className="h-full w-full mt-0"
+                >
+                  <div className="max-w-[56rem] mx-auto px-6 py-8">
                     <div className="space-y-6">
                       {renderFieldsSection()}
                       <AgentFormFieldsTab
@@ -1042,53 +1046,65 @@ const AgentDetail = () => {
                         fieldSection="post_conversation"
                       />
                     </div>
-                  </TabsContent>
+                  </div>
+                </TabsContent>
 
-                  {/* SKILLS --------------------------------------------------- */}
-                  <TabsContent value="skills" className="h-full w-full mt-0">
+                {/* SKILLS --------------------------------------------------- */}
+                <TabsContent value="skills" className="h-full w-full mt-0">
+                  <div className="max-w-[56rem] mx-auto px-6 py-8">
                     <AgentSkillsTab agent={agent} updateAgent={updateAgent} />
-                  </TabsContent>
+                  </div>
+                </TabsContent>
 
-                  {/* SPLASH PAGE ---------------------------------------------- */}
-                  <TabsContent
-                    value="splash-page"
-                    className="h-full w-full mt-0"
-                  >
+                {/* SPLASH PAGE ---------------------------------------------- */}
+                <TabsContent
+                  value="splash-page"
+                  className="h-full w-full mt-0"
+                >
+                  <div className="px-6 py-8">
                     <AgentSplashPageTab
                       agent={agent}
                       updateAgent={updateAgent}
                     />
-                  </TabsContent>
+                  </div>
+                </TabsContent>
 
-                  {/* PERSONALITY ---------------------------------------------- */}
-                  <TabsContent
-                    value="personality"
-                    className="h-full w-full mt-0"
-                  >
+                {/* PERSONALITY ---------------------------------------------- */}
+                <TabsContent
+                  value="personality"
+                  className="h-full w-full mt-0"
+                >
+                  <div className="max-w-[56rem] mx-auto px-6 py-8">
                     <AgentPersonalityTab
                       agent={agent}
                       updateAgent={updateAgent}
                     />
-                  </TabsContent>
+                  </div>
+                </TabsContent>
 
-                  {/* KNOWLEDGE ------------------------------------------------- */}
-                  <TabsContent value="knowledge" className="h-full w-full mt-0">
+                {/* KNOWLEDGE ------------------------------------------------- */}
+                <TabsContent value="knowledge" className="h-full w-full mt-0">
+                  <div className="max-w-[56rem] mx-auto px-6 py-8">
                     <AgentKnowledgeTab agentId={agent.id} />
-                  </TabsContent>
+                  </div>
+                </TabsContent>
 
-                  {/* NOTIFICATIONS TAB (formerly post-chat) ------------------ */}
-                  <TabsContent value="notifications" className="h-full w-full mt-0">
+                {/* NOTIFICATIONS TAB (formerly post-chat) ------------------ */}
+                <TabsContent value="notifications" className="h-full w-full mt-0">
+                  <div className="max-w-[56rem] mx-auto px-6 py-8">
                     <AgentPostChatTab agent={agent} updateAgent={updateAgent} />
-                  </TabsContent>
+                  </div>
+                </TabsContent>
 
-                  {/* ADMIN TAB - Only show for super admins ------------------ */}
-                  {isAdmin && (
-                    <TabsContent value="admin" className="h-full w-full mt-0">
+                {/* ADMIN TAB - Only show for super admins ------------------ */}
+                {isAdmin && (
+                  <TabsContent value="admin" className="h-full w-full mt-0">
+                    <div className="max-w-[56rem] mx-auto px-6 py-8">
                       <AgentAdminTab agent={agent} updateAgent={updateAgent} />
-                    </TabsContent>
-                  )}
-                </Tabs>
-              </div>
+                    </div>
+                  </TabsContent>
+                )}
+              </Tabs>
             ) : (
               /* Chat Tab Content - Full Width */
               <div className="flex-1 h-full">

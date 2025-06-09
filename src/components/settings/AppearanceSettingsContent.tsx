@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { z } from "zod";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,12 +9,13 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Upload, Image, Palette } from "lucide-react";
+import { Upload, Image, Palette, Eye } from "lucide-react";
 import BrandColorSelector from "@/components/settings/BrandColorSelector";
 import ChatBackgroundSelector from "@/components/settings/ChatBackgroundSelector";
 import { updateOrganizationChatBackground } from "@/services/organization";
 import { Switch } from "@/components/ui/switch";
 import SettingsContentWrapper, { SettingsBlock } from "./SettingsContentWrapper";
+import ChatInterfacePreview from "@/components/previews/ChatInterfacePreview";
 
 // Appearance settings schema
 const appearanceSchema = z.object({
@@ -32,6 +33,14 @@ const AppearanceSettingsContent = () => {
   const { organization, refreshProfile } = useAuth();
   const { toast } = useToast();
 
+  // State for live preview updates
+  const [previewSettings, setPreviewSettings] = useState({
+    brandColor: organization?.brand_color || "#3B82F6",
+    logoUrl: organization?.logo_url || "",
+    showHubfloBranding: (organization as any)?.display_hubflo_branding !== false,
+    chatBackground: (organization as any)?.chat_background || "default"
+  });
+
   const form = useForm<FormValues>({
     resolver: zodResolver(appearanceSchema),
     defaultValues: {
@@ -39,6 +48,25 @@ const AppearanceSettingsContent = () => {
       display_hubflo_branding: organization?.display_hubflo_branding !== false, // default to true if undefined
     },
   });
+
+  // Watch form values for live preview updates
+  const watchedValues = useWatch({
+    control: form.control,
+    defaultValue: {
+      brand_color: organization?.brand_color || "#3B82F6",
+      display_hubflo_branding: (organization as any)?.display_hubflo_branding !== false,
+    }
+  });
+
+  // Update preview settings whenever watched values change
+  useEffect(() => {
+    setPreviewSettings({
+      brandColor: watchedValues.brand_color || "#3B82F6",
+      logoUrl: organization?.logo_url || "",
+      showHubfloBranding: watchedValues.display_hubflo_branding !== false,
+      chatBackground: (organization as any)?.chat_background || "default"
+    });
+  }, [watchedValues, organization?.logo_url, (organization as any)?.chat_background]);
 
   // Update form values when organization data changes
   useEffect(() => {
@@ -49,6 +77,18 @@ const AppearanceSettingsContent = () => {
       });
     }
   }, [organization, form]);
+
+  // Update preview when organization data changes (logo uploads)
+  useEffect(() => {
+    if (organization) {
+      setPreviewSettings(prev => ({
+        ...prev,
+        logoUrl: organization.logo_url || "",
+        showHubfloBranding: (organization as any)?.display_hubflo_branding !== false,
+        chatBackground: (organization as any)?.chat_background || "default"
+      }));
+    }
+  }, [organization]);
 
   const onSubmit = async (data: FormValues) => {
     if (!organization?.id) return false;
@@ -219,11 +259,16 @@ const AppearanceSettingsContent = () => {
   };
 
   return (
-    <SettingsContentWrapper 
-      title="Chat Appearance" 
-      description="Customize your organization's visual identity and branding"
-    >
-      {/* Brand Assets */}
+    <div className="max-w-7xl">
+      <div className="mb-8">
+        <h2 className="text-2xl font-bold text-gray-900">Chat Appearance</h2>
+        <p className="text-gray-600 mt-2">Customize your organization's visual identity and branding</p>
+      </div>
+      
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 min-h-0">
+        {/* Left column - Settings */}
+        <div className="xl:col-span-1 space-y-6 min-w-0">
+          {/* Brand Assets */}
       <SettingsBlock 
         icon={<Image className="h-5 w-5" />}
         title="Brand Assets"
@@ -388,8 +433,28 @@ const AppearanceSettingsContent = () => {
           />
         </div>
       </SettingsBlock>
-    </SettingsContentWrapper>
-  );
+          </div>
+          
+          {/* Right column - Preview */}
+          <div className="xl:col-span-1 min-w-0">
+            <div className="sticky top-8">
+              <div className="space-y-4">
+
+                <ChatInterfacePreview
+                  brandColor={previewSettings.brandColor}
+                  logoUrl={previewSettings.logoUrl}
+                  showHubfloBranding={previewSettings.showHubfloBranding}
+                  chatBackground={previewSettings.chatBackground}
+                  agentName="AI Assistant"
+                  organizationName={(organization as any)?.name || "Your Organization"}
+                  organization={organization}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
 };
 
 export default AppearanceSettingsContent; 

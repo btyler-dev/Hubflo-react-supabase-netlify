@@ -53,6 +53,7 @@ type FieldSection = "in_conversation" | "post_conversation" | "pre-session";
 interface AgentFormFieldsTabProps {
   agent: Agent;
   fieldSection?: FieldSection;
+  onFieldsChange?: (fields: FormField[]) => void;
 }
 
 /* ------------------------------------------------------------------ */
@@ -71,31 +72,42 @@ const FieldToggle: React.FC<FieldToggleProps> = ({
   onToggle,
   disabled = false,
   className,
-}) => (
-  <SwitchPrimitives.Root
-    checked={enabled}
-    onCheckedChange={onToggle}
-    disabled={disabled}
-    className={cn(
-      "relative inline-flex h-7 w-14 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors",
-      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-      "disabled:cursor-not-allowed disabled:opacity-50",
-      enabled ? "bg-[rgb(236,178,45)]" : "bg-gray-300",
-      className,
-    )}
-  >
-    <SwitchPrimitives.Thumb
+}) => {
+  // Check if this is the smaller version
+  const isSmall = className?.includes('h-5 w-10');
+  
+  return (
+    <SwitchPrimitives.Root
+      checked={enabled}
+      onCheckedChange={onToggle}
+      disabled={disabled}
       className={cn(
-        "pointer-events-none block h-6 w-6 rounded-full bg-white shadow-lg ring-0 transition-transform",
-        enabled ? "translate-x-7" : "translate-x-0",
+        isSmall 
+          ? "relative inline-flex h-5 w-10 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors"
+          : "relative inline-flex h-7 w-14 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+        "disabled:cursor-not-allowed disabled:opacity-50",
+        enabled ? "bg-[rgb(236,178,45)]" : "bg-gray-300",
+        className,
       )}
-    />
-  </SwitchPrimitives.Root>
-);
+    >
+      <SwitchPrimitives.Thumb
+        className={cn(
+          isSmall
+            ? "pointer-events-none block h-4 w-4 rounded-full bg-white shadow-lg ring-0 transition-transform"
+            : "pointer-events-none block h-6 w-6 rounded-full bg-white shadow-lg ring-0 transition-transform",
+          isSmall
+            ? enabled ? "translate-x-5" : "translate-x-0"
+            : enabled ? "translate-x-7" : "translate-x-0",
+        )}
+      />
+    </SwitchPrimitives.Root>
+  );
+};
 
 interface ContactInfoToggleProps {
   label: string;
-  icon: React.ReactNode;
+  icon: React.ReactNode | null;
   enabled: boolean;
   onToggle: (checked: boolean) => void;
 }
@@ -114,7 +126,7 @@ const ContactInfoToggle: React.FC<ContactInfoToggleProps> = ({
       </div>
     </div>
     <div className="flex items-center space-x-2">
-      <FieldToggle enabled={enabled} onToggle={onToggle} />
+      <FieldToggle enabled={enabled} onToggle={onToggle} className="h-5 w-10" />
     </div>
   </div>
 );
@@ -315,6 +327,7 @@ const AddFieldButton: React.FC<AddFieldButtonProps> = ({
 const AgentFormFieldsTab = ({
   agent,
   fieldSection = "in_conversation",
+  onFieldsChange,
 }: AgentFormFieldsTabProps) => {
   const [formFields, setFormFields] = useState<FormField[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -324,6 +337,14 @@ const AgentFormFieldsTab = ({
   const [requireName, setRequireName] = useState(true);
   const [requireEmail, setRequireEmail] = useState(true);
   const { toast } = useToast();
+
+  // Helper to update fields and notify parent
+  const updateFormFields = (newFields: FormField[]) => {
+    setFormFields(newFields);
+    if (onFieldsChange) {
+      onFieldsChange(newFields);
+    }
+  };
 
   /* ------------------------ data fetching ------------------------ */
 
@@ -342,7 +363,7 @@ const AgentFormFieldsTab = ({
           position: f.position ?? idx,
           field_type: (f as any).field_type ?? "in_conversation",
         }));
-        setFormFields(formatted);
+        updateFormFields(formatted);
       } catch (err) {
         console.error(err);
         toast({
@@ -428,7 +449,7 @@ const AgentFormFieldsTab = ({
     if (!f.id) {
       const tmp = [...formFields];
       tmp.splice(idx, 1);
-      setFormFields(tmp);
+      updateFormFields(tmp);
       return;
     }
     try {
@@ -438,7 +459,7 @@ const AgentFormFieldsTab = ({
       const tmp = [...formFields];
       tmp.splice(idx, 1);
       const reindexed = tmp.map((ft, i) => ({ ...ft, position: i }));
-      setFormFields(reindexed);
+      updateFormFields(reindexed);
 
       // Update positions for remaining fields
       const positionUpdates = reindexed
@@ -471,7 +492,7 @@ const AgentFormFieldsTab = ({
     [updated[idx], updated[newIdx]] = [updated[newIdx], updated[idx]];
     updated[idx].position = idx;
     updated[newIdx].position = newIdx;
-    setFormFields(updated);
+    updateFormFields(updated);
 
     try {
       const f1 = updated[idx];
@@ -554,7 +575,7 @@ const AgentFormFieldsTab = ({
         });
       }
       
-      setFormFields(updated);
+      updateFormFields(updated);
       toast({ title: "Saved", description: "Field saved successfully." });
     } catch (err) {
       console.error(err);
@@ -684,19 +705,19 @@ const AgentFormFieldsTab = ({
                 <div className="grid grid-cols-3 gap-3 mb-4">
                   <ContactInfoToggle
                     label="Name"
-                    icon={<User className="h-4 w-4 mr-2 text-gray-500" />}
+                    icon={null}
                     enabled={requireName}
                     onToggle={(c) => toggleFieldRequirement("requireName", c)}
                   />
                   <ContactInfoToggle
                     label="Email"
-                    icon={<Mail className="h-4 w-4 mr-2 text-gray-500" />}
+                    icon={null}
                     enabled={requireEmail}
                     onToggle={(c) => toggleFieldRequirement("requireEmail", c)}
                   />
                   <ContactInfoToggle
-                    label="Phone Number"
-                    icon={<Phone className="h-4 w-4 mr-2 text-gray-500" />}
+                    label="Phone n°"
+                    icon={null}
                     enabled={requirePhoneNumber}
                     onToggle={(c) =>
                       toggleFieldRequirement("requirePhoneNumber", c)
