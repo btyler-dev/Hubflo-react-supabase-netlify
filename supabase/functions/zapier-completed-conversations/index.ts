@@ -1,0 +1,306 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.23.0";
+import { corsHeaders } from "../_shared/cors.ts";
+
+const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
+const supabaseServiceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+
+if (!supabaseUrl || !supabaseServiceRoleKey) {
+  throw new Error("Missing required environment variables for Supabase");
+}
+
+serve(async (req) => {
+  // Handle CORS preflight requests
+  if (req.method === "OPTIONS") {
+    return new Response(null, {
+      headers: corsHeaders,
+    });
+  }
+
+  // Only handle GET requests for polling
+  if (req.method !== "GET") {
+    return new Response(
+      JSON.stringify({ error: "Method not allowed. Use GET for polling." }),
+      { status: 405, headers: corsHeaders }
+    );
+  }
+
+  try {
+    // Parse query parameters
+    const url = new URL(req.url);
+    const since = url.searchParams.get("since");
+    const limit = parseInt(url.searchParams.get("limit") || "50");
+    
+    // Validate limit parameter
+    if (limit > 100) {
+      return new Response(
+        JSON.stringify({ error: "Limit cannot exceed 100" }),
+        { status: 400, headers: corsHeaders }
+      );
+    }
+
+    // Get API key from Authorization header
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return new Response(
+        JSON.stringify({ error: "Missing or invalid Authorization header" }),
+        { status: 401, headers: corsHeaders }
+      );
+    }
+
+    const apiKey = authHeader.replace("Bearer ", "");
+    
+    // Create a Supabase client
+    const supabase = createClient(supabaseUrl, supabaseServiceRoleKey);
+    
+    // First, validate the API key and get the organization
+    // For now, we'll use the anon key approach - we need to determine how to map API keys to organizations
+    // This is a placeholder implementation - you'll need to implement proper API key validation
+    
+    // Get completed conversations
+    let conversationsQuery = supabase
+      .from("conversations")
+      .select(`
+        *,
+        agent:agents (
+          *,
+          organization:organizations (
+            name,
+            website
+          )
+        ),
+        agent_chat_user:agent_chat_users (
+          name,
+          email,
+          phone,
+          pre_session_fields
+        )
+      `)
+      .eq("status", "completed")
+      .order("updated_at", { ascending: false })
+      .limit(limit);
+
+    // Add date filtering if 'since' parameter is provided
+    if (since) {
+      conversationsQuery = conversationsQuery.gte("updated_at", since);
+    }
+
+    const { data: conversations, error: conversationsError } = await conversationsQuery;
+    
+    if (conversationsError) {
+      console.error("Error fetching conversations:", conversationsError);
+      throw conversationsError;
+    }
+
+    if (!conversations || conversations.length === 0) {
+      return new Response(
+        JSON.stringify([]),
+        { status: 200, headers: corsHeaders }
+      );
+    }
+
+    // Process each conversation to build the complete payload
+    const processedConversations = await Promise.all(
+      conversations.map(async (conversation) => {
+        try {
+          // Fetch form field values for this conversation
+          const { data: formFieldValues, error: formFieldError } = await supabase
+            .from("conversation_field_values")
+            .select(`
+              value,
+              field:form_fields (
+                id,
+                title,
+                field_type
+              )
+            `)
+            .eq("conversation_id", conversation.id);
+
+          if (formFieldError) {
+            console.error("Error fetching form field values:", formFieldError);
+          }
+
+          // Fetch discovered values for this conversation
+          const { data: discoveredValues, error: discoveredError } = await supabase
+            .from("conversation_discovered_values")
+            .select("key_name, value")
+            .eq("conversation_id", conversation.id);
+
+          if (discoveredError) {
+            console.error("Error fetching discovered values:", discoveredError);
+          }
+
+          // Resolve pre-session field IDs to their titles if we have pre-session fields
+          let resolvedPreSessionFields = {};
+          if (conversation.agent_chat_user?.pre_session_fields) {
+            const preSessionData = conversation.agent_chat_user.pre_session_fields as Record<string, any>;
+            
+            // Get the field IDs that need to be resolved
+            const fieldIds = Object.keys(preSessionData).filter(key => key !== '_timestamp');
+            
+            if (fieldIds.length > 0) {
+              // Fetch the form field titles for these IDs
+              const { data: formFields, error: formFieldsError } = await supabase
+                .from("form_fields")
+                .select("id, title")
+                .in("id", fieldIds);
+              
+              if (!formFieldsError && formFields) {
+                // Create a mapping of field ID to title
+                const fieldIdToTitle = formFields.reduce((acc, field) => {
+                  acc[field.id] = field.title;
+                  return acc;
+                }, {});
+                
+                // Build the resolved pre-session fields object using titles as keys
+                Object.entries(preSessionData).forEach(([fieldId, value]) => {
+                  if (fieldId !== '_timestamp' && value !== null && value !== undefined && value !== '') {
+                    const title = fieldIdToTitle[fieldId] || fieldId.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                    resolvedPreSessionFields[title] = value;
+                  }
+                });
+              } else {
+                console.error("Error fetching form field titles:", formFieldsError);
+                // Fallback: use the original approach with field ID formatting
+                Object.entries(preSessionData).forEach(([key, value]) => {
+                  if (key !== '_timestamp' && value !== null && value !== undefined && value !== '') {
+                    resolvedPreSessionFields[key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())] = value;
+                  }
+                });
+              }
+            }
+          }
+
+          // Fetch message count for this conversation
+          const { count: messageCount, error: messageCountError } = await supabase
+            .from("messages")
+            .select("*", { count: 'exact', head: true })
+            .eq("conversation_id", conversation.id);
+
+          if (messageCountError) {
+            console.error("Error fetching message count:", messageCountError);
+          }
+
+          // Organize form fields and discovered values into a structured format
+          const formattedFieldValues = formFieldValues ? formFieldValues.reduce((acc, item) => {
+            if (item.field) {
+              acc[item.field.id] = {
+                title: item.field.title,
+                value: item.value,
+                type: item.field.field_type
+              };
+            }
+            return acc;
+          }, {}) : {};
+
+          const formattedDiscoveredValues = discoveredValues ? discoveredValues.reduce((acc, item) => {
+            acc[item.key_name] = {
+              title: item.key_name,
+              value: item.value,
+              type: "discovered"
+            };
+            return acc;
+          }, {}) : {};
+
+          // Build the webhook-compatible payload
+          return {
+            event: "chat.completed",
+            conversation: {
+              id: conversation.id,
+              summary: conversation.summary || null,
+              completed_at: conversation.updated_at,
+              created_at: conversation.created_at,
+              message_count: messageCount || 0,
+              priority: conversation.priority || null,
+              sentiment: conversation.sentiment || null,
+              intent: conversation.intent || null,
+              next_step: conversation.next_step || null,
+              status: conversation.status || null,
+              user_type: conversation.user_type || null,
+              estimated_time_saved: conversation.estimated_time_saved || null,
+              tags: conversation.tags || []
+            },
+            agent: {
+              id: conversation.agent.id,
+              name: conversation.agent.agent_name || conversation.agent.title || "Unknown Agent",
+              internal_title: conversation.agent.title || null,
+            },
+            client: {
+              name: conversation.agent_chat_user?.name || "Anonymous",
+              email: conversation.agent_chat_user?.email || "Not provided",
+              phone: conversation.agent_chat_user?.phone || null,
+              pre_session_fields: resolvedPreSessionFields
+            },
+            organization: {
+              id: conversation.agent.organization?.id || null,
+              name: conversation.agent.organization?.name || "Unknown Organization",
+            },
+            form_fields: formattedFieldValues,
+            discovered_values: formattedDiscoveredValues
+          };
+        } catch (error) {
+          console.error(`Error processing conversation ${conversation.id}:`, error);
+          // Return a minimal payload if processing fails
+          return {
+            event: "chat.completed",
+            conversation: {
+              id: conversation.id,
+              summary: conversation.summary || null,
+              completed_at: conversation.updated_at,
+              created_at: conversation.created_at,
+              message_count: 0,
+              status: conversation.status || null,
+            },
+            agent: {
+              id: conversation.agent?.id || null,
+              name: conversation.agent?.agent_name || conversation.agent?.title || "Unknown Agent",
+              internal_title: conversation.agent?.title || null,
+            },
+            client: {
+              name: "Anonymous",
+              email: "Not provided",
+              phone: null,
+              pre_session_fields: {}
+            },
+            organization: {
+              id: conversation.agent?.organization?.id || null,
+              name: conversation.agent?.organization?.name || "Unknown Organization",
+            },
+            form_fields: {},
+            discovered_values: {}
+          };
+        }
+      })
+    );
+
+    return new Response(
+      JSON.stringify(processedConversations),
+      {
+        status: 200,
+        headers: {
+          ...corsHeaders,
+          "Content-Type": "application/json",
+        },
+      }
+    );
+
+  } catch (error) {
+    console.error("Zapier polling error:", error);
+    
+    // Normalize error.code to prevent undefined status codes
+    const errorCode = error.code || 500;
+    
+    return new Response(
+      JSON.stringify({
+        error: {
+          http_code: errorCode,
+          message: error.message || "Internal server error",
+        },
+      }),
+      {
+        status: errorCode,
+        headers: corsHeaders,
+      }
+    );
+  }
+}); 
