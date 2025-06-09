@@ -5,7 +5,6 @@ import {
   Agent,
   AgentChatUser,
   Behavior,
-  KnowledgeItem,
   FormField,
   WebSearchSettings,
   AgentLink,
@@ -156,6 +155,30 @@ Apply these formatting naturally without explaining the formats.`,
     content: `You're ${agent.name || "an AI assistant"}, you work for ${agent.organization?.name || agent.organizations?.name || "the organization"}.${agentChatUser ? `\n\n${formatUserInformation(agentChatUser)}` : ""}`,
   });
 
+  // 2c. ORGANIZATION CONTEXT (Developer)
+  const org = agent.organization || agent.organizations;
+  if (org) {
+    const orgContextParts: string[] = [];
+    if (org.industry) orgContextParts.push(`Industry: ${org.industry}`);
+    if (org.website) orgContextParts.push(`Website: ${org.website}`);
+    if (org.phone || org.email) {
+      const contacts: string[] = [];
+      if (org.phone) contacts.push(org.phone);
+      if (org.email) contacts.push(org.email);
+      orgContextParts.push(`Contact information: ${contacts.join(", ")}`);
+    }
+    if (org.business_overview) orgContextParts.push(`Business overview: ${org.business_overview}`);
+    if (org.services_overview) orgContextParts.push(`Services provided: ${org.services_overview}`);
+
+    if (orgContextParts.length > 0) {
+      input.push({
+        type: "message",
+        role: "developer",
+        content: `About ${org.name} (who you work for): ${orgContextParts.join(" - ")}`,
+      });
+    }
+  }
+
   // 3. FORM FIELDS (Developer) - Only if they exist
   if (formFields.length > 0) {
     input.push({
@@ -210,20 +233,13 @@ Apply these formatting naturally without explaining the formats.`,
   });
 
   // 5. TONE & LENGTH (Developer)
-  const toneOfVoice =
-    agent.tone_of_voice ||
-    agent.organizations?.tone_of_voice ||
-    agent.organization?.tone_of_voice;
-
-  const responseLength =
-    agent.response_length ||
-    agent.organizations?.response_length ||
-    agent.organization?.response_length;
+  const toneOfVoice = agent.tone_of_voice;
+  const responseLength = agent.response_length;
 
   input.push({
     type: "message",
     role: "developer",
-    content: `${toneOfVoice ? `TONE: ${agent.tone_of_voice_description || agent.organizations?.tone_of_voice_description || agent.organization?.tone_of_voice_description || toneOfVoice}` : ""}${responseLength ? `\n\nLENGTH: ${agent.response_length_description || agent.organizations?.response_length_description || agent.organization?.response_length_description || responseLength}` : ""}${agent.general_restrictions ? `\n\n${agent.general_restrictions}` : ""}`,
+    content: `${toneOfVoice ? `TONE: ${agent.tone_of_voice_description || toneOfVoice}` : ""}${responseLength ? `\n\nLENGTH: ${agent.response_length_description || responseLength}` : ""}${agent.general_restrictions ? `\n\n${agent.general_restrictions}` : ""}`,
   });
 
   // 5b. SCHEDULING CAPABILITY (Developer)
@@ -336,8 +352,7 @@ Apply these formatting naturally without explaining the formats.`,
 export function buildLegacySystemMessage(
   agent: Agent,
   agentChatUser: AgentChatUser | null,
-  behaviors: Behavior[],
-  knowledgeItems: KnowledgeItem[]
+  behaviors: Behavior[]
 ): string {
   let systemMessage = "You are a helpful assistant.";
 
@@ -415,20 +430,13 @@ export function buildLegacySystemMessage(
   }
 
   // Add tone of voice instruction
-  const toneOfVoice =
-    agent.tone_of_voice ||
-    agent.organizations?.tone_of_voice ||
-    agent.organization?.tone_of_voice;
+  const toneOfVoice = agent.tone_of_voice;
   if (toneOfVoice) {
     // Get the detailed tone of voice description
     let toneDescription;
 
     if (agent.tone_of_voice_description) {
       toneDescription = agent.tone_of_voice_description;
-    } else if (agent.organizations?.tone_of_voice_description) {
-      toneDescription = agent.organizations.tone_of_voice_description;
-    } else if (agent.organization?.tone_of_voice_description) {
-      toneDescription = agent.organization.tone_of_voice_description;
     } else {
       // Fallback descriptions based on tone name
       const toneDescriptions = {
@@ -452,20 +460,13 @@ export function buildLegacySystemMessage(
   }
 
   // Add response length instruction
-  const responseLength =
-    agent.response_length ||
-    agent.organizations?.response_length ||
-    agent.organization?.response_length;
+  const responseLength = agent.response_length;
   if (responseLength) {
     // Get the detailed response length description
     let lengthDescription;
 
     if (agent.response_length_description) {
       lengthDescription = agent.response_length_description;
-    } else if (agent.organizations?.response_length_description) {
-      lengthDescription = agent.organizations.response_length_description;
-    } else if (agent.organization?.response_length_description) {
-      lengthDescription = agent.organization.response_length_description;
     } else {
       // Fallback descriptions based on length name
       const lengthDescriptions = {
@@ -488,17 +489,7 @@ export function buildLegacySystemMessage(
     systemMessage += `\n\n--- RESPONSE LENGTH ---\n${lengthDescription}`;
   }
 
-  // Add knowledge context if available
-  if (knowledgeItems && knowledgeItems.length > 0) {
-    systemMessage +=
-      "\n\nHere is some additional knowledge you should use to answer questions:\n";
-    knowledgeItems.forEach((item, index) => {
-      systemMessage += `\n--- Knowledge Item ${index + 1}: ${
-        item.title || "Untitled"
-      } ---\n`;
-      systemMessage += item.content + "\n";
-    });
-  }
+  // Knowledge context is now handled via vector store and file search tool
 
   // Add behaviors if available
   if (behaviors && behaviors.length > 0) {

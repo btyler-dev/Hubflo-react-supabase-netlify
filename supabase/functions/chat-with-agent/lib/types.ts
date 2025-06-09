@@ -66,23 +66,25 @@ export interface Agent {
   };
   organization?: {
     name?: string;
+    industry?: string;
+    website?: string;
+    phone?: string;
+    email?: string;
+    business_overview?: string;
+    services_overview?: string;
     general_instructions?: string;
     general_restrictions?: string;
-    tone_of_voice?: string;
-    tone_of_voice_description?: string;
-    response_length?: string;
-    response_length_description?: string;
-    website?: string;
   };
   organizations?: {
     name?: string;
+    industry?: string;
+    website?: string;
+    phone?: string;
+    email?: string;
+    business_overview?: string;
+    services_overview?: string;
     general_instructions?: string;
     general_restrictions?: string;
-    tone_of_voice?: string;
-    tone_of_voice_description?: string;
-    response_length?: string;
-    response_length_description?: string;
-    website?: string;
   };
 }
 
@@ -94,11 +96,11 @@ export interface Behavior {
   is_active?: boolean;
 }
 
-// Knowledge item type
-export interface KnowledgeItem {
-  title?: string;
-  content: string;
-}
+// Knowledge item type (deprecated - now handled via vector store)
+// export interface KnowledgeItem {
+//   title?: string;
+//   content: string;
+// }
 
 // Form field type
 export interface FormField {
@@ -118,7 +120,6 @@ export interface RequestBody {
   conversationId?: string;
   isPublic?: boolean;
   behaviors?: Behavior[];
-  knowledgeItems?: KnowledgeItem[];
   previousResponseId?: string | null;
   agentChatUser?: AgentChatUser | null;
 }
