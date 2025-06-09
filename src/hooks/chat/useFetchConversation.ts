@@ -103,7 +103,7 @@ const useFetchConversation = (
     conversation,
     isLoading,
     error,
-    conversationId: conversation?.id || null,
+    conversationId: conversation?.id || conversationId,
     initialMessages,
     previousResponseId,
   };
