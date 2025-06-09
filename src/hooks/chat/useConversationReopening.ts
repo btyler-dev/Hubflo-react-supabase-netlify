@@ -38,11 +38,39 @@ export const useConversationReopening = (
   const [isReopening, setIsReopening] = useState(false);
 
   const handleReopenConversation = async () => {
-    if (!conversationId || isReopening) return;
+    // DEBUG: Track button click and initial state
+    console.log("🔄 RESUME BUTTON CLICKED - useConversationReopening", {
+      conversationId,
+      isReopening,
+      hasConversationId: !!conversationId,
+      conversationIdType: typeof conversationId,
+      conversationIdValue: conversationId
+    });
 
+    if (!conversationId) {
+      console.error("❌ Resume failed: No conversation ID available");
+      if (onError) {
+        onError("Cannot resume conversation - no conversation ID found.");
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Cannot resume conversation",
+          description: "No conversation ID found. Please start a new conversation.",
+        });
+      }
+      return;
+    }
+
+    if (isReopening) {
+      console.warn("⏳ Resume already in progress, skipping");
+      return;
+    }
+
+    console.log("✅ Starting conversation reopening process...");
     setIsReopening(true);
 
     try {
+      console.log("📡 Updating conversation state to 'open' in database...");
       // Update conversation state back to 'open' in the database
       const { error: updateError } = await supabase
         .from("conversations")
@@ -50,8 +78,10 @@ export const useConversationReopening = (
         .eq("id", conversationId);
 
       if (updateError) {
+        console.error("❌ Database update failed:", updateError);
         throw updateError;
       }
+      console.log("✅ Database state updated successfully");
 
       // Add a system message indicating the conversation was reopened
       const systemMessage: ChatMessage = {
@@ -60,6 +90,7 @@ export const useConversationReopening = (
         timestamp: new Date().toISOString(),
       };
 
+      console.log("📨 Fetching existing messages from database...");
       // Get current messages with proper type casting to handle DB schema mismatch
       const { data: messagesData, error: messagesError } = await supabase
         .from("messages")
@@ -68,8 +99,11 @@ export const useConversationReopening = (
         .order("created_at", { ascending: true });
 
       if (messagesError) {
+        console.error("❌ Failed to fetch messages:", messagesError);
         throw messagesError;
       }
+
+      console.log(`📨 Fetched ${messagesData?.length || 0} messages from database`);
 
       // Transform to ChatMessage format if data exists
       const currentMessages: ChatMessage[] = [];
@@ -111,19 +145,26 @@ export const useConversationReopening = (
         }
       }
 
+      console.log(`🔄 Processed ${currentMessages.length} messages, adding system message`);
       // Add the system message to the current messages and update the UI
       const updatedMessages = [...currentMessages, systemMessage];
       setChatMessages(updatedMessages);
 
+      console.log("💾 Saving system message to database...");
       // Also save the system message to the database
       await saveSystemMessage(conversationId, systemMessage.content);
 
+      console.log("🔄 Setting conversation state to 'open' in UI...");
       // Set conversation state to open
       setConversationState("open");
 
-      console.log("Conversation reopened successfully");
+      console.log("🎉 Conversation reopened successfully");
+      toast({
+        title: "Conversation resumed",
+        description: "You can now continue your conversation.",
+      });
     } catch (error) {
-      console.error("Error reopening conversation:", error);
+      console.error("💥 Error reopening conversation:", error);
       if (onError) {
         onError("Failed to reopen conversation. Please try again.");
       } else {
@@ -134,6 +175,7 @@ export const useConversationReopening = (
         });
       }
     } finally {
+      console.log("🏁 Setting isReopening to false");
       setIsReopening(false);
     }
   };

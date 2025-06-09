@@ -521,6 +521,18 @@ export const ChatProvider = ({
     onError,
   );
 
+  // DEBUG: Track conversation state changes
+  useEffect(() => {
+    console.log("💬 CHAT CONTEXT STATE CHANGE", {
+      conversationId,
+      conversationState,
+      hasConversationId: !!conversationId,
+      conversationIdType: typeof conversationId,
+      isPublic,
+      agentId: agent?.id
+    });
+  }, [conversationId, conversationState, isPublic, agent?.id]);
+
   const isLoading = isSendLoading;
   const isConversationLoading = isFetchLoading;
 

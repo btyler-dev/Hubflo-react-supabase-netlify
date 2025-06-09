@@ -41,6 +41,7 @@ const AgentPreviewContent = ({
     organization,
     isPublic,
     conversationState,
+    conversationId,
     handleResetConversation,
     handleReopenConversation,
     brandColor,
@@ -84,13 +85,26 @@ const AgentPreviewContent = ({
 
         {/* Main content */}
         {isConversationCompleted ? (
-          <ThankYouScreen
-            message={thankYouMessage}
-            brandColor={brandColor}
-            textColor={textColor}
-            onStartNew={handleResetConversation}
-            onResumeConversation={handleReopenConversation}
-          />
+          (() => {
+                         console.log("🙏 THANK YOU SCREEN RENDERED - AgentPreviewTab", {
+               conversationId,
+               conversationState,
+               handleReopenConversation: !!handleReopenConversation,
+               handleReopenConversationType: typeof handleReopenConversation,
+               handleResetConversation: !!handleResetConversation,
+               thankYouMessage,
+               isConversationCompleted
+             });
+            return (
+              <ThankYouScreen
+                message={thankYouMessage}
+                brandColor={brandColor}
+                textColor={textColor}
+                onStartNew={handleResetConversation}
+                onResumeConversation={handleReopenConversation}
+              />
+            );
+          })()
         ) : (
           <div className="flex-1 overflow-hidden">
             <UnifiedChatEngine
@@ -163,13 +177,26 @@ const AgentPreviewContent = ({
       )}
 
       {isConversationCompleted ? (
-        <ThankYouScreen
-          message={thankYouMessage}
-          brandColor={brandColor}
-          textColor={textColor}
-          onStartNew={handleResetConversation}
-          onResumeConversation={handleReopenConversation}
-        />
+        (() => {
+          console.log("�� THANK YOU SCREEN RENDERED - AgentPreviewTab", {
+            conversationId,
+            conversationState,
+            handleReopenConversation: !!handleReopenConversation,
+            handleReopenConversationType: typeof handleReopenConversation,
+            handleResetConversation: !!handleResetConversation,
+            thankYouMessage,
+            isConversationCompleted
+          });
+          return (
+            <ThankYouScreen
+              message={thankYouMessage}
+              brandColor={brandColor}
+              textColor={textColor}
+              onStartNew={handleResetConversation}
+              onResumeConversation={handleReopenConversation}
+            />
+          );
+        })()
       ) : (
         <ChatContainer isMobile={isMobile} />
       )}
