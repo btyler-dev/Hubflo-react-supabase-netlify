@@ -161,12 +161,9 @@ const useFetchConversation = (
             assistantMessages.length - 1
           ] as unknown as DbMessage;
 
-          if (
-            lastAssistantMessage.metadata &&
-            typeof lastAssistantMessage.metadata === "object" &&
-            "responseId" in lastAssistantMessage.metadata
-          ) {
-            responseId = lastAssistantMessage.metadata.responseId;
+          // Use openai_message_id as the responseId for conversation continuity
+          if (lastAssistantMessage.openai_message_id) {
+            responseId = lastAssistantMessage.openai_message_id;
           }
         }
 
