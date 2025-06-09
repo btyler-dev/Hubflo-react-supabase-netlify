@@ -52,13 +52,7 @@ export const ThankYouScreen = ({
       <div className="flex flex-col sm:flex-row gap-3 w-full max-w-md justify-center">
         {onResumeConversation && (
           <Button
-            onClick={() => {
-              console.log("🎯 RESUME BUTTON CLICKED - ThankYouScreen", { 
-                onResumeConversation: !!onResumeConversation,
-                onResumeConversationType: typeof onResumeConversation
-              });
-              onResumeConversation();
-            }}
+            onClick={onResumeConversation}
             className={`transition-all duration-700 delay-500 ease-out ${showCheck ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0'
               }`}
             style={{

@@ -86,16 +86,7 @@ const AgentPreviewContent = ({
         {/* Main content */}
         {isConversationCompleted ? (
           (() => {
-                         console.log("🙏 THANK YOU SCREEN RENDERED - AgentPreviewTab", {
-               conversationId,
-               conversationState,
-               handleReopenConversation: !!handleReopenConversation,
-               handleReopenConversationType: typeof handleReopenConversation,
-               handleResetConversation: !!handleResetConversation,
-               thankYouMessage,
-               isConversationCompleted
-             });
-            return (
+                                     return (
               <ThankYouScreen
                 message={thankYouMessage}
                 brandColor={brandColor}

@@ -282,7 +282,7 @@ const useFetchConversation = (
     conversation,
     isLoading,
     error,
-    conversationId,
+    conversationId: conversation?.id || null, // Return the actual fetched conversation ID
     initialMessages,
     previousResponseId,
   };
