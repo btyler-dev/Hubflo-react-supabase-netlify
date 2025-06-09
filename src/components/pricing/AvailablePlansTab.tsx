@@ -207,7 +207,7 @@ const AvailablePlansTab = ({
                 ) : organization?.plan_id === plan.id ? (
                   "Current Plan"
                 ) : (
-                  "Subscribe"
+                  "Redeem offer"
                 )}
               </Button>
 
