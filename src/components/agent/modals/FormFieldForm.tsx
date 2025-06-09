@@ -178,8 +178,8 @@ const FormFieldForm: React.FC<FormFieldFormProps> = ({
             />
           </div>
 
-          {/* Only show instructions for in_conversation and post_conversation, not pre-session */}
-          {fieldSection !== "pre-session" && (
+          {/* Only show AI instructions for in_conversation and post_conversation, NOT for pre-session (splash page) */}
+          {(fieldSection === "in_conversation" || fieldSection === "post_conversation") && (
             <FormField
               control={form.control}
               name="instructions"
