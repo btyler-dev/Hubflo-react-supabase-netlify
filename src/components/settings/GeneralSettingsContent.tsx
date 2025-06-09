@@ -837,10 +837,11 @@ const GeneralSettingsContent = () => {
             <DialogHeader>
               <DialogTitle>Update All Agent URLs & Widget Codes?</DialogTitle>
               <DialogDescription>
-                <span className="text-red-600 font-semibold">Important:</span>{" "}
-                This will update all your agent links and widget codes. Your
-                existing links and widgets will stop working, so you'll need to
-                update them everywhere they're used.
+                <span className="text-red-600 font-semibold">Important:</span> If
+                you shared your AI agents via link, you don't need to do anything,
+                their URL will be updated automatically. If you embedded your
+                agents via an embed code, you'll need to grab the new embed code
+                and update it on your website.
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>
