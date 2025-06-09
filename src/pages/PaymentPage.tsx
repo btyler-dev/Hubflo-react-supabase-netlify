@@ -221,8 +221,7 @@ export default function PaymentPage() {
                   plansSection.scrollIntoView({ behavior: 'smooth' });
                 }
               }}
-              className="bg-primary text-white hover:bg-primary/90 px-8 py-3 text-lg font-medium"
-              style={{ backgroundColor: '#1e40af' }}
+              size="lg"
             >
               Unlock my AI team
             </Button>
