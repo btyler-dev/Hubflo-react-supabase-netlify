@@ -74,6 +74,7 @@ const BusinessSettings = () => {
         .from("organizations")
         .update({ 
           name: data.name,
+          agent_url: data.name,
           // hubflo_api_key: data.hubflo_api_key || null,
           business_overview: data.business_overview || null,
           services_overview: data.services_overview || null,

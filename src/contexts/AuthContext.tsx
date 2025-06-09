@@ -363,7 +363,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         // If we're on an auth-related public page, explicitly marked as coming from auth,
         // or we detected a new user from registration, determine redirect
-        // Content-related public paths (like /chat/) should remain accessible to logged-in users
+        // Content-related public paths (like /agentUrl/) should remain accessible to logged-in users
         if (
           isOnAuthPublicPath ||
           location.state?.fromAuth ||

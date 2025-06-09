@@ -585,6 +585,7 @@ export type Database = {
           emoji: string | null
           id: string
           name: string
+          position: number | null
           updated_at: string | null
         }
         Insert: {
@@ -593,6 +594,7 @@ export type Database = {
           emoji?: string | null
           id?: string
           name: string
+          position?: number | null
           updated_at?: string | null
         }
         Update: {
@@ -601,6 +603,7 @@ export type Database = {
           emoji?: string | null
           id?: string
           name?: string
+          position?: number | null
           updated_at?: string | null
         }
         Relationships: []
@@ -746,6 +749,7 @@ export type Database = {
       organizations: {
         Row: {
           active_agents_count: number | null
+          agent_url: string
           banner_url: string | null
           brand_color: string | null
           business_overview: string | null
@@ -757,6 +761,7 @@ export type Database = {
           country: string | null
           created_at: string | null
           current_period_end: string | null
+          default_persona_id: string | null
           display_hubflo_branding: boolean | null
           files_count: number | null
           general_instructions: string | null
@@ -787,6 +792,7 @@ export type Database = {
         }
         Insert: {
           active_agents_count?: number | null
+          agent_url?: string
           banner_url?: string | null
           brand_color?: string | null
           business_overview?: string | null
@@ -798,6 +804,7 @@ export type Database = {
           country?: string | null
           created_at?: string | null
           current_period_end?: string | null
+          default_persona_id?: string | null
           display_hubflo_branding?: boolean | null
           files_count?: number | null
           general_instructions?: string | null
@@ -828,6 +835,7 @@ export type Database = {
         }
         Update: {
           active_agents_count?: number | null
+          agent_url?: string
           banner_url?: string | null
           brand_color?: string | null
           business_overview?: string | null
@@ -839,6 +847,7 @@ export type Database = {
           country?: string | null
           created_at?: string | null
           current_period_end?: string | null
+          default_persona_id?: string | null
           display_hubflo_branding?: boolean | null
           files_count?: number | null
           general_instructions?: string | null
@@ -868,6 +877,13 @@ export type Database = {
           website_content?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "organizations_default_persona_id_fkey"
+            columns: ["default_persona_id"]
+            isOneToOne: false
+            referencedRelation: "personas"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "organizations_industry_id_fkey"
             columns: ["industry_id"]
@@ -1369,6 +1385,7 @@ export type Database = {
         Args: { org_id: string }
         Returns: {
           active_agents_count: number | null
+          agent_url: string
           banner_url: string | null
           brand_color: string | null
           business_overview: string | null
@@ -1380,6 +1397,7 @@ export type Database = {
           country: string | null
           created_at: string | null
           current_period_end: string | null
+          default_persona_id: string | null
           display_hubflo_branding: boolean | null
           files_count: number | null
           general_instructions: string | null

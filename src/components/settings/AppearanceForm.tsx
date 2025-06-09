@@ -124,6 +124,7 @@ export default function AppearanceForm({
     try {
       await updateOrganization(organization.id, {
         name: formData.name,
+        agent_url: formData.name,
         brand_color: formData.brand_color,
         logo_url: formData.logo_url,
         banner_url: formData.banner_url,

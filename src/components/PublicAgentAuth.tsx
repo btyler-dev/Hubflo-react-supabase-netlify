@@ -146,7 +146,7 @@ const PublicAgentAuth = () => {
       }
       
       // Redirect to chat page with embed parameter if needed
-      const redirectUrl = `/chat/${publicId}${isEmbedded ? '?embed=true' : ''}`;
+      const redirectUrl = `/${organization?.agent_url}/${publicId}${isEmbedded ? '?embed=true' : ''}`;
       navigate(redirectUrl);
     } catch (error: any) {
       console.error("Error saving user information:", error);

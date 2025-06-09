@@ -7,13 +7,15 @@ import { usePublicAgentAuth } from "@/hooks/agent/usePublicAgentAuth";
 import { PublicAgentLayout } from "@/components/agent/public/PublicAgentLayout";
 import { PublicAgentError } from "@/components/agent/public/PublicAgentError";
 import { PublicAgentLoading } from "@/components/agent/public/PublicAgentLoading";
+import { useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
 
 // Directly read env vars here - this component is part of the main bundle
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 const PublicAgentChat = () => {
-  const { publicId } = useParams<{ publicId: string }>();
+  const { agentUrl, publicId } = useParams<{ agentUrl: string, publicId: string }>();
   const [searchParams] = useSearchParams();
   const isEmbedded = searchParams.get('embed') === 'true';
   const hideHeader = searchParams.get('hideHeader') === 'true' || isEmbedded;
@@ -23,7 +25,26 @@ const PublicAgentChat = () => {
   const isMobile = useIsMobile();
   
   // Fetch agent data
-  const { agent, organization, isLoading, error } = usePublicAgent(publicId);
+  const { agent, organization, isLoading, error } = usePublicAgent(publicId, agentUrl);
+
+  useEffect(() => {
+    const myChannel = supabase.channel("org-tracking");
+    // Subscribe to the Channel
+    myChannel
+      .on(
+        "broadcast",
+        { event: "agent_url_changed" },
+        (event) => {
+          const changedAgentUrl = event.payload.agent_url;
+          navigate(`/${encodeURIComponent(changedAgentUrl)}/${publicId}`);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      myChannel.unsubscribe();
+    };
+  }, []);
   
   // Handle authentication
   const { userInfo, needsAuth } = usePublicAgentAuth(publicId, isEmbedded);
