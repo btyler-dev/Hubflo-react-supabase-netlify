@@ -90,23 +90,7 @@ const AppearanceSettingsContent = () => {
     }
   }, [organization]);
 
-  const handleRefreshPreview = () => {
-    // Reset and refresh preview with current organization data
-    if (organization) {
-      setPreviewSettings({
-        brandColor: organization?.brand_color || "#3B82F6",
-        logoUrl: organization?.logo_url || "",
-        showHubfloBranding: (organization as any)?.display_hubflo_branding !== false,
-        chatBackground: (organization as any)?.chat_background || "default"
-      });
-      
-      // Also reset form values
-      form.reset({
-        brand_color: organization.brand_color || "#3B82F6",
-        display_hubflo_branding: organization.display_hubflo_branding !== false,
-      });
-    }
-  };
+
 
   const onSubmit = async (data: FormValues) => {
     if (!organization?.id) return false;
@@ -466,7 +450,6 @@ const AppearanceSettingsContent = () => {
                   agentName="AI Assistant"
                   organizationName={(organization as any)?.name || "Your Organization"}
                   organization={organization}
-                  onRefresh={handleRefreshPreview}
                 />
               </div>
             </div>
