@@ -2,6 +2,7 @@ import React from "react";
 import { ConversationStatus, getStatusConfig } from "@/types/conversation";
 import { AlertTriangle, Clock, CheckCircle, Archive, Circle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface StatusIndicatorProps {
   status: ConversationStatus | null | undefined;
@@ -64,19 +65,25 @@ export function StatusIndicator({
   };
 
   return (
-    <div 
-      className={cn(
-        "rounded-full flex items-center justify-center border",
-        containerSizes[size],
-        getIndicatorStyles(config),
-        "transition-colors cursor-help",
-        className
-      )}
-      title={config.label}
-    >
-      {IconComponent && (
-        <IconComponent className={iconSizes[size]} />
-      )}
-    </div>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <div 
+          className={cn(
+            "rounded-full flex items-center justify-center border",
+            containerSizes[size],
+            getIndicatorStyles(config),
+            "transition-colors cursor-help",
+            className
+          )}
+        >
+          {IconComponent && (
+            <IconComponent className={iconSizes[size]} />
+          )}
+        </div>
+      </TooltipTrigger>
+      <TooltipContent>
+        <p>{config.label}</p>
+      </TooltipContent>
+    </Tooltip>
   );
 } 

@@ -23,6 +23,7 @@ import { ConversationStatus, defaultVisibleStatuses } from "@/types/conversation
 import { StatusFilter } from "@/components/ui/status-filter";
 import { StatusDropdown } from "@/components/ui/status-dropdown";
 import { StatusIndicator } from "@/components/ui/status-indicator";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import MainLayout from "@/components/layout/MainLayout";
 import PageHeader from "@/components/layout/PageHeader";
 import { supabase } from "@/integrations/supabase/client";
@@ -700,9 +701,10 @@ const InboxNew = () => {
     }, []);
 
     return (
-        <MainLayout>
-            {/* Fixed PageHeader */}
-            <PageHeader title="Inbox" />
+        <TooltipProvider>
+            <MainLayout>
+                {/* Fixed PageHeader */}
+                <PageHeader title="Inbox" />
             
             {/* Scrollable content area */}
             <div className="flex flex-col flex-1 overflow-hidden">
@@ -1205,6 +1207,7 @@ const InboxNew = () => {
                 </div>
             </div>
         </MainLayout>
+        </TooltipProvider>
     );
 };
 
