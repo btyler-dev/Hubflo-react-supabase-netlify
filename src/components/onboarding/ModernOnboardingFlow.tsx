@@ -1379,6 +1379,17 @@ Ready to unlock the power of AI for your business? ✨`;
           <div className="h-full bg-[#ecb22d] w-full transition-all duration-1000"></div>
         </div>
 
+        {/* Header with logo */}
+        <div className="text-center py-8 px-4 relative z-10">
+          <div className="flex justify-center">
+            <img
+              src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/hubflo%20agents%20horizontal%20dark.svg"
+              alt="Hubflo Agents Logo"
+              className="h-[50px] w-auto"
+            />
+          </div>
+        </div>
+
         <div className="flex-1 flex flex-col justify-center items-center px-4 relative z-10">
           <div className="max-w-2xl w-full">
             <ChatBubble

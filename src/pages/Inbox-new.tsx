@@ -490,11 +490,17 @@ const InboxNew = () => {
             } catch (error: unknown) {
                 const errorMessage = error instanceof Error ? error.message : "An unexpected error occurred";
                 console.error("Error fetching conversations:", error);
-                toast({
-                    variant: "destructive",
-                    title: "Failed to load conversations",
-                    description: errorMessage
-                });
+                
+                // Don't show error toast if it's just that there are no agents (which is normal)
+                if (errorMessage.includes("Could not fetch agents for organization")) {
+                    console.log("No agents found - this is normal for new organizations");
+                } else {
+                    toast({
+                        variant: "destructive",
+                        title: "Failed to load conversations",
+                        description: errorMessage
+                    });
+                }
             } finally {
                 setIsLoading(false);
                 setForceRefresh(false);

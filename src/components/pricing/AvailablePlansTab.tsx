@@ -152,11 +152,11 @@ const AvailablePlansTab = ({
                   >
                     ${getDiscountedPrice(plan)}
                   </span>
+                  <span className="ml-2 text-3xl text-gray-400 line-through">
+                    ${plan.monthly_price}
+                  </span>
                   <span className="ml-1 text-lg sm:text-xl text-gray-500">
                     /month
-                  </span>
-                  <span className="ml-2 text-lg text-gray-400 line-through">
-                    ${plan.monthly_price}
                   </span>
                 </>
               ) : (
@@ -207,7 +207,7 @@ const AvailablePlansTab = ({
                 ) : organization?.plan_id === plan.id ? (
                   "Current Plan"
                 ) : (
-                  "Subscribe"
+                  "Redeem offer"
                 )}
               </Button>
 

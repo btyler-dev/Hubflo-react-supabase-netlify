@@ -211,6 +211,21 @@ export default function PaymentPage() {
             You're almost ready to launch your AI agent. Choose your plan to get
             started.
           </p>
+          
+          {/* Scroll to Plans Button */}
+          <div className="mt-8 mb-6">
+            <Button
+              onClick={() => {
+                const plansSection = document.getElementById('plans-section');
+                if (plansSection) {
+                  plansSection.scrollIntoView({ behavior: 'smooth' });
+                }
+              }}
+              size="lg"
+            >
+              Unlock my AI team
+            </Button>
+          </div>
         </div>
 
         {/* Benefits Block */}
@@ -282,16 +297,18 @@ export default function PaymentPage() {
           </div>
         </div>
 
-        <AvailablePlansTab
-          plans={plans}
-          organization={organization}
-          processing={processing}
-          onSubscribe={handleSubscribe}
-          hideRedX={true}
-          hiddenPlans={["business"]}
-          showGuarantee={true}
-          showDiscountPricing={true}
-        />
+        <div id="plans-section">
+          <AvailablePlansTab
+            plans={plans}
+            organization={organization}
+            processing={processing}
+            onSubscribe={handleSubscribe}
+            hideRedX={true}
+            hiddenPlans={["business"]}
+            showGuarantee={true}
+            showDiscountPricing={true}
+          />
+        </div>
 
         {/* Testimonial Section */}
         <div className="max-w-4xl mx-auto mt-16 mb-16 relative z-10">

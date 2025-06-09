@@ -10,6 +10,7 @@ export const industryService = {
       const { data, error } = await supabase
         .from("industries")
         .select("*")
+        .order("position")
         .order("name")
 
       if (error) {
