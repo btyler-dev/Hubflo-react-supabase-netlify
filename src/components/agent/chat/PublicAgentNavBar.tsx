@@ -17,7 +17,7 @@ interface PublicAgentNavBarProps {
 export const PublicAgentNavBar: React.FC<PublicAgentNavBarProps> = ({
   organization,
   agent,
-  brandColor
+  brandColor,
 }) => {
   const [imageError, setImageError] = useState(false);
 
@@ -31,24 +31,33 @@ export const PublicAgentNavBar: React.FC<PublicAgentNavBarProps> = ({
   const avatarUrl = organization?.logo_url;
 
   // Safely access contact info from organization's JSON
-  const contactInfo = organization?.contact_info as Record<string, unknown> || {};
-  const phone = typeof contactInfo.phone === 'string' ? contactInfo.phone : undefined;
-  const email = typeof contactInfo.email === 'string' ? contactInfo.email : undefined;
+  const contactInfo =
+    (organization?.contact_info as Record<string, unknown>) || {};
+  const phone =
+    typeof contactInfo.phone === "string" ? contactInfo.phone : undefined;
+  const email =
+    typeof contactInfo.email === "string" ? contactInfo.email : undefined;
 
   // Agent specific setting for phone number display
   // Show phone if requirePhoneNumber is true or undefined (default), hide if false.
-  const agentContactInfo = agent?.contact_info as { requirePhoneNumber?: boolean } | undefined;
+  const agentContactInfo = agent?.contact_info as
+    | { requirePhoneNumber?: boolean }
+    | undefined;
   const shouldShowPhoneNumber = agentContactInfo?.requirePhoneNumber !== false;
 
   const handleImageError = () => {
-    console.warn('Failed to load organization logo');
+    console.warn("Failed to load organization logo");
     setImageError(true);
   };
 
   return (
-    <nav 
-      className="w-full flex items-center justify-between px-5 py-2 shadow-sm"
-      style={{ backgroundColor: safeBrandColor, color: "#FFFFFF", height: "64px" }}
+    <nav
+      className="w-full flex items-center justify-between px-5 py-2 shadow-sm sticky top-0 z-50"
+      style={{
+        backgroundColor: safeBrandColor,
+        color: "#FFFFFF",
+        height: "64px",
+      }}
     >
       {/* Organization Logo and Name */}
       <div className="flex items-center">
@@ -83,4 +92,4 @@ export const PublicAgentNavBar: React.FC<PublicAgentNavBarProps> = ({
       </div>
     </nav>
   );
-}; 
+};
