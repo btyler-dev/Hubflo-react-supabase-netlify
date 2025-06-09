@@ -352,7 +352,7 @@ const AgentList = () => {
 
   const copyAgentLink = (e: React.MouseEvent, agentId: string) => {
     e.stopPropagation();
-    const url = `${window.location.origin}/${organization?.agent_url}/${agentId}`;
+    const url = `${window.location.origin}/${encodeURIComponent(organization?.agent_url)}/${agentId}`;
     navigator.clipboard.writeText(url);
     toast({
       title: "Link copied",
@@ -362,7 +362,7 @@ const AgentList = () => {
 
   const openAgentChat = (e: React.MouseEvent, agentId: string) => {
     e.stopPropagation();
-    window.open(`/${organization?.agent_url}/${agentId}`, '_blank');
+    window.open(`/${encodeURIComponent(organization?.agent_url)}/${agentId}`, '_blank');
   };
 
   const handleDeleteConfirmChange = (e: React.ChangeEvent<HTMLInputElement>) => {

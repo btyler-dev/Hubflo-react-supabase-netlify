@@ -44,7 +44,7 @@ const PublicAgentChat = () => {
     return () => {
       myChannel.unsubscribe();
     };
-  }, []);
+  }, [navigate, publicId, agentUrl]);
   
   // Handle authentication
   const { userInfo, needsAuth } = usePublicAgentAuth(publicId, isEmbedded);

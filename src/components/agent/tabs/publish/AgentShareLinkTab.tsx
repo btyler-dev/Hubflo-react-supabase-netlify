@@ -21,7 +21,7 @@ const AgentShareLinkTab: React.FC<AgentShareLinkTabProps> = ({
     if (typeof window !== 'undefined') {
       setShareableLink(`${window.location.origin}/${encodeURIComponent(agentUrl)}/${agentPublicId}`);
     }
-  }, [agentPublicId]);
+  }, [agentPublicId, agentUrl]);
 
   const handleCopyLink = () => {
     copyToClipboard(shareableLink, "The shareable link has been copied to your clipboard.");
