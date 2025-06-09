@@ -118,14 +118,12 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
     searchParams.get("embed") === "true" ||
     searchParams.get("embedBubble") === "true";
 
-
   // Always apply the same background system as public chat page (2-layer system) - fix hex opacity and sanitize brand color
   const containerStyle: React.CSSProperties = {
-    background: `linear-gradient(to bottom, ${sanitizeBrandColor(organization?.brand_color || '#3b82f6')}26 0%, #ffffff 100%)`,
-    height: isEmbedded ? '100%' : '100dvh',
-    width: isEmbedded ? '100%' : 'auto',
+    background: `linear-gradient(to bottom, ${sanitizeBrandColor(organization?.brand_color || "#3b82f6")}26 0%, #ffffff 100%)`,
+    height: isEmbedded ? "100%" : "100dvh",
+    width: isEmbedded ? "100%" : "auto",
   };
-
 
   const hasCustomBackground =
     organization?.chat_background &&
@@ -199,9 +197,11 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
           </div>
         </div>
         {/* fixed elements at the bottom, ensure they are on top of the mask layer */}
-        <div className="relative z-[1] flex-none">
+        <div
+          className={`relative z-[1] flex-none ${isMobile ? "sticky bottom-0 bg-white" : ""}`}
+        >
           {" "}
-          {/* Added z-[1] */}
+          {/* Added Safari-specific positioning fixes and safe area support */}
           {/* conversation starters (when it's first message) */}
           {showConversationStarters && (
             <div
@@ -258,12 +258,11 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
             brandColor={brandColor}
           />
         )}
-
-
         {/* Powered by Hubflo - only show for public chats and if branding is enabled, ensure it's on top */}
         {isPublic && organization?.display_hubflo_branding !== false && (
-          <div className="relative z-[1] px-4 py-2 text-center bg-gray-100 border-t"> {/* Added z-[1] */}
-
+          <div className="relative z-[1] px-4 py-2 text-center bg-gray-100 border-t">
+            {" "}
+            {/* Added z-[1] */}
             <a
               href="https://hubflo.com/agents"
               target="_blank"

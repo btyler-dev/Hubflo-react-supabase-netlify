@@ -227,12 +227,26 @@ class CompleteDevSetup {
   }
 
   async applyMigrations() {
-    log.header("Applying Database Migrations");
+    log.header("Setting Up Complete Database Schema from Remote");
 
+    // Use the comprehensive dev setup script that gets everything from remote
     const result = await this.runCommand(
-      "supabase db reset --local",
-      "Applying migrations",
+      "bash scripts/dev-db-setup.sh",
+      "Setting up complete database with all triggers and functions from remote",
+      {
+        timeout: 600000, // 10 minutes for full setup
+      },
     );
+
+    if (!result.success) {
+      log.warning("Full remote setup failed, trying local reset...");
+      const fallbackResult = await this.runCommand(
+        "supabase db reset --local",
+        "Applying local migrations as fallback",
+      );
+      return fallbackResult.success;
+    }
+
     return result.success;
   }
 

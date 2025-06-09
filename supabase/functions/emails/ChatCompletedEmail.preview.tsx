@@ -5,84 +5,274 @@ const ChatCompletedEmail = ({
   agentName, 
   clientName, 
   clientEmail, 
+  clientPhone,
   summary, 
   conversationId, 
   organizationName, 
   dashboardUrl,
   formFieldValues = {},
-  discoveredValues = {}
+  discoveredValues = {},
+  preSessionFields = {},
+  conversationAnalytics = {},
+  messageCount = 0,
+  completedAt
 }) => {
   // Provide fallback values for potentially undefined props
   const safeAgentName = agentName || "Demo Agent";
   const safeClientName = clientName || "John Doe";
   const safeClientEmail = clientEmail || "john.doe@example.com";
-  const safeSummary = summary || "This is a sample conversation summary showing how the email will look.";
+  const safeClientPhone = clientPhone || "+1 (555) 123-4567";
+  const safeSummary = summary || "This is a sample conversation summary showing how the email will look with comprehensive information.";
   const safeConversationId = conversationId || "conv_123456789";
   const safeOrganizationName = organizationName || "Demo Organization";
   const safeDashboardUrl = dashboardUrl || "https://app.hubflo.io/dashboard";
 
+  // Helper function to format date
+  const formatDate = (dateString) => {
+    if (!dateString) return "Not available";
+    try {
+      return new Date(dateString).toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    } catch {
+      return "Not available";
+    }
+  };
+
+  // Helper function to get priority badge style
+  const getPriorityStyle = (priority) => {
+    const baseStyle = {
+      display: 'inline-block',
+      padding: '4px 8px',
+      borderRadius: '4px',
+      fontSize: '12px',
+      fontWeight: '600',
+      textTransform: 'uppercase',
+      letterSpacing: '0.5px'
+    };
+
+    switch(priority?.toLowerCase()) {
+      case 'urgent':
+        return { ...baseStyle, backgroundColor: '#fef2f2', color: '#dc2626' };
+      case 'high':
+        return { ...baseStyle, backgroundColor: '#fff7ed', color: '#ea580c' };
+      case 'medium':
+        return { ...baseStyle, backgroundColor: '#fefce8', color: '#ca8a04' };
+      case 'low':
+        return { ...baseStyle, backgroundColor: '#f0fdf4', color: '#16a34a' };
+      default:
+        return { ...baseStyle, backgroundColor: '#f8fafc', color: '#64748b' };
+    }
+  };
+
+  // Helper function to get sentiment style
+  const getSentimentStyle = (sentiment) => {
+    const baseStyle = {
+      display: 'inline-block',
+      padding: '4px 8px',
+      borderRadius: '4px',
+      fontSize: '12px',
+      fontWeight: '600',
+      textTransform: 'capitalize'
+    };
+
+    switch(sentiment?.toLowerCase()) {
+      case 'positive':
+        return { ...baseStyle, backgroundColor: '#f0fdf4', color: '#16a34a' };
+      case 'negative':
+        return { ...baseStyle, backgroundColor: '#fef2f2', color: '#dc2626' };
+      case 'neutral':
+        return { ...baseStyle, backgroundColor: '#f0f9ff', color: '#2563eb' };
+      default:
+        return { ...baseStyle, backgroundColor: '#f8fafc', color: '#64748b' };
+    }
+  };
+
   return (
     <Html>
       <Head />
-      <Preview>Chat Completed with {safeAgentName}</Preview>
+      <Preview>Chat Completed: {safeClientName} - {safeOrganizationName}</Preview>
       <Body style={main}>
         <Container style={container}>
-          <Heading style={h1}>Chat Completed</Heading>
-          <Section style={section}>
-            <Text style={text}>
-              A chat session has been completed with your agent{' '}
-              <strong>{safeAgentName}</strong>.
-            </Text>
-            <Text style={text}>
-              <strong>Client Details:</strong><br />
-              Name: {safeClientName}<br />
-              Email: {safeClientEmail}
-            </Text>
-            <Text style={text}>
-              <strong>Conversation Summary:</strong><br />
-              {safeSummary}
-            </Text>
-
-            {/* Display Form Field Values */}
-            {Object.keys(formFieldValues).length > 0 && (
-              <>
-                <Hr style={hr} />
-                <Text style={text}>
-                  <strong>Form Fields:</strong>
-                </Text>
-                {Object.entries(formFieldValues).map(([key, field]) => (
-                  <Text key={key} style={formField}>
-                    <strong>{field.title}:</strong> {field.value}
-                  </Text>
-                ))}
-              </>
-            )}
-
-            {/* Display Discovered Values */}
-            {Object.keys(discoveredValues).length > 0 && (
-              <>
-                <Hr style={hr} />
-                <Text style={text}>
-                  <strong>Discovered Information:</strong>
-                </Text>
-                {Object.entries(discoveredValues).map(([key, field]) => (
-                  <Text key={key} style={formField}>
-                    <strong>{field.title}:</strong> {field.value}
-                  </Text>
-                ))}
-              </>
-            )}
-
-            <Hr style={hr} />
-            <Text style={text}>
-              <Link href={`${safeDashboardUrl}/conversations/${safeConversationId}`} style={button}>
-                View Full Conversation
-              </Link>
+          {/* Header Section */}
+          <Section style={headerSection}>
+            <Heading style={h1}>💬 Chat Completed</Heading>
+            <Text style={subtitle}>
+              {safeAgentName} has completed a conversation
             </Text>
           </Section>
+
+          {/* Quick Stats Section */}
+          <Section style={statsSection}>
+            <div style={statsGrid}>
+              <div style={statItem}>
+                <Text style={statLabel}>Messages</Text>
+                <Text style={statValue}>{messageCount || 15}</Text>
+              </div>
+              <div style={statItem}>
+                <Text style={statLabel}>Priority</Text>
+                                 <div style={getPriorityStyle((conversationAnalytics as any)?.priority || 'high')}>
+                   {(conversationAnalytics as any)?.priority || 'High'}
+                </div>
+              </div>
+              <div style={statItem}>
+                <Text style={statLabel}>Sentiment</Text>
+                <div style={getSentimentStyle(conversationAnalytics?.sentiment || 'positive')}>
+                  {conversationAnalytics?.sentiment || 'Positive'}
+                </div>
+              </div>
+              <div style={statItem}>
+                <Text style={statLabel}>Time Saved</Text>
+                <Text style={statValue}>
+                  {conversationAnalytics?.estimated_time_saved ? 
+                    `${conversationAnalytics.estimated_time_saved}m` : '12m'}
+                </Text>
+              </div>
+            </div>
+          </Section>
+
+          {/* Client Information Section */}
+          <Section style={section}>
+            <Heading style={sectionTitle}>👤 Client Information</Heading>
+            <div style={clientInfoGrid}>
+              <div style={infoItem}>
+                <Text style={infoLabel}>Name:</Text>
+                <Text style={infoValue}>{safeClientName}</Text>
+              </div>
+              <div style={infoItem}>
+                <Text style={infoLabel}>Email:</Text>
+                <Text style={infoValue}>{safeClientEmail}</Text>
+              </div>
+              <div style={infoItem}>
+                <Text style={infoLabel}>Phone:</Text>
+                <Text style={infoValue}>{safeClientPhone}</Text>
+              </div>
+              <div style={infoItem}>
+                <Text style={infoLabel}>Type:</Text>
+                <Text style={infoValue}>
+                  {conversationAnalytics?.user_type ? 
+                    conversationAnalytics.user_type.charAt(0).toUpperCase() + conversationAnalytics.user_type.slice(1) : 
+                    'Lead'
+                  }
+                </Text>
+              </div>
+              <div style={infoItem}>
+                <Text style={infoLabel}>Completed:</Text>
+                <Text style={infoValue}>{formatDate(completedAt || new Date().toISOString())}</Text>
+              </div>
+            </div>
+          </Section>
+
+          {/* Pre-Session Information */}
+          {Object.keys(preSessionFields).length > 0 && (
+            <Section style={section}>
+              <Heading style={sectionTitle}>📝 Pre-Chat Information</Heading>
+              <div style={fieldsContainer}>
+                {Object.entries(preSessionFields).map(([key, value]) => (
+                  value && value !== 'null' && value !== '' && key !== '_timestamp' && (
+                    <div key={key} style={preSessionField}>
+                      <Text style={fieldTitle}>
+                        {key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}:
+                      </Text>
+                      <Text style={fieldValue}>{String(value)}</Text>
+                    </div>
+                  )
+                ))}
+              </div>
+            </Section>
+          )}
+
+          {/* Conversation Summary */}
+          <Section style={section}>
+            <Heading style={sectionTitle}>📄 Conversation Summary</Heading>
+            <div style={summaryContainer}>
+              <Text style={summaryText}>
+                {safeSummary}
+              </Text>
+            </div>
+            
+            {/* Intent and Next Steps */}
+            {(conversationAnalytics?.intent || conversationAnalytics?.next_step) && (
+              <div style={analyticsGrid}>
+                {conversationAnalytics?.intent && (
+                  <div style={analyticsItem}>
+                    <Text style={analyticsLabel}>Intent:</Text>
+                    <Text style={analyticsValue}>{conversationAnalytics.intent}</Text>
+                  </div>
+                )}
+                {conversationAnalytics?.next_step && (
+                  <div style={analyticsItem}>
+                    <Text style={analyticsLabel}>Next Steps:</Text>
+                    <Text style={analyticsValue}>{conversationAnalytics.next_step}</Text>
+                  </div>
+                )}
+              </div>
+            )}
+          </Section>
+
+          {/* Form Fields Section */}
+          {Object.keys(formFieldValues).length > 0 && (
+            <Section style={section}>
+              <Heading style={sectionTitle}>📋 Form Fields</Heading>
+              <div style={fieldsContainer}>
+                {Object.entries(formFieldValues).map(([key, field]) => (
+                  <div key={key} style={formField}>
+                    <Text style={fieldTitle}>{field.title}:</Text>
+                    <Text style={fieldValue}>{field.value}</Text>
+                  </div>
+                ))}
+              </div>
+            </Section>
+          )}
+
+          {/* Discovered Information */}
+          {Object.keys(discoveredValues).length > 0 && (
+            <Section style={section}>
+              <Heading style={sectionTitle}>🔍 Discovered Information</Heading>
+              <div style={fieldsContainer}>
+                {Object.entries(discoveredValues).map(([key, field]) => (
+                  <div key={key} style={discoveredField}>
+                    <Text style={fieldTitle}>{field.title}:</Text>
+                    <Text style={fieldValue}>{field.value}</Text>
+                  </div>
+                ))}
+              </div>
+            </Section>
+          )}
+
+          {/* Tags Section */}
+          {conversationAnalytics?.tags && conversationAnalytics.tags.length > 0 && (
+            <Section style={section}>
+              <Heading style={sectionTitle}>🏷️ Tags</Heading>
+              <div style={tagsContainer}>
+                {conversationAnalytics.tags.map((tag, index) => (
+                  <span key={index} style={tagStyle}>
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            </Section>
+          )}
+
+          {/* Action Button */}
+          <Section style={actionSection}>
+            <Link 
+              href={`${safeDashboardUrl}/conversations/${safeConversationId}`} 
+              style={actionButton}
+            >
+              View Full Conversation →
+            </Link>
+          </Section>
+
+          {/* Footer */}
           <Hr style={hr} />
           <Text style={footer}>
-            This is an automated message from {safeOrganizationName}. Please do not reply to this email.
+            This is an automated notification from {safeOrganizationName}.<br />
+            You're receiving this because you have email notifications enabled for your agent.
           </Text>
         </Container>
       </Body>
@@ -90,94 +280,283 @@ const ChatCompletedEmail = ({
   );
 };
 
-// Styles
+// Enhanced Styles (same as the main template)
 const main = {
-  backgroundColor: "#f6f9fc",
-  fontFamily: '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Ubuntu,sans-serif'
+  backgroundColor: "#f8fafc",
+  fontFamily: '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Ubuntu,sans-serif',
+  padding: "20px 0"
 };
 
 const container = {
   backgroundColor: "#ffffff",
   margin: "0 auto",
-  padding: "20px 0 48px",
-  marginBottom: "64px"
+  padding: "0",
+  marginBottom: "32px",
+  borderRadius: "12px",
+  boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1)",
+  overflow: "hidden",
+  maxWidth: "600px"
+};
+
+const headerSection = {
+  backgroundColor: "#4f46e5",
+  padding: "32px 24px",
+  textAlign: "center" as const
+};
+
+const h1 = {
+  color: "#ffffff",
+  fontSize: "28px",
+  fontWeight: "700",
+  lineHeight: "1.2",
+  margin: "0 0 8px 0"
+};
+
+const subtitle = {
+  color: "#e0e7ff",
+  fontSize: "16px",
+  margin: "0",
+  fontWeight: "400"
+};
+
+const statsSection = {
+  backgroundColor: "#fafbfc",
+  padding: "24px",
+  borderBottom: "1px solid #e2e8f0"
+};
+
+const statsGrid = {
+  display: "grid",
+  gridTemplateColumns: "repeat(4, 1fr)",
+  gap: "16px"
+};
+
+const statItem = {
+  textAlign: "center"
+};
+
+const statLabel = {
+  fontSize: "12px",
+  color: "#64748b",
+  margin: "0 0 4px 0",
+  fontWeight: "500"
+};
+
+const statValue = {
+  fontSize: "18px",
+  color: "#1e293b",
+  margin: "0",
+  fontWeight: "700"
 };
 
 const section = {
   padding: "24px"
 };
 
-const h1 = {
-  color: "#484848",
-  fontSize: "24px",
+const sectionTitle = {
+  color: "#1e293b",
+  fontSize: "18px",
   fontWeight: "600",
-  lineHeight: "32px",
-  margin: "16px 0",
-  padding: "0 24px",
-  textAlign: "center"
+  margin: "0 0 16px 0",
+  borderBottom: "2px solid #e2e8f0",
+  paddingBottom: "8px"
 };
 
-const text = {
-  color: "#484848",
-  fontSize: "16px",
-  lineHeight: "24px",
-  margin: "16px 0"
+const clientInfoGrid = {
+  display: "grid",
+  gridTemplateColumns: "repeat(2, 1fr)",
+  gap: "12px"
+};
+
+const infoItem = {
+  display: "flex",
+  alignItems: "center",
+  gap: "8px"
+};
+
+const infoLabel = {
+  fontSize: "14px",
+  color: "#64748b",
+  fontWeight: "500",
+  margin: "0",
+  minWidth: "60px"
+};
+
+const infoValue = {
+  fontSize: "14px",
+  color: "#1e293b",
+  margin: "0",
+  fontWeight: "400"
+};
+
+const summaryContainer = {
+  backgroundColor: "#f8fafc",
+  padding: "16px",
+  borderRadius: "8px",
+  borderLeft: "4px solid #4f46e5"
+};
+
+const summaryText = {
+  fontSize: "14px",
+  color: "#374151",
+  lineHeight: "1.6",
+  margin: "0"
+};
+
+const analyticsGrid = {
+  display: "grid",
+  gridTemplateColumns: "1fr",
+  gap: "12px",
+  marginTop: "16px"
+};
+
+const analyticsItem = {
+  backgroundColor: "#fff",
+  padding: "12px",
+  borderRadius: "6px",
+  border: "1px solid #e2e8f0"
+};
+
+const analyticsLabel = {
+  fontSize: "12px",
+  color: "#64748b",
+  fontWeight: "500",
+  margin: "0 0 4px 0"
+};
+
+const analyticsValue = {
+  fontSize: "14px",
+  color: "#1e293b",
+  margin: "0",
+  fontWeight: "400"
+};
+
+const fieldsContainer = {
+  display: "grid",
+  gap: "12px"
 };
 
 const formField = {
-  color: "#484848",
-  fontSize: "14px",
-  lineHeight: "20px",
-  margin: "8px 0 8px 16px"
+  backgroundColor: "#f1f5f9",
+  padding: "12px",
+  borderRadius: "6px",
+  border: "1px solid #cbd5e1"
 };
 
-const button = {
-  backgroundColor: "#5850ec",
-  borderRadius: "5px",
-  color: "#fff",
-  display: "inline-block",
+const preSessionField = {
+  backgroundColor: "#eff6ff",
+  padding: "12px",
+  borderRadius: "6px",
+  border: "1px solid #bfdbfe"
+};
+
+const discoveredField = {
+  backgroundColor: "#faf5ff",
+  padding: "12px",
+  borderRadius: "6px",
+  border: "1px solid #d8b4fe"
+};
+
+const fieldTitle = {
+  fontSize: "12px",
+  color: "#4b5563",
+  fontWeight: "600",
+  margin: "0 0 4px 0"
+};
+
+const fieldValue = {
+  fontSize: "14px",
+  color: "#1f2937",
+  margin: "0",
+  fontWeight: "400",
+  wordBreak: "break-word"
+};
+
+const tagsContainer = {
+  display: "flex",
+  flexWrap: "wrap",
+  gap: "8px"
+};
+
+const tagStyle = {
+  backgroundColor: "#e2e8f0",
+  color: "#475569",
+  padding: "4px 8px",
+  borderRadius: "4px",
+  fontSize: "12px",
+  fontWeight: "500"
+};
+
+const actionSection = {
+  padding: "24px",
+  textAlign: "center",
+  backgroundColor: "#fafbfc"
+};
+
+const actionButton = {
+  backgroundColor: "#4f46e5",
+  color: "#ffffff",
+  padding: "12px 24px",
+  borderRadius: "8px",
+  textDecoration: "none",
   fontSize: "16px",
   fontWeight: "600",
-  lineHeight: "100%",
-  margin: "16px 0",
-  padding: "12px 24px",
-  textDecoration: "none",
-  textAlign: "center"
+  display: "inline-block"
 };
 
 const hr = {
-  borderColor: "#e6ebf1",
-  margin: "20px 0"
+  borderColor: "#e2e8f0",
+  margin: "0"
 };
 
 const footer = {
-  color: "#9ba2ab",
-  fontSize: "14px",
-  lineHeight: "24px",
+  color: "#64748b",
+  fontSize: "12px",
+  lineHeight: "1.5",
   textAlign: "center",
-  marginTop: "32px"
+  padding: "24px",
+  backgroundColor: "#f8fafc"
 };
 
-// Sample data for preview
+// Enhanced sample data for preview
 const sampleProps = {
-  agentName: "Customer Support Agent",
-  clientName: "John Doe",
-  clientEmail: "john.doe@example.com",
-  summary: "Customer inquiry about billing issues was resolved successfully. The customer was experiencing problems with automatic payments, which were caused by an expired credit card. The payment method has been updated and future billing cycles should proceed normally.",
-  conversationId: "conv_123456789",
-  organizationName: "Acme Corporation",
+  agentName: "Customer Success Agent",
+  clientName: "Sarah Johnson",
+  clientEmail: "sarah.johnson@techcorp.com",
+  clientPhone: "+1 (555) 987-6543",
+  summary: "Customer had questions about our enterprise pricing plans and implementation timeline. After discussing their team size (50+ users) and specific requirements, I provided detailed information about our Enterprise plan. The customer is interested in a demo and wants to schedule a call with our solutions architect. No immediate issues reported - very positive interaction.",
+  conversationId: "conv_abc123def456",
+  organizationName: "HubFlo Solutions",
   dashboardUrl: "https://app.hubflo.app",
   formFieldValues: {
-    issue_type: { title: "Issue Type", value: "Billing" },
-    priority: { title: "Priority", value: "High" },
-    department: { title: "Department", value: "Finance" }
+    company_size: { title: "Company Size", value: "51-200 employees", type: "select" },
+    budget_range: { title: "Budget Range", value: "$10,000 - $25,000", type: "select" },
+    timeline: { title: "Implementation Timeline", value: "Within 3 months", type: "text" },
+    main_pain_point: { title: "Main Pain Point", value: "Manual customer service processes", type: "textarea" }
   },
   discoveredValues: {
-    customer_tier: { title: "Customer Tier", value: "Premium" },
-    account_age: { title: "Account Age", value: "2 years" },
-    previous_issues: { title: "Previous Issues", value: "None in last 6 months" }
-  }
+    industry: { title: "Industry", value: "Technology/SaaS", type: "discovered" },
+    current_solution: { title: "Current Solution", value: "Zendesk", type: "discovered" },
+    decision_maker: { title: "Decision Maker", value: "Head of Customer Success", type: "discovered" }
+  },
+  preSessionFields: {
+    lead_source: "Website Chat Widget",
+    utm_campaign: "Q1_Enterprise_Campaign",
+    previous_customer: "No",
+    contact_preference: "Email"
+  },
+  conversationAnalytics: {
+    priority: "high",
+    sentiment: "positive", 
+    intent: "Product Information / Pricing Inquiry",
+    next_step: "Schedule enterprise demo call with solutions architect",
+    user_type: "lead",
+    estimated_time_saved: 12,
+    tags: ["Enterprise", "Pricing", "Demo Request", "High Value"]
+  },
+  messageCount: 18,
+  completedAt: new Date().toISOString()
 };
 
-// Export with sample data for preview
+// Export with enhanced sample data for preview
 export default () => <ChatCompletedEmail {...sampleProps} />; 

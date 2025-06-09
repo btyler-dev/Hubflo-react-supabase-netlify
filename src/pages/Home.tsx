@@ -48,6 +48,7 @@ interface Agent {
   agent_name?: string;
   avatar_url?: string;
   is_active?: boolean;
+  public_id: string;
 }
 
 const Home = () => {
@@ -55,36 +56,7 @@ const Home = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  // Simple redirect check for users who might need to be elsewhere
-  useEffect(() => {
-    const checkRedirect = async () => {
-      if (isLoading || !user || !organization) return;
 
-      // Check if user needs to complete onboarding
-      const onboardingMeta = organization.onboarding_meta as {
-        completed?: boolean;
-      } | null;
-      if (!onboardingMeta?.completed) {
-        console.log("[Home] User needs to complete onboarding, redirecting...");
-        navigate("/user-onboarding", { replace: true });
-        return;
-      }
-
-      // Check subscription status for payment redirect
-      if (
-        organization.subscription_status &&
-        !["active", "trialing"].includes(organization.subscription_status)
-      ) {
-        console.log(
-          "[Home] User needs active subscription, redirecting to pricing...",
-        );
-        navigate("/pricing", { replace: true });
-        return;
-      }
-    };
-
-    checkRedirect();
-  }, [user, organization, isLoading, navigate]);
   const [agents, setAgents] = useState<Agent[]>([]);
   const [activeAgents, setActiveAgents] = useState<Agent[]>([]);
   const [isLoadingAgents, setIsLoadingAgents] = useState(true);
@@ -271,20 +243,27 @@ const Home = () => {
   };
 
 
-  const copyAgentLink = (e: React.MouseEvent, agentId: string) => {
+  const copyAgentLink = async (e: React.MouseEvent, agent: any) => {
     e.stopPropagation();
-    const url = `${window.location.origin}/${encodeURIComponent(organization?.agent_url)}/${agentId}`;
-    navigator.clipboard.writeText(url);
-    toast({
-      title: "Link copied!",
-      description: "Agent link has been copied to clipboard.",
-    });
-
+    const url = `${window.location.origin}/${encodeURIComponent(organization?.agent_url)}/${agent.public_id}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast({
+        title: "Link copied!",
+        description: "Agent link has been copied to clipboard.",
+      });
+    } catch (err) {
+      toast({
+        variant: "destructive",
+        title: "Copy failed",
+        description: "Unable to access clipboard"
+      });
+    }
   };
 
-  const openAgentChat = (e: React.MouseEvent, agentId: string) => {
+  const openAgentChat = (e: React.MouseEvent, agent: any) => {
     e.stopPropagation();
-    window.open(`/${encodeURIComponent(organization?.agent_url)}/${agentId}`, "_blank");
+    window.open(`/${encodeURIComponent(organization?.agent_url)}/${agent.public_id}`, "_blank");
   };
 
   const handleNavigateToDetail = (id: string) => {
@@ -330,12 +309,12 @@ const Home = () => {
       {/* Scrollable content area */}
       <div className="flex-1 overflow-auto">
         {/* Full width banner without any margins - moved outside container */}
-        <div className="w-full">
-          <div className="bg-gradient-to-t from-amber-100 via-amber-50 to-white p-12 flex flex-col justify-center items-center overflow-hidden relative">
-            <div className="absolute -left-16 -top-16 w-32 h-32 bg-gradient-to-t from-yellow-400 to-amber-300 rounded-full opacity-20 blur-2xl"></div>
-            <div className="absolute -right-16 -bottom-16 w-32 h-32 bg-gradient-to-t from-amber-400 to-yellow-300 rounded-full opacity-20 blur-2xl"></div>
+        <div className="relative w-full">
+          <div className="absolute inset-0 w-screen bg-gradient-to-b from-amber-100 via-amber-50 to-white" style={{left: '50%', transform: 'translateX(-50%)'}}></div>
+          <div className="relative p-12 pb-12 flex flex-col justify-center items-center overflow-hidden">
 
-            {/* WhatsApp-style Background Pattern Overlay */}
+
+            {/* WhatsApp-style Background Pattern Overlay with gradient mask */}
             <div
               style={{
                 position: "absolute",
@@ -347,10 +326,12 @@ const Home = () => {
                 backgroundSize: "cover",
                 backgroundPosition: "center center",
                 backgroundRepeat: "no-repeat",
-                opacity: 0.06, // Much more subtle
+                opacity: 0.06,
                 zIndex: 1,
                 pointerEvents: "none",
-                filter: "sepia(0.3) saturate(0.8) hue-rotate(20deg)", // More subtle tinting
+                filter: "sepia(0.3) saturate(0.8) hue-rotate(20deg)",
+                mask: "linear-gradient(to bottom, black, rgba(0,0,0,0.5), transparent)",
+                WebkitMask: "linear-gradient(to bottom, black, rgba(0,0,0,0.5), transparent)",
               }}
             />
 
@@ -678,7 +659,7 @@ const Home = () => {
                             <Button
                               variant="ghost"
                               size="sm"
-                              onClick={(e) => handleCopyLink(agent.id)}
+                              onClick={(e) => copyAgentLink(e, agent)}
                               className="text-gray-600 hover:text-gray-800"
                               title="Copy agent link"
                             >
@@ -688,7 +669,7 @@ const Home = () => {
                             <Button
                               variant="ghost"
                               size="sm"
-                              onClick={(e) => openAgentChat(e, agent.id)}
+                              onClick={(e) => openAgentChat(e, agent)}
                               className="text-gray-600 hover:text-gray-800"
                               title="Preview agent"
                             >

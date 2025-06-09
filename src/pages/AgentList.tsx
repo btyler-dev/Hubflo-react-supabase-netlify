@@ -350,19 +350,27 @@ const AgentList = () => {
     return name.split(' ').map(word => word[0]).join('').toUpperCase().substring(0, 2);
   };
 
-  const copyAgentLink = (e: React.MouseEvent, agentId: string) => {
+  const copyAgentLink = async (e: React.MouseEvent, agent: any) => {
     e.stopPropagation();
-    const url = `${window.location.origin}/${encodeURIComponent(organization?.agent_url)}/${agentId}`;
-    navigator.clipboard.writeText(url);
-    toast({
-      title: "Link copied",
-      description: "Agent link has been copied to clipboard"
-    });
+    const url = `${window.location.origin}/${encodeURIComponent(organization?.agent_url)}/${agent.public_id}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast({
+        title: "Link copied",
+        description: "Agent link has been copied to clipboard"
+      });
+    } catch (err) {
+      toast({
+        variant: "destructive",
+        title: "Copy failed",
+        description: "Unable to access clipboard"
+      });
+    }
   };
 
-  const openAgentChat = (e: React.MouseEvent, agentId: string) => {
+  const openAgentChat = (e: React.MouseEvent, agent: any) => {
     e.stopPropagation();
-    window.open(`/${encodeURIComponent(organization?.agent_url)}/${agentId}`, '_blank');
+    window.open(`/${encodeURIComponent(organization?.agent_url)}/${agent.public_id}`, '_blank');
   };
 
   const handleDeleteConfirmChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -527,7 +535,7 @@ const AgentList = () => {
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={(e) => copyAgentLink(e, agent.id)}
+                            onClick={(e) => copyAgentLink(e, agent)}
                             className="text-gray-600 hover:text-gray-800"
                             title="Copy agent link"
                           >
@@ -537,7 +545,7 @@ const AgentList = () => {
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={(e) => openAgentChat(e, agent.id)}
+                            onClick={(e) => openAgentChat(e, agent)}
                             className="text-gray-600 hover:text-gray-800"
                             title="Preview agent"
                           >

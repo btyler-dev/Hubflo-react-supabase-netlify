@@ -23,7 +23,7 @@ export interface FormField {
   id: string;
   agent_id: string;
   title: string;
-  description?: string;
+  instructions?: string;
   field_type: string;
   answer_type: string;
   field_key?: string;

@@ -74,7 +74,6 @@ export function useRegisterForm() {
     defaultValues: {
       email: "",
       password: "",
-      organizationName: "",
     },
   });
 
@@ -153,7 +152,6 @@ export function useRegisterForm() {
       const { error: signUpError } = await signUp(
         data.email,
         data.password,
-        data.organizationName,
       );
 
       if (signUpError) {
@@ -204,11 +202,6 @@ export function useRegisterForm() {
         session,
       );
 
-      // Update step to creating organization
-      setCurrentStep(RegistrationStep.CREATING_ORGANIZATION);
-      console.log("Registration step: Creating organization");
-
-      // Step 3: Create the organization (only if user doesn't already have one)
       // First check if user already has an organization (e.g., from OAuth triggers)
       const { data: existingProfile } = await supabase
         .from("profiles")
@@ -221,119 +214,17 @@ export function useRegisterForm() {
           "[Registration] User already has an organization:",
           existingProfile.organization_id,
         );
-      } else {
-        console.log("[Registration] Creating new organization...");
-        const { error: orgError } = await supabase.rpc("create_organization", {
-          org_name: data.organizationName,
-          user_id: session.session.user.id,
-        });
-
-        if (orgError) {
-          console.error("Organization creation error:", orgError);
-          setCurrentStep(RegistrationStep.ERROR);
-          setError(orgError.message);
-          throw orgError;
-        }
+        // Proceed to onboarding
       }
 
-      console.log("Registration step: Organization created successfully");
-
-      // Step 4: Wait for organization to be accessible in the database
-      setCurrentStep(RegistrationStep.FINALIZING);
-
-      // Wait for organization to be properly created and accessible
-      let orgRetries = 0;
-      const maxOrgRetries = 10;
-      const waitForOrganization = async (): Promise<boolean> => {
-        console.log(
-          `[Registration] Checking organization accessibility, attempt ${orgRetries + 1}/${maxOrgRetries}`,
-        );
-
-        try {
-          // First, check if the profile exists and has an organization_id
-          const { data: profile, error: profileError } = await supabase
-            .from("profiles")
-            .select("id, organization_id")
-            .eq("id", session.session.user.id)
-            .single();
-
-          if (profileError) {
-            console.error("[Registration] Error fetching profile:", {
-              code: profileError.code,
-              message: profileError.message,
-              details: profileError.details,
-              hint: profileError.hint,
-            });
-            // If profile doesn't exist yet (PGRST116), continue waiting
-            if (profileError.code === "PGRST116") {
-              console.log(
-                "[Registration] Profile not found yet, continuing to wait...",
-              );
-            } else if (profileError.code === "406") {
-              console.log(
-                "[Registration] 406 error - likely no rows found with .single(), continuing to wait...",
-              );
-            }
-          } else if (profile && profile.organization_id) {
-            // Now check if we can fetch the organization
-            const { data: organization, error: orgError } = await supabase
-              .from("organizations")
-              .select("id, name")
-              .eq("id", profile.organization_id)
-              .single();
-
-            if (!orgError && organization) {
-              console.log(
-                "[Registration] Organization is accessible:",
-                organization,
-              );
-              return true;
-            } else {
-              console.log(
-                "[Registration] Organization not accessible yet:",
-                orgError,
-              );
-            }
-          } else {
-            console.log(
-              "[Registration] Profile exists but no organization_id yet",
-            );
-          }
-        } catch (error) {
-          console.error(
-            "[Registration] Unexpected error checking organization:",
-            error,
-          );
-        }
-
-        if (orgRetries >= maxOrgRetries) {
-          console.error(
-            "[Registration] Organization not accessible after maximum retries",
-          );
-          throw new Error(
-            "Organization not accessible after creation. Please try refreshing the page.",
-          );
-        }
-
-        orgRetries++;
-        await new Promise((resolve) => setTimeout(resolve, 500));
-        return waitForOrganization();
-      };
-
-      console.log(
-        "[Registration] Waiting for organization to be accessible...",
-      );
-      await waitForOrganization();
-      console.log("[Registration] Organization is now accessible");
-
-      // Step 5: Refresh the AuthContext profile to ensure it has the latest data
+      // Step 4: Refresh the AuthContext profile to ensure it has the latest data
       setCurrentStep(RegistrationStep.WAITING_FOR_PROFILE_REFRESH);
       console.log("[Registration] Refreshing profile in AuthContext...");
 
       // Force refresh the profile in AuthContext and wait for it
       await refreshProfile();
 
-      // Step 6: Wait for AuthContext to have all the data we need
+      // Step 5: Wait for AuthContext to have all the data we need
       setCurrentStep(RegistrationStep.WAITING_FOR_AUTH_CONTEXT);
       console.log(
         "[Registration] Waiting for AuthContext to load user and organization...",
@@ -342,14 +233,14 @@ export function useRegisterForm() {
       // Wait for AuthContext to have both user and organization loaded
       await waitForAuthContextData(session.session.user.id);
 
-      // Step 7: Final preparation before navigation
+      // Step 6: Final preparation before navigation
       setCurrentStep(RegistrationStep.PREPARING_ONBOARDING);
       console.log("[Registration] Preparing for onboarding navigation...");
 
       // Give a brief moment for any final state updates
       await new Promise((resolve) => setTimeout(resolve, 500));
 
-      // Step 8: Take a breath - wait patiently after everything is loaded
+      // Step 7: Take a breath - wait patiently after everything is loaded
       setCurrentStep(RegistrationStep.TAKING_A_BREATH);
       console.log(
         "[Registration] Everything is ready, taking a patient moment before redirecting...",
@@ -358,7 +249,7 @@ export function useRegisterForm() {
       // Wait patiently for 2 seconds to let everything settle and show calm loading
       await new Promise((resolve) => setTimeout(resolve, 2000));
 
-      // Step 9: Mark as complete
+      // Step 8: Mark as complete
       setCurrentStep(RegistrationStep.COMPLETE);
 
       // Success notification

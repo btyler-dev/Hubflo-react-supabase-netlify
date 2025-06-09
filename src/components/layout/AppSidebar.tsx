@@ -19,6 +19,7 @@ import {
   ChevronRight,
   SearchIcon,
   Bot,
+  User,
 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
@@ -46,9 +47,7 @@ const navItems = [
 
 // Settings navigation items
 const settingsItems = [
-  { to: "/settings/general", label: "General", icon: Cog },
-  { to: "/settings/appearance", label: "Appearance", icon: Palette },
-  { to: "/pricing", label: "Subscription", icon: CreditCard },
+  { to: "/settings", label: "Settings", icon: Cog },
 ];
 
 // Super Admin navigation items
@@ -82,9 +81,9 @@ const AppSidebar = () => {
       return true;
     }
 
-    // For settings section - exact match only
-    if (path.startsWith("/settings/")) {
-      return location.pathname === path;
+    // For settings section - match any settings path
+    if (path === "/settings" && location.pathname.startsWith("/settings")) {
+      return true;
     }
 
     // For super-admin main page and nested pages
@@ -102,6 +101,9 @@ const AppSidebar = () => {
   // Check if we're in the super-admin section
   const isSuperAdminSection = location.pathname.startsWith("/super-admin");
 
+  // Check if we're in the settings section to keep settings menu open
+  const isSettingsSection = location.pathname.startsWith("/settings");
+
   const getOrgInitials = (name: string) => {
     if (!name) return "FA";
     return name
@@ -117,6 +119,10 @@ const AppSidebar = () => {
     navigate("/login");
   };
 
+  const handleAvatarClick = () => {
+    navigate("/settings?tab=profile");
+  };
+
   const renderRegularNavigation = () => (
     <>
       <SidebarGroup>
@@ -127,70 +133,39 @@ const AppSidebar = () => {
               <SidebarMenuButton
                 asChild
                 isActive={isActive(item.to)}
-                className={
-                  item.showLabel === false ? "h-12 w-12 mx-auto" : "h-16 w-full"
-                }
+                className="h-16 w-full"
               >
                 <Link
                   to={item.to}
-                  className={
-                    item.showLabel === false
-                      ? "flex items-center justify-center w-full h-full rounded-lg"
-                      : "flex flex-col items-center justify-center w-full h-full py-2"
-                  }
+                  className="flex flex-col items-center justify-center w-full h-full py-2"
                 >
                   <item.icon style={{ width: "1.2rem", height: "1.2rem" }} />
-                  {item.showLabel !== false && (
-                    <span className="text-[10px] mt-0.5 text-center leading-tight">
-                      {item.label}
-                    </span>
-                  )}
-
+                  <span className="text-[11px] font-medium mt-0.5 text-center leading-tight">
+                    {item.label}
+                  </span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
           ))}
 
-          {/* Settings as a collapsible item */}
+          {/* Settings as a single item */}
           <SidebarMenuItem>
             <SidebarMenuButton
-              onClick={() => setSettingsOpen(!settingsOpen)}
-              className="flex flex-col items-center justify-center w-full h-16 py-2"
+              asChild
+              isActive={isActive("/settings")}
+              className="h-16 w-full"
             >
-              <Cog style={{ width: "1.2rem", height: "1.2rem" }} />
-              <span className="text-[10px] mt-0.5 text-center leading-tight">
-                Settings
-              </span>
+              <Link
+                to="/settings"
+                className="flex flex-col items-center justify-center w-full h-full py-2"
+              >
+                <Cog style={{ width: "1.2rem", height: "1.2rem" }} />
+                <span className="text-[11px] font-medium mt-0.5 text-center leading-tight">
+                  Settings
+                </span>
+              </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
-
-          {settingsOpen && (
-            <SidebarMenuSub className="mx-0 px-0 space-y-2 mt-3 border-l-0">
-              {settingsItems.map((item) => (
-                <SidebarMenuSubItem key={item.to}>
-
-                  <SidebarMenuSubButton
-                    asChild
-                    isActive={isActive(item.to)}
-                    className="h-16 w-full"
-                  >
-
-                    <Link
-                      to={item.to}
-                      className="flex flex-col items-center justify-center w-full h-full py-2"
-                    >
-                      <item.icon
-                        style={{ width: "1.2rem", height: "1.2rem" }}
-                      />
-                      <span className="text-[9px] mt-0.5 text-center leading-tight">
-                        {item.label}
-                      </span>
-                    </Link>
-                  </SidebarMenuSubButton>
-                </SidebarMenuSubItem>
-              ))}
-            </SidebarMenuSub>
-          )}
         </SidebarMenu>
       </SidebarGroup>
 
@@ -208,7 +183,7 @@ const AppSidebar = () => {
                   className="flex flex-col items-center justify-center w-full h-full py-2"
                 >
                   <Shield style={{ width: "1.2rem", height: "1.2rem" }} />
-                  <span className="text-[10px] mt-0.5 text-center leading-tight">
+                  <span className="text-[11px] font-medium mt-0.5 text-center leading-tight">
                     Super Admin
                   </span>
                 </Link>
@@ -236,7 +211,7 @@ const AppSidebar = () => {
                   className="flex flex-col items-center justify-center w-full h-full py-2"
                 >
                   <item.icon style={{ width: "1.2rem", height: "1.2rem" }} />
-                  <span className="text-[10px] mt-0.5 text-center leading-tight">
+                  <span className="text-[11px] font-medium mt-0.5 text-center leading-tight">
                     {item.label}
                   </span>
                 </Link>
@@ -260,7 +235,7 @@ const AppSidebar = () => {
                   className="flex flex-col items-center justify-center w-full h-full py-2"
                 >
                   <item.icon style={{ width: "1.2rem", height: "1.2rem" }} />
-                  <span className="text-[10px] mt-0.5 text-center leading-tight">
+                  <span className="text-[11px] font-medium mt-0.5 text-center leading-tight">
                     {item.label}
                   </span>
                 </Link>
@@ -279,7 +254,7 @@ const AppSidebar = () => {
                 className="flex flex-col items-center justify-center w-full h-full py-2"
               >
                 <Compass style={{ width: "1.2rem", height: "1.2rem" }} />
-                <span className="text-[10px] mt-0.5 text-center leading-tight">
+                <span className="text-[11px] font-medium mt-0.5 text-center leading-tight">
                   Back to App
                 </span>
               </Link>
@@ -311,9 +286,13 @@ const AppSidebar = () => {
         <SidebarFooter>
           <div className="px-2 py-3 flex flex-col items-center justify-center space-y-3">
             <div className="flex flex-col items-center">
-              <div className="w-10 h-10 bg-gray-700 rounded-full flex items-center justify-center text-white text-sm font-medium cursor-pointer">
+              <button
+                onClick={handleAvatarClick}
+                className="w-10 h-10 bg-gray-700 rounded-full flex items-center justify-center text-white text-sm font-medium cursor-pointer hover:bg-gray-600 transition-colors"
+                title="Go to Account Settings"
+              >
                 {getOrgInitials(organization?.name || "")}
-              </div>
+              </button>
               <span className="text-[9px] mt-1 text-center leading-tight text-gray-400 max-w-[80px]">
                 {organization?.name || ""}
               </span>
@@ -322,6 +301,7 @@ const AppSidebar = () => {
               <button
                 onClick={handleSignOut}
                 className="text-sidebar-foreground/70 hover:text-sidebar-foreground p-2"
+                title="Sign Out"
               >
                 <LogOut style={{ width: "1.2rem", height: "1.2rem" }} />
               </button>

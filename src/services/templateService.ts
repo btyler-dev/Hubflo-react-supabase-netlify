@@ -1,8 +1,35 @@
 import { supabase } from "@/integrations/supabase/client";
-import { Tables } from "@/types/database.types";
 
-// Use the proper type from the database types
-type TemplateAgent = Tables<"agents">;
+// Define TemplateAgent interface for agents table
+interface TemplateAgent {
+  id: string;
+  title: string;
+  description?: string | null;
+  agent_name?: string | null;
+  organization_id: string;
+  created_by: string;
+  instructions?: string | null;
+  welcome_message?: string | null;
+  conversation_starters?: string[] | null;
+  thank_you_message?: string | null;
+  restrictions?: string | null;
+  avatar_url?: string | null;
+  banner?: string | null;
+  notification_email?: string | null;
+  notification_webhook_url?: string | null;
+  is_template?: boolean | null;
+  is_active?: boolean | null;
+  is_public?: boolean | null;
+  persona_id?: string | null;
+  industry_id?: string | null;
+  template_source_id?: string | null;
+  category?: string | null;
+  public_id?: string | null;
+  created_at: string;
+  updated_at: string;
+  fts?: unknown;
+  [key: string]: any;
+}
 
 // Memoize the Supabase URLs and keys
 const getSupabaseUrls = (() => {
@@ -29,7 +56,7 @@ const getSupabaseUrls = (() => {
 // Cache for template agent data
 interface TemplateCache {
   timestamp: number;
-  data: Tables<"agents">[];
+  data: TemplateAgent[];
 }
 
 // Cache storage with 5-minute expiration
@@ -52,7 +79,7 @@ const recentSearchCache: Map<
 // Cache for regular agent data
 interface AgentCache {
   timestamp: number;
-  data: Tables<"agents">[];
+  data: TemplateAgent[];
 }
 
 // Cache storage for regular agents with 5-minute expiration
@@ -416,7 +443,7 @@ export const fetchAgents = async (
       if (isBasicFetch && data) {
         agentCache = {
           timestamp: Date.now(),
-          data: data as Tables<"agents">[],
+          data: data as TemplateAgent[],
         };
       }
 
@@ -584,6 +611,10 @@ export const duplicateTemplateToAgent = async (
   try {
     console.log(`[duplicateTemplateToAgent] Starting duplication of template ${templateId}`);
 
+    // Get the current user to access their email
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    const userEmail = userData.user?.email || "";
+
     // Get the template
     const { data: template, error: templateError } = await supabase
       .from("agents")
@@ -649,6 +680,9 @@ export const duplicateTemplateToAgent = async (
         // Visual elements
         avatar_url: template.avatar_url,
         banner: template.banner,
+        
+        // Notification settings - prefill with user's email
+        notification_email: userEmail,
         
         // Flags and settings
         is_template: false,

@@ -4,6 +4,7 @@ import ReactMarkdown from 'react-markdown';
 import { Tables } from "@/types/database.types";
 import { parseRichContent } from '@/utils/richContentParser';
 import { RichContentRenderer } from './RichContentRenderer';
+import { removeSourcesFooter } from '@/utils/messageFilters';
 
 interface ChatMessageBubbleProps {
   content: string;
@@ -74,15 +75,18 @@ const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
     );
   }
 
-  // For agent messages, we need to process rich content
-  const processedContent = parseRichContent(content);
+  // For agent messages, filter out source references first
+  const filteredContent = removeSourcesFooter(content);
+  
+  // Then process rich content
+  const processedContent = parseRichContent(filteredContent);
   
   // First check for agent avatar, then fall back to organization logo
   // (reversing the current priority)
   const avatarUrl = agent?.avatar_url || organization?.logo_url;
 
   // Check if content contains the special "<b>Submit & Close</b>" marker (backward compatibility)
-  const hasSubmitCloseButton = content.includes("<b>Submit & Close</b>");
+  const hasSubmitCloseButton = filteredContent.includes("<b>Submit & Close</b>");
 
   // Remove the button marker from the content that will be displayed (backward compatibility)
   const displayContent = hasSubmitCloseButton
@@ -116,7 +120,13 @@ const ChatMessageBubble: React.FC<ChatMessageBubbleProps> = ({
           }}
         >
           {/* Markdown content */}
-          <ReactMarkdown>
+          <ReactMarkdown
+            components={{
+              a: ({ node, ...props }) => (
+                <a {...props} target="_blank" rel="noopener noreferrer" />
+              ),
+            }}
+          >
             {displayContent}
           </ReactMarkdown>
 

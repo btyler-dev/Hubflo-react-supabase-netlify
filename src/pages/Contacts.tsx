@@ -3,6 +3,7 @@ import MainLayout from "@/components/layout/MainLayout";
 import PageHeader from "@/components/layout/PageHeader";
 import { contactService, Contact } from "@/services/contactService";
 import { ContactDetailsSidebar, ContactDetailsData } from "@/components/ContactDetailsSidebar";
+import { supabase } from "@/integrations/supabase/client";
 import {
   Table,
   TableBody,
@@ -34,6 +35,7 @@ import {
 import { ConversationStatus, defaultVisibleStatuses } from "@/types/conversation";
 import { StatusFilter } from "@/components/ui/status-filter";
 import { StatusDropdown } from "@/components/ui/status-dropdown";
+import { format, formatDistanceToNow } from "date-fns";
 
 // Helper function to generate avatar background colors
 const getAvatarColor = (name: string) => {
@@ -164,6 +166,29 @@ const getUserTypeBadgeProps = (userType: string | null | undefined) => {
       };
   }
 };
+
+// Helper function to format field values for display
+function formatFieldValue(value: any): string {
+  if (value === null || value === undefined || value === '') {
+    return '-';
+  }
+  
+  if (Array.isArray(value)) {
+    return value.join(', ');
+  }
+  
+  if (typeof value === 'object') {
+    // Extract meaningful value from objects
+    if (value.value !== undefined) return String(value.value);
+    if (value.name !== undefined) return String(value.name);
+    // Fallback to readable object representation
+    return Object.entries(value)
+      .map(([k, v]) => `${k}: ${v}`)
+      .join(', ');
+  }
+  
+  return String(value);
+}
 
 type SortField = 'date' | 'type' | 'intent' | 'sentiment' | 'priority' | 'status';
 type SortDirection = 'asc' | 'desc' | null;
@@ -328,26 +353,131 @@ export default function Contacts() {
     setLoadingContactDetails(true);
     setSidebarOpen(true);
     
-    // Map contact data to sidebar format
-    const contactDetailsData: ContactDetailsData = {
-      id: contact.id,
-      user_name: contact.name || "Anonymous",
-      user_email: contact.email,
-      user_phone: contact.user_phone,
-      user_type: contact.user_type,
-      priority: contact.priority,
-      sentiment: contact.sentiment,
-      intent: contact.intent,
-      next_step: contact.next_step,
-      summary: null, // Not available in contact data
-      tags: contact.tags,
-      estimated_time_saved: contact.estimated_time_saved, // Now properly passed from contact service
-      message_count: contact.message_count || 0 // Now properly passed from contact service
-    };
-    
-    console.log("Setting contact data:", contactDetailsData);
-    setSelectedContact(contactDetailsData);
-    setLoadingContactDetails(false);
+    try {
+      // Fetch form fields for this conversation, including pre-session fields
+      let allFormFields: Array<{
+        field_id: string;
+        title: string;
+        value: string;
+        field_type?: string;
+      }> = [];
+
+      // Fetch regular form field values from the conversation
+      const { data: fieldValues, error: fieldError } = await supabase
+        .from("conversation_field_values")
+        .select(`
+          id,
+          value,
+          field_id,
+          form_fields(title, field_type)
+        `)
+        .eq("conversation_id", contact.conversation_id);
+
+      if (!fieldError && fieldValues) {
+        const formattedFields = fieldValues.map((fv) => ({
+          field_id: fv.field_id || "",
+          title: fv.form_fields?.title || "Unknown Field",
+          value: fv.value || "",
+          field_type: fv.form_fields?.field_type || 'in_conversation'
+        }));
+        allFormFields.push(...formattedFields);
+      }
+
+      // Fetch pre-session fields from agent_chat_users table
+      const { data: userData, error: userError } = await supabase
+        .from('agent_chat_users')
+        .select('pre_session_fields')
+        .eq('id', contact.id)
+        .single();
+        
+      if (!userError && userData?.pre_session_fields) {
+        // Convert JSONB pre_session_fields to display format
+        const preSessionData = userData.pre_session_fields as Record<string, any>;
+        const fieldIds = Object.keys(preSessionData).filter(key => key !== '_timestamp');
+        
+        // Fetch actual field titles from form_fields table
+        if (fieldIds.length > 0) {
+          const { data: formFieldsData, error: fieldsError } = await supabase
+            .from("form_fields")
+            .select("id, title")
+            .in("id", fieldIds);
+          
+          if (!fieldsError && formFieldsData) {
+            // Create a map of field ID to title
+            const fieldTitleMap = formFieldsData.reduce((acc, field) => {
+              acc[field.id] = field.title;
+              return acc;
+            }, {} as Record<string, string>);
+            
+            // Process pre-session fields with actual titles
+            const formattedPreSessionFields = Object.entries(preSessionData)
+              .filter(([key, value]) => key !== '_timestamp' && value !== null && value !== undefined && value !== '')
+              .map(([key, value]) => ({
+                field_id: `pre_session_${key}`,
+                title: fieldTitleMap[key] || key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()), // Use actual title or fallback
+                value: formatFieldValue(value),
+                field_type: 'pre-session'
+              }));
+            // Add pre-session fields at the beginning
+            allFormFields.unshift(...formattedPreSessionFields);
+          } else {
+            // Fallback to formatting field IDs if lookup fails
+        const formattedPreSessionFields = Object.entries(preSessionData)
+          .filter(([key, value]) => key !== '_timestamp' && value !== null && value !== undefined && value !== '')
+          .map(([key, value]) => ({
+            field_id: `pre_session_${key}`,
+                title: key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
+                value: formatFieldValue(value),
+            field_type: 'pre-session'
+          }));
+        // Add pre-session fields at the beginning
+        allFormFields.unshift(...formattedPreSessionFields);
+          }
+        }
+      }
+
+      // Map contact data to sidebar format with form fields
+      const contactDetailsData: ContactDetailsData = {
+        id: contact.id,
+        user_name: contact.name || "Anonymous",
+        user_email: contact.email,
+        user_phone: contact.user_phone,
+        user_type: contact.user_type,
+        priority: contact.priority,
+        sentiment: contact.sentiment,
+        intent: contact.intent,
+        next_step: contact.next_step,
+        summary: null, // Not available in contact data
+        tags: contact.tags,
+        estimated_time_saved: contact.estimated_time_saved,
+        message_count: contact.message_count || 0,
+        form_fields: allFormFields.length > 0 ? allFormFields : undefined
+      };
+      
+      console.log("Setting contact data with form fields:", contactDetailsData);
+      setSelectedContact(contactDetailsData);
+    } catch (error) {
+      console.error("Error fetching contact details:", error);
+      // Still show contact data even if form fields fail to load
+      const contactDetailsData: ContactDetailsData = {
+        id: contact.id,
+        user_name: contact.name || "Anonymous",
+        user_email: contact.email,
+        user_phone: contact.user_phone,
+        user_type: contact.user_type,
+        priority: contact.priority,
+        sentiment: contact.sentiment,
+        intent: contact.intent,
+        next_step: contact.next_step,
+        summary: null,
+        tags: contact.tags,
+        estimated_time_saved: contact.estimated_time_saved,
+        message_count: contact.message_count || 0
+      };
+      setSelectedContact(contactDetailsData);
+    } finally {
+      setLoadingContactDetails(false);
+    }
     
     console.log("Sidebar should be open now. sidebarOpen:", true);
   };
@@ -502,7 +632,7 @@ export default function Contacts() {
               <Table>
                 <TableHeader className="sticky top-0 bg-gray-50 z-10">
                   <TableRow>
-                    <TableHead className="min-w-[250px] text-xs font-medium text-[#667085] py-4">Name</TableHead>
+                    <TableHead className="min-w-[200px] text-xs font-medium text-[#667085] py-4">Name</TableHead>
                     <TableHead className="min-w-[120px] text-xs font-medium text-[#667085]">
                       <Button
                         variant="ghost"
@@ -551,7 +681,7 @@ export default function Contacts() {
                         </span>
                       </Button>
                     </TableHead>
-                    <TableHead className="min-w-[120px] text-xs font-medium text-[#667085] hidden lg:table-cell">
+                    <TableHead className="min-w-[176px] text-xs font-medium text-[#667085] hidden lg:table-cell">
                       <Button
                         variant="ghost"
                         onClick={() => handleSort('status')}
@@ -576,7 +706,7 @@ export default function Contacts() {
                         </span>
                       </Button>
                     </TableHead>
-                    <TableHead className="min-w-[200px] text-xs font-medium text-[#667085] hidden lg:table-cell">Tags</TableHead>
+                    <TableHead className="min-w-[400px] text-xs font-medium text-[#667085] hidden lg:table-cell">Tags</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>

@@ -1,6 +1,6 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { SendIcon, RefreshCcwIcon } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import React, { useState, useRef } from "react";
+import { SendIcon, RefreshCcwIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 export interface ChatInputProps {
   onSendMessage: (message: string) => void;
@@ -19,27 +19,27 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   onSendMessage,
   isLoading,
   onFocus,
-  brandColor = '#060520',
+  brandColor = "#060520",
   isPublic = false,
   isMobile = false,
   onReset,
   canReset = false,
   isDisabled = false,
-  placeholder = "Type your message..."
+  placeholder = "Type your message...",
 }) => {
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState("");
   const [isFocused, setIsFocused] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const handleSend = () => {
     if (message.trim() && !isLoading && !isDisabled) {
       onSendMessage(message);
-      setMessage('');
+      setMessage("");
     }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       handleSend();
     }
@@ -56,12 +56,12 @@ export const ChatInput: React.FC<ChatInputProps> = ({
 
   // Generate styles for the gradient border
   const gradientBorderStyle = {
-    border: isFocused ? '1px solid transparent' : '1px solid #e5e7eb',
-    background: isFocused 
+    border: isFocused ? "1px solid transparent" : "1px solid #e5e7eb",
+    background: isFocused
       ? `linear-gradient(white, white) padding-box, linear-gradient(45deg, ${brandColor}, ${brandColor}80) border-box`
-      : 'white',
-    borderRadius: '9999px',
-    position: 'relative' as const,
+      : "white",
+    borderRadius: "9999px",
+    position: "relative" as const,
   };
 
   return (
@@ -69,7 +69,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
       <div
         className={`
           flex-1 relative h-12 rounded-full overflow-hidden
-          ${isDisabled ? 'opacity-50' : ''}
+          ${isDisabled ? "opacity-50" : ""}
         `}
         style={gradientBorderStyle}
       >
@@ -85,10 +85,10 @@ export const ChatInput: React.FC<ChatInputProps> = ({
           placeholder={placeholder}
           className="w-full h-full bg-transparent focus:outline-none rounded-full"
           style={{
-            border: 'none',
-            paddingLeft: '18px',
-            paddingRight: '60px',
-            fontSize: '15px'
+            border: "none",
+            paddingLeft: "18px",
+            paddingRight: "60px",
+            fontSize: "15px",
           }}
           autoComplete="off"
         />
@@ -100,9 +100,9 @@ export const ChatInput: React.FC<ChatInputProps> = ({
           className="absolute right-2 top-1/2 transform -translate-y-1/2 p-0 w-9 h-9 rounded-full"
           style={{
             backgroundColor: brandColor,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center'
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
           }}
           aria-label="Send message"
         >

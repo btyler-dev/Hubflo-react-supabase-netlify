@@ -21,7 +21,7 @@ export function formatUserInformation(user: AgentChatUser): string {
   logger.debug("Object keys at root level:", "USER", Object.keys(user));
 
   // Start with the base string
-  let result = "User information:";
+  let result = "You're chatting with: User information:";
   let hasAnyField = false;
 
   // Add standard fields if they exist - handle different possible field names

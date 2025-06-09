@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -13,6 +13,7 @@ import AgentPreviewTab from "@/components/agent/tabs/AgentPreviewTab";
 import AgentFormFieldsTab from "@/components/agent/tabs/AgentFormFieldsTab";
 import AgentPublishTab from "@/components/agent/tabs/AgentPublishTab";
 import AgentAdminTab from "@/components/agent/tabs/AgentAdminTab";
+import AgentPublishModal from "@/components/agent/modals/AgentPublishModal";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import AgentStats from "@/components/agent/detail/AgentStats";
 import { useAgentConversations } from "@/hooks/chat/useAgentConversations";
@@ -36,6 +37,9 @@ import {
   Mail,
   Heart,
   Plus,
+  BellRing,
+  Copy,
+  ExternalLink,
 } from "lucide-react";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
@@ -45,6 +49,12 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import ImageLibraryPicker from "@/components/common/ImageLibraryPicker";
 import AgentSkillsTab from "@/components/agent/tabs/AgentSkillsTab";
 import AgentKnowledgeTab from "@/components/agent/tabs/AgentKnowledgeTab";
@@ -93,13 +103,19 @@ const FieldsTabs = ({
 
 const AgentDetail = () => {
   const { id } = useParams<{ id: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [agent, setAgent] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<string>("build");
-  const [activeBuildTab, setActiveBuildTab] = useState<string>("behavior");
-  const [activeFieldTab, setActiveFieldTab] =
-    useState<string>("fields-in-chat");
+  
+  // Get current tabs from URL params with defaults
+  const currentTab = searchParams.get("tab") || "build";
+  const currentBuildTab = searchParams.get("buildTab") || "behavior";
+  const currentFieldTab = searchParams.get("fieldTab") || "fields-in-chat";
+  
+  const [activeTab, setActiveTab] = useState<string>(currentTab);
+  const [activeBuildTab, setActiveBuildTab] = useState<string>(currentBuildTab);
+  const [activeFieldTab, setActiveFieldTab] = useState<string>(currentFieldTab);
   const { organization, isAdmin, user } = useAuth();
   const { toast } = useToast();
   const [previewExpanded, setPreviewExpanded] = useState(false);
@@ -125,6 +141,22 @@ const AgentDetail = () => {
   >(null);
   const [isCreatingNewConversation, setIsCreatingNewConversation] =
     useState(false);
+
+  // Publish modal state
+  const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
+
+  // Sync state with URL changes
+  useEffect(() => {
+    setActiveTab(currentTab);
+  }, [currentTab]);
+
+  useEffect(() => {
+    setActiveBuildTab(currentBuildTab);
+  }, [currentBuildTab]);
+
+  useEffect(() => {
+    setActiveFieldTab(currentFieldTab);
+  }, [currentFieldTab]);
 
   // Auto-select first conversation when switching to chat tab, but don't override manual selections
   useEffect(() => {
@@ -265,16 +297,45 @@ const AgentDetail = () => {
 
   /* ----------------------- tab change logic ----------------------- */
 
+  // Helper function to update URL params
+  const updateUrlParams = (updates: Record<string, string>) => {
+    const newParams = new URLSearchParams(searchParams);
+    Object.entries(updates).forEach(([key, value]) => {
+      newParams.set(key, value);
+    });
+    setSearchParams(newParams);
+  };
+
+  const handleTabChange = (tab: string) => {
+    setActiveTab(tab);
+    updateUrlParams({ tab });
+  };
+
   const handleBuildTabChange = (tab: string) => {
+    // If someone tries to navigate to the publish tab (which no longer exists), redirect to behavior
+    if (tab === "publish") {
+      setActiveBuildTab("behavior");
+      updateUrlParams({ buildTab: "behavior" });
+      return;
+    }
+    
     if (tab === "form") {
       setActiveBuildTab("fields-in-chat");
       setActiveFieldTab("fields-in-chat");
+      updateUrlParams({ buildTab: "fields-in-chat", fieldTab: "fields-in-chat" });
     } else if (tab.startsWith("fields")) {
       setActiveBuildTab(tab);
       setActiveFieldTab(tab);
+      updateUrlParams({ buildTab: tab, fieldTab: tab });
     } else {
       setActiveBuildTab(tab);
+      updateUrlParams({ buildTab: tab });
     }
+  };
+
+  const handleFieldTabChange = (tab: string) => {
+    setActiveFieldTab(tab);
+    updateUrlParams({ fieldTab: tab });
   };
 
   /* ----------------------- avatar pulse css ----------------------- */
@@ -502,7 +563,7 @@ const AgentDetail = () => {
     <>
       <FieldsTabs
         activeFieldTab={activeFieldTab}
-        onTabChange={handleBuildTabChange}
+                        onTabChange={handleFieldTabChange}
       />
     </>
   );
@@ -514,7 +575,7 @@ const AgentDetail = () => {
       <div className="w-full flex flex-1 bg-white min-h-0">
         {/* Left Sidebar */}
         <div className="w-64 bg-[#fafbfc] border-r border-gray-200 flex flex-col">
-          <div className="p-4 space-y-6">
+          <div className="p-4 space-y-6 pt-12">
             {/* Avatar */}
             <div className="flex justify-center">
               <div className="relative group">
@@ -572,39 +633,15 @@ const AgentDetail = () => {
               </div>
             </div>
 
-            {/* Title & Name */}
+            {/* Agent Name & Title */}
             <div className="text-center space-y-1">
-              {/* Title - Primary (Test knowledge) */}
-              {isEditingTitle ? (
-                <div className="flex items-center space-x-2">
-                  <Input
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    className="text-center text-[22px] font-semibold h-9"
-                    onBlur={handleTitleSave}
-                    onKeyDown={(e) => e.key === "Enter" && handleTitleSave()}
-                    autoFocus
-                  />
-                  <Button size="sm" variant="ghost" onClick={handleTitleSave}>
-                    <Check className="h-4 w-4" />
-                  </Button>
-                </div>
-              ) : (
-                <div className="group cursor-pointer" onClick={handleTitleEdit}>
-                  <h1 className="text-[22px] font-semibold text-gray-900 group-hover:text-gray-700 flex items-center justify-center gap-1">
-                    {agent.title || "Untitled Agent"}
-                    <Edit className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
-                  </h1>
-                </div>
-              )}
-
-              {/* Agent Name - Secondary (Lexi) */}
+              {/* Agent Name - Primary (Lexi) */}
               {isEditingName ? (
                 <div className="flex items-center space-x-2">
                   <Input
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="text-center text-base h-8"
+                    className="text-center text-[22px] font-semibold h-9"
                     onBlur={handleNameSave}
                     onKeyDown={(e) => e.key === "Enter" && handleNameSave()}
                     autoFocus
@@ -615,8 +652,32 @@ const AgentDetail = () => {
                 </div>
               ) : (
                 <div className="group cursor-pointer" onClick={handleNameEdit}>
-                  <p className="text-base text-gray-600 group-hover:text-gray-500 flex items-center justify-center gap-1">
+                  <h1 className="text-[22px] font-semibold text-gray-900 group-hover:text-gray-700 flex items-center justify-center gap-1">
                     {agent.agent_name || "Agent Name"}
+                    <Edit className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  </h1>
+                </div>
+              )}
+
+              {/* Title - Secondary (Test knowledge) */}
+              {isEditingTitle ? (
+                <div className="flex items-center space-x-2">
+                  <Input
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    className="text-center text-base h-8 text-gray-500"
+                    onBlur={handleTitleSave}
+                    onKeyDown={(e) => e.key === "Enter" && handleTitleSave()}
+                    autoFocus
+                  />
+                  <Button size="sm" variant="ghost" onClick={handleTitleSave}>
+                    <Check className="h-4 w-4" />
+                  </Button>
+                </div>
+              ) : (
+                <div className="group cursor-pointer" onClick={handleTitleEdit}>
+                  <p className="text-base text-gray-500 group-hover:text-gray-400 flex items-center justify-center gap-1">
+                    {agent.title || "Untitled Agent"}
                     <Edit className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
                   </p>
                 </div>
@@ -640,6 +701,7 @@ const AgentDetail = () => {
             {/* Build Tabs - Vertical Layout */}
             {activeTab === "build" && (
               <nav className="space-y-1">
+                {/* Main Section */}
                 <button
                   onClick={() => handleBuildTabChange("behavior")}
                   className={`w-full text-left px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 flex items-center gap-3 ${
@@ -663,6 +725,17 @@ const AgentDetail = () => {
                   Form Fields
                 </button>
                 <button
+                  onClick={() => handleBuildTabChange("splash-page")}
+                  className={`w-full text-left px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 flex items-center gap-3 ${
+                    activeBuildTab === "splash-page"
+                      ? "bg-[#8aa3d9] text-white"
+                      : "text-gray-700 hover:text-[#8aa3d9] hover:bg-[#8aa3d9] hover:bg-opacity-5"
+                  }`}
+                >
+                  <ExternalLink className="h-4 w-4" />
+                  Splash page
+                </button>
+                <button
                   onClick={() => handleBuildTabChange("skills")}
                   className={`w-full text-left px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 flex items-center gap-3 ${
                     activeBuildTab === "skills"
@@ -672,28 +745,6 @@ const AgentDetail = () => {
                 >
                   <Zap className="h-4 w-4" />
                   Skills
-                </button>
-                <button
-                  onClick={() => handleBuildTabChange("splash-page")}
-                  className={`w-full text-left px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 flex items-center gap-3 ${
-                    activeBuildTab === "splash-page"
-                      ? "bg-[#8aa3d9] text-white"
-                      : "text-gray-700 hover:text-[#8aa3d9] hover:bg-[#8aa3d9] hover:bg-opacity-5"
-                  }`}
-                >
-                  <Heart className="h-4 w-4" />
-                  Splash page
-                </button>
-                <button
-                  onClick={() => handleBuildTabChange("personality")}
-                  className={`w-full text-left px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 flex items-center gap-3 ${
-                    activeBuildTab === "personality"
-                      ? "bg-[#8aa3d9] text-white"
-                      : "text-gray-700 hover:text-[#8aa3d9] hover:bg-[#8aa3d9] hover:bg-opacity-5"
-                  }`}
-                >
-                  <User className="h-4 w-4" />
-                  Personality
                 </button>
                 <button
                   onClick={() => handleBuildTabChange("knowledge")}
@@ -706,41 +757,50 @@ const AgentDetail = () => {
                   <BookOpen className="h-4 w-4" />
                   Knowledge
                 </button>
-                <button
-                  onClick={() => handleBuildTabChange("post-chat")}
-                  className={`w-full text-left px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 flex items-center gap-3 ${
-                    activeBuildTab === "post-chat"
-                      ? "bg-[#8aa3d9] text-white"
-                      : "text-gray-700 hover:text-[#8aa3d9] hover:bg-[#8aa3d9] hover:bg-opacity-5"
-                  }`}
-                >
-                  <Mail className="h-4 w-4" />
-                  Post chat
-                </button>
-                <button
-                  onClick={() => handleBuildTabChange("publish")}
-                  className={`w-full text-left px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 flex items-center gap-3 ${
-                    activeBuildTab === "publish"
-                      ? "bg-[#8aa3d9] text-white"
-                      : "text-gray-700 hover:text-[#8aa3d9] hover:bg-[#8aa3d9] hover:bg-opacity-5"
-                  }`}
-                >
-                  <Share className="h-4 w-4" />
-                  Publish
-                </button>
-                {isAdmin && (
-                  <button
-                    onClick={() => handleBuildTabChange("admin")}
-                    className={`w-full text-left px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 flex items-center gap-3 ${
-                      activeBuildTab === "admin"
-                        ? "bg-[#8aa3d9] text-white"
-                        : "text-gray-700 hover:text-[#8aa3d9] hover:bg-[#8aa3d9] hover:bg-opacity-5"
-                    }`}
-                  >
-                    <Shield className="h-4 w-4" />
-                    Admin
-                  </button>
-                )}
+
+                {/* Advanced Section */}
+                <div className="pt-6">
+                  <h3 className="text-xs font-medium text-gray-500 uppercase tracking-wider px-3 mb-3">
+                    ADVANCED
+                  </h3>
+                  <div className="space-y-1">
+                    <button
+                      onClick={() => handleBuildTabChange("personality")}
+                      className={`w-full text-left px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 flex items-center gap-3 ${
+                        activeBuildTab === "personality"
+                          ? "bg-[#8aa3d9] text-white"
+                          : "text-gray-700 hover:text-[#8aa3d9] hover:bg-[#8aa3d9] hover:bg-opacity-5"
+                      }`}
+                    >
+                      <User className="h-4 w-4" />
+                      Personality
+                    </button>
+                    <button
+                      onClick={() => handleBuildTabChange("notifications")}
+                      className={`w-full text-left px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 flex items-center gap-3 ${
+                        activeBuildTab === "notifications"
+                          ? "bg-[#8aa3d9] text-white"
+                          : "text-gray-700 hover:text-[#8aa3d9] hover:bg-[#8aa3d9] hover:bg-opacity-5"
+                      }`}
+                    >
+                      <BellRing className="h-4 w-4" />
+                      Notifications
+                    </button>
+                    {isAdmin && (
+                      <button
+                        onClick={() => handleBuildTabChange("admin")}
+                        className={`w-full text-left px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 flex items-center gap-3 ${
+                          activeBuildTab === "admin"
+                            ? "bg-[#8aa3d9] text-white"
+                            : "text-gray-700 hover:text-[#8aa3d9] hover:bg-[#8aa3d9] hover:bg-opacity-5"
+                        }`}
+                      >
+                        <Shield className="h-4 w-4" />
+                        Admin
+                      </button>
+                    )}
+                  </div>
+                </div>
               </nav>
             )}
 
@@ -847,10 +907,10 @@ const AgentDetail = () => {
         <div className="flex-1 flex flex-col h-full min-h-0">
           {/* Top Navigation with Tabs - Fixed */}
           <div className="border-b border-gray-200 bg-white flex-shrink-0">
-            <div className="flex justify-center">
+            <div className="flex justify-center relative">
               <div className="flex space-x-8">
                 <button
-                  onClick={() => setActiveTab("build")}
+                  onClick={() => handleTabChange("build")}
                   className={`py-4 px-6 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
                     activeTab === "build"
                       ? "border-[#8aa3d9] text-[#8aa3d9]"
@@ -861,7 +921,7 @@ const AgentDetail = () => {
                   Build
                 </button>
                 <button
-                  onClick={() => setActiveTab("chat")}
+                  onClick={() => handleTabChange("chat")}
                   className={`py-4 px-6 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
                     activeTab === "chat"
                       ? "border-[#8aa3d9] text-[#8aa3d9]"
@@ -872,28 +932,97 @@ const AgentDetail = () => {
                   Chat
                 </button>
               </div>
+              
+              {/* Action Buttons - Top Right */}
+              <div className="absolute top-1/2 right-6 transform -translate-y-1/2 flex items-center gap-2">
+                <TooltipProvider>
+                  {/* Copy Agent Link Button */}
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        onClick={async () => {
+                          const agentUrl = `${window.location.origin}/chat/${agent.public_id}`;
+                          try {
+                            await navigator.clipboard.writeText(agentUrl);
+                            toast({
+                              title: "Link copied",
+                              description: "Agent link has been copied to clipboard",
+                            });
+                          } catch (err) {
+                            toast({
+                              variant: "destructive",
+                              title: "Copy failed",
+                              description: "Unable to access clipboard",
+                            });
+                          }
+                        }}
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 w-8 p-0 bg-gray-50 hover:bg-gray-100 transition-colors rounded-lg"
+                      >
+                        <Copy className="h-4 w-4 text-gray-600" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>Copy agent link</p>
+                    </TooltipContent>
+                  </Tooltip>
+
+                  {/* Open Public Page Button */}
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        onClick={() => {
+                          const agentUrl = `${window.location.origin}/chat/${agent.public_id}`;
+                          window.open(agentUrl, '_blank');
+                        }}
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 w-8 p-0 bg-gray-50 hover:bg-gray-100 transition-colors rounded-lg"
+                      >
+                        <ExternalLink className="h-4 w-4 text-gray-600" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>Open agent page</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+
+                {/* Share Button */}
+                <Button
+                  onClick={() => setIsPublishModalOpen(true)}
+                  className="text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 shadow-sm hover:opacity-90 transition-opacity ml-2"
+                  style={{ backgroundColor: 'rgb(138, 163, 217)' }}
+                >
+                  <Share className="h-4 w-4" />
+                  Share
+                </Button>
+              </div>
             </div>
           </div>
 
           {/* Content Area - Scrollable */}
           <div className="flex-1 overflow-auto min-h-0">
             {activeTab === "build" ? (
-              <div className="max-w-[56rem] mx-auto px-6 py-8">
-                <Tabs
-                  value={activeBuildTab}
-                  onValueChange={handleBuildTabChange}
-                  className="w-full flex-1 flex flex-col h-full"
-                >
-                  {/* BEHAVIOR -------------------------------------------------- */}
-                  <TabsContent value="behavior" className="h-full w-full mt-0">
+              <Tabs
+                value={activeBuildTab}
+                onValueChange={handleBuildTabChange}
+                className="w-full flex-1 flex flex-col h-full"
+              >
+                {/* BEHAVIOR -------------------------------------------------- */}
+                <TabsContent value="behavior" className="h-full w-full mt-0">
+                  <div className="max-w-[56rem] mx-auto px-6 py-8">
                     <AgentBehaviorTab agent={agent} updateAgent={updateAgent} />
-                  </TabsContent>
+                  </div>
+                </TabsContent>
 
-                  {/* FORM FIELDS: IN-CHAT ------------------------------------ */}
-                  <TabsContent
-                    value="fields-in-chat"
-                    className="h-full w-full mt-0"
-                  >
+                {/* FORM FIELDS: IN-CHAT ------------------------------------ */}
+                <TabsContent
+                  value="fields-in-chat"
+                  className="h-full w-full mt-0"
+                >
+                  <div className="max-w-[56rem] mx-auto px-6 py-8">
                     <div className="space-y-6">
                       {renderFieldsSection()}
                       <AgentFormFieldsTab
@@ -901,13 +1030,15 @@ const AgentDetail = () => {
                         fieldSection="in_conversation"
                       />
                     </div>
-                  </TabsContent>
+                  </div>
+                </TabsContent>
 
-                  {/* FORM FIELDS: POST-CHAT ---------------------------------- */}
-                  <TabsContent
-                    value="fields-post-chat"
-                    className="h-full w-full mt-0"
-                  >
+                {/* FORM FIELDS: POST-CHAT ---------------------------------- */}
+                <TabsContent
+                  value="fields-post-chat"
+                  className="h-full w-full mt-0"
+                >
+                  <div className="max-w-[56rem] mx-auto px-6 py-8">
                     <div className="space-y-6">
                       {renderFieldsSection()}
                       <AgentFormFieldsTab
@@ -915,58 +1046,65 @@ const AgentDetail = () => {
                         fieldSection="post_conversation"
                       />
                     </div>
-                  </TabsContent>
+                  </div>
+                </TabsContent>
 
-                  {/* SKILLS --------------------------------------------------- */}
-                  <TabsContent value="skills" className="h-full w-full mt-0">
+                {/* SKILLS --------------------------------------------------- */}
+                <TabsContent value="skills" className="h-full w-full mt-0">
+                  <div className="max-w-[56rem] mx-auto px-6 py-8">
                     <AgentSkillsTab agent={agent} updateAgent={updateAgent} />
-                  </TabsContent>
+                  </div>
+                </TabsContent>
 
-                  {/* SPLASH PAGE ---------------------------------------------- */}
-                  <TabsContent
-                    value="splash-page"
-                    className="h-full w-full mt-0"
-                  >
+                {/* SPLASH PAGE ---------------------------------------------- */}
+                <TabsContent
+                  value="splash-page"
+                  className="h-full w-full mt-0"
+                >
+                  <div className="px-6 py-8">
                     <AgentSplashPageTab
                       agent={agent}
                       updateAgent={updateAgent}
                     />
-                  </TabsContent>
+                  </div>
+                </TabsContent>
 
-                  {/* PERSONALITY ---------------------------------------------- */}
-                  <TabsContent
-                    value="personality"
-                    className="h-full w-full mt-0"
-                  >
+                {/* PERSONALITY ---------------------------------------------- */}
+                <TabsContent
+                  value="personality"
+                  className="h-full w-full mt-0"
+                >
+                  <div className="max-w-[56rem] mx-auto px-6 py-8">
                     <AgentPersonalityTab
                       agent={agent}
                       updateAgent={updateAgent}
                     />
-                  </TabsContent>
+                  </div>
+                </TabsContent>
 
-                  {/* KNOWLEDGE ------------------------------------------------- */}
-                  <TabsContent value="knowledge" className="h-full w-full mt-0">
+                {/* KNOWLEDGE ------------------------------------------------- */}
+                <TabsContent value="knowledge" className="h-full w-full mt-0">
+                  <div className="max-w-[56rem] mx-auto px-6 py-8">
                     <AgentKnowledgeTab agentId={agent.id} />
-                  </TabsContent>
+                  </div>
+                </TabsContent>
 
-                  {/* POST CHAT ------------------------------------------------ */}
-                  <TabsContent value="post-chat" className="h-full w-full mt-0">
+                {/* NOTIFICATIONS TAB (formerly post-chat) ------------------ */}
+                <TabsContent value="notifications" className="h-full w-full mt-0">
+                  <div className="max-w-[56rem] mx-auto px-6 py-8">
                     <AgentPostChatTab agent={agent} updateAgent={updateAgent} />
-                  </TabsContent>
+                  </div>
+                </TabsContent>
 
-                  {/* PUBLISH -------------------------------------------------- */}
-                  <TabsContent value="publish" className="h-full w-full mt-0">
-                    <AgentPublishTab agent={agent} updateAgent={updateAgent} />
-                  </TabsContent>
-
-                  {/* ADMIN TAB - Only show for super admins ------------------ */}
-                  {isAdmin && (
-                    <TabsContent value="admin" className="h-full w-full mt-0">
+                {/* ADMIN TAB - Only show for super admins ------------------ */}
+                {isAdmin && (
+                  <TabsContent value="admin" className="h-full w-full mt-0">
+                    <div className="max-w-[56rem] mx-auto px-6 py-8">
                       <AgentAdminTab agent={agent} updateAgent={updateAgent} />
-                    </TabsContent>
-                  )}
-                </Tabs>
-              </div>
+                    </div>
+                  </TabsContent>
+                )}
+              </Tabs>
             ) : (
               /* Chat Tab Content - Full Width */
               <div className="flex-1 h-full">
@@ -1013,6 +1151,14 @@ const AgentDetail = () => {
             )}
           </div>
         )}
+
+        {/* Publish Modal */}
+        <AgentPublishModal
+          isOpen={isPublishModalOpen}
+          onClose={() => setIsPublishModalOpen(false)}
+          agent={agent}
+          updateAgent={updateAgent}
+        />
       </div>
     </MainLayout>
   );

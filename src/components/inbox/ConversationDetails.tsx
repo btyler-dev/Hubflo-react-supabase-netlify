@@ -17,6 +17,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Separator } from "@/components/ui/separator";
 import { Tables } from "@/types/database.types";
 import { inboxService } from "@/services/inboxService";
+import { removeSourcesFooter } from "@/utils/messageFilters";
 
 // Message type
 type Message = {
@@ -320,6 +321,11 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
       );
     }
 
+    // Filter out source references for agent messages
+    const displayContent = message.sender === "agent" 
+      ? removeSourcesFooter(message.content) 
+      : message.content;
+
     return (
       <div
         key={message.id}
@@ -340,6 +346,7 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
           {message.sender === "agent" ? (
             <div className="prose prose-sm max-w-none dark:prose-invert">
               <ReactMarkdown components={{
+                a: ({ node, ...props }) => <a {...props} target="_blank" rel="noopener noreferrer" />,
                 p: ({ node, ...props }) => <p className="mb-2 last:mb-0 text-[#060520]" {...props} />,
                 ul: ({ node, ...props }) => <ul className="list-disc pl-5 mb-2 space-y-1 text-[#060520]" {...props} />,
                 ol: ({ node, ...props }) => <ol className="list-decimal pl-5 mb-2 space-y-1 text-[#060520]" {...props} />,
@@ -349,11 +356,11 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
                 h3: ({ node, ...props }) => <h3 className="text-sm font-bold mb-2 text-[#060520]" {...props} />,
                 blockquote: ({ node, ...props }) => <blockquote className="border-l-4 border-gray-300 pl-2 italic my-2 text-[#060520]" {...props} />
               }}>
-                {message.content}
+                {displayContent}
               </ReactMarkdown>
             </div>
           ) : (
-            <p className="break-words text-white">{message.content}</p>
+            <p className="break-words text-white">{displayContent}</p>
           )}
           <p className="text-xs opacity-70 mt-1">
             {new Date(message.timestamp).toLocaleTimeString()} - {message.sender === 'user' ? 'Human' : 'AI'}

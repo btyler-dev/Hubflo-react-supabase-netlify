@@ -6,12 +6,36 @@ import { ClipboardList, User, Mail, Calendar, Phone } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 
+// Helper function to format field values for display
+function formatFieldValue(value: any): string {
+  if (value === null || value === undefined || value === '') {
+    return '-';
+  }
+  
+  if (Array.isArray(value)) {
+    return value.join(', ');
+  }
+  
+  if (typeof value === 'object') {
+    // Extract meaningful value from objects
+    if (value.value !== undefined) return String(value.value);
+    if (value.name !== undefined) return String(value.name);
+    // Fallback to readable object representation
+    return Object.entries(value)
+      .map(([k, v]) => `${k}: ${v}`)
+      .join(', ');
+  }
+  
+  return String(value);
+}
+
 interface ConversationFormFieldsProps {
   conversation: Conversation | null;
 }
 
 const ConversationFormFields = ({ conversation }: ConversationFormFieldsProps) => {
   const [formFields, setFormFields] = useState<{ key: string; title: string; value: string; field_type: string }[]>([]);
+  const [preSessionFields, setPreSessionFields] = useState<{ key: string; title: string; value: string; field_type: string }[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   
   useEffect(() => {
@@ -48,6 +72,65 @@ const ConversationFormFields = ({ conversation }: ConversationFormFieldsProps) =
         }) || [];
         
         setFormFields(formattedFields);
+        
+        // Fetch pre-session fields from agent_chat_users table
+        const { data: userData, error: userError } = await supabase
+          .from('agent_chat_users')
+          .select('pre_session_fields')
+          .eq('id', conversation.agent_chat_user_id)
+          .single();
+          
+        if (userError) {
+          console.error("Error fetching user pre-session fields:", userError);
+          setPreSessionFields([]);
+        } else if (userData?.pre_session_fields) {
+          // Convert JSONB pre_session_fields to display format
+          const preSessionData = userData.pre_session_fields as Record<string, any>;
+          const fieldIds = Object.keys(preSessionData).filter(key => key !== '_timestamp');
+          
+          // Fetch actual field titles from form_fields table
+          if (fieldIds.length > 0) {
+            const { data: formFieldsData, error: fieldsError } = await supabase
+              .from("form_fields")
+              .select("id, title")
+              .in("id", fieldIds);
+            
+            if (!fieldsError && formFieldsData) {
+              // Create a map of field ID to title
+              const fieldTitleMap = formFieldsData.reduce((acc, field) => {
+                acc[field.id] = field.title;
+                return acc;
+              }, {} as Record<string, string>);
+              
+              // Process pre-session fields with actual titles
+              const formattedPreSessionFields = Object.entries(preSessionData)
+                .filter(([key, value]) => key !== '_timestamp' && value !== null && value !== undefined && value !== '')
+                .map(([key, value]) => ({
+                  key,
+                  title: fieldTitleMap[key] || key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()), // Use actual title or fallback
+                  value: formatFieldValue(value),
+                  field_type: 'pre-session'
+                }));
+              setPreSessionFields(formattedPreSessionFields);
+            } else {
+              // Fallback to formatting field IDs if lookup fails
+              const formattedPreSessionFields = Object.entries(preSessionData)
+                .filter(([key, value]) => key !== '_timestamp' && value !== null && value !== undefined && value !== '')
+                .map(([key, value]) => ({
+                  key,
+                  title: key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
+                  value: formatFieldValue(value),
+                  field_type: 'pre-session'
+                }));
+              setPreSessionFields(formattedPreSessionFields);
+            }
+          } else {
+            setPreSessionFields([]);
+          }
+        } else {
+          setPreSessionFields([]);
+        }
+        
       } catch (error) {
         console.error("Error fetching form fields:", error);
       } finally {
@@ -76,8 +159,13 @@ const ConversationFormFields = ({ conversation }: ConversationFormFieldsProps) =
     hasUserPhone: !!conversation.user_phone,
     userEmailType: typeof conversation.user_email,
     userPhoneType: typeof conversation.user_phone,
-    entireConversation: conversation
+    entireConversation: conversation,
+    preSessionFieldsCount: preSessionFields.length,
+    formFieldsCount: formFields.length
   });
+
+  // Combine pre-session fields with form fields for display logic
+  const allFields = [...preSessionFields, ...formFields];
 
   return (
     <div className="flex flex-col h-full bg-[#fafbfc]">
@@ -117,23 +205,21 @@ const ConversationFormFields = ({ conversation }: ConversationFormFieldsProps) =
           </div>
           
           {/* Form Fields */}
-          {formFields.length > 0 ? (
+          {allFields.length > 0 ? (
             <>
               {/* Pre-Session Fields */}
-              {formFields.some(field => field.field_type === 'pre-session') && (
+              {preSessionFields.length > 0 && (
                 <div className="space-y-3 mb-6">
                   <div className="text-sm font-medium text-muted-foreground">Pre-Chat Information</div>
                   <div className="space-y-2">
-                    {formFields
-                      .filter(field => field.field_type === 'pre-session')
-                      .map((field, index) => (
-                        <div key={index} className="space-y-1">
-                          <div className="text-xs text-muted-foreground">{field.title}</div>
-                          <div className="text-sm bg-blue-50 p-2 rounded-md break-words">
-                            {field.value || '-'}
-                          </div>
+                    {preSessionFields.map((field, index) => (
+                      <div key={index} className="space-y-1">
+                        <div className="text-xs text-muted-foreground">{field.title}</div>
+                        <div className="text-sm bg-blue-50 p-2 rounded-md break-words">
+                          {field.value || '-'}
                         </div>
-                      ))}
+                      </div>
+                    ))}
                   </div>
                 </div>
               )}

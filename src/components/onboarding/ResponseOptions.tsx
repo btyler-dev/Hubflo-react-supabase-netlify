@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Check } from 'lucide-react';
+import { Check, CheckCircle } from 'lucide-react';
 import { ColorPicker } from '@/components/settings/ColorPicker';
 import ImageUpload from '@/components/common/ImageUpload';
 
@@ -11,9 +11,9 @@ interface Option {
 }
 
 interface ResponseOptionsProps {
-  type: 'buttons' | 'select' | 'multi-select' | 'text' | 'branding' | 'ai-pitch' | 'welcome-form';
+  type: 'buttons' | 'select' | 'multi-select' | 'text' | 'branding' | 'ai-pitch' | 'welcome-form' | 'persona-cards';
   options?: Option[];
-  onSelect: (value: string | string[] | { website?: string; brand_color?: string; logo_file?: File | null; continue?: boolean; logo_preview_url?: string; textValue?: string; firstName?: string; lastName?: string; organizationName?: string }) => void;
+  onSelect: (value: string | string[] | { website?: string; brand_color?: string; logo_file?: File | null; continue?: boolean; logo_preview_url?: string; textValue?: string; firstName?: string; lastName?: string; organizationName?: string; selectedPersona?: string | null }) => void;
   selectedValues?: string[];
   selectedValue?: string;
   placeholder?: string;
@@ -35,6 +35,17 @@ interface ResponseOptionsProps {
     lastName: string;
     organizationName: string;
   };
+  // New props for persona-cards type
+  personaData?: {
+    personas: Array<{
+      id: string;
+      name: string;
+      title: string;
+      description: string;
+      avatar: string;
+    }>;
+    selectedPersona?: string | null;
+  };
   // Submission state props for guards
   disabled?: boolean;
   isSubmitting?: boolean;
@@ -54,6 +65,7 @@ export function ResponseOptions({
   aiPitchReady,
   isGeneratingPitch,
   welcomeFormData,
+  personaData,
   disabled,
   isSubmitting,
   submitText
@@ -318,6 +330,58 @@ export function ResponseOptions({
           >
             {isSubmitting ? (submitText || 'Submitting...') : 'Continue'}
           </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (type === 'persona-cards') {
+    return (
+      <div className={`flex justify-end animate-in slide-in-from-bottom-4 duration-500 ${className}`}>
+        <div className="space-y-4 max-w-2xl w-full">
+          {personaData?.personas.map((persona) => {
+            const isSelected = personaData.selectedPersona === persona.id;
+            return (
+              <div
+                key={persona.id}
+                className={`p-6 bg-white rounded-2xl border-2 cursor-pointer transition-all duration-300 hover:shadow-lg ${
+                  isSelected
+                    ? "border-[#ecb22d] shadow-lg"
+                    : "border-gray-200 hover:border-gray-300"
+                }`}
+                onClick={() => onSelect(persona.id)}
+              >
+                <div className="flex items-center gap-6">
+                  {/* Avatar Column */}
+                  <div className="flex-shrink-0">
+                    <img
+                      src={persona.avatar}
+                      alt={persona.name}
+                      className="w-20 h-20 rounded-full border-4 border-white shadow-lg"
+                    />
+                  </div>
+                  
+                  {/* Content Column */}
+                  <div className="flex-1">
+                    <h3 className="text-xl font-bold text-[#ecb22d] mb-1">
+                      {persona.name}
+                    </h3>
+                    <p className="text-gray-900 font-normal">
+                      {persona.title}
+                    </p>
+                  </div>
+                  
+                  {/* Selection Indicator */}
+                  {isSelected && (
+                    <div className="flex-shrink-0">
+                      <CheckCircle className="h-8 w-8 text-[#ecb22d]" />
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+          {/* No continue button needed - auto-advance on selection */}
         </div>
       </div>
     );

@@ -21,7 +21,6 @@ import { useState, useEffect } from "react";
 const Register = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [showAdditionalFields, setShowAdditionalFields] = useState(false);
   const {
     form,
     isLoading,
@@ -47,11 +46,6 @@ const Register = () => {
   const handleEmailChange = (e) => {
     const value = e.target.value;
     form.setValue("email", value);
-
-    // Show additional fields once the user starts typing an email
-    if (value.length > 0 && !showAdditionalFields) {
-      setShowAdditionalFields(true);
-    }
   };
 
   return (
@@ -111,7 +105,7 @@ const Register = () => {
       <div className="flex-1 flex flex-col items-center p-4 pt-8">
         <div className="max-w-md w-full mx-auto pb-8">
           <div className="text-center mb-8">
-            <h1 className="text-2xl font-bold">Get started for free</h1>
+            <h1 className="text-2xl font-bold">Let's get started</h1>
             <p className="text-gray-600 mt-2 text-sm">
               You're just a few steps away from automating your work and growing
               your business with AI Agents.
@@ -155,36 +149,12 @@ const Register = () => {
                 )}
               />
 
-              {showAdditionalFields && (
-                <>
-                  <FormField
-                    control={form.control}
-                    name="organizationName"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-gray-700">
-                          Organization Name
-                        </FormLabel>
-                        <FormControl>
-                          <Input
-                            placeholder="Acme Inc."
-                            {...field}
-                            disabled={isLoading}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <PasswordField
-                    form={form}
-                    name="password"
-                    label="Password"
-                    disabled={isLoading}
-                  />
-                </>
-              )}
+              <PasswordField
+                form={form}
+                name="password"
+                label="Password"
+                disabled={isLoading}
+              />
 
               <Button type="submit" className="w-full" disabled={isLoading}>
                 {isLoading ? (

@@ -57,29 +57,41 @@ export interface Database {
       agent_chat_users: {
         Row: {
           created_at: string | null
+          created_by_email: string | null
           email: string | null
           id: string
           is_anonymous: boolean | null
           metadata: Json | null
           name: string | null
+          organization_id: string | null
+          phone: string | null
+          pre_session_fields: Json | null
           updated_at: string | null
         }
         Insert: {
           created_at?: string | null
+          created_by_email?: string | null
           email?: string | null
           id?: string
           is_anonymous?: boolean | null
           metadata?: Json | null
           name?: string | null
+          organization_id?: string | null
+          phone?: string | null
+          pre_session_fields?: Json | null
           updated_at?: string | null
         }
         Update: {
           created_at?: string | null
+          created_by_email?: string | null
           email?: string | null
           id?: string
           is_anonymous?: boolean | null
           metadata?: Json | null
           name?: string | null
+          organization_id?: string | null
+          phone?: string | null
+          pre_session_fields?: Json | null
           updated_at?: string | null
         }
         Relationships: []
@@ -305,6 +317,7 @@ export interface Database {
           created_at: string | null
           description: string | null
           field_key: string
+          field_type: string
           id: string
           instructions: string | null
           is_required: boolean | null
@@ -318,6 +331,7 @@ export interface Database {
           created_at?: string | null
           description?: string | null
           field_key: string
+          field_type?: string
           id?: string
           instructions?: string | null
           is_required?: boolean | null
@@ -331,6 +345,7 @@ export interface Database {
           created_at?: string | null
           description?: string | null
           field_key?: string
+          field_type?: string
           id?: string
           instructions?: string | null
           is_required?: boolean | null

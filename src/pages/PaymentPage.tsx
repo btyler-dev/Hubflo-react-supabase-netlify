@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import AvailablePlansTab from "@/components/pricing/AvailablePlansTab";
 import PricingFAQ from "@/components/pricing/PricingFAQ";
+import SpecialOfferBanner from "@/components/pricing/SpecialOfferBanner";
 
 export default function PaymentPage() {
   const [plans, setPlans] = useState<Plan[]>([]);
@@ -190,7 +191,7 @@ export default function PaymentPage() {
       </nav>
 
       {/* Main Content */}
-      <div className="container mx-auto px-4 max-w-7xl pb-8 pt-16 relative z-10">
+      <div className="container mx-auto px-4 max-w-7xl pb-24 pt-16 relative z-10">
         <div className="text-center mb-12 max-w-4xl mx-auto">
           <h1
             className="font-bold tracking-tight text-gray-900 mb-4"
@@ -203,13 +204,28 @@ export default function PaymentPage() {
               </span>
             </span>
           </h1>
-          <p className="text-lg text-gray-600">
+          <p className="text-base text-gray-600">
             10x your workforce - Scale your business
           </p>
-          <p className="text-lg text-gray-600">
+          <p className="text-base text-gray-600">
             You're almost ready to launch your AI agent. Choose your plan to get
             started.
           </p>
+          
+          {/* Scroll to Plans Button */}
+          <div className="mt-8 mb-6">
+            <Button
+              onClick={() => {
+                const plansSection = document.getElementById('plans-section');
+                if (plansSection) {
+                  plansSection.scrollIntoView({ behavior: 'smooth' });
+                }
+              }}
+              size="lg"
+            >
+              Unlock my AI team
+            </Button>
+          </div>
         </div>
 
         {/* Benefits Block */}
@@ -281,15 +297,18 @@ export default function PaymentPage() {
           </div>
         </div>
 
-        <AvailablePlansTab
-          plans={plans}
-          organization={organization}
-          processing={processing}
-          onSubscribe={handleSubscribe}
-          hideRedX={true}
-          hiddenPlans={["business"]}
-          showGuarantee={true}
-        />
+        <div id="plans-section">
+          <AvailablePlansTab
+            plans={plans}
+            organization={organization}
+            processing={processing}
+            onSubscribe={handleSubscribe}
+            hideRedX={true}
+            hiddenPlans={["business"]}
+            showGuarantee={true}
+            showDiscountPricing={true}
+          />
+        </div>
 
         {/* Testimonial Section */}
         <div className="max-w-4xl mx-auto mt-16 mb-16 relative z-10">
@@ -392,6 +411,9 @@ export default function PaymentPage() {
           </p>
         </div>
       </div>
+
+      {/* Special Offer Banner */}
+      <SpecialOfferBanner />
     </div>
   );
 }

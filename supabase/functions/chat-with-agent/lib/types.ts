@@ -105,7 +105,7 @@ export interface FormField {
   id: string;
   title: string;
   field_key?: string;
-  description?: string;
+  instructions?: string;
   is_required: boolean;
   position: number;
   field_type: "in_conversation";

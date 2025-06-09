@@ -22,10 +22,13 @@ import { Tables } from "@/types/database.types";
 import { ConversationStatus, defaultVisibleStatuses } from "@/types/conversation";
 import { StatusFilter } from "@/components/ui/status-filter";
 import { StatusDropdown } from "@/components/ui/status-dropdown";
+import { StatusIndicator } from "@/components/ui/status-indicator";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import MainLayout from "@/components/layout/MainLayout";
 import PageHeader from "@/components/layout/PageHeader";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
+import { removeSourcesFooter } from "@/utils/messageFilters";
 
 // Define a set of vibrant, modern colors for UI elements
 const colors = {
@@ -95,9 +98,10 @@ interface DatabaseMessage {
 }
 
 interface FormField {
-    field_id: string;
-    title: string;
-    value: string;
+  field_id: string;
+  title: string;
+  value: string;
+  field_type?: string;
 }
 
 // Types for API responses
@@ -159,6 +163,9 @@ const ChatMessageBubble = ({
         );
     }
 
+    // For agent messages, filter out source references
+    const displayContent = removeSourcesFooter(content);
+
     // For agent messages
     return (
         <div className="flex items-start gap-2">
@@ -172,8 +179,14 @@ const ChatMessageBubble = ({
                 )}
             </Avatar>
             <div className="bg-[#f2f2f2] p-3 rounded-[7px] max-w-[80%] text-black prose prose-sm border-none">
-                <ReactMarkdown>
-                    {content}
+                <ReactMarkdown
+                    components={{
+                        a: ({ node, ...props }) => (
+                            <a {...props} target="_blank" rel="noopener noreferrer" />
+                        ),
+                    }}
+                >
+                    {displayContent}
                 </ReactMarkdown>
             </div>
         </div>
@@ -479,11 +492,17 @@ const InboxNew = () => {
             } catch (error: unknown) {
                 const errorMessage = error instanceof Error ? error.message : "An unexpected error occurred";
                 console.error("Error fetching conversations:", error);
-                toast({
-                    variant: "destructive",
-                    title: "Failed to load conversations",
-                    description: errorMessage
-                });
+                
+                // Don't show error toast if it's just that there are no agents (which is normal)
+                if (errorMessage.includes("Could not fetch agents for organization")) {
+                    console.log("No agents found - this is normal for new organizations");
+                } else {
+                    toast({
+                        variant: "destructive",
+                        title: "Failed to load conversations",
+                        description: errorMessage
+                    });
+                }
             } finally {
                 setIsLoading(false);
                 setForceRefresh(false);
@@ -525,6 +544,7 @@ const InboxNew = () => {
                 id: conversationData.id || "",
                 agent_id: conversationData.agent_id || "",
                 state: (conversationData.state as 'open' | 'completed') || 'open',
+                status: conversationData.status as ConversationStatus || 'open',
                 created_at: conversationData.created_at || new Date().toISOString(),
                 // Get agent information
                 agent_name: data.agentInfo?.agent_name || "Agent",
@@ -681,9 +701,10 @@ const InboxNew = () => {
     }, []);
 
     return (
-        <MainLayout>
-            {/* Fixed PageHeader */}
-            <PageHeader title="Inbox" />
+        <TooltipProvider>
+            <MainLayout>
+                {/* Fixed PageHeader */}
+                <PageHeader title="Inbox" />
             
             {/* Scrollable content area */}
             <div className="flex flex-col flex-1 overflow-hidden">
@@ -813,14 +834,22 @@ const InboxNew = () => {
                                                 onClick={() => handleSessionClick(conversation.id)}
                                             >
                                                 <div className="flex items-center gap-3">
-                                                    <div className={`w-8 h-8 rounded-full ${colors.agentIcon} flex items-center justify-center`}>
-                                                        <User className="h-4 w-4" />
-                                                    </div>
+                                                    <StatusIndicator status={conversation.status} size="md" />
                                                     <div className="flex-1 min-w-0">
                                                         <div className="flex justify-between items-center">
-                                                            <span className="text-[14px] font-semibold truncate text-slate-800">
-                                                                {conversation.user_name || conversation.user_id || "Anonymous User"}
-                                                            </span>
+                                                            <div className="flex items-center gap-2 flex-1 min-w-0">
+                                                                <span className="text-[14px] font-semibold truncate text-slate-800">
+                                                                    {conversation.user_name || conversation.user_id || "Anonymous User"}
+                                                                </span>
+                                                                {/* Priority dot for high/urgent conversations */}
+                                                                {(conversation.priority === 'high' || conversation.priority === 'urgent') && (
+                                                                    <div className={`w-2 h-2 rounded-full flex-shrink-0 ${
+                                                                        conversation.priority === 'urgent' 
+                                                                            ? 'bg-red-500' 
+                                                                            : 'bg-orange-500'
+                                                                    }`} />
+                                                                )}
+                                                            </div>
                                                             <span className="text-[10px] text-slate-500 whitespace-nowrap">
                                                                 {format(new Date(conversation.created_at), 'MMM d, h:mm a')}
                                                             </span>
@@ -829,25 +858,10 @@ const InboxNew = () => {
                                                 </div>
 
                                                 <div className="pl-11">
-                                                    {/* If completed, show summary or first user message */}
-                                                    {conversation.state === 'completed' && (
-                                                        <div className="text-[12px] text-gray-500 line-clamp-2 mb-1" 
-                                                            onClick={() => console.log("Conversation data:", conversation.id, {
-                                                                summary: conversation.summary,
-                                                                first_user_message: conversation.first_user_message,
-                                                                last_message: conversation.last_message
-                                                            })}>
-                                                            {conversation.summary || conversation.first_user_message || conversation.last_message || "No content available"}
-                                                        </div>
-                                                    )}
-                                                    
-                                                    {conversation.state !== 'completed' && (
-                                                        <div className="mb-1">
-                                                            <span className="text-xs px-1.5 py-0.5 rounded-full font-medium bg-amber-100 text-amber-700">
-                                                                In progress
-                                                            </span>
-                                                        </div>
-                                                    )}
+                                                    {/* Show conversation intent or fallback message */}
+                                                    <div className="text-[12px] text-gray-500 line-clamp-2 mb-1">
+                                                        {conversation.intent || "No conversation intent"}
+                                                    </div>
                                                 </div>
                                             </div>
                                         ))}
@@ -1106,18 +1120,59 @@ const InboxNew = () => {
                                         </div>
                                     )}
 
-                                    {/* Form Fields Section - Keep existing if needed */}
+                                    {/* Form Fields Section */}
                                     {conversationFormFields.length > 0 && (
                                         <div className="p-6 border-b">
-                                            <h3 className="text-sm font-semibold text-slate-900 mb-3">Form Fields</h3>
-                                            <div className="space-y-3">
-                                                {conversationFormFields.map((field) => (
-                                                    <div key={field.field_id} className="bg-slate-50 rounded-md p-3">
-                                                        <h4 className="text-xs font-medium text-slate-600 mb-1">{field.title}</h4>
-                                                        <p className="text-sm text-slate-800 break-words">{field.value}</p>
+                                            {/* Pre-Session Fields */}
+                                            {conversationFormFields.some(field => field.field_type === 'pre-session') && (
+                                                <div className="mb-6">
+                                                    <h3 className="text-sm font-semibold text-slate-900 mb-3">Pre-Chat Information</h3>
+                                                    <div className="space-y-3">
+                                                        {conversationFormFields
+                                                            .filter(field => field.field_type === 'pre-session')
+                                                            .map((field) => (
+                                                                <div key={field.field_id} className="bg-blue-50 rounded-md p-3 border border-blue-100">
+                                                                    <h4 className="text-xs font-medium text-blue-700 mb-1">{field.title}</h4>
+                                                                    <p className="text-sm text-slate-800 break-words">{field.value}</p>
+                                                                </div>
+                                                            ))}
                                                     </div>
-                                                ))}
-                                            </div>
+                                                </div>
+                                            )}
+                                            
+                                            {/* In-Conversation Fields */}
+                                            {conversationFormFields.some(field => field.field_type === 'in_conversation' || !field.field_type) && (
+                                                <div className="mb-6">
+                                                    <h3 className="text-sm font-semibold text-slate-900 mb-3">Conversation Fields</h3>
+                                                    <div className="space-y-3">
+                                                        {conversationFormFields
+                                                            .filter(field => field.field_type === 'in_conversation' || !field.field_type)
+                                                            .map((field) => (
+                                                                <div key={field.field_id} className="bg-slate-50 rounded-md p-3">
+                                                                    <h4 className="text-xs font-medium text-slate-600 mb-1">{field.title}</h4>
+                                                                    <p className="text-sm text-slate-800 break-words">{field.value}</p>
+                                                                </div>
+                                                            ))}
+                                                    </div>
+                                                </div>
+                                            )}
+                                            
+                                            {/* Post-Conversation Fields */}
+                                            {conversationFormFields.some(field => field.field_type === 'post_conversation') && (
+                                                <div>
+                                                    <h3 className="text-sm font-semibold text-slate-900 mb-3">Extracted Information</h3>
+                                                    <div className="space-y-3">
+                                                        {conversationFormFields
+                                                            .filter(field => field.field_type === 'post_conversation')
+                                                            .map((field) => (
+                                                                <div key={field.field_id} className="bg-purple-50 rounded-md p-3 border border-purple-100">
+                                                                    <h4 className="text-xs font-medium text-purple-700 mb-1">{field.title}</h4>
+                                                                    <p className="text-sm text-slate-800 break-words">{field.value}</p>
+                                                                </div>
+                                                            ))}
+                                                    </div>
+                                                </div>
+                                            )}
                                         </div>
                                     )}
 
@@ -1152,6 +1207,7 @@ const InboxNew = () => {
                 </div>
             </div>
         </MainLayout>
+        </TooltipProvider>
     );
 };
 

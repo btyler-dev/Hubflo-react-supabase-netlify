@@ -19,6 +19,9 @@ interface ConversationResponse {
   updated_at: string;
   summary: string | null;
   user_id: string | null;
+  status: string | null;
+  intent: string | null;
+  priority: string | null;
   is_anonymous?: boolean;
   first_user_message?: string;
 }
@@ -82,12 +85,24 @@ serve(async (req) => {
       .select("id, agent_name, title")
       .eq("organization_id", organizationId);
 
-    if (agentsError || !agentsData || agentsData.length === 0) {
-      console.error("Error fetching organization agents:", agentsError);
+    if (agentsError || !agentsData) {
+      console.error("Error fetching agents:", agentsError);
       return new Response(
-        JSON.stringify({ error: "No agents found for organization" }),
+        JSON.stringify({ error: "Could not fetch agents for organization" }),
         {
-          status: 404,
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    if (agentsData.length === 0) {
+      console.log("No agents found for organization:", organizationId);
+      // Return empty conversations array instead of error - having 0 agents is normal
+      return new Response(
+        JSON.stringify([]),
+        {
+          status: 200,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         }
       );
@@ -124,7 +139,10 @@ serve(async (req) => {
         agent_chat_user_id,
         state,
         summary,
-        user_id
+        user_id,
+        status,
+        intent,
+        priority
       `
       )
       .order("updated_at", { ascending: false })
@@ -274,6 +292,9 @@ serve(async (req) => {
             updated_at: conv.updated_at,
             summary: conv.summary,
             user_id: conv.user_id,
+            status: conv.status,
+            intent: conv.intent,
+            priority: conv.priority,
             is_anonymous: isAnonymous,
             first_user_message: firstUserMessage,
           };
@@ -296,6 +317,9 @@ serve(async (req) => {
             updated_at: conv.updated_at,
             summary: conv.summary,
             user_id: conv.user_id,
+            status: conv.status,
+            intent: conv.intent,
+            priority: conv.priority,
             is_anonymous: true,
             first_user_message: "",
           };

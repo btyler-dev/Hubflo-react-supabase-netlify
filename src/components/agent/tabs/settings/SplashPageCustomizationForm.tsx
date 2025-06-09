@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import {
@@ -14,8 +14,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useAutoSave } from "@/hooks/useAutoSave";
-import { Database } from "@/types/database.types";
-
 /* ───────────────────────────────────────── schema ───────────────────────────────────────── */
 const splashPageSchema = z.object({
   splash_page_title: z.string().optional(),
@@ -27,16 +25,16 @@ type SplashPageFormValues = z.infer<typeof splashPageSchema>;
 
 /* ───────────────────────────────────────── props ───────────────────────────────────────── */
 interface SplashPageCustomizationFormProps {
-  agent: Database["public"]["Tables"]["agents"]["Row"];
-  updateAgent: (
-    data: Partial<Database["public"]["Tables"]["agents"]["Row"]>
-  ) => Promise<boolean>;
+  agent: any;
+  updateAgent: (data: any) => Promise<boolean>;
+  onFormChange?: (values: SplashPageFormValues) => void;
 }
 
 /* ───────────────────────────────────────── component ───────────────────────────────────────── */
 const SplashPageCustomizationForm = ({
   agent,
   updateAgent,
+  onFormChange,
 }: SplashPageCustomizationFormProps) => {
   const [initialFormValues, setInitialFormValues] =
     useState<SplashPageFormValues | null>({
@@ -65,20 +63,37 @@ const SplashPageCustomizationForm = ({
     errorMessage: "Failed to auto-save splash page settings",
   });
 
-  /* ---------- watch for changes ---------- */
+  /* ---------- watch for live preview updates ---------- */
+  const watchedValues = useWatch({
+    control: form.control,
+    defaultValue: {
+      splash_page_title: agent.splash_page_title || "",
+      splash_page_subtitle: agent.splash_page_subtitle || "",
+      start_button_text: agent.start_button_text || "Start Chat",
+    }
+  });
+
+  // Call onFormChange whenever watched values change
   useEffect(() => {
-    if (!initialFormValues) return;
-    const subscription = form.watch(() => {
-      // Only set dirty if there are actual changes
-      const currentValues = form.getValues();
-      const hasChanges = Object.keys(currentValues).some(
-        (key) =>
-          currentValues[key as keyof SplashPageFormValues] !==
-          initialFormValues[key as keyof SplashPageFormValues]
-      );
-      if (hasChanges) {
-        setInitialFormValues(currentValues);
-        setDirty();
+    if (onFormChange) {
+      onFormChange(watchedValues);
+    }
+  }, [watchedValues, onFormChange]);
+
+  /* ---------- watch for auto-save ---------- */
+  useEffect(() => {
+    const subscription = form.watch((values) => {
+      // Check if there are actual changes for auto-save
+      if (initialFormValues) {
+        const hasChanges = Object.keys(values).some(
+          (key) =>
+            values[key as keyof SplashPageFormValues] !==
+            initialFormValues[key as keyof SplashPageFormValues]
+        );
+        if (hasChanges) {
+          setInitialFormValues(values);
+          setDirty();
+        }
       }
     });
     return () => subscription.unsubscribe();

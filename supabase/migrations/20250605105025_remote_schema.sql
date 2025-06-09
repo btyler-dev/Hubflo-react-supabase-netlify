@@ -26,7 +26,7 @@ CREATE EXTENSION IF NOT EXISTS "pg_net" WITH SCHEMA "extensions";
 
 
 
-CREATE EXTENSION IF NOT EXISTS "pgsodium";
+CREATE EXTENSION IF NOT EXISTS "pgsodium" WITH SCHEMA "pgsodium";
 
 
 
@@ -108,17 +108,12 @@ CREATE OR REPLACE FUNCTION "public"."create_org_on_user_creation"() RETURNS "tri
     AS $$DECLARE
   org_name text := 'Firstname Corp';
   new_org_id uuid;
-  auth_provider text;
 BEGIN
-  -- Check if auth provider is google
-  SELECT raw_app_meta_data->>'provider' INTO auth_provider FROM auth.users WHERE id = NEW.id;
-  IF auth_provider = 'google' THEN
-    -- Create the organization
-    INSERT INTO public.organizations (name) VALUES (org_name) RETURNING id INTO new_org_id;
+  -- Create the organization
+  INSERT INTO public.organizations (name) VALUES (org_name) RETURNING id INTO new_org_id;
 
-    -- Link the organization to the user's profile
-    UPDATE public.profiles SET organization_id = new_org_id WHERE id = NEW.id;
-  END IF;
+  -- Link the organization to the user's profile
+  UPDATE public.profiles SET organization_id = new_org_id WHERE id = NEW.id;
 
   RETURN NEW;
 
@@ -250,7 +245,8 @@ CREATE TABLE IF NOT EXISTS "public"."organizations" (
     "company_size" "text",
     "referral_source" "text",
     "onboarding_profile" "jsonb",
-    "onboarding_meta" "jsonb" DEFAULT '{"completed": false, "current_step": 1, "completed_steps": []}'::"jsonb"
+    "onboarding_meta" "jsonb" DEFAULT '{"completed": false, "current_step": 1, "completed_steps": []}'::"jsonb",
+    "country" "text"
 );
 
 
@@ -282,6 +278,10 @@ COMMENT ON COLUMN "public"."organizations"."onboarding_profile" IS 'User respons
 
 
 COMMENT ON COLUMN "public"."organizations"."onboarding_meta" IS 'Onboarding flow state and progress tracking';
+
+
+
+COMMENT ON COLUMN "public"."organizations"."country" IS 'Optional country field for organization location';
 
 
 
@@ -954,11 +954,26 @@ CREATE TABLE IF NOT EXISTS "public"."profiles" (
     "full_name" "text",
     "avatar_url" "text",
     "organization_id" "uuid",
-    "email" "text"
+    "email" "text",
+    "first_name" "text",
+    "last_name" "text",
+    "avatar_image" "text"
 );
 
 
 ALTER TABLE "public"."profiles" OWNER TO "postgres";
+
+
+COMMENT ON COLUMN "public"."profiles"."first_name" IS 'User''s first name for welcome form';
+
+
+
+COMMENT ON COLUMN "public"."profiles"."last_name" IS 'User''s last name for welcome form';
+
+
+
+COMMENT ON COLUMN "public"."profiles"."avatar_image" IS 'URL for user''s avatar image';
+
 
 
 CREATE TABLE IF NOT EXISTS "public"."system_prompts" (
@@ -1852,8 +1867,10 @@ CREATE POLICY "update_rules" ON "public"."behaviors" FOR UPDATE USING (("organiz
 ALTER PUBLICATION "supabase_realtime" OWNER TO "postgres";
 
 
+CREATE PUBLICATION "supabase_realtime_messages_publication" WITH (publish = 'insert, update, delete, truncate');
 
 
+-- ALTER PUBLICATION "supabase_realtime_messages_publication" OWNER TO "supabase_admin"; -- Commented out for local development
 
 
 

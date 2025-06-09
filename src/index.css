@@ -93,7 +93,7 @@ body {
   --popover-foreground: 222.2 84% 4.9%;
   --border: 214.3 31.8% 91.4%;
   --input: 214.3 31.8% 91.4%;
-  --ring: 221.2 83.2% 53.3%;
+  --ring: 221 51% 70%; /* #8aa3d9 */
 
   /* Official Brand Colors */
   --brand-yellow: 43 96% 56%; /* #eab308 */
@@ -163,9 +163,8 @@ body {
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
-  border-color: #0c111d;
   outline: none;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 0 0 2px rgba(138, 163, 217, 0.5);
 }
 
 input,

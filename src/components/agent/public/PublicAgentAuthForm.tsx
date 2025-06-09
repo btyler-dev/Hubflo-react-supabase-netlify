@@ -510,7 +510,9 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
                       name="name"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-gray-700 font-medium text-sm">Your Name</FormLabel>
+                          <FormLabel className="text-gray-700 font-medium text-sm">
+                            Name {requireName && <span className="text-red-500">*</span>}
+                          </FormLabel>
                           <FormControl>
                             <Input placeholder="Enter your name" {...field} className="text-black bg-white text-sm" />
                           </FormControl>
@@ -527,7 +529,9 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
                       name="email"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-gray-700 font-medium text-sm">Your Email</FormLabel>
+                          <FormLabel className="text-gray-700 font-medium text-sm">
+                            Email {requireEmail && <span className="text-red-500">*</span>}
+                          </FormLabel>
                           <FormControl>
                             <Input
                               type="email"
@@ -550,12 +554,12 @@ const PublicAgentAuthForm: React.FC<PublicAgentAuthFormProps> = ({
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel className="text-gray-700 font-medium text-sm">
-                            Your Phone Number <span className="text-red-500">*</span>
+                            Phone Number {requirePhoneNumber && <span className="text-red-500">*</span>}
                           </FormLabel>
                           <FormControl>
                             <Input
                               type="tel"
-                              placeholder="Enter your phone number (required)"
+                              placeholder="Enter your phone number"
                               {...field}
                               className="text-black bg-white text-sm"
                             />
