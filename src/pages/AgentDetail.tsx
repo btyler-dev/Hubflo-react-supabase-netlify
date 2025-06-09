@@ -725,6 +725,17 @@ const AgentDetail = () => {
                   Form Fields
                 </button>
                 <button
+                  onClick={() => handleBuildTabChange("splash-page")}
+                  className={`w-full text-left px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 flex items-center gap-3 ${
+                    activeBuildTab === "splash-page"
+                      ? "bg-[#8aa3d9] text-white"
+                      : "text-gray-700 hover:text-[#8aa3d9] hover:bg-[#8aa3d9] hover:bg-opacity-5"
+                  }`}
+                >
+                  <ExternalLink className="h-4 w-4" />
+                  Splash page
+                </button>
+                <button
                   onClick={() => handleBuildTabChange("skills")}
                   className={`w-full text-left px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 flex items-center gap-3 ${
                     activeBuildTab === "skills"
@@ -734,17 +745,6 @@ const AgentDetail = () => {
                 >
                   <Zap className="h-4 w-4" />
                   Skills
-                </button>
-                <button
-                  onClick={() => handleBuildTabChange("splash-page")}
-                  className={`w-full text-left px-3 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 flex items-center gap-3 ${
-                    activeBuildTab === "splash-page"
-                      ? "bg-[#8aa3d9] text-white"
-                      : "text-gray-700 hover:text-[#8aa3d9] hover:bg-[#8aa3d9] hover:bg-opacity-5"
-                  }`}
-                >
-                  <Heart className="h-4 w-4" />
-                  Splash page
                 </button>
                 <button
                   onClick={() => handleBuildTabChange("knowledge")}
