@@ -453,15 +453,17 @@ const AgentFormFieldsTab = ({
   };
 
   const handleEditField = (idx: number) => {
-    // Get field from filtered list, not full list
-    const fld = filteredFields[idx];
+    // Get field from filtered list using current filtered fields
+    const currentFilteredFields = formFields.filter((f) => f.field_type === fieldSection);
+    const fld = currentFilteredFields[idx];
     setEditingField(fld);
     setIsModalOpen(true);
   };
 
   const handleDeleteField = async (idx: number) => {
-    // Get field from filtered list, not full list
-    const f = filteredFields[idx];
+    // Get field from filtered list using current filtered fields
+    const currentFilteredFields = formFields.filter((f) => f.field_type === fieldSection);
+    const f = currentFilteredFields[idx];
     if (!f.id) {
       // Find and remove from full formFields array
       const tmp = formFields.filter(field => field !== f);
@@ -498,15 +500,18 @@ const AgentFormFieldsTab = ({
   };
 
   const moveField = async (idx: number, dir: "up" | "down") => {
+    // Get current filtered fields for this section
+    const currentFilteredFields = formFields.filter((f) => f.field_type === fieldSection);
+    
     if (
       (dir === "up" && idx === 0) ||
-      (dir === "down" && idx === filteredFields.length - 1)
+      (dir === "down" && idx === currentFilteredFields.length - 1)
     )
       return;
     
     const newIdx = dir === "up" ? idx - 1 : idx + 1;
-    const currentField = filteredFields[idx];
-    const swapField = filteredFields[newIdx];
+    const currentField = currentFilteredFields[idx];
+    const swapField = currentFilteredFields[newIdx];
     
     // Find these fields in the full formFields array and swap them
     const updated = [...formFields];
@@ -590,6 +595,7 @@ const AgentFormFieldsTab = ({
             ...returnedField,
             fieldType: data.fieldType,
             options: opts,
+            field_type: data.field_type, // Ensure field_type is preserved
           };
         }
       } else {
@@ -598,6 +604,7 @@ const AgentFormFieldsTab = ({
           ...returnedField,
           fieldType: data.fieldType,
           options: opts,
+          field_type: data.field_type, // Ensure field_type is set correctly
         });
       }
       
