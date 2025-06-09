@@ -20,8 +20,6 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   isLoading,
   onFocus,
   brandColor = "#060520",
-  isPublic = false,
-  isMobile = false,
   onReset,
   canReset = false,
   isDisabled = false,
