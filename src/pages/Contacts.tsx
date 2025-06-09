@@ -632,7 +632,7 @@ export default function Contacts() {
               <Table>
                 <TableHeader className="sticky top-0 bg-gray-50 z-10">
                   <TableRow>
-                    <TableHead className="min-w-[250px] text-xs font-medium text-[#667085] py-4">Name</TableHead>
+                    <TableHead className="min-w-[200px] text-xs font-medium text-[#667085] py-4">Name</TableHead>
                     <TableHead className="min-w-[120px] text-xs font-medium text-[#667085]">
                       <Button
                         variant="ghost"
@@ -681,7 +681,7 @@ export default function Contacts() {
                         </span>
                       </Button>
                     </TableHead>
-                    <TableHead className="min-w-[120px] text-xs font-medium text-[#667085] hidden lg:table-cell">
+                    <TableHead className="min-w-[150px] text-xs font-medium text-[#667085] hidden lg:table-cell">
                       <Button
                         variant="ghost"
                         onClick={() => handleSort('status')}
@@ -706,7 +706,7 @@ export default function Contacts() {
                         </span>
                       </Button>
                     </TableHead>
-                    <TableHead className="min-w-[200px] text-xs font-medium text-[#667085] hidden lg:table-cell">Tags</TableHead>
+                    <TableHead className="min-w-[400px] text-xs font-medium text-[#667085] hidden lg:table-cell">Tags</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
