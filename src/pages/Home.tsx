@@ -309,12 +309,12 @@ const Home = () => {
       {/* Scrollable content area */}
       <div className="flex-1 overflow-auto">
         {/* Full width banner without any margins - moved outside container */}
-        <div className="w-full">
-          <div className="bg-gradient-to-t from-amber-100 via-amber-50 to-white p-12 flex flex-col justify-center items-center overflow-hidden relative">
-            <div className="absolute -left-16 -top-16 w-32 h-32 bg-gradient-to-t from-yellow-400 to-amber-300 rounded-full opacity-20 blur-2xl"></div>
-            <div className="absolute -right-16 -bottom-16 w-32 h-32 bg-gradient-to-t from-amber-400 to-yellow-300 rounded-full opacity-20 blur-2xl"></div>
+        <div className="relative w-full">
+          <div className="absolute inset-0 w-screen bg-gradient-to-b from-amber-100 via-amber-50 to-white" style={{left: '50%', transform: 'translateX(-50%)'}}></div>
+          <div className="relative p-12 pb-12 flex flex-col justify-center items-center overflow-hidden">
 
-            {/* WhatsApp-style Background Pattern Overlay */}
+
+            {/* WhatsApp-style Background Pattern Overlay with gradient mask */}
             <div
               style={{
                 position: "absolute",
@@ -326,10 +326,12 @@ const Home = () => {
                 backgroundSize: "cover",
                 backgroundPosition: "center center",
                 backgroundRepeat: "no-repeat",
-                opacity: 0.06, // Much more subtle
+                opacity: 0.06,
                 zIndex: 1,
                 pointerEvents: "none",
-                filter: "sepia(0.3) saturate(0.8) hue-rotate(20deg)", // More subtle tinting
+                filter: "sepia(0.3) saturate(0.8) hue-rotate(20deg)",
+                mask: "linear-gradient(to bottom, black, rgba(0,0,0,0.5), transparent)",
+                WebkitMask: "linear-gradient(to bottom, black, rgba(0,0,0,0.5), transparent)",
               }}
             />
 
