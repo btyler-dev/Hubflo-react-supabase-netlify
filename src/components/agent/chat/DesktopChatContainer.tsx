@@ -108,9 +108,6 @@ export const DesktopChatContainer: React.FC<DesktopChatContainerProps> = ({
     width: isEmbedded ? "100%" : "auto",
   };
 
-  // Note: Custom background properties removed since they don't exist in the current type definition
-  // This will prevent TypeScript errors
-
   return (
     <div
       className="relative flex h-[100dvh] flex-col overflow-hidden bg-white"
@@ -118,19 +115,19 @@ export const DesktopChatContainer: React.FC<DesktopChatContainerProps> = ({
     >
       {/* Content with desktop-optimized z-index */}
       <div className="relative z-[1] flex flex-auto min-h-0 flex-col overflow-hidden">
-        {/* Messages area - using flex-auto for better height responsiveness */}
-        <div className="flex-auto min-h-0 overflow-y-auto bg-transparent">
-          <div className={constrainWidth ? "max-w-[770px] mx-auto" : ""}>
-            {/* Desktop-specific: Banner section integrated with welcome area */}
-            {organization?.banner_url && chatMessages.length <= 1 && (
-              <div className="p-8">
-                <div className="w-full mb-5">
-                  <img
-                    src={organization.banner_url}
-                    alt="Organization Banner"
-                    className="w-full rounded-[7px] h-auto object-cover max-h-[140px]"
-                  />
-                </div>
+        {/* Messages area with desktop padding - top and bottom */}
+        <div className="flex-auto min-h-0 overflow-y-auto bg-transparent py-8">
+          <div
+            className={constrainWidth ? "max-w-[770px] mx-auto px-8" : "px-8"}
+          >
+            {/* Desktop-specific: Banner section with splash-screen style padding and top margin from header */}
+            {organization?.banner_url && (
+              <div className="w-full mb-5 mt-6">
+                <img
+                  src={organization.banner_url}
+                  alt="Organization Banner"
+                  className="w-full rounded-[7px] h-auto object-cover max-h-[140px]"
+                />
               </div>
             )}
 
@@ -153,8 +150,8 @@ export const DesktopChatContainer: React.FC<DesktopChatContainerProps> = ({
           </div>
         </div>
 
-        {/* Fixed elements at the bottom - desktop-optimized */}
-        <div className="relative z-[1] flex-none">
+        {/* Fixed elements at the bottom - desktop-optimized with bottom padding */}
+        <div className="relative z-[1] flex-none pb-8">
           {/* Conversation starters - desktop layout */}
           {showConversationStarters && (
             <div
@@ -190,7 +187,9 @@ export const DesktopChatContainer: React.FC<DesktopChatContainerProps> = ({
           )}
 
           {/* Input bar - desktop-optimized */}
-          <div className={constrainWidth ? "max-w-[770px] mx-auto" : ""}>
+          <div
+            className={constrainWidth ? "max-w-[770px] mx-auto px-8" : "px-8"}
+          >
             <ChatInput
               onSendMessage={handleSendMessage}
               isLoading={isLoading}
@@ -216,7 +215,7 @@ export const DesktopChatContainer: React.FC<DesktopChatContainerProps> = ({
           />
         )}
 
-        {/* Powered by Hubflo - desktop layout */}
+        {/* Powered by Hubflo - desktop layout (outside padding area) */}
         {isPublic && (
           <div className="relative z-[1] px-4 py-2 text-center bg-gray-100 border-t">
             <a
