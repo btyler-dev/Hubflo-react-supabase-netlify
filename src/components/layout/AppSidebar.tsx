@@ -140,7 +140,7 @@ const AppSidebar = () => {
                   className="flex flex-col items-center justify-center w-full h-full py-2"
                 >
                   <item.icon style={{ width: "1.2rem", height: "1.2rem" }} />
-                  <span className="text-[10px] mt-0.5 text-center leading-tight">
+                  <span className="text-[11px] font-medium mt-0.5 text-center leading-tight">
                     {item.label}
                   </span>
                 </Link>
@@ -160,7 +160,7 @@ const AppSidebar = () => {
                 className="flex flex-col items-center justify-center w-full h-full py-2"
               >
                 <Cog style={{ width: "1.2rem", height: "1.2rem" }} />
-                <span className="text-[10px] mt-0.5 text-center leading-tight">
+                <span className="text-[11px] font-medium mt-0.5 text-center leading-tight">
                   Settings
                 </span>
               </Link>
@@ -183,7 +183,7 @@ const AppSidebar = () => {
                   className="flex flex-col items-center justify-center w-full h-full py-2"
                 >
                   <Shield style={{ width: "1.2rem", height: "1.2rem" }} />
-                  <span className="text-[10px] mt-0.5 text-center leading-tight">
+                  <span className="text-[11px] font-medium mt-0.5 text-center leading-tight">
                     Super Admin
                   </span>
                 </Link>
@@ -211,7 +211,7 @@ const AppSidebar = () => {
                   className="flex flex-col items-center justify-center w-full h-full py-2"
                 >
                   <item.icon style={{ width: "1.2rem", height: "1.2rem" }} />
-                  <span className="text-[10px] mt-0.5 text-center leading-tight">
+                  <span className="text-[11px] font-medium mt-0.5 text-center leading-tight">
                     {item.label}
                   </span>
                 </Link>
@@ -235,7 +235,7 @@ const AppSidebar = () => {
                   className="flex flex-col items-center justify-center w-full h-full py-2"
                 >
                   <item.icon style={{ width: "1.2rem", height: "1.2rem" }} />
-                  <span className="text-[10px] mt-0.5 text-center leading-tight">
+                  <span className="text-[11px] font-medium mt-0.5 text-center leading-tight">
                     {item.label}
                   </span>
                 </Link>
@@ -254,7 +254,7 @@ const AppSidebar = () => {
                 className="flex flex-col items-center justify-center w-full h-full py-2"
               >
                 <Compass style={{ width: "1.2rem", height: "1.2rem" }} />
-                <span className="text-[10px] mt-0.5 text-center leading-tight">
+                <span className="text-[11px] font-medium mt-0.5 text-center leading-tight">
                   Back to App
                 </span>
               </Link>
