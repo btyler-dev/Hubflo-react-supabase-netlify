@@ -12,6 +12,7 @@ interface ChatInterfacePreviewProps {
   showHubfloBranding?: boolean;
   chatBackground?: string;
   organization?: any;
+  onRefresh?: () => void;
 }
 
 const ChatInterfacePreview: React.FC<ChatInterfacePreviewProps> = ({
@@ -21,7 +22,8 @@ const ChatInterfacePreview: React.FC<ChatInterfacePreviewProps> = ({
   organizationName,
   showHubfloBranding = true,
   chatBackground,
-  organization
+  organization,
+  onRefresh
 }) => {
   const safeBrandColor = sanitizeBrandColor(brandColor);
   
@@ -45,7 +47,7 @@ const ChatInterfacePreview: React.FC<ChatInterfacePreviewProps> = ({
     : null;
 
   return (
-    <PreviewContainer title="Live Preview" className="h-fit">
+    <PreviewContainer title="Live Preview" className="h-fit" onRefresh={onRefresh}>
       <div className="w-full mx-auto bg-white border rounded-lg overflow-hidden">
         {/* Chat Header - matching ChatHeader.tsx */}
         <div

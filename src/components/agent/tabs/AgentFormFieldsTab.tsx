@@ -453,20 +453,16 @@ const AgentFormFieldsTab = ({
   };
 
   const handleEditField = (idx: number) => {
-    // Get field from filtered list using current filtered fields
-    const currentFilteredFields = formFields.filter((f) => f.field_type === fieldSection);
-    const fld = currentFilteredFields[idx];
+    const fld = formFields[idx];
     setEditingField(fld);
     setIsModalOpen(true);
   };
 
   const handleDeleteField = async (idx: number) => {
-    // Get field from filtered list using current filtered fields
-    const currentFilteredFields = formFields.filter((f) => f.field_type === fieldSection);
-    const f = currentFilteredFields[idx];
+    const f = formFields[idx];
     if (!f.id) {
-      // Find and remove from full formFields array
-      const tmp = formFields.filter(field => field !== f);
+      const tmp = [...formFields];
+      tmp.splice(idx, 1);
       updateFormFields(tmp);
       return;
     }
@@ -474,8 +470,8 @@ const AgentFormFieldsTab = ({
       const { error } = await formFieldsService.deleteFormField(f.id);
       if (error) throw error;
 
-      // Remove from full formFields array by ID
-      const tmp = formFields.filter(field => field.id !== f.id);
+      const tmp = [...formFields];
+      tmp.splice(idx, 1);
       const reindexed = tmp.map((ft, i) => ({ ...ft, position: i }));
       updateFormFields(reindexed);
 
@@ -500,51 +496,38 @@ const AgentFormFieldsTab = ({
   };
 
   const moveField = async (idx: number, dir: "up" | "down") => {
-    // Get current filtered fields for this section
-    const currentFilteredFields = formFields.filter((f) => f.field_type === fieldSection);
-    
     if (
       (dir === "up" && idx === 0) ||
-      (dir === "down" && idx === currentFilteredFields.length - 1)
+      (dir === "down" && idx === formFields.length - 1)
     )
       return;
-    
     const newIdx = dir === "up" ? idx - 1 : idx + 1;
-    const currentField = currentFilteredFields[idx];
-    const swapField = currentFilteredFields[newIdx];
-    
-    // Find these fields in the full formFields array and swap them
     const updated = [...formFields];
-    const currentFullIdx = updated.findIndex(f => f.id === currentField.id);
-    const swapFullIdx = updated.findIndex(f => f.id === swapField.id);
-    
-    if (currentFullIdx !== -1 && swapFullIdx !== -1) {
-      [updated[currentFullIdx], updated[swapFullIdx]] = [updated[swapFullIdx], updated[currentFullIdx]];
-      updated[currentFullIdx].position = currentFullIdx;
-      updated[swapFullIdx].position = swapFullIdx;
-      updateFormFields(updated);
+    [updated[idx], updated[newIdx]] = [updated[newIdx], updated[idx]];
+    updated[idx].position = idx;
+    updated[newIdx].position = newIdx;
+    updateFormFields(updated);
 
-      try {
-        const f1 = updated[currentFullIdx];
-        const f2 = updated[swapFullIdx];
+    try {
+      const f1 = updated[idx];
+      const f2 = updated[newIdx];
 
-        const positionUpdates = [];
-        if (f1.id) positionUpdates.push({ id: f1.id, position: currentFullIdx });
-        if (f2.id) positionUpdates.push({ id: f2.id, position: swapFullIdx });
+      const positionUpdates = [];
+      if (f1.id) positionUpdates.push({ id: f1.id, position: idx });
+      if (f2.id) positionUpdates.push({ id: f2.id, position: newIdx });
 
-        if (positionUpdates.length > 0) {
-          await formFieldsService.updateFieldPositions(positionUpdates);
-        }
-
-        toast({ title: "Field moved", description: `Moved ${dir}.` });
-      } catch (err) {
-        console.error(err);
-        toast({
-          variant: "destructive",
-          title: "Error",
-          description: `Failed to move ${dir}.`,
-        });
+      if (positionUpdates.length > 0) {
+        await formFieldsService.updateFieldPositions(positionUpdates);
       }
+
+      toast({ title: "Field moved", description: `Moved ${dir}.` });
+    } catch (err) {
+      console.error(err);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: `Failed to move ${dir}.`,
+      });
     }
   };
 
@@ -595,7 +578,6 @@ const AgentFormFieldsTab = ({
             ...returnedField,
             fieldType: data.fieldType,
             options: opts,
-            field_type: data.field_type, // Ensure field_type is preserved
           };
         }
       } else {
@@ -604,7 +586,6 @@ const AgentFormFieldsTab = ({
           ...returnedField,
           fieldType: data.fieldType,
           options: opts,
-          field_type: data.field_type, // Ensure field_type is set correctly
         });
       }
       

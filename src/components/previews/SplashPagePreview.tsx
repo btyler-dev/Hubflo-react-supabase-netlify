@@ -11,13 +11,15 @@ interface SplashPagePreviewProps {
     buttonText?: string;
   };
   previewFields?: any[];
+  onRefresh?: () => void;
 }
 
 const SplashPagePreview: React.FC<SplashPagePreviewProps> = ({
   agent,
   organization,
   previewSettings,
-  previewFields
+  previewFields,
+  onRefresh
 }) => {
   // Create a preview version of the agent with current form values and fields
   const previewAgent = {
@@ -35,7 +37,7 @@ const SplashPagePreview: React.FC<SplashPagePreviewProps> = ({
   };
 
   return (
-    <PreviewContainer title="Splash Page Preview" className="h-fit">
+    <PreviewContainer title="Splash Page Preview" className="h-fit" onRefresh={onRefresh}>
       <div className="w-full relative">
         <div className="pointer-events-none relative">
           <PublicAgentAuthForm

@@ -25,6 +25,7 @@ const AgentSplashPageTab = ({
   });
   const [previewFields, setPreviewFields] = useState<any[]>([]);
   const [previewContactInfo, setPreviewContactInfo] = useState<any>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const handleFormChange = (values: any) => {
     setPreviewSettings({
@@ -40,6 +41,19 @@ const AgentSplashPageTab = ({
 
   const handleContactInfoChange = (contactInfo: any) => {
     setPreviewContactInfo(contactInfo);
+  };
+
+  const handleRefreshPreview = () => {
+    // Reset preview state to force a fresh render
+    setPreviewContactInfo(null);
+    setPreviewFields([]);
+    setRefreshKey(prev => prev + 1);
+    
+    // Re-fetch current data
+    setTimeout(() => {
+      setPreviewContactInfo(agent.contact_info);
+      // The form fields will be re-fetched by the AgentFormFieldsTab due to key change
+    }, 100);
   };
 
   return (
@@ -61,6 +75,7 @@ const AgentSplashPageTab = ({
               />
 
               <AgentFormFieldsTab 
+                key={refreshKey}
                 agent={agent} 
                 fieldSection="pre-session"
                 onFieldsChange={handleFieldsChange}
@@ -97,6 +112,7 @@ const AgentSplashPageTab = ({
               organization={organization}
               previewSettings={previewSettings}
               previewFields={previewFields}
+              onRefresh={handleRefreshPreview}
             />
           </div>
         </div>
