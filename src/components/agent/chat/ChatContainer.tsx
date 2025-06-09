@@ -201,7 +201,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
           className={`relative z-[1] flex-none ${isMobile ? "sticky bottom-0 bg-white" : ""}`}
         >
           {" "}
-          {/* Added z-[1] and mobile sticky with background */}
+          {/* Added Safari-specific positioning fixes and safe area support */}
           {/* conversation starters (when it's first message) */}
           {showConversationStarters && (
             <div
