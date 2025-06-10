@@ -511,8 +511,7 @@ const GeneralSettingsContent = () => {
 
       const { data, error } = await supabase.functions.invoke('generate-organization-profile', {
         body: {
-          organizationId: organization.id,
-          websiteUrl: websiteUrl
+          organizationId: organization.id
         }
       });
 
@@ -526,34 +525,41 @@ const GeneralSettingsContent = () => {
       if (data && data.success) {
         toast({
           title: "Brand data updated successfully!",
-          description: `Updated ${data.updated_fields?.length || 0} fields: ${data.updated_fields?.join(', ') || 'none'}`,
+          description: `Information automatically populated from your website.`,
         });
 
         // Refresh the profile to show updated data
         await refreshProfile();
         
-        // Refresh form with updated organization data
-        if (organization) {
-          const contactInfo = organization.contact_info as { email?: string; phone?: string; website?: string } | null;
+        // Refresh form with updated organization data - get the latest data
+        const { data: updatedOrg, error: orgError } = await supabase
+          .from('organizations')
+          .select('*')
+          .eq('id', organization.id)
+          .single();
+
+        if (!orgError && updatedOrg) {
+          const contactInfo = updatedOrg.contact_info as { email?: string; phone?: string; website?: string } | null;
           
           const formValues = {
-            name: organization.name || "",
-            industry_id: organization.industry_id || "",
-            brand_color: organization.brand_color || "#3B82F6",
-            business_overview: organization.business_overview || "",
-            services_overview: organization.services_overview || "",
-            legal_disclaimer: organization.legal_disclaimer || "",
+            name: updatedOrg.name || "",
+            industry_id: updatedOrg.industry_id || "",
+            brand_color: updatedOrg.brand_color || "#3B82F6",
+            business_overview: updatedOrg.business_overview || "",
+            services_overview: updatedOrg.services_overview || "",
+            legal_disclaimer: updatedOrg.legal_disclaimer || "",
             contact_email: contactInfo?.email || "",
             contact_phone: contactInfo?.phone || "",
-            contact_website: organization.website || "",
-            tone_of_voice: organization.tone_of_voice || "Professional",
-            response_length: organization.response_length || "Balanced",
-            general_instructions: organization.general_instructions || "",
-            general_restrictions: organization.general_restrictions || "",
-            website_content: organization.website_content || "",
+            contact_website: updatedOrg.website || "",
+            tone_of_voice: updatedOrg.tone_of_voice || "Professional",
+            response_length: updatedOrg.response_length || "Balanced",
+            general_instructions: updatedOrg.general_instructions || "",
+            general_restrictions: updatedOrg.general_restrictions || "",
+            website_content: updatedOrg.website_content || "",
           };
 
           form.reset(formValues);
+          setInitialFormValues(formValues);
         }
       } else {
         throw new Error(data?.error || "No data returned from Brand Fetch");
@@ -562,8 +568,8 @@ const GeneralSettingsContent = () => {
       console.error("Error fetching brand data:", error);
       toast({
         variant: "destructive",
-        title: "Failed to fetch brand data",
-        description: error.message || "An unexpected error occurred.",
+        title: "🙈 Oh no! We were not able to fetch information from your website!",
+        description: "Try again or enter your organization information manually.",
       });
     } finally {
       setIsFetchingBrand(false);

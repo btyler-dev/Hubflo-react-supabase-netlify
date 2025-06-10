@@ -94,7 +94,15 @@ export interface Database {
           pre_session_fields?: Json | null
           updated_at?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "agent_chat_users_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       agent_usage_stats: {
         Row: {
@@ -141,6 +149,10 @@ export interface Database {
       agents: {
         Row: {
           agent_name: string | null
+          ai_creation_prompt: string | null
+          ai_temperature: number | null
+          allow_file_search: Json | null
+          allow_web_search: Json | null
           avatar_url: string | null
           banner: string | null
           category: string | null
@@ -149,15 +161,26 @@ export interface Database {
           created_at: string
           created_by: string
           description: string | null
+          fts: unknown | null
+          goal: string | null
+          hidden_template_instructions: string | null
           id: string
+          industry_id: string | null
           instructions: string | null
           is_active: boolean | null
+          is_public: boolean | null
           is_template: boolean | null
           notification_email: string | null
           notification_webhook_url: string | null
           organization_id: string
+          persona_id: string | null
           public_id: string | null
           restrictions: string | null
+          skills_scheduling: Json | null
+          splash_page_subtitle: string | null
+          splash_page_title: string | null
+          start_button_text: string | null
+          template_source_id: string | null
           thank_you_message: string | null
           title: string
           updated_at: string
@@ -165,6 +188,10 @@ export interface Database {
         }
         Insert: {
           agent_name?: string | null
+          ai_creation_prompt?: string | null
+          ai_temperature?: number | null
+          allow_file_search?: Json | null
+          allow_web_search?: Json | null
           avatar_url?: string | null
           banner?: string | null
           category?: string | null
@@ -173,15 +200,26 @@ export interface Database {
           created_at?: string
           created_by: string
           description?: string | null
+          fts?: unknown | null
+          goal?: string | null
+          hidden_template_instructions?: string | null
           id?: string
+          industry_id?: string | null
           instructions?: string | null
           is_active?: boolean | null
+          is_public?: boolean | null
           is_template?: boolean | null
           notification_email?: string | null
           notification_webhook_url?: string | null
           organization_id: string
+          persona_id?: string | null
           public_id?: string | null
           restrictions?: string | null
+          skills_scheduling?: Json | null
+          splash_page_subtitle?: string | null
+          splash_page_title?: string | null
+          start_button_text?: string | null
+          template_source_id?: string | null
           thank_you_message?: string | null
           title: string
           updated_at?: string
@@ -189,6 +227,10 @@ export interface Database {
         }
         Update: {
           agent_name?: string | null
+          ai_creation_prompt?: string | null
+          ai_temperature?: number | null
+          allow_file_search?: Json | null
+          allow_web_search?: Json | null
           avatar_url?: string | null
           banner?: string | null
           category?: string | null
@@ -197,15 +239,26 @@ export interface Database {
           created_at?: string
           created_by?: string
           description?: string | null
+          fts?: unknown | null
+          goal?: string | null
+          hidden_template_instructions?: string | null
           id?: string
+          industry_id?: string | null
           instructions?: string | null
           is_active?: boolean | null
+          is_public?: boolean | null
           is_template?: boolean | null
           notification_email?: string | null
           notification_webhook_url?: string | null
           organization_id?: string
+          persona_id?: string | null
           public_id?: string | null
           restrictions?: string | null
+          skills_scheduling?: Json | null
+          splash_page_subtitle?: string | null
+          splash_page_title?: string | null
+          start_button_text?: string | null
+          template_source_id?: string | null
           thank_you_message?: string | null
           title?: string
           updated_at?: string
@@ -213,10 +266,31 @@ export interface Database {
         }
         Relationships: [
           {
+            foreignKeyName: "agents_industry_id_fkey"
+            columns: ["industry_id"]
+            isOneToOne: false
+            referencedRelation: "industries"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "agents_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agents_template_source_id_fkey"
+            columns: ["template_source_id"]
+            isOneToOne: false
+            referencedRelation: "agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fk_agent_persona"
+            columns: ["persona_id"]
+            isOneToOne: false
+            referencedRelation: "personas"
             referencedColumns: ["id"]
           },
         ]
@@ -463,113 +537,159 @@ export interface Database {
       }
       organizations: {
         Row: {
+          active_agents_count: number | null
+          agent_url: string
+          ai_information_fetch_status: string | null
           banner_url: string | null
           brand_color: string | null
           business_overview: string | null
+          chat_background: string | null
+          company_size: string | null
           contact_info: Json | null
+          conversations_reset_date: string | null
+          conversations_this_month: number | null
+          country: string | null
           created_at: string | null
+          current_period_end: string | null
+          default_persona_id: string | null
+          display_hubflo_branding: boolean | null
+          files_count: number | null
           general_instructions: string | null
           general_restrictions: string | null
           id: string
+          industry_id: string | null
           is_super_admin: boolean | null
+          knowledge_items_count: number | null
           legal_disclaimer: string | null
           logo_url: string | null
           name: string
+          onboarding_meta: Json | null
+          onboarding_profile: Json | null
+          plan_id: string | null
+          referral_source: string | null
           response_length: string | null
           response_length_description: string | null
           services_overview: string | null
+          storage_usage_mb: number | null
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          subscription_status: string | null
           tone_of_voice: string | null
           tone_of_voice_description: string | null
           updated_at: string | null
           website: string | null
           website_content: string | null
-          stripe_customer_id: string | null
-          stripe_subscription_id: string | null
-          subscription_status: string | null
-          current_period_end: string | null
-          plan_id: string | null
-          active_agents_count: number
-          conversations_this_month: number
-          conversations_reset_date: string | null
-          knowledge_items_count: number
-          files_count: number
-          storage_usage_mb: number
         }
         Insert: {
+          active_agents_count?: number | null
+          agent_url?: string
+          ai_information_fetch_status?: string | null
           banner_url?: string | null
           brand_color?: string | null
           business_overview?: string | null
+          chat_background?: string | null
+          company_size?: string | null
           contact_info?: Json | null
+          conversations_reset_date?: string | null
+          conversations_this_month?: number | null
+          country?: string | null
           created_at?: string | null
+          current_period_end?: string | null
+          default_persona_id?: string | null
+          display_hubflo_branding?: boolean | null
+          files_count?: number | null
           general_instructions?: string | null
           general_restrictions?: string | null
           id?: string
+          industry_id?: string | null
           is_super_admin?: boolean | null
+          knowledge_items_count?: number | null
           legal_disclaimer?: string | null
           logo_url?: string | null
           name: string
+          onboarding_meta?: Json | null
+          onboarding_profile?: Json | null
+          plan_id?: string | null
+          referral_source?: string | null
           response_length?: string | null
           response_length_description?: string | null
           services_overview?: string | null
+          storage_usage_mb?: number | null
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          subscription_status?: string | null
           tone_of_voice?: string | null
           tone_of_voice_description?: string | null
           updated_at?: string | null
           website?: string | null
           website_content?: string | null
-          stripe_customer_id?: string | null
-          stripe_subscription_id?: string | null
-          subscription_status?: string | null
-          current_period_end?: string | null
-          plan_id?: string | null
-          active_agents_count?: number
-          conversations_this_month?: number
-          conversations_reset_date?: string | null
-          knowledge_items_count?: number
-          files_count?: number
-          storage_usage_mb?: number
-          employees_count?: number | null
         }
         Update: {
+          active_agents_count?: number | null
+          agent_url?: string
+          ai_information_fetch_status?: string | null
           banner_url?: string | null
           brand_color?: string | null
           business_overview?: string | null
+          chat_background?: string | null
+          company_size?: string | null
           contact_info?: Json | null
+          conversations_reset_date?: string | null
+          conversations_this_month?: number | null
+          country?: string | null
           created_at?: string | null
+          current_period_end?: string | null
+          default_persona_id?: string | null
+          display_hubflo_branding?: boolean | null
+          files_count?: number | null
           general_instructions?: string | null
           general_restrictions?: string | null
           id?: string
+          industry_id?: string | null
           is_super_admin?: boolean | null
+          knowledge_items_count?: number | null
           legal_disclaimer?: string | null
           logo_url?: string | null
           name?: string
+          onboarding_meta?: Json | null
+          onboarding_profile?: Json | null
+          plan_id?: string | null
+          referral_source?: string | null
           response_length?: string | null
           response_length_description?: string | null
           services_overview?: string | null
+          storage_usage_mb?: number | null
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          subscription_status?: string | null
           tone_of_voice?: string | null
           tone_of_voice_description?: string | null
           updated_at?: string | null
           website?: string | null
           website_content?: string | null
-          stripe_customer_id?: string | null
-          stripe_subscription_id?: string | null
-          subscription_status?: string | null
-          current_period_end?: string | null
-          plan_id?: string | null
-          active_agents_count?: number
-          conversations_this_month?: number
-          conversations_reset_date?: string | null
-          knowledge_items_count?: number
-          files_count?: number
-          storage_usage_mb?: number
-          employees_count?: number | null
         }
         Relationships: [
           {
+            foreignKeyName: "organizations_default_persona_id_fkey"
+            columns: ["default_persona_id"]
+            isOneToOne: false
+            referencedRelation: "personas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "organizations_industry_id_fkey"
+            columns: ["industry_id"]
+            isOneToOne: false
+            referencedRelation: "industries"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "organizations_plan_id_fkey"
             columns: ["plan_id"]
+            isOneToOne: false
             referencedRelation: "plans"
             referencedColumns: ["id"]
-          }
+          },
         ]
       }
       profiles: {
@@ -877,7 +997,7 @@ export interface Database {
       }
     }
     Enums: {
-      [_ in never]: never
+      message_sender_type: "ai" | "user" | "agent_chat_user"
     }
     CompositeTypes: {
       [_ in never]: never

@@ -101,7 +101,7 @@ export async function fetchBrandData(websiteUrl: string): Promise<BrandDevRespon
     
     console.log(`Fetching brand data for domain: ${domain}`);
     
-    const response = await fetch(`https://api.brand.dev/brand/retrieve?domain=${domain}`, {
+    const response = await fetch(`https://api.brand.dev/v1/brand/retrieve?domain=${domain}`, {
       method: 'GET',
       headers: {
         'Authorization': `Bearer ${apiKey}`,
@@ -208,4 +208,6 @@ export function extractOrganizationData(brandData: BrandDevData): ExtractedBrand
 
   console.log('Extraction complete:', result);
   return result;
-} 
+}
+
+ 

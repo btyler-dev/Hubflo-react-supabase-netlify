@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { fetchBrandData, extractOrganizationData } from "./lib/branddev.ts";
-import { updateOrganizationWithBrandData, getOrganization } from "./lib/organization-processor.ts";
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.38.4';
+import { fetchBrandData, extractOrganizationData } from './lib/branddev.ts';
+import { updateOrganizationWithBrandData, getOrganization } from './lib/organization-processor.ts';
 // import openaiExtraction from "./lib/openai-extraction.ts"; // Commented out for now
 
 const corsHeaders = {
@@ -33,185 +34,154 @@ serve(async (req) => {
     console.log("Received request to generate-organization-profile with Brand Fetch");
     
     // Parse request body
-    const requestText = await req.text();
-    console.log(`Request body raw text (first 500 chars): ${requestText.substring(0, 500)}`);
+    const { organizationId } = await req.json();
     
-    let body: RequestBody;
-    try {
-      body = JSON.parse(requestText);
-    } catch (e) {
-      console.error("Failed to parse request body:", e);
-      return new Response(
-        JSON.stringify({ 
-          success: false, 
-          error: "Invalid JSON in request body", 
-          details: e.message 
-        }),
-        { 
-          status: 400, 
-          headers: { ...corsHeaders, "Content-Type": "application/json" } 
-        }
-      );
-    }
-    
-    const { organizationId, websiteUrl } = body;
-    
-    console.log("Received request with:", {
-      organizationId,
-      websiteUrl,
-    });
-
-    // Validate required inputs
     if (!organizationId) {
-      console.error("Missing organizationId");
       return new Response(
-        JSON.stringify({ 
-          success: false, 
-          error: "organizationId is required" 
-        }),
+        JSON.stringify({ error: 'Missing organizationId parameter' }),
         { 
           status: 400, 
-          headers: { ...corsHeaders, "Content-Type": "application/json" } 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
         }
       );
     }
 
-    if (!websiteUrl) {
-      console.error("Missing websiteUrl");
-      return new Response(
-        JSON.stringify({ 
-          success: false, 
-          error: "websiteUrl is required for Brand Fetch" 
-        }),
-        { 
-          status: 400, 
-          headers: { ...corsHeaders, "Content-Type": "application/json" } 
-        }
-      );
-    }
+    console.log(`Processing brand data generation for organization: ${organizationId}`);
 
-    // Step 1: Validate organization exists
-    console.log("Step 1: Validating organization exists");
+    // Get organization to validate it exists and get the website
     const orgResult = await getOrganization(organizationId);
     if (!orgResult.success) {
       return new Response(
-        JSON.stringify({ 
-          success: false, 
-          error: orgResult.error || "Failed to fetch organization" 
-        }),
+        JSON.stringify({ error: orgResult.error }),
         { 
           status: 404, 
-          headers: { ...corsHeaders, "Content-Type": "application/json" } 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
         }
       );
     }
 
-    console.log(`Organization found: ${orgResult.data?.name}`);
-
-    // Step 2: Fetch brand data from Brand Fetch API
-    console.log("Step 2: Fetching brand data from Brand Fetch API");
-    const brandFetchResult = await fetchBrandData(websiteUrl);
-    
-    if (!brandFetchResult.success) {
-      console.error(`Brand Fetch failed: ${brandFetchResult.error}`);
+    const website = orgResult.data?.website;
+    if (!website) {
+      // Set ERROR status for missing website
+      await setErrorStatus(organizationId, "No website URL found for organization");
       return new Response(
-        JSON.stringify({ 
-          success: false, 
-          error: `Brand Fetch failed: ${brandFetchResult.error}` 
-        }),
+        JSON.stringify({ error: 'No website URL found for organization' }),
         { 
           status: 400, 
-          headers: { ...corsHeaders, "Content-Type": "application/json" } 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
         }
       );
     }
 
-    if (!brandFetchResult.data) {
-      console.error("No brand data returned from Brand Fetch");
+    console.log(`Fetching brand data for website: ${website}`);
+
+    // Fetch brand data from Brand.dev
+    let brandFetchResult
+    try {
+      brandFetchResult = await fetchBrandData(website)
+      if (!brandFetchResult.success) {
+        console.error('Brand Fetch failed:', brandFetchResult.error)
+        await setErrorStatus(organizationId, brandFetchResult.error)
+        return new Response(
+          JSON.stringify({ 
+            error: 'Failed to fetch brand data', 
+            details: brandFetchResult.error 
+          }),
+          { 
+            status: 500, 
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+          }
+        )
+      }
+      console.log('Brand data fetched successfully')
+    } catch (error) {
+      console.error('Brand Fetch failed:', error.message)
+      await setErrorStatus(organizationId, error.message)
       return new Response(
         JSON.stringify({ 
-          success: false, 
-          error: "No brand data returned from Brand Fetch API" 
-        }),
-        { 
-          status: 400, 
-          headers: { ...corsHeaders, "Content-Type": "application/json" } 
-        }
-      );
-    }
-
-    console.log(`Brand data fetched successfully for: ${brandFetchResult.data.brand?.title || 'Unknown'}`);
-
-    // Step 3: Extract relevant organization data from brand response
-    console.log("Step 3: Extracting organization data from brand response");
-    const extractedData = extractOrganizationData(brandFetchResult.data);
-
-    if (Object.keys(extractedData).length === 0) {
-      console.warn("No relevant data could be extracted from Brand Fetch response");
-      return new Response(
-        JSON.stringify({ 
-          success: true, 
-          updated_fields: [],
-          brand_data: brandFetchResult.data,
-          error: "No relevant organization data found in Brand Fetch response" 
-        }),
-        { 
-          headers: { ...corsHeaders, "Content-Type": "application/json" } 
-        }
-      );
-    }
-
-    // Step 4: Update organization with extracted brand data
-    console.log("Step 4: Updating organization with extracted brand data");
-    const updateResult = await updateOrganizationWithBrandData(organizationId, extractedData);
-
-    if (!updateResult.success) {
-      console.error(`Failed to update organization: ${updateResult.error}`);
-      return new Response(
-        JSON.stringify({ 
-          success: false, 
-          error: `Failed to update organization: ${updateResult.error}` 
+          error: 'Failed to fetch brand data', 
+          details: error.message 
         }),
         { 
           status: 500, 
-          headers: { ...corsHeaders, "Content-Type": "application/json" } 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+        }
+      )
+    }
+
+    // Extract organization data from brand response
+    const extractedData = extractOrganizationData(brandFetchResult.data)
+
+    // Update organization with the extracted brand data
+    const updateResult = await updateOrganizationWithBrandData(organizationId, extractedData)
+    
+    if (!updateResult.success) {
+      return new Response(
+        JSON.stringify({ error: updateResult.error }),
+        { 
+          status: 500, 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
         }
       );
     }
 
-    console.log(`Successfully updated organization with ${updateResult.updated_fields?.length || 0} fields`);
-
-    // Step 5: Return success response
-    const response: OrganizationProfileResponse = {
-      success: true,
-      updated_fields: updateResult.updated_fields,
-      brand_data: {
-        name: brandFetchResult.data.brand?.title,
-        domain: brandFetchResult.data.brand?.domain,
-        extracted: extractedData
-      }
-    };
+    console.log('Organization updated successfully');
 
     return new Response(
-      JSON.stringify(response),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      JSON.stringify({
+        success: true,
+        message: 'Organization profile generated successfully',
+        extractedData: extractedData
+      }),
+      { 
+        status: 200, 
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+      }
     );
 
   } catch (error) {
-    console.error("Unexpected error in generate-organization-profile:", error);
+    console.error('Error in generate-organization-profile function:', error);
+    
     return new Response(
-      JSON.stringify({ 
-        success: false, 
-        error: "An unexpected error occurred",
-        details: error instanceof Error ? error.message : String(error)
+      JSON.stringify({
+        error: 'Internal server error',
+        details: error.message
       }),
       { 
         status: 500, 
-        headers: { ...corsHeaders, "Content-Type": "application/json" } 
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
       }
     );
   }
 });
+
+// Helper function to set ERROR status
+async function setErrorStatus(organizationId: string, errorMessage: string) {
+  try {
+    const supabaseUrl = Deno.env.get('SUPABASE_URL');
+    const supabaseServiceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    
+    if (!supabaseUrl || !supabaseServiceRoleKey) {
+      console.error("Missing Supabase environment variables for error status update");
+      return;
+    }
+
+    const supabase = createClient(supabaseUrl, supabaseServiceRoleKey);
+    
+    const { error } = await supabase
+      .from('organizations')
+      .update({ ai_information_fetch_status: "ERROR" })
+      .eq('id', organizationId);
+
+    if (error) {
+      console.error("Error updating fetch status to ERROR:", error);
+    } else {
+      console.log(`AI information fetch status updated to ERROR: ${errorMessage}`);
+    }
+  } catch (error) {
+    console.error("Error in setErrorStatus:", error);
+  }
+}
 
 /* 
 COMMENTED OUT - ORIGINAL OPENAI INTEGRATION CODE
