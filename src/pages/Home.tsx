@@ -68,7 +68,7 @@ const Home = () => {
     useState(false);
 
   // Check if organization has any link knowledge items
-  const { count: linkCount, isLoading: isLoadingLinkCount } = useOrganizationLinkCount();
+  const { count: linkCount, isLoading: isLoadingLinkCount, refetch: refetchLinkCount } = useOrganizationLinkCount();
 
   const [analytics, setAnalytics] = useState<AnalyticsData>({
     leadsCollected: 0,
@@ -241,6 +241,8 @@ const Home = () => {
 
   const handleWebsiteTrainingSuccess = () => {
     setIsWebsiteTrainingModalOpen(false);
+    // Refetch link count to update button visibility
+    refetchLinkCount();
     toast({
       title: "Website Added!",
       description: "Your website content has been added to your knowledge base. Your agents can now answer questions about your business.",
@@ -363,24 +365,26 @@ const Home = () => {
               </h1>
 
               <div className="flex flex-col sm:flex-row gap-3 items-center justify-center">
-                <Button
-                  onClick={openAgentCreationModal}
-                  size="lg"
-                  className="bg-[rgb(6,5,32)] hover:bg-[rgb(6,5,32)]/90 text-white border-0"
-                >
-                  <span className="text-base">Hire a new AI employee</span>
-                </Button>
-
                 {/* Show website training button only if organization has 0 link knowledge items */}
                 {!isLoadingLinkCount && linkCount === 0 && (
                   <Button
                     onClick={openWebsiteTrainingModal}
                     size="lg"
-                    variant="outline"
-                    className="border-[rgb(6,5,32)] text-[rgb(6,5,32)] hover:bg-[rgb(6,5,32)] hover:!text-white transition-colors"
+                    className="bg-[rgb(6,5,32)] hover:bg-[rgb(6,5,32)]/90 text-white border-0"
                   >
                     <GraduationCap className="mr-2 h-4 w-4" />
                     <span className="text-base">Train agents with my website</span>
+                  </Button>
+                )}
+
+                {/* Show hire button only if organization has link knowledge items */}
+                {!isLoadingLinkCount && linkCount > 0 && (
+                  <Button
+                    onClick={openAgentCreationModal}
+                    size="lg"
+                    className="bg-[rgb(6,5,32)] hover:bg-[rgb(6,5,32)]/90 text-white border-0"
+                  >
+                    <span className="text-base">Hire a new AI employee</span>
                   </Button>
                 )}
               </div>
