@@ -105,7 +105,7 @@ const WebsiteTrainingModal = ({
     resolver: zodResolver(websiteTrainingSchema),
     defaultValues: {
       url: "",
-      pages: 15,
+      pages: 10,
     },
   });
 
@@ -162,7 +162,7 @@ const WebsiteTrainingModal = ({
             description: linkData.description,
             organizationId: organization.id,
             agentId: null, // Organization level
-            limit: linkData.pages || 15,
+            limit: linkData.pages || 10,
             scrapeOptions: {
               timeout: 30000,
               formats: ["markdown"],
@@ -330,7 +330,7 @@ const WebsiteTrainingModal = ({
                   </FormControl>
                   <p className="text-xs text-muted-foreground">
                     More pages = more content but longer crawling time. Most
-                    websites need 1-15 pages.
+                    websites need 1-10 pages.
                   </p>
                   <FormMessage />
                 </FormItem>
@@ -388,22 +388,13 @@ const WebsiteTrainingModal = ({
               </Alert>
             )}
 
-            <div className="flex gap-3 pt-4">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => onOpenChange(false)}
-                disabled={isCrawling}
-                className="flex-1"
-              >
-                Cancel
-              </Button>
+            <div className="pt-4">
               <Button
                 type="submit"
                 disabled={isLoading || isCrawling}
-                className="flex-1"
+                className="w-full"
               >
-                {isLoading || isCrawling ? "Processing..." : "Add Website"}
+                {isLoading || isCrawling ? "Training in progress..." : "🚀 Launch website training"}
               </Button>
             </div>
           </form>
