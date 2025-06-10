@@ -48,6 +48,8 @@ const ZapierIntegrationCard = ({
       const storageKey = getStorageKey();
       const storedKey = storageKey ? localStorage.getItem(storageKey) : null;
       
+      console.log('Loading API key:', { storageKey, storedKey: storedKey ? 'exists' : 'none' });
+      
       const { data, error } = await supabase
         .rpc('get_organization_api_keys', { org_id: organization.id });
       
@@ -56,17 +58,38 @@ const ZapierIntegrationCard = ({
         return;
       }
 
+      console.log('API keys from database:', data);
+
       if (data && data.length > 0) {
         const activeKey = data.find((key: any) => key.is_active);
         if (activeKey) {
+          console.log('Active key found:', activeKey);
           setApiKeyPrefix(activeKey.key_prefix);
           setHasApiKey(true);
           
           // If we have a stored key that matches the prefix, use it
-          if (storedKey && storedKey.startsWith(activeKey.key_prefix.replace('...', ''))) {
-            setApiKey(storedKey);
+          if (storedKey) {
+            const prefixWithoutDots = activeKey.key_prefix.replace('...', '');
+            console.log('Checking stored key match:', { 
+              storedKeyPrefix: storedKey.substring(0, 12), 
+              dbPrefix: prefixWithoutDots,
+              matches: storedKey.startsWith(prefixWithoutDots)
+            });
+            
+            if (storedKey.startsWith(prefixWithoutDots)) {
+              console.log('✅ Restored API key from localStorage');
+              setApiKey(storedKey);
+            } else {
+              console.log('❌ Stored key does not match current key prefix');
+              // Clear invalid stored key
+              localStorage.removeItem(storageKey);
+            }
+          } else {
+            console.log('No stored key found in localStorage');
           }
         }
+      } else {
+        console.log('No API keys found in database');
       }
     } catch (error) {
       console.error('Error loading API keys:', error);
@@ -107,6 +130,11 @@ const ZapierIntegrationCard = ({
         const storageKey = getStorageKey();
         if (storageKey) {
           localStorage.setItem(storageKey, newKey.api_key);
+          console.log('✅ Stored API key in localStorage:', { 
+            storageKey, 
+            keyPrefix: newKey.key_prefix,
+            keyStored: true 
+          });
         }
         
         toast({
