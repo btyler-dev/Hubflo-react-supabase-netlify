@@ -72,9 +72,7 @@ const GeneralSettingsContent = () => {
   const [isLoadingIndustries, setIsLoadingIndustries] = useState(true);
   const { organization, refreshProfile } = useAuth();
   const { toast } = useToast();
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [isGenerationComplete, setIsGenerationComplete] = useState(false);
-  const [isCrawling, setIsCrawling] = useState(false);
+
   const [showWebsiteContent, setShowWebsiteContent] = useState(false);
   const [initialFormValues, setInitialFormValues] = useState<FormValues | null>(null);
   const [showAddLinkDialog, setShowAddLinkDialog] = useState(false);
@@ -341,147 +339,7 @@ const GeneralSettingsContent = () => {
     }
   };
 
-  const handleCrawlWebsite = async (websiteUrl: string): Promise<string | null> => {
-    if (!websiteUrl) return null;
 
-    try {
-      setIsCrawling(true);
-      const firecrawlService = new FirecrawlService();
-      
-      // Crawl the website
-      const result = await firecrawlService.scrapeUrl(websiteUrl);
-      
-      if (result && result.success) {
-        const content = result.data?.content;
-        if (content) {
-          // Clean up and limit the content
-          const cleanedContent = content.replace(/\s+/g, ' ').trim();
-          const limitedContent = cleanedContent.length > 10000 
-            ? cleanedContent.substring(0, 10000) + "..."
-            : cleanedContent;
-
-          return limitedContent;
-        }
-      }
-      
-      return null;
-    } catch (error) {
-      console.error("Error crawling website:", error);
-      return null;
-    } finally {
-      setIsCrawling(false);
-    }
-  };
-
-  const extractWebsiteContent = async (url: string): Promise<string> => {
-    try {
-      // First try to crawl the website
-      const crawlResult = await handleCrawlWebsite(url);
-      let allContent = "";
-
-      if (crawlResult) {
-        allContent += crawlResult;
-      }
-
-      return allContent;
-    } catch (error) {
-      console.error("Error extracting website content:", error);
-      return "";
-    }
-  };
-
-  const handleExtractContent = () => {
-    if (!form.getValues('contact_website')) return;
-
-    setShowAddLinkDialog(true);
-  };
-
-  const handleAddLinkSuccess = () => {
-    toast({
-      title: "Website added to knowledge base",
-      description: "Your website content has been added to train your agents.",
-    });
-  };
-
-  const handleGenerateWithAI = async () => {
-    if (!organization?.id) return;
-
-    setIsGenerating(true);
-    try {
-      let websiteContent = form.getValues('website_content');
-      
-      // If no website content but we have a website URL, try to crawl it first
-      if (!websiteContent && form.getValues('contact_website')) {
-        console.log("No website content found, attempting to crawl...");
-        const extractedContent = await extractWebsiteContent(form.getValues('contact_website'));
-        if (extractedContent) {
-          websiteContent = extractedContent;
-          form.setValue('website_content', extractedContent);
-        } else {
-          console.log("Website crawl didn't return content, proceeding with generation anyway...");
-        }
-      }
-
-      const { data, error } = await supabase.functions.invoke('generate-organization-profile', {
-        body: {
-          organizationId: organization.id,
-          organizationName: form.getValues('name'),
-          industryId: form.getValues('industry_id'),
-          websiteUrl: form.getValues('contact_website'),
-          websiteContent: websiteContent,
-          existingBusinessOverview: form.getValues('business_overview'),
-          existingServicesOverview: form.getValues('services_overview'),
-          existingGeneralInstructions: form.getValues('general_instructions'),
-          existingGeneralRestrictions: form.getValues('general_restrictions'),
-        },
-      });
-
-      if (error) {
-        console.error("Edge function error:", error);
-        throw error;
-      }
-
-      if (!data) {
-        console.error("No data returned from generate-organization-profile");
-        throw new Error("No data returned from Edge Function");
-      }
-
-      console.log("Generation response:", data);
-
-      if (data && data.success) {
-        // Update form with generated content
-        if (data.business_overview) {
-          form.setValue('business_overview', data.business_overview);
-        }
-        if (data.services_overview) {
-          form.setValue('services_overview', data.services_overview);
-        }
-        if (data.general_instructions) {
-          form.setValue('general_instructions', data.general_instructions);
-        }
-        if (data.general_restrictions) {
-          form.setValue('general_restrictions', data.general_restrictions);
-        }
-
-        setIsGenerationComplete(true);
-        toast({
-          title: "Content generated successfully",
-          description: "AI has analyzed your website and generated organization content.",
-        });
-      } else {
-        throw new Error(data?.error || 'Failed to generate content');
-      }
-    } catch (error: any) {
-      console.error('Error generating with AI:', error);
-      toast({
-        variant: "destructive",
-        title: "Failed to generate content",
-        description: error.message || "An error occurred while generating content with AI.",
-      });
-    } finally {
-      setIsGenerating(false);
-    }
-  };
 
   // Brand Fetch function to get brand data
   const fetchBrandData = async () => {
@@ -592,7 +450,7 @@ const GeneralSettingsContent = () => {
                     <Input
                       placeholder="Acme Inc."
                       {...field}
-                      disabled={isGenerating || isSubmitting || isSaving}
+                      disabled={isSubmitting || isSaving}
                     />
                   </FormControl>
                   <FormMessage />
@@ -611,7 +469,7 @@ const GeneralSettingsContent = () => {
                   <Select
                     onValueChange={field.onChange}
                     value={field.value}
-                    disabled={isGenerating || isSubmitting || isSaving || isLoadingIndustries}
+                    disabled={isSubmitting || isSaving || isLoadingIndustries}
                   >
                     <FormControl>
                       <SelectTrigger>
@@ -650,7 +508,7 @@ const GeneralSettingsContent = () => {
                       placeholder="https://example.com"
                       {...field}
                       value={field.value || ""}
-                      disabled={isGenerating || isCrawling || isSaving}
+                      disabled={isSaving}
                     />
                   </FormControl>
                   <FormMessage />
@@ -661,42 +519,19 @@ const GeneralSettingsContent = () => {
             {websiteUrl && (
               <div className="space-y-3">
                 <div className="flex gap-3">
-                  {!hasExistingWebsiteItem && (
-                    <Button
-                      type="button"
-                      onClick={handleExtractContent}
-                      disabled={isSubmitting || isSaving}
-                      className="flex-1 flex items-center gap-2 bg-indigo-50 text-indigo-600 hover:bg-indigo-100"
-                    >
-                      <Brain className="h-4 w-4" />
-                      Extract content to train my agents
-                    </Button>
-                  )}
-                  
                   <Button
                     type="button"
                     onClick={fetchBrandData}
                     disabled={isFetchingBrand || isSubmitting || isSaving}
-                    className="flex-1 flex items-center gap-2 bg-green-50 text-green-600 hover:bg-green-100"
+                    className="flex items-center gap-2 bg-blue-600 text-white hover:bg-blue-700"
                   >
                     {isFetchingBrand ? (
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-green-600"></div>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
                     ) : (
-                      <Database className="h-4 w-4" />
+                      <Wand2 className="h-4 w-4" />
                     )}
-                    {isFetchingBrand ? "Fetching..." : "Fetch Brand Data"}
+                    {isFetchingBrand ? "Fetching..." : "Get Company Branding & Data from website"}
                   </Button>
-                </div>
-                
-                <div className="space-y-1">
-                  {!hasExistingWebsiteItem && (
-                    <p className="text-sm text-muted-foreground">
-                      <strong>Extract content:</strong> Crawls your website to extract content for AI training.
-                    </p>
-                  )}
-                  <p className="text-sm text-muted-foreground">
-                    <strong>Fetch Brand Data:</strong> Gets brand information (logo, colors, employee count, location) from Brand Fetch API.
-                  </p>
                 </div>
               </div>
             )}
@@ -733,7 +568,7 @@ const GeneralSettingsContent = () => {
                         placeholder="contact@yourcompany.com"
                         {...field}
                         value={field.value || ""}
-                        disabled={isGenerating || isSubmitting || isSaving}
+                        disabled={isSubmitting || isSaving}
                       />
                     </FormControl>
                     <FormMessage />
@@ -752,7 +587,7 @@ const GeneralSettingsContent = () => {
                         placeholder="+1 (555) 123-4567"
                         {...field}
                         value={field.value || ""}
-                        disabled={isGenerating || isSubmitting || isSaving}
+                        disabled={isSubmitting || isSaving}
                       />
                     </FormControl>
                     <FormMessage />
@@ -769,40 +604,9 @@ const GeneralSettingsContent = () => {
             iconBgColor="bg-amber-100"
             iconTextColor="text-amber-500"
           >
-            <div className="flex justify-between items-start mb-4">
-              <p className="text-sm text-gray-600">
-                Describe what your organization does and offers
-                {isGenerationComplete && (
-                  <span className="text-green-600 font-medium"> - Content generated with AI</span>
-                )}
-              </p>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={handleGenerateWithAI}
-                disabled={isGenerating || (!form.getValues('website_content') && !form.getValues('contact_website'))}
-                className="flex items-center gap-2"
-              >
-                {isGenerating ? (
-                  <>
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-900"></div>
-                    Generating...
-                  </>
-                ) : (
-                  <>
-                    <Wand2 className="h-4 w-4" />
-                    {isGenerationComplete ? (
-                      <>
-                        <Sparkles className="h-4 w-4" />
-                        Regenerate with AI
-                      </>
-                    ) : (
-                      "Generate with AI"
-                    )}
-                  </>
-                )}
-              </Button>
-            </div>
+            <p className="text-sm text-gray-600 mb-4">
+              Describe what your organization does and offers
+            </p>
             
             <div className="space-y-4">
               <FormField
@@ -817,7 +621,7 @@ const GeneralSettingsContent = () => {
                         className="min-h-24"
                         {...field}
                         value={field.value || ""}
-                        disabled={isGenerating || isSubmitting || isSaving}
+                        disabled={isSubmitting || isSaving}
                       />
                     </FormControl>
                     <FormMessage />
@@ -837,7 +641,7 @@ const GeneralSettingsContent = () => {
                         className="min-h-24"
                         {...field}
                         value={field.value || ""}
-                        disabled={isGenerating || isSubmitting || isSaving}
+                        disabled={isSubmitting || isSaving}
                       />
                     </FormControl>
                     <FormMessage />
@@ -869,7 +673,7 @@ const GeneralSettingsContent = () => {
                       className="min-h-20"
                       {...field}
                       value={field.value || ""}
-                      disabled={isGenerating || isSubmitting || isSaving}
+                      disabled={isSubmitting || isSaving}
                     />
                   </FormControl>
                   <FormMessage />
@@ -881,15 +685,7 @@ const GeneralSettingsContent = () => {
         </form>
       </Form>
 
-      {/* Add dialog */}
-      <AddKnowledgeItemDialog
-        open={showAddLinkDialog}
-        onOpenChange={setShowAddLinkDialog}
-        defaultUrl={form.getValues('contact_website')}
-        defaultType="link"
-        onSuccess={handleAddLinkSuccess}
-        organizationLevel={true}
-      />
+
     </SettingsContentWrapper>
   );
 };
