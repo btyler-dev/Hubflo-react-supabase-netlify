@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
-import { Upload, Building, Image, Settings, Brain, Info, Phone, Link as LinkIcon, Palette, Wand2, Globe, CheckCircle2, ChevronDown, ChevronUp, Sparkles } from "lucide-react";
+import { Upload, Building, Image, Settings, Brain, Info, Phone, Link as LinkIcon, Palette, Wand2, Globe, CheckCircle2, ChevronDown, ChevronUp, Sparkles, Database } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -77,6 +77,7 @@ const GeneralSettingsContent = () => {
   const [showWebsiteContent, setShowWebsiteContent] = useState(false);
   const [initialFormValues, setInitialFormValues] = useState<FormValues | null>(null);
   const [showAddLinkDialog, setShowAddLinkDialog] = useState(false);
+  const [isFetchingBrand, setIsFetchingBrand] = useState(false);
 
   // Fetch organization-level link knowledge items to check if website URL already exists
   const { items: linkItems } = useKnowledgeItems("link", null);
@@ -478,6 +479,97 @@ const GeneralSettingsContent = () => {
     }
   };
 
+  // Brand Fetch function to get brand data
+  const fetchBrandData = async () => {
+    const websiteUrl = form.getValues("contact_website");
+    
+    if (!websiteUrl) {
+      toast({
+        variant: "destructive",
+        title: "Website URL Required",
+        description: "Please enter a valid website URL to fetch brand data.",
+      });
+      return;
+    }
+
+    if (!organization?.id) {
+      toast({
+        variant: "destructive",
+        title: "Organization Required",
+        description: "No organization found. Please ensure you're logged in.",
+      });
+      return;
+    }
+
+    setIsFetchingBrand(true);
+
+    try {
+      console.log("Calling Brand Fetch with:", {
+        organizationId: organization.id,
+        websiteUrl: websiteUrl
+      });
+
+      const { data, error } = await supabase.functions.invoke('generate-organization-profile', {
+        body: {
+          organizationId: organization.id,
+          websiteUrl: websiteUrl
+        }
+      });
+
+      if (error) {
+        console.error("Error from Brand Fetch:", error);
+        throw error;
+      }
+
+      console.log("Response from Brand Fetch:", data);
+
+      if (data && data.success) {
+        toast({
+          title: "Brand data updated successfully!",
+          description: `Updated ${data.updated_fields?.length || 0} fields: ${data.updated_fields?.join(', ') || 'none'}`,
+        });
+
+        // Refresh the profile to show updated data
+        await refreshProfile();
+        
+        // Refresh form with updated organization data
+        if (organization) {
+          const contactInfo = organization.contact_info as { email?: string; phone?: string; website?: string } | null;
+          
+          const formValues = {
+            name: organization.name || "",
+            industry_id: organization.industry_id || "",
+            brand_color: organization.brand_color || "#3B82F6",
+            business_overview: organization.business_overview || "",
+            services_overview: organization.services_overview || "",
+            legal_disclaimer: organization.legal_disclaimer || "",
+            contact_email: contactInfo?.email || "",
+            contact_phone: contactInfo?.phone || "",
+            contact_website: organization.website || "",
+            tone_of_voice: organization.tone_of_voice || "Professional",
+            response_length: organization.response_length || "Balanced",
+            general_instructions: organization.general_instructions || "",
+            general_restrictions: organization.general_restrictions || "",
+            website_content: organization.website_content || "",
+          };
+
+          form.reset(formValues);
+        }
+      } else {
+        throw new Error(data?.error || "No data returned from Brand Fetch");
+      }
+    } catch (error: any) {
+      console.error("Error fetching brand data:", error);
+      toast({
+        variant: "destructive",
+        title: "Failed to fetch brand data",
+        description: error.message || "An unexpected error occurred.",
+      });
+    } finally {
+      setIsFetchingBrand(false);
+    }
+  };
+
   if (isLoading) {
     return (
       <SettingsContentWrapper
@@ -586,20 +678,47 @@ const GeneralSettingsContent = () => {
                 </FormItem>
               )}
             />
-            {/* Show button only if website URL exists and no existing knowledge item for that URL */}
-            {websiteUrl && !hasExistingWebsiteItem && (
-              <div className="flex justify-center">
-                <Button
-                  type="button"
-                  onClick={handleExtractContent}
-                  disabled={isSubmitting || isSaving}
-                  className="w-full flex items-center gap-2"
-                >
-                  <span className="flex items-center gap-2">
-                    <Brain className="h-4 w-4" />
-                    Extract content to train my agents
-                  </span>
-                </Button>
+            {/* Show buttons only if website URL exists */}
+            {websiteUrl && (
+              <div className="space-y-3">
+                <div className="flex gap-3">
+                  {!hasExistingWebsiteItem && (
+                    <Button
+                      type="button"
+                      onClick={handleExtractContent}
+                      disabled={isSubmitting || isSaving}
+                      className="flex-1 flex items-center gap-2 bg-indigo-50 text-indigo-600 hover:bg-indigo-100"
+                    >
+                      <Brain className="h-4 w-4" />
+                      Extract content to train my agents
+                    </Button>
+                  )}
+                  
+                  <Button
+                    type="button"
+                    onClick={fetchBrandData}
+                    disabled={isFetchingBrand || isSubmitting || isSaving}
+                    className="flex-1 flex items-center gap-2 bg-green-50 text-green-600 hover:bg-green-100"
+                  >
+                    {isFetchingBrand ? (
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-green-600"></div>
+                    ) : (
+                      <Database className="h-4 w-4" />
+                    )}
+                    {isFetchingBrand ? "Fetching..." : "Fetch Brand Data"}
+                  </Button>
+                </div>
+                
+                <div className="space-y-1">
+                  {!hasExistingWebsiteItem && (
+                    <p className="text-sm text-muted-foreground">
+                      <strong>Extract content:</strong> Crawls your website to extract content for AI training.
+                    </p>
+                  )}
+                  <p className="text-sm text-muted-foreground">
+                    <strong>Fetch Brand Data:</strong> Gets brand information (logo, colors, employee count, location) from Brand Fetch API.
+                  </p>
+                </div>
               </div>
             )}
             
