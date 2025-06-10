@@ -231,6 +231,64 @@ serve(async (req) => {
             return acc;
           }, {}) : {};
 
+          // Create flattened form fields for Zapier (human-readable field names as keys)
+          const flattenedFormFields = {};
+          if (formFieldValues) {
+            formFieldValues.forEach(item => {
+              if (item.field && item.field.title && item.value) {
+                let fieldTitle = item.field.title;
+                let counter = 1;
+                let finalTitle = fieldTitle;
+                
+                // Handle duplicate field titles by adding numbers
+                while (flattenedFormFields.hasOwnProperty(finalTitle)) {
+                  counter++;
+                  finalTitle = `${fieldTitle} (${counter})`;
+                }
+                
+                flattenedFormFields[finalTitle] = item.value;
+              }
+            });
+          }
+
+          // Create flattened pre-session fields for Zapier
+          const flattenedPreSessionFields = {};
+          Object.entries(resolvedPreSessionFields).forEach(([title, value]) => {
+            if (value) {
+              let counter = 1;
+              let finalTitle = title;
+              
+              // Handle duplicate titles by adding numbers
+              while (flattenedPreSessionFields.hasOwnProperty(finalTitle)) {
+                counter++;
+                finalTitle = `${title} (${counter})`;
+              }
+              
+              flattenedPreSessionFields[finalTitle] = value;
+            }
+          });
+
+          // Create flattened discovered values for Zapier
+          const flattenedDiscoveredValues = {};
+          if (discoveredValues) {
+            discoveredValues.forEach(item => {
+              if (item.key_name && item.value) {
+                // Convert snake_case to Title Case for discovered values
+                const title = item.key_name.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                let counter = 1;
+                let finalTitle = title;
+                
+                // Handle duplicate titles by adding numbers
+                while (flattenedDiscoveredValues.hasOwnProperty(finalTitle)) {
+                  counter++;
+                  finalTitle = `${title} (${counter})`;
+                }
+                
+                flattenedDiscoveredValues[finalTitle] = item.value;
+              }
+            });
+          }
+
           // Build the webhook-compatible payload with flattened structure for Zapier
           return {
             // Required by Zapier - ID at top level
@@ -271,7 +329,12 @@ serve(async (req) => {
             
             // Form fields and discovered values (kept as objects for structured data)
             form_fields: formattedFieldValues,
-            discovered_values: formattedDiscoveredValues
+            discovered_values: formattedDiscoveredValues,
+            
+            // FLATTENED FIELDS FOR ZAPIER - Human-readable field names as direct properties
+            ...flattenedFormFields,
+            ...flattenedPreSessionFields,
+            ...flattenedDiscoveredValues
           };
         } catch (error) {
           console.error(`Error processing conversation ${conversation.id}:`, error);
