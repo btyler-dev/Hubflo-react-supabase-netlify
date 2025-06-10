@@ -21,6 +21,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { industryService } from "@/services/industryService";
 import { onboardingService } from "@/services/onboardingService";
 import { welcomeFormService } from "@/services/welcomeFormService";
+import { brandService } from "@/services/brandService";
 import { useAuth } from "@/contexts/AuthContext";
 
 interface ConversationStep {
@@ -129,6 +130,9 @@ export function ModernOnboardingFlow() {
   const [textSubmitting, setTextSubmitting] = useState(false);
   const [brandingSubmitting, setBrandingSubmitting] = useState(false);
   const [aiPitchSubmitting, setAiPitchSubmitting] = useState(false);
+  
+  // Organization setup states for website step
+  const [isSettingUpOrganization, setIsSettingUpOrganization] = useState(false);
 
   // Error state management for better UX
   const [errorStates, setErrorStates] = useState<Record<string, string | null>>({});
@@ -208,9 +212,51 @@ export function ModernOnboardingFlow() {
     setSubmissionStates(prev => ({ ...prev, [stepId]: true }));
 
     try {
+      // First save the text data
       const newResponses = { ...responses, [stepId]: textValue };
       setResponses(newResponses);
       await saveStepData(stepId, textValue, newResponses);
+      
+      // If this is the website step, trigger organization setup
+      if (stepId === "website" && textValue && organization?.id) {
+        console.log("Website step completed, starting organization setup...");
+        setIsSettingUpOrganization(true);
+        
+        try {
+          // Update organization website field first
+          const { error: updateError } = await supabase
+            .from("organizations")
+            .update({ website: textValue })
+            .eq("id", organization.id);
+
+          if (updateError) {
+            console.error("Error updating organization website:", updateError);
+            throw new Error("Failed to save website URL");
+          }
+
+          // Refresh profile to get updated organization
+          await refreshProfile();
+          
+          // Now call brand fetch service
+          console.log("Calling brand fetch for organization setup...");
+          const result = await brandService.fetchBrandData(organization.id);
+          
+          if (result.success) {
+            console.log("Organization setup completed successfully");
+            // We'll show a success message but continue the flow
+          } else {
+            console.warn("Brand fetch failed, but continuing onboarding:", result.error);
+            // Don't fail the onboarding if brand fetch fails - it's optional enhancement
+          }
+        } catch (error) {
+          console.error("Organization setup failed:", error);
+          // Don't fail the onboarding, just log the error
+          showError("We couldn't automatically set up your organization, but that's okay! You can continue with onboarding.", stepId);
+        } finally {
+          setIsSettingUpOrganization(false);
+        }
+      }
+      
       return true;
     } catch (error) {
       console.error("Text submission failed:", error);
@@ -331,7 +377,7 @@ export function ModernOnboardingFlow() {
       case "welcome":
         return "Saving your information...";
       case "website":
-        return "Analyzing your website...";
+        return isSettingUpOrganization ? "Setting up your organization..." : "Analyzing your website...";
       case "branding":
         return "Uploading your brand assets...";
       case "ai_pitch":
@@ -344,7 +390,7 @@ export function ModernOnboardingFlow() {
   const isStepLoading = (stepId: string) => {
     const stepSpecificLoadingStates: Record<string, boolean> = {
       welcome: welcomeSubmitting,
-      website: textSubmitting,
+      website: textSubmitting || isSettingUpOrganization,
       branding: brandingSubmitting,
       ai_pitch: aiPitchSubmitting,
     };
