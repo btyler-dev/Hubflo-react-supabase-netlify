@@ -21,7 +21,7 @@ const ZapierIntegrationCard = ({
 }: ZapierIntegrationCardProps) => {
   const [apiKey, setApiKey] = useState<string>("");
   const [apiKeyPrefix, setApiKeyPrefix] = useState<string>("");
-  const [hasApiKey, setHasApiKey] = useState(false);
+  const [hasApiKey, setHasApiKey] = useState<boolean>(false);
   const [copied, setCopied] = useState(false);
   const [showFullKey, setShowFullKey] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -29,6 +29,9 @@ const ZapierIntegrationCard = ({
   const [isCopying, setIsCopying] = useState(false);
   const { organization } = useAuth();
   const { toast } = useToast();
+
+  // Key for localStorage to temporarily store the API key
+  const getStorageKey = () => organization?.id ? `zapier_api_key_${organization.id}` : null;
 
   useEffect(() => {
     if (organization?.id) {
@@ -41,6 +44,10 @@ const ZapierIntegrationCard = ({
     
     setIsLoading(true);
     try {
+      // First check if we have a stored key in localStorage
+      const storageKey = getStorageKey();
+      const storedKey = storageKey ? localStorage.getItem(storageKey) : null;
+      
       const { data, error } = await supabase
         .rpc('get_organization_api_keys', { org_id: organization.id });
       
@@ -54,6 +61,11 @@ const ZapierIntegrationCard = ({
         if (activeKey) {
           setApiKeyPrefix(activeKey.key_prefix);
           setHasApiKey(true);
+          
+          // If we have a stored key that matches the prefix, use it
+          if (storedKey && storedKey.startsWith(activeKey.key_prefix.replace('...', ''))) {
+            setApiKey(storedKey);
+          }
         }
       }
     } catch (error) {
@@ -91,9 +103,15 @@ const ZapierIntegrationCard = ({
         setHasApiKey(true);
         setShowFullKey(true); // Show the full key when freshly generated
         
+        // Store the key temporarily in localStorage for convenience
+        const storageKey = getStorageKey();
+        if (storageKey) {
+          localStorage.setItem(storageKey, newKey.api_key);
+        }
+        
         toast({
           title: "API key generated!",
-          description: "Copy this key now - you can access it anytime from this page.",
+          description: "Copy this key now - it will remain accessible from this page until you regenerate it.",
         });
       }
     } catch (error) {
@@ -115,55 +133,28 @@ const ZapierIntegrationCard = ({
       return;
     }
     
-    await generateApiKey();
-  };
-
-  const fetchFullApiKey = async () => {
-    if (!organization?.id || !apiKeyPrefix) return null;
-    
-    setIsCopying(true);
-    try {
-      const { data, error } = await supabase
-        .rpc('get_organization_api_keys', { org_id: organization.id });
-      
-      if (error) {
-        console.error('Error fetching API key:', error);
-        return null;
-      }
-
-      if (data && data.length > 0) {
-        const activeKey = data.find((key: any) => key.is_active && key.key_prefix === apiKeyPrefix);
-        return activeKey?.full_key || null;
-      }
-      return null;
-    } catch (error) {
-      console.error('Error fetching API key:', error);
-      return null;
-    } finally {
-      setIsCopying(false);
+    // Clear the old stored key
+    const storageKey = getStorageKey();
+    if (storageKey) {
+      localStorage.removeItem(storageKey);
     }
+    
+    await generateApiKey();
   };
 
   const handleCopyApiKey = async () => {
     try {
-      let keyToCopy = apiKey;
-      
-      // If we don't have the full key in state, fetch it
-      if (!keyToCopy && apiKeyPrefix) {
-        setIsCopying(true);
-        // For now, we'll show the prefix and a message that they need to regenerate
-        // In a real implementation, you might want to store the full key differently
+      if (!apiKey) {
         toast({
           variant: "destructive",
           title: "Key not available",
-          description: "For security, the full key is only shown once. Please regenerate to copy.",
+          description: "For security, the full key is only accessible after generation. Please regenerate to copy.",
         });
         return;
       }
       
-      if (!keyToCopy) return;
-      
-      await navigator.clipboard.writeText(keyToCopy);
+      setIsCopying(true);
+      await navigator.clipboard.writeText(apiKey);
       setCopied(true);
       toast({
         title: "API Key copied!",
@@ -198,6 +189,30 @@ const ZapierIntegrationCard = ({
       return apiKeyPrefix + "••••••••••••••••••••••••••••••••••••••••••••";
     }
     return "";
+  };
+
+  const getStatusMessage = () => {
+    if (hasApiKey && apiKey) {
+      return (
+        <p className="text-green-600 flex items-center gap-1">
+          <Check className="h-3 w-3" />
+          API key is ready for use in Zapier.
+        </p>
+      );
+    }
+    if (hasApiKey && !apiKey) {
+      return (
+        <p className="text-amber-600 flex items-start gap-1">
+          <span className="text-amber-500 text-xs mt-0.5">⚠</span>
+          <span>API key exists but is not accessible. For security, the full key is only shown after generation. Click "Regenerate Key" to copy it.</span>
+        </p>
+      );
+    }
+    return (
+      <p className="text-muted-foreground">
+        No API key generated yet. Create one to start using Zapier integrations.
+      </p>
+    );
   };
 
   if (isLoading) {
@@ -320,20 +335,7 @@ const ZapierIntegrationCard = ({
               
               {/* Status messages */}
               <div className="text-xs">
-                {apiKey ? (
-                  <p className="text-green-600">
-                    ✓ Key is ready to copy. Use this key in your Zapier integrations.
-                  </p>
-                ) : (
-                  <div className="space-y-1">
-                    <p className="text-blue-600">
-                      ✓ Your API key is active and working.
-                    </p>
-                    <p className="text-muted-foreground">
-                      Copy the key above to use in Zapier. If you need a fresh key, regenerate it.
-                    </p>
-                  </div>
-                )}
+                {getStatusMessage()}
               </div>
             </div>
           )}
