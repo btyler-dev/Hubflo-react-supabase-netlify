@@ -494,6 +494,7 @@ export interface Database {
           knowledge_items_count: number
           files_count: number
           storage_usage_mb: number
+          employees_count: number | null
         }
         Insert: {
           banner_url?: string | null
@@ -527,6 +528,7 @@ export interface Database {
           knowledge_items_count?: number
           files_count?: number
           storage_usage_mb?: number
+          employees_count?: number | null
         }
         Update: {
           banner_url?: string | null
@@ -560,6 +562,7 @@ export interface Database {
           knowledge_items_count?: number
           files_count?: number
           storage_usage_mb?: number
+          employees_count?: number | null
         }
         Relationships: [
           {

@@ -9,7 +9,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Globe, Sparkles } from "lucide-react";
+import { Globe, Sparkles, Database } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
 import { useAutoSave } from "@/hooks/useAutoSave";
@@ -28,6 +28,7 @@ type FormValues = z.infer<typeof websiteSchema>;
 const WebsiteSettings = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isFetchingBrand, setIsFetchingBrand] = useState(false);
   const [showLoader, setShowLoader] = useState(false);
   const { organization, refreshProfile } = useAuth();
   const { toast } = useToast();
@@ -304,6 +305,73 @@ const WebsiteSettings = () => {
     }
   };
 
+  // Brand Fetch function to get brand data
+  const fetchBrandData = async () => {
+    const websiteUrl = form.getValues("website");
+    
+    if (!websiteUrl) {
+      toast({
+        variant: "destructive",
+        title: "Website URL Required",
+        description: "Please enter a valid website URL to fetch brand data.",
+      });
+      return;
+    }
+
+    if (!organization?.id) {
+      toast({
+        variant: "destructive",
+        title: "Organization Required",
+        description: "No organization found. Please ensure you're logged in.",
+      });
+      return;
+    }
+
+    setIsFetchingBrand(true);
+
+    try {
+      console.log("Calling Brand Fetch with:", {
+        organizationId: organization.id,
+        websiteUrl: websiteUrl
+      });
+
+      const { data, error } = await supabase.functions.invoke('generate-organization-profile', {
+        body: {
+          organizationId: organization.id,
+          websiteUrl: websiteUrl
+        }
+      });
+
+      if (error) {
+        console.error("Error from Brand Fetch:", error);
+        throw error;
+      }
+
+      console.log("Response from Brand Fetch:", data);
+
+      if (data && data.success) {
+        toast({
+          title: "Brand data updated successfully!",
+          description: `Updated ${data.updated_fields?.length || 0} fields: ${data.updated_fields?.join(', ') || 'none'}`,
+        });
+
+        // Refresh the profile to show updated data
+        await refreshProfile();
+      } else {
+        throw new Error(data?.error || "No data returned from Brand Fetch");
+      }
+    } catch (error: any) {
+      console.error("Error fetching brand data:", error);
+      toast({
+        variant: "destructive",
+        title: "Failed to fetch brand data",
+        description: error.message || "An unexpected error occurred.",
+      });
+    } finally {
+      setIsFetchingBrand(false);
+    }
+  };
+
   const handleGenerationComplete = () => {
     setShowLoader(false);
     
@@ -351,28 +419,51 @@ const WebsiteSettings = () => {
                 )}
               />
               
-              <div className="mt-4">
-                <Button
-                  type="button"
-                  onClick={generateSettingsWithAI}
-                  disabled={isGenerating || !form.getValues("website") || isLoading || isSaving}
-                  className="flex items-center gap-2 bg-indigo-50 text-indigo-600 hover:bg-indigo-100 px-4 py-2 rounded-md font-medium text-sm"
-                >
-                  {isGenerating ? (
-                    <Spinner className="h-4 w-4" />
-                  ) : (
-                    <Sparkles className="h-4 w-4" />
-                  )}
-                  {isGenerating ? "Generating..." : "Generate Settings with AI"}
-                </Button>
+              <div className="mt-4 space-y-3">
+                <div className="flex gap-3">
+                  <Button
+                    type="button"
+                    onClick={generateSettingsWithAI}
+                    disabled={isGenerating || !form.getValues("website") || isLoading || isSaving || isFetchingBrand}
+                    className="flex items-center gap-2 bg-indigo-50 text-indigo-600 hover:bg-indigo-100 px-4 py-2 rounded-md font-medium text-sm"
+                  >
+                    {isGenerating ? (
+                      <Spinner className="h-4 w-4" />
+                    ) : (
+                      <Sparkles className="h-4 w-4" />
+                    )}
+                    {isGenerating ? "Generating..." : "Generate Settings with AI"}
+                  </Button>
+                  
+                  <Button
+                    type="button"
+                    onClick={fetchBrandData}
+                    disabled={isFetchingBrand || !form.getValues("website") || isLoading || isSaving || isGenerating}
+                    className="flex items-center gap-2 bg-green-50 text-green-600 hover:bg-green-100 px-4 py-2 rounded-md font-medium text-sm"
+                  >
+                    {isFetchingBrand ? (
+                      <Spinner className="h-4 w-4" />
+                    ) : (
+                      <Database className="h-4 w-4" />
+                    )}
+                    {isFetchingBrand ? "Fetching..." : "Fetch Brand Data"}
+                  </Button>
+                </div>
+                
                 {!form.getValues("website") && (
-                  <p className="text-sm text-muted-foreground mt-1">
-                    Enter a website URL to enable AI generation
+                  <p className="text-sm text-muted-foreground">
+                    Enter a website URL to enable brand data fetching and AI generation
                   </p>
                 )}
-                <p className="text-sm text-muted-foreground mt-1">
-                  This will crawl your website, extract content, and generate AI settings automatically.
-                </p>
+                
+                <div className="space-y-1">
+                  <p className="text-sm text-muted-foreground">
+                    <strong>Generate Settings with AI:</strong> Crawls your website, extracts content, and generates AI settings automatically.
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    <strong>Fetch Brand Data:</strong> Gets brand information (logo, colors, employee count, location) from Brand Fetch API.
+                  </p>
+                </div>
               </div>
               
               <FormField
