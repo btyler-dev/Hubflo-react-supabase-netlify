@@ -392,7 +392,7 @@ const WebsiteTrainingModal = ({
               <Button
                 type="submit"
                 disabled={isLoading || isCrawling}
-                className="w-full"
+                className="w-full bg-brand-yellow hover:bg-yellow-400 text-black"
               >
                 {isLoading || isCrawling ? "Training in progress..." : "🚀 Launch website training"}
               </Button>

@@ -356,7 +356,7 @@ const Home = () => {
               }}
             />
 
-            <div className="text-center relative z-10">
+            <div className="text-center relative z-10 pt-20">
               <h1 className="text-[32px] font-bold mb-4 sm:mb-8 tracking-tight">
                 Welcome to your{" "}
                 <span className="bg-clip-text text-transparent bg-gradient-to-r from-yellow-500 to-amber-500">
@@ -370,7 +370,7 @@ const Home = () => {
                   <Button
                     onClick={openWebsiteTrainingModal}
                     size="lg"
-                    className="bg-[rgb(6,5,32)] hover:bg-[rgb(6,5,32)]/90 text-white border-0"
+                    className="bg-brand-yellow hover:bg-yellow-400 text-black border-0"
                   >
                     <GraduationCap className="mr-2 h-4 w-4" />
                     <span className="text-base">Train agents with my website</span>
@@ -382,7 +382,7 @@ const Home = () => {
                   <Button
                     onClick={openAgentCreationModal}
                     size="lg"
-                    className="bg-[rgb(6,5,32)] hover:bg-[rgb(6,5,32)]/90 text-white border-0"
+                    className="bg-brand-yellow hover:bg-yellow-400 text-black border-0"
                   >
                     <span className="text-base">Hire a new AI employee</span>
                   </Button>
