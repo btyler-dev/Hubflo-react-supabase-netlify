@@ -15,6 +15,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import { Spinner } from "@/components/ui/spinner";
 import { useCreateKnowledgeItem } from "@/hooks/knowledge/useKnowledgeItems";
+import { brandService } from "@/services/brandService";
 import { FirecrawlService } from "@/utils/FirecrawlService";
 import { FullScreenLoader } from "@/components/ui/full-screen-loader";
 
@@ -335,37 +336,25 @@ const WebsiteSettings = () => {
         websiteUrl: websiteUrl
       });
 
-      const { data, error } = await supabase.functions.invoke('generate-organization-profile', {
-        body: {
-          organizationId: organization.id,
-          websiteUrl: websiteUrl
-        }
-      });
+      const result = await brandService.fetchBrandData(organization.id);
 
-      if (error) {
-        console.error("Error from Brand Fetch:", error);
-        throw error;
-      }
-
-      console.log("Response from Brand Fetch:", data);
-
-      if (data && data.success) {
+      if (result.success) {
         toast({
           title: "Brand data updated successfully!",
-          description: `Updated ${data.updated_fields?.length || 0} fields: ${data.updated_fields?.join(', ') || 'none'}`,
+          description: `Updated ${result.data?.updated_fields?.length || 0} fields: ${result.data?.updated_fields?.join(', ') || 'none'}`,
         });
 
         // Refresh the profile to show updated data
         await refreshProfile();
       } else {
-        throw new Error(data?.error || "No data returned from Brand Fetch");
+        throw new Error(result.error || "No data returned from Brand Fetch");
       }
     } catch (error: any) {
       console.error("Error fetching brand data:", error);
       toast({
         variant: "destructive",
-        title: "Failed to fetch brand data",
-        description: error.message || "An unexpected error occurred.",
+        title: "🙈 Oh no! We were not able to fetch information from your website!",
+        description: "Try again or enter your organization information manually.",
       });
     } finally {
       setIsFetchingBrand(false);

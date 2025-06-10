@@ -1,7 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.38.4';
 import { fetchBrandData, extractOrganizationData } from './lib/branddev.ts';
 import { updateOrganizationWithBrandData, getOrganization } from './lib/organization-processor.ts';
+import { createSupabaseClient } from './lib/supabase-client.ts';
 // import openaiExtraction from "./lib/openai-extraction.ts"; // Commented out for now
 
 const corsHeaders = {
@@ -24,6 +24,20 @@ interface OrganizationProfileResponse {
   details?: string;
 }
 
+// Helper function to set ERROR status
+async function setErrorStatus(organizationId: string, errorMessage: string) {
+  try {
+    const supabase = createSupabaseClient();
+    await supabase
+      .from('organizations')
+      .update({ ai_information_fetch_status: "ERROR" })
+      .eq('id', organizationId);
+    console.log(`Set ERROR status for organization ${organizationId}: ${errorMessage}`);
+  } catch (error) {
+    console.error('Failed to set error status:', error);
+  }
+}
+
 serve(async (req) => {
   // Handle CORS preflight requests
   if (req.method === "OPTIONS") {
@@ -38,7 +52,7 @@ serve(async (req) => {
     
     if (!organizationId) {
       return new Response(
-        JSON.stringify({ error: 'Missing organizationId parameter' }),
+        JSON.stringify({ error: 'Organization ID is required' }),
         { 
           status: 400, 
           headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
@@ -51,6 +65,8 @@ serve(async (req) => {
     // Get organization to validate it exists and get the website
     const orgResult = await getOrganization(organizationId);
     if (!orgResult.success) {
+      console.error('Organization fetch failed:', orgResult.error);
+      await setErrorStatus(organizationId, orgResult.error);
       return new Response(
         JSON.stringify({ error: orgResult.error }),
         { 
@@ -60,12 +76,15 @@ serve(async (req) => {
       );
     }
 
-    const website = orgResult.data?.website;
+    const organization = orgResult.data;
+    const website = organization.website;
+    
     if (!website) {
-      // Set ERROR status for missing website
-      await setErrorStatus(organizationId, "No website URL found for organization");
+      const errorMsg = 'No website URL found for organization';
+      console.error(errorMsg);
+      await setErrorStatus(organizationId, errorMsg);
       return new Response(
-        JSON.stringify({ error: 'No website URL found for organization' }),
+        JSON.stringify({ error: errorMsg }),
         { 
           status: 400, 
           headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
@@ -73,7 +92,8 @@ serve(async (req) => {
       );
     }
 
-    console.log(`Fetching brand data for website: ${website}`);
+    console.log(`Processing organization: ${organization.name} (${organizationId})`);
+    console.log(`Website: ${website}`);
 
     // Fetch brand data from Brand.dev
     let brandFetchResult
@@ -111,27 +131,34 @@ serve(async (req) => {
 
     // Extract organization data from brand response
     const extractedData = extractOrganizationData(brandFetchResult.data)
+    console.log('Extracted brand data:', extractedData)
 
     // Update organization with the extracted brand data
     const updateResult = await updateOrganizationWithBrandData(organizationId, extractedData)
     
     if (!updateResult.success) {
+      console.error('Organization update failed:', updateResult.error)
+      await setErrorStatus(organizationId, updateResult.error)
       return new Response(
-        JSON.stringify({ error: updateResult.error }),
+        JSON.stringify({ 
+          error: 'Failed to update organization', 
+          details: updateResult.error 
+        }),
         { 
           status: 500, 
           headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
         }
-      );
+      )
     }
 
-    console.log('Organization updated successfully');
+    console.log('Organization profile updated successfully');
 
     return new Response(
       JSON.stringify({
         success: true,
-        message: 'Organization profile generated successfully',
-        extractedData: extractedData
+        message: 'Organization profile updated successfully',
+        updated_fields: updateResult.updated_fields,
+        data: updateResult.data
       }),
       { 
         status: 200, 
@@ -140,12 +167,22 @@ serve(async (req) => {
     );
 
   } catch (error) {
-    console.error('Error in generate-organization-profile function:', error);
+    console.error('Unexpected error:', error);
+    
+    // Try to extract organizationId from request if possible for error tracking
+    try {
+      const body = await req.json();
+      if (body?.organizationId) {
+        await setErrorStatus(body.organizationId, error.message || 'Unknown error');
+      }
+    } catch {
+      // Ignore if we can't parse the body
+    }
     
     return new Response(
-      JSON.stringify({
-        error: 'Internal server error',
-        details: error.message
+      JSON.stringify({ 
+        error: 'Internal server error', 
+        details: error.message 
       }),
       { 
         status: 500, 
@@ -154,34 +191,6 @@ serve(async (req) => {
     );
   }
 });
-
-// Helper function to set ERROR status
-async function setErrorStatus(organizationId: string, errorMessage: string) {
-  try {
-    const supabaseUrl = Deno.env.get('SUPABASE_URL');
-    const supabaseServiceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-    
-    if (!supabaseUrl || !supabaseServiceRoleKey) {
-      console.error("Missing Supabase environment variables for error status update");
-      return;
-    }
-
-    const supabase = createClient(supabaseUrl, supabaseServiceRoleKey);
-    
-    const { error } = await supabase
-      .from('organizations')
-      .update({ ai_information_fetch_status: "ERROR" })
-      .eq('id', organizationId);
-
-    if (error) {
-      console.error("Error updating fetch status to ERROR:", error);
-    } else {
-      console.log(`AI information fetch status updated to ERROR: ${errorMessage}`);
-    }
-  } catch (error) {
-    console.error("Error in setErrorStatus:", error);
-  }
-}
 
 /* 
 COMMENTED OUT - ORIGINAL OPENAI INTEGRATION CODE

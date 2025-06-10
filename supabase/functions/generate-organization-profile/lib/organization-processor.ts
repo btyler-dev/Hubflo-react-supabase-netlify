@@ -1,8 +1,8 @@
 // Organization data processor module
 // Handles updating organization data in the database
 
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.38.4';
 import { ExtractedBrandData } from './branddev.ts';
+import { createSupabaseClient } from './supabase-client.ts';
 
 export interface ProcessorResponse {
   success: boolean;
@@ -22,17 +22,7 @@ export async function updateOrganizationWithBrandData(
   
   try {
     // Create Supabase client
-    const supabaseUrl = Deno.env.get('SUPABASE_URL');
-    const supabaseServiceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-    
-    if (!supabaseUrl || !supabaseServiceRoleKey) {
-      console.error("Missing Supabase environment variables");
-      // Set ERROR status for missing configuration
-      await updateFetchStatus(organizationId, "ERROR");
-      return { success: false, error: "Missing Supabase configuration" };
-    }
-
-    const supabase = createClient(supabaseUrl, supabaseServiceRoleKey);
+    const supabase = createSupabaseClient();
 
     // First get the current organization data to merge contact_info
     const { data: currentOrg, error: fetchError } = await supabase
@@ -101,15 +91,7 @@ export async function updateOrganizationWithBrandData(
 // Helper function to update fetch status
 async function updateFetchStatus(organizationId: string, status: "SUCCESS" | "ERROR") {
   try {
-    const supabaseUrl = Deno.env.get('SUPABASE_URL');
-    const supabaseServiceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-    
-    if (!supabaseUrl || !supabaseServiceRoleKey) {
-      console.error("Missing Supabase environment variables for status update");
-      return;
-    }
-
-    const supabase = createClient(supabaseUrl, supabaseServiceRoleKey);
+    const supabase = createSupabaseClient();
     
     const { error } = await supabase
       .from('organizations')
@@ -133,15 +115,7 @@ export async function getOrganization(organizationId: string) {
   console.log(`Fetching organization ${organizationId}`);
   
   try {
-    const supabaseUrl = Deno.env.get('SUPABASE_URL');
-    const supabaseServiceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-    
-    if (!supabaseUrl || !supabaseServiceRoleKey) {
-      console.error("Missing Supabase environment variables");
-      return { success: false, error: "Missing Supabase configuration" };
-    }
-
-    const supabase = createClient(supabaseUrl, supabaseServiceRoleKey);
+    const supabase = createSupabaseClient();
 
     const { data, error } = await supabase
       .from('organizations')

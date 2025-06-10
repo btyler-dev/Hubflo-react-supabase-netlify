@@ -20,6 +20,7 @@ import { useAutoSave } from "@/hooks/useAutoSave";
 import { FirecrawlService } from "@/utils/FirecrawlService";
 import { Switch } from "@/components/ui/switch";
 import { industryService } from "@/services/industryService";
+import { brandService } from "@/services/brandService";
 import AddKnowledgeItemDialog from "@/components/knowledge/AddKnowledgeItemDialog";
 import { useKnowledgeItems } from "@/hooks/knowledge/useKnowledgeItems";
 import SettingsContentWrapper, { SettingsBlock } from "./SettingsContentWrapper";
@@ -141,35 +142,38 @@ const GeneralSettingsContent = () => {
     return () => subscription.unsubscribe();
   }, [form, setDirty, initialFormValues]);
 
+  // Helper function to reset form with organization data
+  const resetFormWithOrganizationData = (orgData: any) => {
+    const contactInfo = orgData.contact_info as { email?: string; phone?: string; website?: string } | null;
+    
+    const formValues = {
+      name: orgData.name || "",
+      industry_id: orgData.industry_id || "",
+      brand_color: orgData.brand_color || "#3B82F6",
+      business_overview: orgData.business_overview || "",
+      services_overview: orgData.services_overview || "",
+      legal_disclaimer: orgData.legal_disclaimer || "",
+      contact_email: contactInfo?.email || "",
+      contact_phone: contactInfo?.phone || "",
+      contact_website: orgData.website || "",
+      tone_of_voice: orgData.tone_of_voice || "Professional",
+      response_length: orgData.response_length || "Balanced",
+      general_instructions: orgData.general_instructions || "",
+      general_restrictions: orgData.general_restrictions || "",
+      website_content: orgData.website_content || "",
+    };
+
+    // Set initial form values and reset form with new values
+    setInitialFormValues(formValues);
+    form.reset(formValues);
+    
+    return formValues;
+  };
+
   // Load form data when organization changes
   useEffect(() => {
     if (organization) {
-      const contactInfo = organization.contact_info as { email?: string; phone?: string; website?: string } | null;
-      // const hubfloApiKey = (organization as any)?.hubflo_api_key || "";
-      
-      const formValues = {
-        name: organization.name || "",
-        industry_id: organization.industry_id || "",
-        // hubflo_api_key: hubfloApiKey,
-        brand_color: organization.brand_color || "#3B82F6",
-        business_overview: organization.business_overview || "",
-        services_overview: organization.services_overview || "",
-        legal_disclaimer: organization.legal_disclaimer || "",
-        contact_email: contactInfo?.email || "",
-        contact_phone: contactInfo?.phone || "",
-        contact_website: organization.website || "",
-        tone_of_voice: organization.tone_of_voice || "Professional",
-        response_length: organization.response_length || "Balanced",
-        general_instructions: organization.general_instructions || "",
-        general_restrictions: organization.general_restrictions || "",
-        website_content: organization.website_content || "",
-      };
-
-      // Set initial form values
-      setInitialFormValues(formValues);
-      
-      // Reset form with new values
-      form.reset(formValues);
+      resetFormWithOrganizationData(organization);
       setIsLoading(false);
     } else {
       console.log("Waiting for organization data...");
@@ -509,20 +513,9 @@ const GeneralSettingsContent = () => {
         websiteUrl: websiteUrl
       });
 
-      const { data, error } = await supabase.functions.invoke('generate-organization-profile', {
-        body: {
-          organizationId: organization.id
-        }
-      });
+      const result = await brandService.fetchBrandData(organization.id);
 
-      if (error) {
-        console.error("Error from Brand Fetch:", error);
-        throw error;
-      }
-
-      console.log("Response from Brand Fetch:", data);
-
-      if (data && data.success) {
+      if (result.success) {
         toast({
           title: "Brand data updated successfully!",
           description: `Information automatically populated from your website.`,
@@ -539,30 +532,10 @@ const GeneralSettingsContent = () => {
           .single();
 
         if (!orgError && updatedOrg) {
-          const contactInfo = updatedOrg.contact_info as { email?: string; phone?: string; website?: string } | null;
-          
-          const formValues = {
-            name: updatedOrg.name || "",
-            industry_id: updatedOrg.industry_id || "",
-            brand_color: updatedOrg.brand_color || "#3B82F6",
-            business_overview: updatedOrg.business_overview || "",
-            services_overview: updatedOrg.services_overview || "",
-            legal_disclaimer: updatedOrg.legal_disclaimer || "",
-            contact_email: contactInfo?.email || "",
-            contact_phone: contactInfo?.phone || "",
-            contact_website: updatedOrg.website || "",
-            tone_of_voice: updatedOrg.tone_of_voice || "Professional",
-            response_length: updatedOrg.response_length || "Balanced",
-            general_instructions: updatedOrg.general_instructions || "",
-            general_restrictions: updatedOrg.general_restrictions || "",
-            website_content: updatedOrg.website_content || "",
-          };
-
-          form.reset(formValues);
-          setInitialFormValues(formValues);
+          resetFormWithOrganizationData(updatedOrg);
         }
       } else {
-        throw new Error(data?.error || "No data returned from Brand Fetch");
+        throw new Error(result.error || "No data returned from Brand Fetch");
       }
     } catch (error: any) {
       console.error("Error fetching brand data:", error);
