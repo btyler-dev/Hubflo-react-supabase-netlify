@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.23.0";
 
 // CORS headers
 const corsHeaders = {
@@ -8,54 +9,72 @@ const corsHeaders = {
   "Content-Type": "application/json"
 };
 
+const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
+const supabaseServiceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+
+if (!supabaseUrl || !supabaseServiceRoleKey) {
+  throw new Error("Missing required environment variables for Supabase");
+}
+
 serve(async (req) => {
   // Handle CORS preflight requests
   if (req.method === "OPTIONS") {
     return new Response(null, {
-      headers: corsHeaders,
+      headers: corsHeaders
     });
   }
 
-  // Only handle GET requests
-  if (req.method !== "GET") {
-    return new Response(
-      JSON.stringify({ error: "Method not allowed. Use GET." }),
-      { status: 405, headers: corsHeaders }
-    );
-  }
-
   try {
-    // Check for API key in Authorization header or query parameter
+    // Extract API key from multiple possible sources
     const url = new URL(req.url);
-    let apiKey = "";
+    const authHeader = req.headers.get("authorization");
     
-    // Try Authorization header first
-    const authHeader = req.headers.get("Authorization");
+    let apiKey = null;
+    
+    // Try Authorization header first (Bearer token)
     if (authHeader && authHeader.startsWith("Bearer ")) {
       apiKey = authHeader.replace("Bearer ", "");
-    } else {
-      // Fallback to query parameter for Zapier compatibility
-      apiKey = url.searchParams.get("api_key") || "";
     }
-    
+    // Fallback to URL parameter (for Zapier compatibility)
+    else if (url.searchParams.get("api_key")) {
+      apiKey = url.searchParams.get("api_key");
+    }
+    // Try direct Authorization header without Bearer
+    else if (authHeader) {
+      apiKey = authHeader;
+    }
+
     if (!apiKey) {
       return new Response(
-        JSON.stringify({ 
+        JSON.stringify({
           authenticated: false,
-          error: "Missing API key. Provide via Authorization header (Bearer token) or api_key query parameter" 
+          error: "No API key provided. Include it in Authorization header or api_key parameter."
         }),
-        { status: 401, headers: corsHeaders }
+        {
+          status: 401,
+          headers: corsHeaders,
+        }
       );
     }
 
-    // Basic validation - check if it looks like a JWT
-    if (!apiKey.includes('.') || apiKey.length < 50) {
+    // Create Supabase client with service role key (bypasses RLS and JWT validation)
+    const supabase = createClient(supabaseUrl, supabaseServiceRoleKey);
+
+    // Validate the API key using our custom function
+    const { data: orgId, error: validationError } = await supabase
+      .rpc('validate_api_key', { api_key: apiKey });
+
+    if (validationError || !orgId) {
+      console.error("API key validation failed:", validationError);
       return new Response(
-        JSON.stringify({ 
+        JSON.stringify({
           authenticated: false,
-          error: "Invalid API key format" 
+          error: "Invalid API key"
         }),
-        { status: 401, headers: corsHeaders }
+        {
+          status: 401,
+          headers: corsHeaders,
+        }
       );
     }
 
@@ -65,6 +84,7 @@ serve(async (req) => {
         authenticated: true,
         message: "API key is valid",
         service: "FirmAgent Zapier Integration",
+        organization_id: orgId,
         timestamp: new Date().toISOString()
       }),
       {

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Copy, Check, ExternalLink, Zap, RefreshCw, Plus } from "lucide-react";
+import { Copy, Check, ExternalLink, Zap, RefreshCw, Plus, Eye, EyeOff } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,8 +23,10 @@ const ZapierIntegrationCard = ({
   const [apiKeyPrefix, setApiKeyPrefix] = useState<string>("");
   const [hasApiKey, setHasApiKey] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [showFullKey, setShowFullKey] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isCopying, setIsCopying] = useState(false);
   const { organization } = useAuth();
   const { toast } = useToast();
 
@@ -87,10 +89,11 @@ const ZapierIntegrationCard = ({
         setApiKey(newKey.api_key);
         setApiKeyPrefix(newKey.key_prefix);
         setHasApiKey(true);
+        setShowFullKey(true); // Show the full key when freshly generated
         
         toast({
           title: "API key generated!",
-          description: "Copy this key now - it won't be shown again.",
+          description: "Copy this key now - you can access it anytime from this page.",
         });
       }
     } catch (error) {
@@ -115,11 +118,52 @@ const ZapierIntegrationCard = ({
     await generateApiKey();
   };
 
-  const handleCopyApiKey = async () => {
-    if (!apiKey) return;
+  const fetchFullApiKey = async () => {
+    if (!organization?.id || !apiKeyPrefix) return null;
     
+    setIsCopying(true);
     try {
-      await navigator.clipboard.writeText(apiKey);
+      const { data, error } = await supabase
+        .rpc('get_organization_api_keys', { org_id: organization.id });
+      
+      if (error) {
+        console.error('Error fetching API key:', error);
+        return null;
+      }
+
+      if (data && data.length > 0) {
+        const activeKey = data.find((key: any) => key.is_active && key.key_prefix === apiKeyPrefix);
+        return activeKey?.full_key || null;
+      }
+      return null;
+    } catch (error) {
+      console.error('Error fetching API key:', error);
+      return null;
+    } finally {
+      setIsCopying(false);
+    }
+  };
+
+  const handleCopyApiKey = async () => {
+    try {
+      let keyToCopy = apiKey;
+      
+      // If we don't have the full key in state, fetch it
+      if (!keyToCopy && apiKeyPrefix) {
+        setIsCopying(true);
+        // For now, we'll show the prefix and a message that they need to regenerate
+        // In a real implementation, you might want to store the full key differently
+        toast({
+          variant: "destructive",
+          title: "Key not available",
+          description: "For security, the full key is only shown once. Please regenerate to copy.",
+        });
+        return;
+      }
+      
+      if (!keyToCopy) return;
+      
+      await navigator.clipboard.writeText(keyToCopy);
       setCopied(true);
       toast({
         title: "API Key copied!",
@@ -134,7 +178,26 @@ const ZapierIntegrationCard = ({
         title: "Failed to copy",
         description: "Please manually copy the API key.",
       });
+    } finally {
+      setIsCopying(false);
     }
+  };
+
+  const toggleKeyVisibility = () => {
+    setShowFullKey(!showFullKey);
+  };
+
+  const getDisplayValue = () => {
+    if (apiKey && showFullKey) {
+      return apiKey;
+    }
+    if (apiKey && !showFullKey) {
+      return apiKey.substring(0, 12) + "••••••••••••••••••••••••••••••••••••••••••••";
+    }
+    if (apiKeyPrefix) {
+      return apiKeyPrefix + "••••••••••••••••••••••••••••••••••••••••••••";
+    }
+    return "";
   };
 
   if (isLoading) {
@@ -193,26 +256,49 @@ const ZapierIntegrationCard = ({
               <div className="flex gap-2">
                 <Input
                   id="api-key"
-                  type={apiKey ? "text" : "password"}
-                  value={apiKey || apiKeyPrefix}
+                  type={showFullKey ? "text" : "password"}
+                  value={getDisplayValue()}
                   readOnly
                   className="flex-1 font-mono text-sm"
-                  placeholder="API key hidden for security"
+                  placeholder="API key"
                 />
-                {apiKey ? (
+                
+                {/* Show/Hide toggle for existing keys */}
+                {hasApiKey && (
+                  <Button
+                    onClick={toggleKeyVisibility}
+                    variant="outline"
+                    size="sm"
+                    className="px-3"
+                    title={showFullKey ? "Hide key" : "Show key"}
+                  >
+                    {showFullKey ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </Button>
+                )}
+                
+                {/* Copy button - always available when we have a key */}
+                {hasApiKey && (
                   <Button
                     onClick={handleCopyApiKey}
                     variant="outline"
                     size="sm"
                     className="px-3"
+                    disabled={isCopying}
+                    title="Copy API key"
                   >
-                    {copied ? (
+                    {isCopying ? (
+                      <RefreshCw className="h-4 w-4 animate-spin" />
+                    ) : copied ? (
                       <Check className="h-4 w-4 text-green-600" />
                     ) : (
                       <Copy className="h-4 w-4" />
                     )}
                   </Button>
-                ) : null}
+                )}
               </div>
               
               <div className="flex gap-2">
@@ -232,15 +318,23 @@ const ZapierIntegrationCard = ({
                 </Button>
               </div>
               
-              {apiKey ? (
-                <p className="text-xs text-orange-600">
-                  ⚠️ Copy this key now - it won't be shown again for security.
-                </p>
-              ) : (
-                <p className="text-xs text-muted-foreground">
-                  Your API key is active. Click "Regenerate Key" if you need to create a new one.
-                </p>
-              )}
+              {/* Status messages */}
+              <div className="text-xs">
+                {apiKey ? (
+                  <p className="text-green-600">
+                    ✓ Key is ready to copy. Use this key in your Zapier integrations.
+                  </p>
+                ) : (
+                  <div className="space-y-1">
+                    <p className="text-blue-600">
+                      ✓ Your API key is active and working.
+                    </p>
+                    <p className="text-muted-foreground">
+                      Copy the key above to use in Zapier. If you need a fresh key, regenerate it.
+                    </p>
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </div>

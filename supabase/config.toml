@@ -88,4 +88,10 @@ verify_jwt = false # Customer portal access, JWT verification handled internally
 [functions.create-stripe-customer]
 verify_jwt = false # Customer creation, JWT verification handled internally
 
+[functions.zapier-completed-conversations]
+verify_jwt = false # Allow public access with custom API key authentication
+
+[functions.zapier-auth-test]
+verify_jwt = false # Allow public access for Zapier authentication testing
+
 # Add other function configs below if needed

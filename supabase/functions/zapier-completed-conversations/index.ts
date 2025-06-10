@@ -83,6 +83,7 @@ serve(async (req) => {
     console.log(`API key validated for organization: ${organizationId}`);
     
     // Get completed conversations for this organization only
+    // Only external conversations with summaries
     let conversationsQuery = supabase
       .from("conversations")
       .select(`
@@ -95,17 +96,18 @@ serve(async (req) => {
             website
           )
         ),
-        agent_chat_user:agent_chat_users (
+        agent_chat_user:agent_chat_users!inner (
           name,
           email,
           phone,
           pre_session_fields
         )
       `)
-      .eq("state", "completed")  // Look for conversations with state = 'completed'
-      .eq("agent.organization.id", organizationId)  // Filter by organization
-      .order("updated_at", { ascending: false })
-      .limit(limit);
+      .eq("state", "completed")  // Only completed conversations
+      .eq("agent.organization.id", organizationId)  // Organization filtering
+      .not("summary", "is", null)  // Must have a summary
+      .neq("summary", "")  // Summary cannot be empty
+      .order("updated_at", { ascending: false });
 
     // Add date filtering if 'since' parameter is provided
     if (since) {
@@ -229,70 +231,89 @@ serve(async (req) => {
             return acc;
           }, {}) : {};
 
-          // Build the webhook-compatible payload
+          // Build the webhook-compatible payload with flattened structure for Zapier
           return {
+            // Required by Zapier - ID at top level
+            id: conversation.id,
+            
+            // Event metadata
             event: "chat.completed",
-            conversation: {
-              id: conversation.id,
-              summary: conversation.summary || null,
-              completed_at: conversation.updated_at,
-              created_at: conversation.created_at,
-              message_count: messageCount || 0,
-              priority: conversation.priority || null,
-              sentiment: conversation.sentiment || null,
-              intent: conversation.intent || null,
-              next_step: conversation.next_step || null,
-              status: conversation.status || null,
-              user_type: conversation.user_type || null,
-              estimated_time_saved: conversation.estimated_time_saved || null,
-              tags: conversation.tags || []
-            },
-            agent: {
-              id: conversation.agent.id,
-              name: conversation.agent.agent_name || conversation.agent.title || "Unknown Agent",
-              internal_title: conversation.agent.title || null,
-            },
-            client: {
-              name: conversation.agent_chat_user?.name || "Anonymous",
-              email: conversation.agent_chat_user?.email || "Not provided",
-              phone: conversation.agent_chat_user?.phone || null,
-              pre_session_fields: resolvedPreSessionFields
-            },
-            organization: {
-              id: conversation.agent.organization?.id || null,
-              name: conversation.agent.organization?.name || "Unknown Organization",
-            },
+            
+            // Conversation data (flattened to top level)
+            conversation_id: conversation.id, // Keep this for clarity
+            summary: conversation.summary || null,
+            completed_at: conversation.updated_at,
+            created_at: conversation.created_at,
+            message_count: messageCount || 0,
+            priority: conversation.priority || null,
+            sentiment: conversation.sentiment || null,
+            intent: conversation.intent || null,
+            next_step: conversation.next_step || null,
+            status: conversation.status || null,
+            user_type: conversation.user_type || null,
+            estimated_time_saved: conversation.estimated_time_saved || null,
+            tags: conversation.tags || [],
+            
+            // Agent data (flattened with prefixes)
+            agent_id: conversation.agent.id,
+            agent_name: conversation.agent.agent_name || conversation.agent.title || "Unknown Agent",
+            agent_internal_title: conversation.agent.title || null,
+            
+            // Client data (flattened with prefixes)
+            client_name: conversation.agent_chat_user?.name || "Anonymous",
+            client_email: conversation.agent_chat_user?.email || "Not provided",
+            client_phone: conversation.agent_chat_user?.phone || null,
+            client_pre_session_fields: resolvedPreSessionFields,
+            
+            // Organization data (flattened with prefixes)
+            organization_id: conversation.agent.organization?.id || null,
+            organization_name: conversation.agent.organization?.name || "Unknown Organization",
+            
+            // Form fields and discovered values (kept as objects for structured data)
             form_fields: formattedFieldValues,
             discovered_values: formattedDiscoveredValues
           };
         } catch (error) {
           console.error(`Error processing conversation ${conversation.id}:`, error);
-          // Return a minimal payload if processing fails
+          // Return a minimal payload if processing fails (flattened structure)
           return {
+            // Required by Zapier - ID at top level
+            id: conversation.id,
+            
+            // Event metadata
             event: "chat.completed",
-            conversation: {
-              id: conversation.id,
-              summary: conversation.summary || null,
-              completed_at: conversation.updated_at,
-              created_at: conversation.created_at,
-              message_count: 0,
-              status: conversation.status || null,
-            },
-            agent: {
-              id: conversation.agent?.id || null,
-              name: conversation.agent?.agent_name || conversation.agent?.title || "Unknown Agent",
-              internal_title: conversation.agent?.title || null,
-            },
-            client: {
-              name: "Anonymous",
-              email: "Not provided",
-              phone: null,
-              pre_session_fields: {}
-            },
-            organization: {
-              id: conversation.agent?.organization?.id || null,
-              name: conversation.agent?.organization?.name || "Unknown Organization",
-            },
+            
+            // Minimal conversation data
+            conversation_id: conversation.id,
+            summary: conversation.summary || null,
+            completed_at: conversation.updated_at,
+            created_at: conversation.created_at,
+            message_count: 0,
+            status: conversation.status || null,
+            priority: null,
+            sentiment: null,
+            intent: null,
+            next_step: null,
+            user_type: null,
+            estimated_time_saved: null,
+            tags: [],
+            
+            // Agent data
+            agent_id: conversation.agent?.id || null,
+            agent_name: conversation.agent?.agent_name || conversation.agent?.title || "Unknown Agent",
+            agent_internal_title: conversation.agent?.title || null,
+            
+            // Client data
+            client_name: "Anonymous",
+            client_email: "Not provided",
+            client_phone: null,
+            client_pre_session_fields: {},
+            
+            // Organization data
+            organization_id: conversation.agent?.organization?.id || null,
+            organization_name: conversation.agent?.organization?.name || "Unknown Organization",
+            
+            // Empty structured data
             form_fields: {},
             discovered_values: {}
           };
