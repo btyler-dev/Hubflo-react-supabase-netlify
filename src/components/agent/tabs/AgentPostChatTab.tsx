@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import { Mail } from "lucide-react";
 import SectionHeader from "../shared/SectionHeader";
+import ZapierIntegrationCard from "@/components/integrations/ZapierIntegrationCard";
 
 interface AgentPostChatTabProps {
   agent: any;
@@ -175,15 +176,15 @@ const AgentPostChatTab = ({ agent, updateAgent }: AgentPostChatTabProps) => {
       </Card>
 
       {/* Information Section */}
-      <Card className="border rounded-2xl bg-blue-50">
+      <Card className="border rounded-2xl bg-gray-50">
         <CardContent className="p-5">
           <div className="flex items-start gap-3">
-            <Mail className="h-5 w-5 text-blue-600 mt-0.5" />
+            <Mail className="h-5 w-5 text-primary mt-0.5" />
             <div>
-              <h4 className="text-sm font-medium text-blue-900 mb-2">
+              <h4 className="text-sm font-medium text-primary mb-2">
                 About Notifications
               </h4>
-              <div className="text-sm text-blue-800 space-y-2">
+              <div className="text-sm text-gray-600 space-y-2">
                 <p>
                   • <strong>Email notifications</strong> include conversation summaries, user information, and form field data
                 </p>
@@ -198,6 +199,13 @@ const AgentPostChatTab = ({ agent, updateAgent }: AgentPostChatTabProps) => {
           </div>
         </CardContent>
       </Card>
+
+      {/* Zapier Integration */}
+      <ZapierIntegrationCard 
+        title="Zapier Automation"
+        description="No-code automation for this agent's completed conversations"
+        compact={true}
+      />
 
       {/* Auto-save indicator */}
       {isSaving && (

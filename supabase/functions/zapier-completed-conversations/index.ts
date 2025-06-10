@@ -46,32 +46,51 @@ serve(async (req) => {
       );
     }
 
-    // Get API key from Authorization header
+    // Get API key from Authorization header or query parameter (for Zapier compatibility)
+    let apiKey = "";
+    
+    // Try Authorization header first
     const authHeader = req.headers.get("Authorization");
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      apiKey = authHeader.replace("Bearer ", "");
+    } else {
+      // Fallback to query parameter for Zapier compatibility
+      apiKey = url.searchParams.get("api_key") || "";
+    }
+    
+    if (!apiKey) {
       return new Response(
-        JSON.stringify({ error: "Missing or invalid Authorization header" }),
+        JSON.stringify({ error: "Missing API key. Provide via Authorization header (Bearer token) or api_key query parameter" }),
         { status: 401, headers: corsHeaders }
       );
     }
-
-    const apiKey = authHeader.replace("Bearer ", "");
     
-    // Create a Supabase client
+    // Create a Supabase client with service role key (for admin access)
     const supabase = createClient(supabaseUrl, supabaseServiceRoleKey);
     
-    // First, validate the API key and get the organization
-    // For now, we'll use the anon key approach - we need to determine how to map API keys to organizations
-    // This is a placeholder implementation - you'll need to implement proper API key validation
+    // Validate the API key and get the organization ID
+    const { data: organizationId, error: apiKeyError } = await supabase
+      .rpc('validate_api_key', { api_key: apiKey });
     
-    // Get completed conversations
+    if (apiKeyError || !organizationId) {
+      console.error("API key validation failed:", apiKeyError);
+      return new Response(
+        JSON.stringify({ error: "Invalid API key" }),
+        { status: 401, headers: corsHeaders }
+      );
+    }
+    
+    console.log(`API key validated for organization: ${organizationId}`);
+    
+    // Get completed conversations for this organization only
     let conversationsQuery = supabase
       .from("conversations")
       .select(`
         *,
-        agent:agents (
+        agent:agents!inner (
           *,
-          organization:organizations (
+          organization:organizations!inner (
+            id,
             name,
             website
           )
@@ -83,7 +102,8 @@ serve(async (req) => {
           pre_session_fields
         )
       `)
-      .eq("status", "completed")
+      .eq("state", "completed")  // Look for conversations with state = 'completed'
+      .eq("agent.organization.id", organizationId)  // Filter by organization
       .order("updated_at", { ascending: false })
       .limit(limit);
 
