@@ -44,13 +44,16 @@ serve(async (req) => {
     return new Response("ok", { headers: corsHeaders });
   }
 
+  let requestBody: RequestBody | null = null;
+  
   try {
     console.log("Received request to generate-organization-profile with Brand Fetch");
     
-    // Parse request body
-    const { organizationId } = await req.json();
+    // Parse request body once and store it
+    requestBody = await req.json();
+    const rawOrganizationId = requestBody?.organizationId;
     
-    if (!organizationId) {
+    if (!rawOrganizationId || typeof rawOrganizationId !== 'string') {
       return new Response(
         JSON.stringify({ error: 'Organization ID is required' }),
         { 
@@ -60,6 +63,8 @@ serve(async (req) => {
       );
     }
 
+    // Now we know organizationId is a string
+    const organizationId: string = rawOrganizationId;
     console.log(`Processing brand data generation for organization: ${organizationId}`);
 
     // Get organization to validate it exists and get the website
@@ -169,14 +174,9 @@ serve(async (req) => {
   } catch (error) {
     console.error('Unexpected error:', error);
     
-    // Try to extract organizationId from request if possible for error tracking
-    try {
-      const body = await req.json();
-      if (body?.organizationId) {
-        await setErrorStatus(body.organizationId, error.message || 'Unknown error');
-      }
-    } catch {
-      // Ignore if we can't parse the body
+    // Try to extract organizationId from stored request body for error tracking
+    if (requestBody?.organizationId && typeof requestBody.organizationId === 'string') {
+      await setErrorStatus(requestBody.organizationId, error.message || 'Unknown error');
     }
     
     return new Response(
