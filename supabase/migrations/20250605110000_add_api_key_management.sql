@@ -54,7 +54,7 @@ BEGIN
     FROM public.profiles 
     WHERE id = auth.uid();
     
-    IF user_org_id != org_id THEN
+    IF user_org_id IS DISTINCT FROM org_id THEN
         RAISE EXCEPTION 'Access denied: User does not belong to this organization';
     END IF;
     
@@ -184,7 +184,7 @@ BEGIN
     FROM public.profiles 
     WHERE id = auth.uid();
     
-    IF user_org_id != org_id THEN
+    IF user_org_id IS DISTINCT FROM org_id THEN
         RAISE EXCEPTION 'Access denied: User does not belong to this organization';
     END IF;
     
