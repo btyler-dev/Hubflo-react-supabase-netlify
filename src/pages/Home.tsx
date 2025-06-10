@@ -373,7 +373,7 @@ const Home = () => {
                     className="bg-brand-yellow hover:bg-yellow-400 text-white border-0"
                   >
                     <GraduationCap className="mr-2 h-4 w-4" />
-                    <span className="text-base">Train agents with my website</span>
+                    <span className="text-base">Train agents on my website</span>
                   </Button>
                 )}
 
