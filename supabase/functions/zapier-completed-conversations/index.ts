@@ -114,6 +114,9 @@ serve(async (req) => {
       conversationsQuery = conversationsQuery.gte("updated_at", since);
     }
 
+    // Apply limit parameter
+    conversationsQuery = conversationsQuery.limit(limit);
+
     const { data: conversations, error: conversationsError } = await conversationsQuery;
     
     if (conversationsError) {
@@ -399,7 +402,7 @@ serve(async (req) => {
     console.error("Zapier polling error:", error);
     
     // Normalize error.code to prevent undefined status codes
-    const errorCode = error.code || 500;
+    const errorCode = Number(error.code) || 500;
     
     return new Response(
       JSON.stringify({

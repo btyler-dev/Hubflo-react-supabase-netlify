@@ -99,6 +99,7 @@ const ZapierIntegrationCard = ({
   };
 
   const generateApiKey = async () => {
+    if (isGenerating) return; // Prevent concurrent requests
     if (!organization?.id) return;
     
     setIsGenerating(true);
@@ -155,6 +156,7 @@ const ZapierIntegrationCard = ({
   };
 
   const regenerateApiKey = async () => {
+    if (isGenerating) return; // Prevent concurrent requests
     if (!organization?.id) return;
     
     if (!confirm("Are you sure? This will invalidate your current API key and any existing Zapier integrations will stop working until you update them.")) {
@@ -268,7 +270,7 @@ const ZapierIntegrationCard = ({
           </div>
         </div>
       </CardHeader>
-      <CardContent className={`space-y-${compact ? "4" : "6"}`}>
+      <CardContent className={compact ? "space-y-4" : "space-y-6"}>
         {/* API Key Section */}
         <div className="space-y-3">
           <Label htmlFor="api-key" className="text-sm font-medium">
