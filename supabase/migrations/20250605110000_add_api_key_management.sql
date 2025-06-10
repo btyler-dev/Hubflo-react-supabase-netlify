@@ -41,11 +41,14 @@ SECURITY DEFINER
 AS $$
 DECLARE
     new_key text;
-    key_hash text;
+    computed_key_hash text;
     key_prefix text;
     new_key_id uuid;
     user_org_id uuid;
 BEGIN
+    -- Set safe search path to prevent object injection attacks
+    PERFORM set_config('search_path', 'public, pg_temp', true);
+    
     -- Verify user belongs to the organization
     SELECT organization_id INTO user_org_id 
     FROM public.profiles 
@@ -60,7 +63,7 @@ BEGIN
     key_prefix := substring(new_key from 1 for 12) || '...';
     
     -- Create SHA-256 hash for secure storage
-    key_hash := encode(digest(new_key, 'sha256'), 'hex');
+    computed_key_hash := encode(digest(new_key, 'sha256'), 'hex');
     
     -- Insert new API key record
     INSERT INTO public.api_keys (
@@ -70,7 +73,7 @@ BEGIN
         key_prefix, 
         created_by
     )
-    VALUES (org_id, key_name, key_hash, key_prefix, auth.uid())
+    VALUES (org_id, key_name, computed_key_hash, key_prefix, auth.uid())
     RETURNING id INTO new_key_id;
     
     -- Return the unhashed key (only time it's available in plain text)
@@ -85,28 +88,31 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 AS $$
 DECLARE
-    key_hash text;
+    computed_key_hash text;
     org_id uuid;
 BEGIN
+    -- Set safe search path to prevent object injection attacks
+    PERFORM set_config('search_path', 'public, pg_temp', true);
+    
     -- Return null for invalid input
     IF api_key IS NULL OR api_key = '' THEN
         RETURN NULL;
     END IF;
     
     -- Create hash of provided key
-    key_hash := encode(digest(api_key, 'sha256'), 'hex');
+    computed_key_hash := encode(digest(api_key, 'sha256'), 'hex');
     
     -- Find matching active key and get organization ID
     SELECT organization_id INTO org_id
     FROM public.api_keys
-    WHERE key_hash = validate_api_key.key_hash 
+    WHERE api_keys.key_hash = computed_key_hash 
       AND is_active = true;
     
     -- Update last_used_at timestamp if key found
     IF org_id IS NOT NULL THEN
         UPDATE public.api_keys 
         SET last_used_at = now(), updated_at = now()
-        WHERE key_hash = validate_api_key.key_hash 
+        WHERE api_keys.key_hash = computed_key_hash 
           AND is_active = true;
     END IF;
     
@@ -124,6 +130,9 @@ DECLARE
     user_org_id uuid;
     key_org_id uuid;
 BEGIN
+    -- Set safe search path to prevent object injection attacks
+    PERFORM set_config('search_path', 'public, pg_temp', true);
+    
     -- Get user's organization ID
     SELECT organization_id INTO user_org_id 
     FROM public.profiles 
@@ -167,6 +176,9 @@ AS $$
 DECLARE
     user_org_id uuid;
 BEGIN
+    -- Set safe search path to prevent object injection attacks
+    PERFORM set_config('search_path', 'public, pg_temp', true);
+    
     -- Verify user belongs to the organization
     SELECT organization_id INTO user_org_id 
     FROM public.profiles 
