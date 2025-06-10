@@ -31,15 +31,18 @@ import {
   Eye,
   BarChart3,
   TrendingDown,
+  GraduationCap,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 import AgentCreationModal from "@/components/agent/AgentCreationModal";
+import WebsiteTrainingModal from "@/components/knowledge/modals/WebsiteTrainingModal";
 import { fetchAgents } from "@/services/templateService";
 import { analyticsService, AnalyticsData } from "@/services/analyticsService";
 import { getConsistentColor, copyToClipboard } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { useOrganizationLinkCount } from "@/hooks/knowledge/useOrganizationLinkCount";
 
 // Types for our analytics and agents
 interface Agent {
@@ -56,12 +59,16 @@ const Home = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
 
-
   const [agents, setAgents] = useState<Agent[]>([]);
   const [activeAgents, setActiveAgents] = useState<Agent[]>([]);
   const [isLoadingAgents, setIsLoadingAgents] = useState(true);
   const [isAgentCreationModalOpen, setIsAgentCreationModalOpen] =
     useState(false);
+  const [isWebsiteTrainingModalOpen, setIsWebsiteTrainingModalOpen] =
+    useState(false);
+
+  // Check if organization has any link knowledge items
+  const { count: linkCount, isLoading: isLoadingLinkCount } = useOrganizationLinkCount();
 
   const [analytics, setAnalytics] = useState<AnalyticsData>({
     leadsCollected: 0,
@@ -228,6 +235,18 @@ const Home = () => {
     setIsAgentCreationModalOpen(true);
   };
 
+  const openWebsiteTrainingModal = () => {
+    setIsWebsiteTrainingModalOpen(true);
+  };
+
+  const handleWebsiteTrainingSuccess = () => {
+    setIsWebsiteTrainingModalOpen(false);
+    toast({
+      title: "Website Added!",
+      description: "Your website content has been added to your knowledge base. Your agents can now answer questions about your business.",
+    });
+  };
+
   const getInitials = (name: string) => {
     return name
       .split(" ")
@@ -343,13 +362,28 @@ const Home = () => {
                 </span>
               </h1>
 
-              <Button
-                onClick={openAgentCreationModal}
-                size="lg"
-                className="bg-[rgb(6,5,32)] hover:bg-[rgb(6,5,32)]/90 text-white border-0"
-              >
-                <span className="text-base">Hire a new AI employee</span>
-              </Button>
+              <div className="flex flex-col sm:flex-row gap-3 items-center justify-center">
+                <Button
+                  onClick={openAgentCreationModal}
+                  size="lg"
+                  className="bg-[rgb(6,5,32)] hover:bg-[rgb(6,5,32)]/90 text-white border-0"
+                >
+                  <span className="text-base">Hire a new AI employee</span>
+                </Button>
+
+                {/* Show website training button only if organization has 0 link knowledge items */}
+                {!isLoadingLinkCount && linkCount === 0 && (
+                  <Button
+                    onClick={openWebsiteTrainingModal}
+                    size="lg"
+                    variant="outline"
+                    className="border-[rgb(6,5,32)] text-[rgb(6,5,32)] hover:bg-[rgb(6,5,32)] hover:!text-white transition-colors"
+                  >
+                    <GraduationCap className="mr-2 h-4 w-4" />
+                    <span className="text-base">Train agents with my website</span>
+                  </Button>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -689,6 +723,13 @@ const Home = () => {
           <AgentCreationModal
             isOpen={isAgentCreationModalOpen}
             onClose={() => setIsAgentCreationModalOpen(false)}
+          />
+
+          {/* Website Training Modal */}
+          <WebsiteTrainingModal
+            open={isWebsiteTrainingModalOpen}
+            onOpenChange={setIsWebsiteTrainingModalOpen}
+            onSuccess={handleWebsiteTrainingSuccess}
           />
         </div>
       </div>
