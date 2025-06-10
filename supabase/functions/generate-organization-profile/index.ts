@@ -101,7 +101,7 @@ serve(async (req) => {
     console.log(`Website: ${website}`);
 
     // Fetch brand data from Brand.dev
-    let brandFetchResult
+    let brandFetchResult;
     try {
       brandFetchResult = await fetchBrandData(website)
       if (!brandFetchResult.success) {
@@ -120,18 +120,32 @@ serve(async (req) => {
       }
       console.log('Brand data fetched successfully')
     } catch (error) {
-      console.error('Brand Fetch failed:', error.message)
-      await setErrorStatus(organizationId, error.message)
-      return new Response(
-        JSON.stringify({ 
-          error: 'Failed to fetch brand data', 
-          details: error.message 
-        }),
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      console.error('Brand Fetch failed:', errorMessage)
+      await setErrorStatus(organizationId, errorMessage)
+              return new Response(
+          JSON.stringify({ 
+            error: 'Failed to fetch brand data', 
+            details: errorMessage 
+          }),
         { 
           status: 500, 
           headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
         }
       )
+    }
+
+    // Check if brand data was returned
+    if (!brandFetchResult.data) {
+      const errorMsg = 'Brand Fetch returned no data';
+      console.error(errorMsg);
+      await setErrorStatus(organizationId, errorMsg);
+      return new Response(
+        JSON.stringify({ error: 'No brand data returned' }),
+        {
+          status: 502,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
     }
 
     // Extract organization data from brand response
@@ -163,7 +177,7 @@ serve(async (req) => {
         success: true,
         message: 'Organization profile updated successfully',
         updated_fields: updateResult.updated_fields,
-        data: updateResult.data
+        brand_data: updateResult.data
       }),
       { 
         status: 200, 
@@ -172,17 +186,18 @@ serve(async (req) => {
     );
 
   } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : String(error);
     console.error('Unexpected error:', error);
     
     // Try to extract organizationId from stored request body for error tracking
     if (requestBody?.organizationId && typeof requestBody.organizationId === 'string') {
-      await setErrorStatus(requestBody.organizationId, error.message || 'Unknown error');
+      await setErrorStatus(requestBody.organizationId, errorMessage || 'Unknown error');
     }
     
     return new Response(
       JSON.stringify({ 
         error: 'Internal server error', 
-        details: error.message 
+        details: errorMessage 
       }),
       { 
         status: 500, 
