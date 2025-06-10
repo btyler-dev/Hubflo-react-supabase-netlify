@@ -112,22 +112,22 @@ export const MobileChatContainer: React.FC = () => {
     >
       {/* Content with mobile-optimized z-index - full width */}
       <div className="relative z-[1] flex flex-auto min-h-0 flex-col overflow-hidden w-full">
-        {/* Mobile-specific: Banner section at the top - full width, no top margin */}
-        {organization?.banner_url && (
-          <div className="flex-none w-full">
-            <div className="w-full">
-              <img
-                src={organization.banner_url}
-                alt="Organization Banner"
-                className="w-full h-auto object-cover max-h-[140px]"
-              />
-            </div>
-          </div>
-        )}
-
         {/* Messages area - full width, no side margins */}
         <div className="flex-auto min-h-0 overflow-y-auto bg-transparent w-full">
           <div className="w-full">
+            {/* Mobile-specific: Banner section at the top of messages - scrolls with content */}
+            {organization?.banner_url && (
+              <div className="flex-none w-full">
+                <div className="w-full">
+                  <img
+                    src={organization.banner_url}
+                    alt="Organization Banner"
+                    className="w-full h-auto object-cover max-h-[140px]"
+                  />
+                </div>
+              </div>
+            )}
+
             <ChatMessages
               chatMessages={chatMessages}
               isLoading={isLoading}
