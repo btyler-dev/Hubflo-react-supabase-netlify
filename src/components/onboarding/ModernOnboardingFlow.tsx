@@ -375,22 +375,8 @@ export function ModernOnboardingFlow() {
         type: "welcome-form",
       },
       {
-        id: "company_size",
-        message:
-          "Thanks for that! What's the size of your company?",
-        type: "buttons",
-        options: [
-          { value: "just_me", label: "Just me" },
-          { value: "2_people", label: "2 people" },
-          { value: "3_5", label: "3–5" },
-          { value: "6_10", label: "6–10" },
-          { value: "10_plus", label: "10+" },
-          { value: "50_plus", label: "50+" },
-        ],
-      },
-      {
         id: "industry",
-        message: "What industry is your business in?",
+        message: "Thanks for that! What industry is your business in?",
         type: "select",
         placeholder: "Select your industry",
         options: industries.map((industry) => ({
@@ -541,10 +527,7 @@ export function ModernOnboardingFlow() {
           });
         }
 
-        // Load company_size
-        if (organization.company_size) {
-          existingResponses.company_size = organization.company_size;
-        }
+        // Company size step removed from onboarding flow
 
         // Load industry
         if (organization.industry_id) {
@@ -1262,9 +1245,7 @@ Ready to unlock the power of AI for your business? ✨`;
       // Build partial onboarding data based on what we have so far
       const partialData: Partial<OnboardingData> = {};
 
-      if (newResponses.company_size) {
-        partialData.company_size = newResponses.company_size as CompanySize;
-      }
+              // Company size step removed from onboarding flow
 
       if (newResponses.referral_source) {
         partialData.referral_source =
