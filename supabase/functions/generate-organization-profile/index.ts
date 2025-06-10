@@ -55,7 +55,7 @@ serve(async (req) => {
     
     if (!rawOrganizationId || typeof rawOrganizationId !== 'string') {
       return new Response(
-        JSON.stringify({ error: 'Organization ID is required' }),
+        JSON.stringify({ success: false, error: 'Organization ID is required' }),
         { 
           status: 400, 
           headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
@@ -73,7 +73,7 @@ serve(async (req) => {
       console.error('Organization fetch failed:', orgResult.error);
       await setErrorStatus(organizationId, orgResult.error);
       return new Response(
-        JSON.stringify({ error: orgResult.error }),
+        JSON.stringify({ success: false, error: orgResult.error }),
         { 
           status: 404, 
           headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
@@ -89,7 +89,7 @@ serve(async (req) => {
       console.error(errorMsg);
       await setErrorStatus(organizationId, errorMsg);
       return new Response(
-        JSON.stringify({ error: errorMsg }),
+        JSON.stringify({ success: false, error: errorMsg }),
         { 
           status: 400, 
           headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
@@ -109,6 +109,7 @@ serve(async (req) => {
         await setErrorStatus(organizationId, brandFetchResult.error)
         return new Response(
           JSON.stringify({ 
+            success: false,
             error: 'Failed to fetch brand data', 
             details: brandFetchResult.error 
           }),
@@ -123,11 +124,12 @@ serve(async (req) => {
       const errorMessage = error instanceof Error ? error.message : String(error);
       console.error('Brand Fetch failed:', errorMessage)
       await setErrorStatus(organizationId, errorMessage)
-              return new Response(
-          JSON.stringify({ 
-            error: 'Failed to fetch brand data', 
-            details: errorMessage 
-          }),
+      return new Response(
+        JSON.stringify({ 
+          success: false,
+          error: 'Failed to fetch brand data', 
+          details: errorMessage 
+        }),
         { 
           status: 500, 
           headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
@@ -141,16 +143,34 @@ serve(async (req) => {
       console.error(errorMsg);
       await setErrorStatus(organizationId, errorMsg);
       return new Response(
-        JSON.stringify({ error: 'No brand data returned' }),
+        JSON.stringify({ success: false, error: 'No brand data returned' }),
         {
           status: 502,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
     }
 
-    // Extract organization data from brand response
-    const extractedData = extractOrganizationData(brandFetchResult.data)
-    console.log('Extracted brand data:', extractedData)
+    // Extract organization data from brand response - wrap in try-catch to handle malformed data
+    let extractedData;
+    try {
+      extractedData = extractOrganizationData(brandFetchResult.data);
+      console.log('Extracted brand data:', extractedData);
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      console.error('Failed to parse brand data:', errorMessage);
+      await setErrorStatus(organizationId, errorMessage);
+      return new Response(
+        JSON.stringify({ 
+          success: false, 
+          error: 'Failed to parse brand data', 
+          details: errorMessage 
+        }),
+        { 
+          status: 500, 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+        }
+      );
+    }
 
     // Update organization with the extracted brand data
     const updateResult = await updateOrganizationWithBrandData(organizationId, extractedData)
@@ -160,6 +180,7 @@ serve(async (req) => {
       await setErrorStatus(organizationId, updateResult.error)
       return new Response(
         JSON.stringify({ 
+          success: false,
           error: 'Failed to update organization', 
           details: updateResult.error 
         }),
@@ -196,6 +217,7 @@ serve(async (req) => {
     
     return new Response(
       JSON.stringify({ 
+        success: false,
         error: 'Internal server error', 
         details: errorMessage 
       }),
