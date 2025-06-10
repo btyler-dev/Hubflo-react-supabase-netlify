@@ -7,7 +7,7 @@ verify_jwt = false
 verify_jwt = false
 [generate-organization-profile]
 verify_jwt = false
-# Brand Fetch API integration requires BRANDFETCH_API_KEY environment variable
+# Brand.dev API integration requires BRAND_DEV_API_KEY environment variable
 [get-inbox-conversations]
 verify_jwt = true
 [generate-agent-setup]

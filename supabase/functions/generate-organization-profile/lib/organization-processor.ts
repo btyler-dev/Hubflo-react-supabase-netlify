@@ -2,7 +2,7 @@
 // Handles updating organization data in the database
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.38.4';
-import { ExtractedBrandData } from './brandfetch.ts';
+import { ExtractedBrandData } from './branddev.ts';
 
 export interface ProcessorResponse {
   success: boolean;
@@ -60,10 +60,7 @@ export async function updateOrganizationWithBrandData(
       updatedFields.push('business_overview');
     }
 
-    if (brandData.employees_count) {
-      updateData.employees_count = brandData.employees_count;
-      updatedFields.push('employees_count');
-    }
+
 
     // Only proceed if we have data to update
     if (Object.keys(updateData).length === 0) {

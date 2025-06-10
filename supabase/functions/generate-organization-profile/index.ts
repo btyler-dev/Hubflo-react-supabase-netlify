@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { fetchBrandData, extractOrganizationData } from "./lib/brandfetch.ts";
+import { fetchBrandData, extractOrganizationData } from "./lib/branddev.ts";
 import { updateOrganizationWithBrandData, getOrganization } from "./lib/organization-processor.ts";
 // import openaiExtraction from "./lib/openai-extraction.ts"; // Commented out for now
 
@@ -140,7 +140,7 @@ serve(async (req) => {
       );
     }
 
-    console.log(`Brand data fetched successfully for: ${brandFetchResult.data.name || 'Unknown'}`);
+    console.log(`Brand data fetched successfully for: ${brandFetchResult.data.brand?.title || 'Unknown'}`);
 
     // Step 3: Extract relevant organization data from brand response
     console.log("Step 3: Extracting organization data from brand response");
@@ -186,8 +186,8 @@ serve(async (req) => {
       success: true,
       updated_fields: updateResult.updated_fields,
       brand_data: {
-        name: brandFetchResult.data.name,
-        domain: brandFetchResult.data.domain,
+        name: brandFetchResult.data.brand?.title,
+        domain: brandFetchResult.data.brand?.domain,
         extracted: extractedData
       }
     };
