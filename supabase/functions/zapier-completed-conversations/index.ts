@@ -82,7 +82,32 @@ serve(async (req) => {
     
     console.log(`API key validated for organization: ${organizationId}`);
     
-    // Get completed conversations for this organization only
+    // First, get all agents belonging to this organization (secure filtering)
+    const { data: agentsData, error: agentsError } = await supabase
+      .from("agents")
+      .select("id, agent_name, title, organization_id")
+      .eq("organization_id", organizationId);
+
+    if (agentsError || !agentsData) {
+      console.error("Error fetching agents for organization:", agentsError);
+      return new Response(
+        JSON.stringify({ error: "Could not fetch agents for organization" }),
+        { status: 500, headers: corsHeaders }
+      );
+    }
+
+    if (agentsData.length === 0) {
+      console.log("No agents found for organization:", organizationId);
+      return new Response(
+        JSON.stringify([]),
+        { status: 200, headers: corsHeaders }
+      );
+    }
+
+    // Get agent IDs for secure filtering
+    const agentIds = agentsData.map((agent) => agent.id);
+    
+    // Get completed conversations for this organization only (using secure agent ID filtering)
     // Only external conversations with summaries
     let conversationsQuery = supabase
       .from("conversations")
@@ -104,7 +129,7 @@ serve(async (req) => {
         )
       `)
       .eq("state", "completed")  // Only completed conversations
-      .eq("agent.organization.id", organizationId)  // Organization filtering
+      .in("agent_id", agentIds)  // Organization filtering via agent IDs (SECURE)
       .not("summary", "is", null)  // Must have a summary
       .neq("summary", "")  // Summary cannot be empty
       .order("updated_at", { ascending: false });
