@@ -207,7 +207,7 @@ Apply these formatting naturally without explaining the formats.`,
   input.push({
     type: "message",
     role: "developer",
-    content: systemPrompts.formatting_instructions ||
+    content: systemPrompts.formatting_instructions || 
       `FORMAT YOUR ANSWERS AS FOLLOWS
 Text Structure:
 
@@ -232,17 +232,39 @@ Do NOT feel obligated to add follow-up suggestions to every response - only use 
 Apply these formatting naturally without explaining the formats.`,
   });
 
-  // 5. TONE & LENGTH (Developer)
-  const toneOfVoice = agent.tone_of_voice;
-  const responseLength = agent.response_length;
+  // 5. KNOWLEDGE BASE ACCESS (Developer) - Only if vector stores are available
+  // Check if agent has vector stores available
+  let hasVectorStores = false;
+  if (agent.organization_id) {
+    try {
+      const { getAvailableVectorStores } = await import("./vector-service.ts");
+      const vectorStoreIds = await getAvailableVectorStores(agent.id, agent.organization_id);
+      hasVectorStores = vectorStoreIds && vectorStoreIds.length > 0;
+    } catch (error) {
+      console.warn("Could not check vector stores:", error);
+      hasVectorStores = false;
+    }
+  }
+  
+  if (hasVectorStores && systemPrompts.knowledge_base_instructions) {
+    input.push({
+      type: "message",
+      role: "developer",
+      content: systemPrompts.knowledge_base_instructions,
+    });
+  }
 
-  input.push({
-    type: "message",
-    role: "developer",
-    content: `${toneOfVoice ? `TONE: ${agent.tone_of_voice_description || toneOfVoice}` : ""}${responseLength ? `\n\nLENGTH: ${agent.response_length_description || responseLength}` : ""}${agent.general_restrictions ? `\n\n${agent.general_restrictions}` : ""}`,
-  });
+  // COMMENTED OUT - Section 5: TONE & LENGTH & RESTRICTIONS (Developer)
+  // const toneOfVoice = agent.tone_of_voice;
+  // const responseLength = agent.response_length;
+  // 
+  // input.push({
+  //   type: "message",
+  //   role: "developer",
+  //   content: `${toneOfVoice ? `TONE: ${agent.tone_of_voice_description || toneOfVoice}` : ""}${responseLength ? `\n\nLENGTH: ${agent.response_length_description || responseLength}` : ""}${agent.general_restrictions ? `\n\n${agent.general_restrictions}` : ""}`,
+  // });
 
-  // 5b. SCHEDULING CAPABILITY (Developer)
+  // 6. SCHEDULING CAPABILITY (Developer)
   const schedulingConfig = parseSchedulingConfig(agent.skills_scheduling);
   const schedulingEnabled = schedulingConfig?.enabled ?? false;
 
