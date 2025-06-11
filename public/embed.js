@@ -502,7 +502,7 @@
     
     console.log('Widget: Creating chat iframe for agent', {
       agentId: agentId,
-      url: `${origin}/chat/${agentId}?embed=true&hideHeader=true&embedBubble=true&hideNavBar=true`
+      url: `${origin}/${encodeURIComponent(organizationData?.agent_url)}/${agentId}?embed=true&hideHeader=true&embedBubble=true&hideNavBar=true`
     });
 
     // Create iframe - NOTE: We now pass hideHeader=true to hide the built-in header
@@ -510,7 +510,7 @@
     iframe.style.width = "100%";
     iframe.style.height = "100%"; // Restore to full height as the iframe already has the Hubflo attribution
     iframe.style.border = "none";
-    iframe.src = `${origin}/chat/${agentId}?embed=true&hideHeader=true&embedBubble=true&hideNavBar=true`;
+    iframe.src = `${origin}/${encodeURIComponent(organizationData?.agent_url)}/${agentId}?embed=true&hideHeader=true&embedBubble=true&hideNavBar=true`;
     iframe.title = `Chat with ${agentDisplayName}`;
     iframe.id = "agent-chat-iframe";
 

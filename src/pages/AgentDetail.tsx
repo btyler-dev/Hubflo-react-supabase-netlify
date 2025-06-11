@@ -941,7 +941,7 @@ const AgentDetail = () => {
                     <TooltipTrigger asChild>
                       <Button
                         onClick={async () => {
-                          const agentUrl = `${window.location.origin}/chat/${agent.public_id}`;
+                          const agentUrl = `${window.location.origin}/${organization?.agent_url}/${agent.public_id}`;
                           try {
                             await navigator.clipboard.writeText(agentUrl);
                             toast({
@@ -973,7 +973,7 @@ const AgentDetail = () => {
                     <TooltipTrigger asChild>
                       <Button
                         onClick={() => {
-                          const agentUrl = `${window.location.origin}/chat/${agent.public_id}`;
+                          const agentUrl = `${window.location.origin}/${organization?.agent_url}/${agent.public_id}`;
                           window.open(agentUrl, '_blank');
                         }}
                         variant="ghost"

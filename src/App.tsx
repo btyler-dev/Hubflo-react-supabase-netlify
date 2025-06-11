@@ -64,7 +64,7 @@ export default function App() {
         <Route path="/auth/callback" element={<AuthCallback />} />
 
         {/* Public facing agent routes - these should be outside the ProtectedRoute */}
-        <Route path="/chat/:publicId" element={<PublicAgentChat />} />
+        <Route path="/:agentUrl/:publicId" element={<PublicAgentChat />} />
         <Route path="/auth/:publicId" element={<PublicAgentAuth />} />
         <Route
           path="/api/agents/:publicId/public"

@@ -1,12 +1,12 @@
-import { useState, useRef, useCallback } from "react";
-import { AuthError } from "@supabase/supabase-js";
+import { useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import analytics from "@/hooks/useAnalytics";
+import { formatAuthError, logAuthError } from "@/utils/authErrorHandler";
 
 export function useAuthMethods(setIsLoading: (value: boolean) => void) {
   const { toast } = useToast();
-  
+
   // Use useRef to track the visibility change handler within hook scope
   // This prevents HMR leakage that occurs with module-level variables
   const visibilityChangeHandlerRef = useRef<(() => void) | null>(null);
@@ -14,7 +14,10 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
   // Cleanup function to remove existing handler
   const cleanupVisibilityHandler = useCallback(() => {
     if (visibilityChangeHandlerRef.current) {
-      document.removeEventListener("visibilitychange", visibilityChangeHandlerRef.current);
+      document.removeEventListener(
+        "visibilitychange",
+        visibilityChangeHandlerRef.current,
+      );
       visibilityChangeHandlerRef.current = null;
     }
   }, []);
@@ -22,17 +25,22 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
   const signIn = async (email: string, password: string, rememberMe = true) => {
     try {
       setIsLoading(true);
-      
+
       const { data, error } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
 
       if (error) {
+        // Log detailed error information for debugging
+        logAuthError(error, "Sign In");
+
+        // Show user-friendly error message based on specific error code
+        const errorInfo = formatAuthError(error);
         toast({
-          variant: "destructive",
-          title: "Authentication failed",
-          description: error.message,
+          variant: errorInfo.variant,
+          title: errorInfo.title,
+          description: errorInfo.description,
         });
         return { error, redirectTo: null };
       }
@@ -41,25 +49,30 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
       if (!rememberMe && data.session) {
         // For non-persistent sessions, set an expiration marker
         sessionStorage.setItem("auth-temporary-session", "true");
-        
+
         // Remove any existing visibility change handler first to prevent duplicates
         cleanupVisibilityHandler();
-        
+
         // Create and store the new visibility change handler
         // This is more reliable than beforeunload for async operations
         visibilityChangeHandlerRef.current = () => {
-          if (document.visibilityState === 'hidden' && 
-              sessionStorage.getItem("auth-temporary-session")) {
+          if (
+            document.visibilityState === "hidden" &&
+            sessionStorage.getItem("auth-temporary-session")
+          ) {
             // Clean up immediately to prevent multiple calls
             sessionStorage.removeItem("auth-temporary-session");
-            
+
             // Async signOut has more time to complete with visibilitychange
-            supabase.auth.signOut().catch(error => {
-              console.error('Error during automatic sign out:', error);
+            supabase.auth.signOut().catch((error) => {
+              console.error("Error during automatic sign out:", error);
             });
           }
         };
-        document.addEventListener("visibilitychange", visibilityChangeHandlerRef.current);
+        document.addEventListener(
+          "visibilitychange",
+          visibilityChangeHandlerRef.current,
+        );
       } else {
         // For persistent sessions, clean up any existing handler
         cleanupVisibilityHandler();
@@ -97,7 +110,7 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
   const signUp = async (
     email: string,
     password: string,
-    organizationName?: string
+    organizationName?: string,
   ) => {
     try {
       setIsLoading(true);
@@ -112,10 +125,15 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
       });
 
       if (error) {
+        // Log detailed error information for debugging
+        logAuthError(error, "Sign Up");
+
+        // Show user-friendly error message based on specific error code
+        const errorInfo = formatAuthError(error);
         toast({
-          variant: "destructive",
-          title: "Registration failed",
-          description: error.message,
+          variant: errorInfo.variant,
+          title: errorInfo.title,
+          description: errorInfo.description,
         });
         return { error };
       }
@@ -151,10 +169,10 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
       analytics.reset();
 
       await supabase.auth.signOut();
-      
+
       // Clean up any temporary session storage and event listeners
       sessionStorage.removeItem("auth-temporary-session");
-      
+
       // Remove visibility change event listener if it exists
       cleanupVisibilityHandler();
 
@@ -182,10 +200,15 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
       });
 
       if (error) {
+        // Log detailed error information for debugging
+        logAuthError(error, "Password Reset");
+
+        // Show user-friendly error message based on specific error code
+        const errorInfo = formatAuthError(error);
         toast({
-          variant: "destructive",
-          title: "Password reset failed",
-          description: error.message,
+          variant: errorInfo.variant,
+          title: errorInfo.title,
+          description: errorInfo.description,
         });
         return { error };
       }

@@ -206,7 +206,31 @@ Added two new steps to the onboarding flow to collect website information and br
 - Test logo upload with different file types and sizes
 - Test state persistence on page refresh
 - Test back navigation from these steps
-- Test completion flow after adding new steps 
+- Test completion flow after adding new steps
+
+## Critical Fixes Applied (2025-01-25)
+
+### Website Step Timing Issue Fix
+**Problem**: Users were missing organization setup loading states and error messages because the UI was advancing to the next step before the organization setup completed.
+
+**Root Cause**: In `handleTextSubmission`, the organization setup was happening AFTER calling `saveStepData()`, which immediately advanced the UI to the next step.
+
+**Solution**: Moved organization setup logic to execute BEFORE calling `saveStepData()`:
+1. Handle organization setup first (website save + brand data fetch)
+2. Show proper loading states with `isSettingUpOrganization`
+3. Wait for completion before advancing to next step
+4. Remove redundant website save in `saveStepData` function
+
+**Benefits**:
+- Users now see "Setting up your organization..." loading message
+- Error messages are properly displayed if organization setup fails
+- Better UX with proper feedback timing
+- Eliminates redundant database operations
+
+**Code Changes**:
+- Modified `handleTextSubmission` in `ModernOnboardingFlow.tsx`
+- Moved organization setup before `saveStepData()` call
+- Updated `saveStepData` to skip redundant website save for website step 
 
 ### Continue Button Implementation
 Both text and branding input types now include Continue buttons to allow users to advance to the next step:

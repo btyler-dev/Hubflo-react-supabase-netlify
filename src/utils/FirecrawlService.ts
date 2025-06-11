@@ -11,7 +11,7 @@ interface CrawlResponse {
 }
 
 export class FirecrawlService {
-  static async crawlWebsite(url: string): Promise<{ success: boolean; error?: string; data?: unknown }> {
+  async crawlWebsite(url: string): Promise<{ success: boolean; error?: string; data?: unknown }> {
     try {
       console.log('Starting crawl for URL:', url);
       
@@ -81,7 +81,7 @@ export class FirecrawlService {
     }
   }
 
-  private static async pollCrawlStatus(id: string): Promise<{ success: boolean; error?: string; data?: unknown }> {
+  private async pollCrawlStatus(id: string): Promise<{ success: boolean; error?: string; data?: unknown }> {
     console.log('Polling crawl status for ID:', id);
     
     let isCompleted = false;

@@ -2,13 +2,14 @@ import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import MainLayout from "@/components/layout/MainLayout";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Settings, Palette, CreditCard, User } from "lucide-react";
+import { Settings, Palette, CreditCard, User, Zap } from "lucide-react";
 import GeneralSettingsContent from "../../components/settings/GeneralSettingsContent";
 import AppearanceSettingsContent from "../../components/settings/AppearanceSettingsContent";
 import SubscriptionSettingsContent from "../../components/settings/SubscriptionSettingsContent";
 import ProfileSettingsContent from "../../components/settings/ProfileSettingsContent";
+import IntegrationsSettingsContent from "../../components/settings/IntegrationsSettingsContent";
 
-type SettingsTab = "general" | "appearance" | "subscription" | "profile";
+type SettingsTab = "general" | "appearance" | "subscription" | "profile" | "integrations";
 
 const SettingsPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -48,6 +49,12 @@ const SettingsPage = () => {
       description: "Billing and plan management"
     },
     {
+      id: "integrations" as const,
+      label: "Integrations",
+      icon: Zap,
+      description: "Connect with external tools like Zapier"
+    },
+    {
       id: "profile" as const,
       label: "My Profile",
       icon: User,
@@ -63,6 +70,8 @@ const SettingsPage = () => {
         return <AppearanceSettingsContent />;
       case "subscription":
         return <SubscriptionSettingsContent />;
+      case "integrations":
+        return <IntegrationsSettingsContent />;
       case "profile":
         return <ProfileSettingsContent />;
       default:

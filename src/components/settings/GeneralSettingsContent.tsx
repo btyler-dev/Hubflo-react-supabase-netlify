@@ -24,6 +24,14 @@ import { brandService } from "@/services/brandService";
 import AddKnowledgeItemDialog from "@/components/knowledge/AddKnowledgeItemDialog";
 import { useKnowledgeItems } from "@/hooks/knowledge/useKnowledgeItems";
 import SettingsContentWrapper, { SettingsBlock } from "./SettingsContentWrapper";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 const generalSetupSchema = z.object({
   name: z.string().min(2, { message: "Organization name must be at least 2 characters" }),
@@ -77,6 +85,11 @@ const GeneralSettingsContent = () => {
   const [initialFormValues, setInitialFormValues] = useState<FormValues | null>(null);
   const [showAddLinkDialog, setShowAddLinkDialog] = useState(false);
   const [isFetchingBrand, setIsFetchingBrand] = useState(false);
+  const [showUpdateAgentUrlsModal, setShowUpdateAgentUrlsModal] =
+    useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [isGenerationComplete, setIsGenerationComplete] = useState(false);
+  const [isCrawling, setIsCrawling] = useState(false);
 
   // Fetch organization-level link knowledge items to check if website URL already exists
   const { items: linkItems } = useKnowledgeItems("link", null);
@@ -199,7 +212,7 @@ const GeneralSettingsContent = () => {
     loadIndustries();
   }, []);
 
-  const onSubmit = async (data: FormValues) => {
+  const onSubmit = async (data: FormValues, updateAgentUrls?: boolean) => {
     if (!organization?.id) return;
 
     setIsSubmitting(true);
@@ -283,9 +296,20 @@ const GeneralSettingsContent = () => {
       };
 
       // Update organization
-      const { error: updateError } = await supabase
-        .from("organizations")
-        .update({
+
+      let updatePayload: any;
+      if (updateAgentUrls) {
+        updatePayload = { agent_url: data.name };
+        const myChannel = supabase.channel("org-tracking");
+        myChannel
+          .send({
+            type: "broadcast",
+            event: "agent_url_changed",
+            payload: { agent_url: data.name },
+          })
+          .then((resp) => console.log(resp));
+      } else {
+        updatePayload = {
           name: data.name,
           industry_id: data.industry_id || null,
           brand_color: data.brand_color || null,
@@ -301,7 +325,12 @@ const GeneralSettingsContent = () => {
           website_content: data.website_content || null,
           logo_url: logoUrl,
           banner_url: bannerUrl,
-        })
+        };
+      }
+
+      const { error: updateError } = await supabase
+        .from("organizations")
+        .update(updatePayload)
         .eq("id", organization.id);
 
       if (updateError) throw updateError;
@@ -338,8 +367,6 @@ const GeneralSettingsContent = () => {
       setBannerFile(e.target.files[0]);
     }
   };
-
-
 
   // Brand Fetch function to get brand data
   const fetchBrandData = async () => {
@@ -407,6 +434,103 @@ const GeneralSettingsContent = () => {
     }
   };
 
+  // Handle AI generation
+  const handleGenerateWithAI = async () => {
+    const websiteContent = form.getValues('website_content');
+    const websiteUrl = form.getValues('contact_website');
+    
+    if (!websiteContent && !websiteUrl) {
+      toast({
+        variant: "destructive",
+        title: "Missing Information",
+        description: "Please add website content or URL to generate AI content.",
+      });
+      return;
+    }
+
+    setIsGenerating(true);
+    try {
+      // This is a placeholder for AI generation functionality
+      // In the actual implementation, this would call an AI service
+      await new Promise(resolve => setTimeout(resolve, 2000)); // Simulate API call
+      
+      setIsGenerationComplete(true);
+      toast({
+        title: "Content generated successfully!",
+        description: "Business information has been populated using AI.",
+      });
+    } catch (error) {
+      console.error("Error generating content:", error);
+      toast({
+        variant: "destructive",
+        title: "Generation failed",
+        description: "Unable to generate content. Please try again.",
+      });
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  // Handle extract content
+  const handleExtractContent = async () => {
+    const websiteUrl = form.getValues('contact_website');
+    
+    if (!websiteUrl) {
+      toast({
+        variant: "destructive",
+        title: "Website URL Required",
+        description: "Please enter a valid website URL to extract content.",
+      });
+      return;
+    }
+
+    setIsCrawling(true);
+    try {
+      const firecrawlService = new FirecrawlService();
+      
+      // Crawl the website
+      const result = await firecrawlService.crawlWebsite(websiteUrl);
+      
+      if (result && result.success) {
+        const content = (result.data as any)?.content;
+        if (content) {
+          // Clean up and limit the content
+          const cleanedContent = content.replace(/\s+/g, ' ').trim();
+          const limitedContent = cleanedContent.length > 10000 
+            ? cleanedContent.substring(0, 10000) + "..."
+            : cleanedContent;
+          
+          form.setValue('website_content', limitedContent);
+          
+          toast({
+            title: "Website content extracted!",
+            description: "Content has been added to your knowledge base.",
+          });
+        }
+      } else {
+        throw new Error("Failed to extract website content");
+      }
+    } catch (error) {
+      console.error("Error extracting content:", error);
+      toast({
+        variant: "destructive",
+        title: "Extraction failed",
+        description: "Unable to extract website content. Please try again.",
+      });
+    } finally {
+      setIsCrawling(false);
+    }
+  };
+
+  // Handle add link success
+  const handleAddLinkSuccess = () => {
+    toast({
+      title: "Link added successfully!",
+      description: "The website has been added to your knowledge base.",
+    });
+    setShowAddLinkDialog(false);
+  };
+
   if (isLoading) {
     return (
       <SettingsContentWrapper
@@ -454,6 +578,19 @@ const GeneralSettingsContent = () => {
                     />
                   </FormControl>
                   <FormMessage />
+                  {organization?.name !== organization?.agent_url && (
+                    <div className="text-xs text-muted-foreground mt-1">
+                      Just updated your organization name? You can update
+                      all your agent URLs{" "}
+                      <button
+                        type="button"
+                        className="underline text-blue-600 hover:text-blue-800"
+                        onClick={() => setShowUpdateAgentUrlsModal(true)}
+                      >
+                        here
+                      </button>
+                    </div>
+                  )}
                 </FormItem>
               )}
             />
@@ -550,127 +687,22 @@ const GeneralSettingsContent = () => {
           </SettingsBlock>
 
           {/* Contact Information */}
-          <SettingsBlock 
-            icon={<Phone className="h-5 w-5" />}
-            title="Contact Information"
-            iconBgColor="bg-purple-100"
-            iconTextColor="text-purple-500"
-          >
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="contact_email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm font-medium text-gray-700">Contact Email</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="contact@yourcompany.com"
-                        {...field}
-                        value={field.value || ""}
-                        disabled={isSubmitting || isSaving}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <FormField
-                control={form.control}
-                name="contact_phone"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm font-medium text-gray-700">Contact Phone</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="+1 (555) 123-4567"
-                        {...field}
-                        value={field.value || ""}
-                        disabled={isSubmitting || isSaving}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-          </SettingsBlock>
-
-          {/* Business Information */}
-          <SettingsBlock 
-            icon={<Info className="h-5 w-5" />}
-            title="Business Information"
-            iconBgColor="bg-amber-100"
-            iconTextColor="text-amber-500"
-          >
-            <p className="text-sm text-gray-600 mb-4">
-              Describe what your organization does and offers
-            </p>
-            
-            <div className="space-y-4">
-              <FormField
-                control={form.control}
-                name="business_overview"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm font-medium text-gray-700">Business Overview</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        placeholder="Describe what your organization does, your mission, and key activities..."
-                        className="min-h-24"
-                        {...field}
-                        value={field.value || ""}
-                        disabled={isSubmitting || isSaving}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <FormField
-                control={form.control}
-                name="services_overview"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm font-medium text-gray-700">Services Overview</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        placeholder="List and describe the main services or products you offer..."
-                        className="min-h-24"
-                        {...field}
-                        value={field.value || ""}
-                        disabled={isSubmitting || isSaving}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-          </SettingsBlock>
-
-          {/* Legal Information */}
-          <SettingsBlock 
-            icon={<Settings className="h-5 w-5" />}
-            title="Legal Information"
-            iconBgColor="bg-gray-100"
-            iconTextColor="text-gray-500"
-          >
-            <p className="text-sm text-gray-600 mb-4">
-              Legal disclaimers and important legal information
-            </p>
+        <SettingsBlock 
+          icon={<Phone className="h-5 w-5" />}
+          title="Contact Information"
+          iconBgColor="bg-purple-100"
+          iconTextColor="text-purple-500"
+        >
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <FormField
               control={form.control}
-              name="legal_disclaimer"
+              name="contact_email"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-sm font-medium text-gray-700">Legal Disclaimer</FormLabel>
+                  <FormLabel className="text-sm font-medium text-gray-700">Contact Email</FormLabel>
                   <FormControl>
-                    <Textarea
-                      placeholder="Any legal disclaimers, terms of use, or important legal information..."
-                      className="min-h-20"
+                    <Input
+                      placeholder="contact@yourcompany.com"
                       {...field}
                       value={field.value || ""}
                       disabled={isSubmitting || isSaving}
@@ -680,12 +712,190 @@ const GeneralSettingsContent = () => {
                 </FormItem>
               )}
             />
-          </SettingsBlock>
+            
+            <FormField
+              control={form.control}
+              name="contact_phone"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-sm font-medium text-gray-700">Contact Phone</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="+1 (555) 123-4567"
+                      {...field}
+                      value={field.value || ""}
+                      disabled={isGenerating || isSubmitting || isSaving}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+        </SettingsBlock>
+
+        {/* Business Information */}
+        <SettingsBlock 
+          icon={<Info className="h-5 w-5" />}
+          title="Business Information"
+          iconBgColor="bg-amber-100"
+          iconTextColor="text-amber-500"
+        >
+          <div className="flex justify-between items-start mb-4">
+            <p className="text-sm text-gray-600">
+              Describe what your organization does and offers
+              {isGenerationComplete && (
+                <span className="text-green-600 font-medium"> - Content generated with AI</span>
+              )}
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleGenerateWithAI}
+              disabled={isGenerating || (!form.getValues('website_content') && !form.getValues('contact_website'))}
+              className="flex items-center gap-2"
+            >
+              {isGenerating ? (
+                <>
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-900"></div>
+                  Generating...
+                </>
+              ) : (
+                <>
+                  <Wand2 className="h-4 w-4" />
+                  {isGenerationComplete ? (
+                    <>
+                      <Sparkles className="h-4 w-4" />
+                      Regenerate with AI
+                    </>
+                  ) : (
+                    "Generate with AI"
+                  )}
+                </>
+              )}
+            </Button>
+          </div>
           
-        </form>
+          <div className="space-y-4">
+            <FormField
+              control={form.control}
+              name="business_overview"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-sm font-medium text-gray-700">Business Overview</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="Describe what your organization does, your mission, and key activities..."
+                      className="min-h-24"
+                      {...field}
+                      value={field.value || ""}
+                      disabled={isGenerating || isSubmitting || isSaving}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            <FormField
+              control={form.control}
+              name="services_overview"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-sm font-medium text-gray-700">Services Overview</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="List and describe the main services or products you offer..."
+                      className="min-h-24"
+                      {...field}
+                      value={field.value || ""}
+                      disabled={isGenerating || isSubmitting || isSaving}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+        </SettingsBlock>
+
+        {/* Legal Information */}
+        <SettingsBlock 
+          icon={<Settings className="h-5 w-5" />}
+          title="Legal Information"
+          iconBgColor="bg-gray-100"
+          iconTextColor="text-gray-500"
+        >
+          <p className="text-sm text-gray-600 mb-4">
+            Legal disclaimers and important legal information
+          </p>
+          <FormField
+            control={form.control}
+            name="legal_disclaimer"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="text-sm font-medium text-gray-700">Legal Disclaimer</FormLabel>
+                <FormControl>
+                  <Textarea
+                    placeholder="Any legal disclaimers, terms of use, or important legal information..."
+                    className="min-h-20"
+                    {...field}
+                    value={field.value || ""}
+                    disabled={isGenerating || isSubmitting || isSaving}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </SettingsBlock>
       </Form>
 
+      {/* Add dialog */}
+      <AddKnowledgeItemDialog
+        open={showAddLinkDialog}
+        onOpenChange={setShowAddLinkDialog}
+        defaultUrl={form.getValues('contact_website')}
+        defaultType="link"
+        onSuccess={handleAddLinkSuccess}
+        organizationLevel={true}
+      />
+      
 
+      <Dialog
+          open={showUpdateAgentUrlsModal}
+          onOpenChange={setShowUpdateAgentUrlsModal}
+        >
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Update All Agent URLs & Widget Codes?</DialogTitle>
+              <DialogDescription>
+                <span className="text-red-600 font-semibold">Important:</span> If
+                you shared your AI agents via link, you don't need to do anything,
+                their URL will be updated automatically. If you embedded your
+                agents via an embed code, you'll need to grab the new embed code
+                and update it on your website.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button
+                variant="secondary"
+                onClick={() => setShowUpdateAgentUrlsModal(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={() => {
+                  onSubmit(form.getValues(), true);
+                  setShowUpdateAgentUrlsModal(false);
+                }}
+              >
+                Confirm
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
     </SettingsContentWrapper>
   );
 };

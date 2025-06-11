@@ -1,0 +1,2 @@
+[functions.zapier-auth-test]
+verify_jwt = false 
