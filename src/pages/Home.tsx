@@ -333,7 +333,7 @@ const Home = () => {
         {/* Full width banner without any margins - moved outside container */}
         <div className="relative w-full">
           <div className="absolute inset-0 w-screen bg-gradient-to-b from-amber-100 via-amber-50 to-white" style={{left: '50%', transform: 'translateX(-50%)'}}></div>
-          <div className="relative p-12 pb-12 pt-20 flex flex-col justify-center items-center overflow-hidden">
+          <div className="relative px-6 sm:px-12 py-12 pt-20 flex flex-col justify-center items-center overflow-hidden">
 
 
             {/* WhatsApp-style Background Pattern Overlay with gradient mask */}
@@ -358,7 +358,7 @@ const Home = () => {
             />
 
             <div className="text-center relative z-10">
-              <h1 className="text-[32px] font-bold mb-4 sm:mb-8 tracking-tight">
+              <h1 className="text-2xl sm:text-[32px] font-bold mb-4 sm:mb-8 tracking-tight leading-tight">
                 Welcome to your{" "}
                 <span className="bg-clip-text text-transparent bg-gradient-to-r from-yellow-500 to-amber-500">
                   team's HQ
@@ -394,7 +394,7 @@ const Home = () => {
         </div>
 
         {/* Content container for the rest of the page */}
-        <div className="container mx-auto py-4 sm:py-8 px-2 sm:px-4 w-full max-w-[56rem]">
+        <div className="container mx-auto py-4 sm:py-8 px-4 sm:px-6 w-full max-w-[56rem]">
           {/* Stat Cards - Outside of welcome box */}
           <div className="mb-8 sm:mb-16">
             <Tabs defaultValue="30d" onValueChange={setTimeFrame}>
