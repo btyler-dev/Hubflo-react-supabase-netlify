@@ -384,28 +384,10 @@ class SessionTestingUtility {
 
   /**
    * Helper method to test storage key categorization
+   * Uses the same logic as userSessionManager to ensure consistency
    */
   private isUserScopedStorageKey(key: string): boolean {
-    const USER_SCOPED_PATTERNS = [
-      "agent_chat_user_",
-      "public_chat_",
-      "redirectAfterAuth",
-      "pendingNewUserRedirect",
-      "registrationInProgress",
-      "auth-temporary-session",
-      "inbox_conversations_cache",
-      "GLOBAL_PRE_SESSION_FIELDS",
-      "DIRECT_PRE_SESSION_FIELDS",
-    ];
-
-    const GLOBAL_PATTERNS = ["offerEndTime", "onboarding_visited_"];
-
-    const isUserScoped = USER_SCOPED_PATTERNS.some((pattern) =>
-      key.includes(pattern),
-    );
-    const isGlobal = GLOBAL_PATTERNS.some((pattern) => key.includes(pattern));
-
-    return isUserScoped && !isGlobal;
+    return userSessionManager.isUserScopedKey(key);
   }
 }
 

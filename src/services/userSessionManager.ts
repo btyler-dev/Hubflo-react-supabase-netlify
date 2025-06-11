@@ -349,6 +349,14 @@ class UserSessionManager {
   }
 
   /**
+   * Public method to check if a storage key is user-scoped
+   * Used by testing utilities and other modules
+   */
+  public isUserScopedKey(key: string): boolean {
+    return this.isUserScopedStorageKey(key);
+  }
+
+  /**
    * Clear additional data specific to user changes
    */
   private clearUserChangeSpecificData(): void {
