@@ -4,67 +4,6 @@ import { useToast } from "@/hooks/use-toast";
 import analytics from "@/hooks/useAnalytics";
 import { formatAuthError, logAuthError } from "@/utils/authErrorHandler";
 
-// Debug function to check Supabase connection and configuration
-const debugSupabaseConnection = async () => {
-  console.group("🔍 Supabase Connection Debug");
-
-  try {
-    // Check environment variables
-    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-    const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-
-    console.log("Environment variables:");
-    console.log(
-      "- VITE_SUPABASE_URL:",
-      supabaseUrl ? `${supabaseUrl.substring(0, 30)}...` : "MISSING",
-    );
-    console.log(
-      "- VITE_SUPABASE_ANON_KEY:",
-      supabaseKey ? `${supabaseKey.substring(0, 10)}...` : "MISSING",
-    );
-
-    // Test basic connection
-    console.log("Testing Supabase connection...");
-    const { data: healthCheck, error: healthError } = await supabase
-      .from("profiles")
-      .select("count", { count: "exact", head: true });
-
-    if (healthError) {
-      console.error("❌ Supabase connection test failed:", healthError);
-    } else {
-      console.log("✅ Supabase connection test successful");
-    }
-
-    // Check auth configuration
-    console.log("Checking auth configuration...");
-    const { data: authConfig } = await supabase.auth.getSession();
-    console.log(
-      "Current session status:",
-      authConfig.session ? "Has session" : "No session",
-    );
-
-    // Test if we can read from the database
-    try {
-      const { data: tableTest, error: tableError } = await supabase
-        .from("profiles")
-        .select("id")
-        .limit(1);
-
-      if (tableError) {
-        console.error("❌ Database read test failed:", tableError);
-      } else {
-        console.log("✅ Database read test successful");
-      }
-    } catch (dbError) {
-      console.error("❌ Database connection error:", dbError);
-    }
-  } catch (error) {
-    console.error("❌ Debug connection check failed:", error);
-  }
-
-  console.groupEnd();
-};
-
 export function useAuthMethods(setIsLoading: (value: boolean) => void) {
   const { toast } = useToast();
 
@@ -250,9 +189,6 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
             "- Local Storage available:",
             typeof Storage !== "undefined",
           );
-
-          // Run comprehensive debug check
-          await debugSupabaseConnection();
         }
 
         // Log detailed error information for debugging
