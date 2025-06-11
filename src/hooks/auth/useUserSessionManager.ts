@@ -1,4 +1,4 @@
-import { useEffect, useCallback } from "react";
+import { useEffect, useCallback, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { User } from "@supabase/supabase-js";
 import { Tables } from "@/types/database.types";
@@ -43,18 +43,22 @@ export function useUserSessionManager({
 }: UseUserSessionManagerProps): UseUserSessionManagerResult {
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const [isUserChange, setIsUserChange] = useState(false);
 
   // Track user changes and update session context
   useEffect(() => {
     if (isLoading) return;
 
-    const isUserChange = userSessionManager.setCurrentSession(
+    const userChangeDetected = userSessionManager.setCurrentSession(
       user,
       organization?.id || null,
     );
 
+    // Update state with the current user change status
+    setIsUserChange(userChangeDetected);
+
     // If this is a user change (not just login/logout), perform cleanup
-    if (isUserChange && user) {
+    if (userChangeDetected && user) {
       console.log(
         "[useUserSessionManager] User change detected, performing cleanup",
       );
@@ -94,7 +98,7 @@ export function useUserSessionManager({
           });
         });
     }
-  }, [user, organization, isLoading, queryClient, toast]);
+  }, [user, organization, isLoading, queryClient, toast, setIsUserChange]);
 
   // Perform logout with comprehensive cleanup
   const performLogout = useCallback(async (): Promise<CleanupResult> => {
@@ -198,15 +202,6 @@ export function useUserSessionManager({
   const getDebugInfo = useCallback(() => {
     return userSessionManager.getDebugInfo();
   }, []);
-
-  // Check if current session represents a user change
-  const currentSession = userSessionManager.getCurrentSession();
-  const isUserChange = Boolean(
-    currentSession &&
-      user &&
-      currentSession.userId &&
-      currentSession.userId !== user.id,
-  );
 
   return {
     performLogout,
