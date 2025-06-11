@@ -343,7 +343,7 @@ export const updateTemplateAgentBanners = async () => {
 
 export const fetchAgents = async (
   organizationId: string,
-  params: { search?: string; includeConversationCounts?: boolean } = {}
+  params: { search?: string; includeConversationCounts?: boolean; includeArchived?: boolean } = {}
 ) => {
   try {
     const isBasicFetch = !params.search;
@@ -382,8 +382,14 @@ export const fetchAgents = async (
       .from("agents")
       .select("*")
       .eq("organization_id", organizationId)
-      .eq("is_template", false)
-      .order("created_at", { ascending: false });
+      .eq("is_template", false);
+
+    // Filter out archived agents by default unless explicitly included
+    if (!params.includeArchived) {
+      query = query.neq("archived", true);
+    }
+
+    query = query.order("created_at", { ascending: false });
 
     // Add search filter if provided
     if (params.search) {
@@ -792,5 +798,86 @@ export const duplicateTemplateToAgent = async (
   } finally {
     // Clear caches in all cases to prevent stale data
     clearAllCaches();
+  }
+};
+
+// Function to archive an agent
+export const archiveAgent = async (agentId: string, organizationId: string) => {
+  try {
+    console.log(`[templateService] Archiving agent: ${agentId} for organization: ${organizationId}`);
+
+    const { data, error } = await supabase
+      .from("agents")
+      .update({ archived: true } as any)
+      .eq("id", agentId)
+      .eq("organization_id", organizationId)
+      .select()
+      .single();
+
+    if (error) {
+      console.error("Error archiving agent:", error);
+      return { error };
+    }
+
+    // Clear caches since an agent was archived
+    clearAllCaches();
+
+    return { success: true, data };
+  } catch (error: unknown) {
+    console.error("Error archiving agent:", error);
+    return { error };
+  }
+};
+
+// Function to unarchive an agent
+export const unarchiveAgent = async (agentId: string, organizationId: string) => {
+  try {
+    console.log(`[templateService] Unarchiving agent: ${agentId} for organization: ${organizationId}`);
+
+    const { data, error } = await supabase
+      .from("agents")
+      .update({ archived: false } as any)
+      .eq("id", agentId)
+      .eq("organization_id", organizationId)
+      .select()
+      .single();
+
+    if (error) {
+      console.error("Error unarchiving agent:", error);
+      return { error };
+    }
+
+    // Clear caches since an agent was unarchived
+    clearAllCaches();
+
+    return { success: true, data };
+  } catch (error: unknown) {
+    console.error("Error unarchiving agent:", error);
+    return { error };
+  }
+};
+
+// Function to fetch archived agents
+export const fetchArchivedAgents = async (organizationId: string) => {
+  try {
+    console.log(`[templateService] Fetching archived agents for organization: ${organizationId}`);
+
+    const { data, error } = await supabase
+      .from("agents")
+      .select("*")
+      .eq("organization_id", organizationId)
+      .eq("is_template", false)
+      .eq("archived", true)
+      .order("updated_at", { ascending: false });
+
+    if (error) {
+      console.error("Error fetching archived agents:", error);
+      return { error, data: [] };
+    }
+
+    return { data: data || [], error: null };
+  } catch (error: unknown) {
+    console.error("Error fetching archived agents:", error);
+    return { error, data: [] };
   }
 };
