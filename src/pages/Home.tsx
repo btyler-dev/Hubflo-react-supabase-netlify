@@ -513,7 +513,7 @@ const Home = () => {
                     title="No active agents yet"
                     description="Create your first AI agent to automate customer interactions and provide valuable assistance."
                     action={
-                      <Button onClick={openAgentCreationModal}>
+                      <Button onClick={openAgentCreationModal} className="bg-brand-yellow hover:bg-yellow-400 text-white border-0">
                         <Plus className="mr-2 h-4 w-4" />
                         Create Agent
                       </Button>

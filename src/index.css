@@ -102,17 +102,17 @@ body {
   --popover-foreground: 222.2 84% 4.9%;
   --border: 214.3 31.8% 91.4%;
   --input: 214.3 31.8% 91.4%;
-  --ring: 221 51% 70%; /* #8aa3d9 */
+  --ring: 226 35% 70%; /* #9eacd3 - now brand-blue */
 
   /* Official Brand Colors */
   --brand-yellow: 43 96% 56%; /* #eab308 */
   --brand-blue: 226 35% 70%; /* #9eacd3 */
-  --brand-green: 162 42% 55%; /* #5ccaa5 */
-  --brand-purple: 238 69% 70%; /* #7a7ce4 */
+  --brand-green: 160 84% 39%; /* #059669 */
+  --brand-purple: 239 84% 67%; /* #6366f1 */
   --brand-red: 0 84% 60%; /* #ef4444 */
 
   /* Brand Color Variants for Better UX */
-  --success: 162 42% 55%; /* Uses brand green */
+  --success: 160 84% 39%; /* Uses brand green */
   --success-foreground: 0 0% 100%;
   --warning: 43 96% 56%; /* Uses brand yellow */
   --warning-foreground: 43 96% 16%;

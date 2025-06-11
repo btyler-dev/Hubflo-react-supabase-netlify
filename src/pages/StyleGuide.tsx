@@ -243,19 +243,19 @@ const StyleGuide = () => {
             <h3 className="font-semibold mb-2">Usage Guidelines:</h3>
             <ul className="text-sm text-muted-foreground space-y-1">
               <li>
-                <strong>Yellow (#eab308):</strong> Attention, highlights,
-                warnings
+                <strong>Yellow (#eab308):</strong> Primary actions, highlights, 
+                attention-drawing elements
               </li>
               <li>
-                <strong>Light Blue (#9eacd3):</strong> Information, calm states,
-                professional tone
+                <strong>Blue (#9eacd3):</strong> Information, calm states,
+                professional tone (now used for ring/focus states)
               </li>
               <li>
                 <strong>Green (#059669):</strong> Success states, positive
                 actions, confirmations
               </li>
               <li>
-                <strong>Purple (#8b5cf6):</strong> Premium features, creative
+                <strong>Purple (#6366f1):</strong> Premium features, creative
                 elements, special content
               </li>
               <li>
