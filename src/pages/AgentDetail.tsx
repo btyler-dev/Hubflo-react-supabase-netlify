@@ -45,6 +45,7 @@ import {
   ArrowLeft,
   AlignJustify,
 } from "lucide-react";
+import AgentContextMenu from "@/components/agent/detail/AgentContextMenu";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -1033,6 +1034,7 @@ const AgentDetail = () => {
                       <p>Open agent page</p>
                     </TooltipContent>
                   </Tooltip>
+
                 </TooltipProvider>
 
                 {/* Share Button */}
@@ -1044,6 +1046,14 @@ const AgentDetail = () => {
                   <Share className="h-4 w-4" />
                   Share
                 </Button>
+
+                {/* Context Menu with Archive */}
+                <div className="ml-2">
+                  <AgentContextMenu 
+                    agent={agent} 
+                    onArchiveSuccess={() => navigate('/agents')}
+                  />
+                </div>
               </div>
             </div>
           </div>

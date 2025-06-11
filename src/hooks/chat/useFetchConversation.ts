@@ -66,6 +66,24 @@ const useFetchConversation = (
   };
 
   useEffect(() => {
+    const channel = supabase.channel("conversation-tracking");
+    channel
+      .on(
+        "broadcast",
+        { event: "conversation_closed" },
+        (event) => {
+          console.log("Conversation closed:", event);
+          fetchConversation(event.payload.conversation_id);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      channel.unsubscribe();
+    };
+  }, [fetchConversation]);
+
+  useEffect(() => {
     if (conversationId) {
       fetchConversation(conversationId);
     } else if (agentId) {

@@ -26,6 +26,7 @@ import { LucideIconByName, IconMap } from "@/components/ui/lucide-icons";
 import { fetchAgents, clearAllCaches, deleteAgent } from "@/services/templateService";
 
 import AgentCreationModal from "@/components/agent/AgentCreationModal";
+import ArchivedAgentsSection from "@/components/agent/ArchivedAgentsSection";
 
 import PageHeader from "@/components/layout/PageHeader";
 
@@ -558,6 +559,13 @@ const AgentList = () => {
                 );
               })}
             </div>
+          )}
+
+          {/* Archived Agents Section */}
+          {!isLoading && !organizationError && (
+            <ArchivedAgentsSection 
+              onUnarchiveSuccess={fetchAgentsData}
+            />
           )}
 
           {/* Delete Dialog */}
