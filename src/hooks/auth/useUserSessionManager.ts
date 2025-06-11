@@ -1,4 +1,4 @@
-import { useEffect, useCallback, useState } from "react";
+import { useEffect, useCallback, useState, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { User } from "@supabase/supabase-js";
 import { Tables } from "@/types/database.types";
@@ -44,6 +44,7 @@ export function useUserSessionManager({
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [isUserChange, setIsUserChange] = useState(false);
+  const cleanupInProgressRef = useRef(false);
 
   // Track user changes and update session context
   useEffect(() => {
@@ -59,9 +60,20 @@ export function useUserSessionManager({
 
     // If this is a user change (not just login/logout), perform cleanup
     if (userChangeDetected && user) {
+      // Check if cleanup is already in progress to prevent race conditions
+      if (cleanupInProgressRef.current) {
+        console.log(
+          "[useUserSessionManager] User change cleanup already in progress, skipping",
+        );
+        return;
+      }
+
       console.log(
         "[useUserSessionManager] User change detected, performing cleanup",
       );
+
+      // Set flag to prevent concurrent cleanup
+      cleanupInProgressRef.current = true;
 
       userSessionManager
         .performUserChangeCleanup(queryClient)
@@ -96,6 +108,10 @@ export function useUserSessionManager({
               "Please refresh the page to ensure clean session state.",
             duration: 7000,
           });
+        })
+        .finally(() => {
+          // Clear the cleanup flag regardless of success or failure
+          cleanupInProgressRef.current = false;
         });
     }
   }, [user, organization, isLoading, queryClient, toast, setIsUserChange]);
@@ -137,15 +153,37 @@ export function useUserSessionManager({
       });
 
       throw error;
+    } finally {
+      // Clear the cleanup flag regardless of success or failure
+      cleanupInProgressRef.current = false;
     }
   }, [queryClient, toast]);
 
   // Perform user change cleanup manually
   const performUserChangeCleanup =
     useCallback(async (): Promise<CleanupResult> => {
+      // Check if cleanup is already in progress to prevent race conditions
+      if (cleanupInProgressRef.current) {
+        console.log(
+          "[useUserSessionManager] Manual cleanup skipped - already in progress",
+        );
+        // Return a mock result indicating cleanup was skipped
+        return {
+          queryCache: false,
+          serviceCaches: false,
+          localStorage: false,
+          sessionStorage: false,
+          analytics: false,
+          errors: ["Cleanup already in progress"],
+        };
+      }
+
       console.log(
         "[useUserSessionManager] Performing manual user change cleanup",
       );
+
+      // Set flag to prevent concurrent cleanup
+      cleanupInProgressRef.current = true;
 
       try {
         const result =
