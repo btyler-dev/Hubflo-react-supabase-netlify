@@ -25,7 +25,7 @@ const ArchiveConfirmationModal = ({
   isArchiving,
 }: ArchiveConfirmationModalProps) => {
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <div className="flex items-center gap-3">

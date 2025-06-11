@@ -346,9 +346,9 @@ export const fetchAgents = async (
   params: { search?: string; includeConversationCounts?: boolean; includeArchived?: boolean } = {}
 ) => {
   try {
-    const isBasicFetch = !params.search;
+    const isBasicFetch = !params.search && !params.includeArchived;
 
-    // If we're fetching all agents (no search filter) and we have a valid cache, use it
+    // If we're fetching all agents (no search filter and not including archived) and we have a valid cache, use it
     if (
       isBasicFetch &&
       agentCache &&
@@ -386,7 +386,7 @@ export const fetchAgents = async (
 
     // Filter out archived agents by default unless explicitly included
     if (!params.includeArchived) {
-      query = query.neq("archived", true);
+      query = query.neq("archived" as any, true);
     }
 
     query = query.order("created_at", { ascending: false });
