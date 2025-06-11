@@ -77,6 +77,7 @@ type AuthContextType = {
   isAdmin?: boolean;
   isAdminLoading?: boolean;
   isWaitingForOrganization: boolean;
+  inRecovery: boolean;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -92,6 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isLoading: isAuthLoading,
     setIsLoading,
     lastAuthEvent,
+    inRecovery,
   } = useAuthState();
   const {
     userProfile,
@@ -292,10 +294,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               isAuthLoading,
               isProfileLoading,
               hasUser: !!user,
+              currentPath: location.pathname,
+              timestamp: new Date().toISOString(),
             },
           );
           return;
         }
+
+        // CRITICAL: Skip ALL redirects during password recovery
+        if (inRecovery) {
+          console.log(
+            "[AuthContext] In password recovery mode - blocking all redirects",
+          );
+          return;
+        }
+
+        console.log("[AuthContext] REDIRECT CHECK TRIGGERED", {
+          currentPath: location.pathname,
+          hasUser: !!user,
+          userId: user?.id,
+          lastAuthEvent,
+          userEmail: user?.email,
+          inRecovery,
+          timestamp: new Date().toISOString(),
+        });
 
         // Check for pending new user redirect from registration
         const pendingNewUserRedirect = sessionStorage.getItem(
@@ -397,6 +419,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           );
         });
 
+        console.log("[AuthContext] Path analysis:", {
+          currentPathNormalized,
+          authPublicPaths,
+          isOnAuthPublicPath,
+          location_state: location.state,
+          timestamp: new Date().toISOString(),
+        });
+
         // Check for intended destination first (for protected routes)
         const intendedPath = redirectService.getAndClearIntendedDestination();
 
@@ -423,6 +453,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (currentPathNormalized === "/register") {
             console.log(
               "[AuthContext] User on registration page, skipping redirect to let registration handle the flow",
+            );
+            return;
+          }
+
+          // Skip redirect logic if we're on the reset-password page with URL hash parameters
+          // This indicates an active password reset flow that should not be interrupted
+          if (
+            currentPathNormalized === "/reset-password" &&
+            window.location.hash.includes("access_token")
+          ) {
+            console.log(
+              "[AuthContext] User on reset-password page with recovery token, skipping redirect to allow password reset completion",
+              {
+                hash: window.location.hash.substring(0, 50) + "...",
+                hasAccessToken: window.location.hash.includes("access_token"),
+                hasRecoveryType: window.location.hash.includes("type=recovery"),
+              },
             );
             return;
           }
@@ -506,6 +553,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     navigate,
     authPublicPaths,
     isWaitingForOrganization,
+    inRecovery,
   ]);
 
   // Handle post-auth redirects with debouncing
@@ -539,6 +587,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAdmin,
         isAdminLoading,
         isWaitingForOrganization,
+        inRecovery,
       }}
     >
       {children}

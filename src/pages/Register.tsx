@@ -15,7 +15,7 @@ import { PasswordField } from "@/components/auth/PasswordField";
 import { useRegisterForm } from "@/hooks/auth/useRegisterForm";
 import { FullScreenLoader } from "@/components/ui/full-screen-loader";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 
 // Registration component
 const Register = () => {
@@ -26,7 +26,7 @@ const Register = () => {
     isLoading,
     showLoadingScreen,
     loadingMessages,
-    currentStep,
+
     onSubmit,
   } = useRegisterForm();
 
