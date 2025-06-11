@@ -240,9 +240,9 @@ const ChatCompletedEmail = ({
             <Section style={section}>
               <Heading style={sectionTitle}>🏷️ Tags</Heading>
               <div style={tagsContainer}>
-                {conversationAnalytics.tags.map((tag, index) => (
+                {conversationAnalytics.tags.map((tagLabel, index) => (
                   <span key={index} style={tag}>
-                    {tag}
+                    {tagLabel}
                   </span>
                 ))}
               </div>

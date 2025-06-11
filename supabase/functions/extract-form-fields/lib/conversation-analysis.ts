@@ -1,42 +1,75 @@
 import * as logger from "./logger.ts";
-import { FormattedMessage, ConversationAnalytics, ConversationAnalysisResult } from "./types.ts";
 import { z } from "zod";
-
 const openAIApiKey = Deno.env.get("OPENAI_API_KEY");
-
 const conversationAnalysisSchema = z.object({
-  priority: z.enum(["low", "medium", "high", "urgent"]).default("low"),
+  priority: z.enum([
+    "low",
+    "medium",
+    "high",
+    "urgent"
+  ]).default("low"),
   next_step: z.string().nullable(),
   intent: z.string().nullable(),
   summary: z.string().nullable(),
   tags: z.array(z.string()).default([]),
-  sentiment: z.enum(["positive", "neutral", "negative", "unknown"]).default("unknown"),
-  user_type: z.enum(["lead", "client", "unknown"]).default("unknown"),
+  sentiment: z.enum([
+    "positive",
+    "neutral",
+    "negative",
+    "unknown"
+  ]).default("unknown"),
+  user_type: z.enum([
+    "lead",
+    "client",
+    "unknown"
+  ]).default("unknown"),
   estimated_time_saved: z.number().int().min(0).nullable(),
-  status: z.enum(["open", "action_required", "in_progress", "closed", "archived"]).nullable()
+  status: z.enum([
+    "open",
+    "action_required",
+    "in_progress",
+    "closed",
+    "archived"
+  ]).nullable()
 });
-
 /**
  * OpenAI JSON Schema for conversation analysis
- */
-const conversationAnalysisOpenAISchema = {
+ */ const conversationAnalysisOpenAISchema = {
   type: "object",
   properties: {
     priority: {
-      type: ["string", "null"],
-      enum: ["low", "medium", "high", "urgent", null],
+      type: [
+        "string",
+        "null"
+      ],
+      enum: [
+        "low",
+        "medium",
+        "high",
+        "urgent",
+        null
+      ],
       description: "Priority level based on urgency and importance (default: null)"
     },
     next_step: {
-      type: ["string", "null"],
+      type: [
+        "string",
+        "null"
+      ],
       description: "Recommended next action or step. Can be null if no clear action needed."
     },
     intent: {
-      type: ["string", "null"],
+      type: [
+        "string",
+        "null"
+      ],
       description: "Primary intent or goal of the user. Can be null if unclear."
     },
     summary: {
-      type: ["string", "null"],
+      type: [
+        "string",
+        "null"
+      ],
       description: "Concise summary of conversation content. Can be null if no substantial content."
     },
     tags: {
@@ -47,34 +80,72 @@ const conversationAnalysisOpenAISchema = {
       description: "Relevant business tags for categorization"
     },
     sentiment: {
-      type: ["string", "null"],
-      enum: ["positive", "neutral", "negative", "unknown", null],
+      type: [
+        "string",
+        "null"
+      ],
+      enum: [
+        "positive",
+        "neutral",
+        "negative",
+        "unknown",
+        null
+      ],
       description: "Overall emotional tone of the user (default: null)"
     },
     user_type: {
-      type: ["string", "null"], 
-      enum: ["lead", "client", "unknown", null],
+      type: [
+        "string",
+        "null"
+      ],
+      enum: [
+        "lead",
+        "client",
+        "unknown",
+        null
+      ],
       description: "Type of user based on conversation context (default: null)"
     },
     estimated_time_saved: {
-      type: ["integer", "null"],
+      type: [
+        "integer",
+        "null"
+      ],
       minimum: 0,
       description: "Estimated time saved for the user in minutes. Can be null if not applicable."
     },
     status: {
-      type: ["string", "null"],
-      enum: ["open", "action_required", "in_progress", "closed", "archived", null],
+      type: [
+        "string",
+        "null"
+      ],
+      enum: [
+        "open",
+        "action_required",
+        "in_progress",
+        "closed",
+        "archived",
+        null
+      ],
       description: "Business workflow status. Use 'action_required' for urgent follow-ups, 'archived' for irrelevant/test conversations, or null for normal conversations (defaults to 'open')."
     }
   },
-  required: ["priority", "next_step", "intent", "summary", "tags", "sentiment", "user_type", "estimated_time_saved", "status"],
+  required: [
+    "priority",
+    "next_step",
+    "intent",
+    "summary",
+    "tags",
+    "sentiment",
+    "user_type",
+    "estimated_time_saved",
+    "status"
+  ],
   additionalProperties: false
 };
-
 /**
  * Build system prompt for conversation analysis
- */
-function buildAnalysisPrompt(): string {
+ */ function buildAnalysisPrompt() {
   return `You are an expert conversation analyst. Analyze the provided conversation and extract key insights.
 
 ## INSTRUCTIONS
@@ -138,16 +209,11 @@ function buildAnalysisPrompt(): string {
 
 Be conservative with your assessments. When in doubt, use null values or lower confidence ratings.`;
 }
-
 /**
  * Analyze conversation to extract summary and analytics
- */
-export async function analyzeConversation(
-  messages: FormattedMessage[]
-): Promise<ConversationAnalysisResult> {
+ */ export async function analyzeConversation(messages) {
   try {
     logger.info("Starting conversation analysis with Structured Outputs", "CONVERSATION_ANALYSIS");
-
     if (messages.length === 0) {
       logger.info("No messages to analyze", "CONVERSATION_ANALYSIS");
       return {
@@ -165,29 +231,27 @@ export async function analyzeConversation(
         success: true
       };
     }
-
     const systemMessage = buildAnalysisPrompt();
-
     const response = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${openAIApiKey}`,
-        "Content-Type": "application/json",
+        "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        model: "gpt-4.1-mini-2025-04-14", 
-        temperature: 0.2, // Slightly higher for more nuanced analysis
+        model: "gpt-4.1-mini-2025-04-14",
+        temperature: 0.2,
         input: [
           {
             type: "message",
             role: "developer",
-            content: systemMessage,
+            content: systemMessage
           },
-          ...messages.map((msg) => ({
-            type: "message",
-            role: msg.role,
-            content: msg.content,
-          })),
+          ...messages.map((msg)=>({
+              type: "message",
+              role: msg.role,
+              content: msg.content
+            }))
         ],
         text: {
           format: {
@@ -198,36 +262,25 @@ export async function analyzeConversation(
             strict: true
           }
         }
-      }),
+      })
     });
-
     if (!response.ok) {
       const errorText = await response.text();
       logger.error(`OpenAI API error during analysis: ${errorText}`, "CONVERSATION_ANALYSIS");
       throw new Error(`OpenAI API error: ${errorText}`);
     }
-
     const data = await response.json();
     logger.info("Received response from OpenAI for conversation analysis", "CONVERSATION_ANALYSIS");
-
     // Extract the structured JSON response
-    const assistantMessage = data.output?.find(
-      (item: any) => item.type === "message" && item.role === "assistant"
-    );
-
+    const assistantMessage = data.output?.find((item)=>item.type === "message" && item.role === "assistant");
     if (!assistantMessage) {
       throw new Error("No assistant message in OpenAI response");
     }
-
-    const textContent = assistantMessage.content?.find(
-      (content: any) => content.type === "output_text"
-    );
-
+    const textContent = assistantMessage.content?.find((content)=>content.type === "output_text");
     if (!textContent?.text) {
       throw new Error("No text content in assistant message");
     }
-
-    let analytics: ConversationAnalytics;
+    let analytics;
     try {
       analytics = JSON.parse(textContent.text);
       logger.info("Successfully analyzed conversation", "CONVERSATION_ANALYSIS", {
@@ -239,15 +292,12 @@ export async function analyzeConversation(
       logger.error("Failed to parse analysis response as JSON", "CONVERSATION_ANALYSIS", parseError);
       throw new Error("Failed to parse analysis response");
     }
-
     return {
       analytics,
       success: true
     };
-
   } catch (error) {
     logger.error("Conversation analysis failed", "CONVERSATION_ANALYSIS", error);
-    
     // Return default analytics on failure
     return {
       analytics: {
@@ -265,4 +315,4 @@ export async function analyzeConversation(
       error: error instanceof Error ? error.message : "Unknown error"
     };
   }
-} 
+}
