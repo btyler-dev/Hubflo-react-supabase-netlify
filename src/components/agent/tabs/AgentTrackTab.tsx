@@ -55,13 +55,14 @@ const AgentTrackTab: React.FC<AgentTrackTabProps> = ({ agent }) => {
 
       setIsLoading(true);
       try {
-        // Fetch conversations count for this specific agent
+        // Fetch conversations count for this specific agent (external only)
         const { count: conversationsCount } = await supabase
           .from("conversations")
           .select("*", { count: "exact", head: true })
-          .eq("agent_id", agent.id);
+          .eq("agent_id", agent.id)
+          .not("agent_chat_user_id", "is", null); // Only external conversations
 
-        // Fetch messages count for this specific agent
+        // Fetch messages count for this specific agent (external conversations only)
         const { data: messagesData } = await supabase
           .from("messages")
           .select("id")
@@ -70,6 +71,7 @@ const AgentTrackTab: React.FC<AgentTrackTabProps> = ({ agent }) => {
               .from("conversations")
               .select("id")
               .eq("agent_id", agent.id)
+              .not("agent_chat_user_id", "is", null) // Only external conversations
             ).data?.map(c => c.id) || []
           );
 
@@ -80,23 +82,26 @@ const AgentTrackTab: React.FC<AgentTrackTabProps> = ({ agent }) => {
         const today = new Date();
         today.setHours(0, 0, 0, 0);
 
-        // Fetch time-based conversation counts
+        // Fetch time-based conversation counts (external only)
         const { count: last30DaysCount } = await supabase
           .from("conversations")
           .select("*", { count: "exact", head: true })
           .eq("agent_id", agent.id)
+          .not("agent_chat_user_id", "is", null) // Only external conversations
           .gte("created_at", last30Days.toISOString());
 
         const { count: last7DaysCount } = await supabase
           .from("conversations")
           .select("*", { count: "exact", head: true })
           .eq("agent_id", agent.id)
+          .not("agent_chat_user_id", "is", null) // Only external conversations
           .gte("created_at", last7Days.toISOString());
 
         const { count: todayCount } = await supabase
           .from("conversations")
           .select("*", { count: "exact", head: true })
           .eq("agent_id", agent.id)
+          .not("agent_chat_user_id", "is", null) // Only external conversations
           .gte("created_at", today.toISOString());
 
         // For now, we'll calculate basic metrics
@@ -142,6 +147,7 @@ const AgentTrackTab: React.FC<AgentTrackTabProps> = ({ agent }) => {
         .from("conversations")
         .select("created_at")
         .eq("agent_id", agent.id)
+        .not("agent_chat_user_id", "is", null) // Only external conversations
         .gte("created_at", fourMonthsAgo.toISOString())
         .order("created_at", { ascending: true });
 
