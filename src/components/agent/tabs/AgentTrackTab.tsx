@@ -2,8 +2,9 @@ import React, { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { StatCard } from "@/components/ui/stat-card";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
-import { LineChart, Line, XAxis, YAxis, ResponsiveContainer } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer } from "recharts";
 import { Users, MessageSquare, Clock, TrendingUp } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { analyticsService } from "@/services/analyticsService";
@@ -171,102 +172,77 @@ const AgentTrackTab: React.FC<AgentTrackTabProps> = ({ agent }) => {
 
         {/* Stat Cards Row */}
         <div className="grid grid-cols-1 xs:grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-          {/* Leads collected */}
-          <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
-            <CardContent className="p-4">
-              <div className="flex items-center gap-2 mb-2">
-                <Users className="h-4 w-4 text-blue-500" />
-                <p className="text-sm font-medium text-gray-600">
-                  Leads collected
-                </p>
-              </div>
-              <p className="text-2xl font-bold text-blue-500">
-                {analytics.leadsCollected}
-              </p>
-            </CardContent>
-          </Card>
-
-          {/* Assisted Customers */}
-          <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
-            <CardContent className="p-4">
-              <div className="flex items-center gap-2 mb-2">
-                <Users className="h-4 w-4 text-green-500" />
-                <p className="text-sm font-medium text-gray-600">
-                  Assisted Customers
-                </p>
-              </div>
-              <p className="text-2xl font-bold text-green-500">
-                {analytics.assistedCustomers}
-              </p>
-            </CardContent>
-          </Card>
-
-          {/* Time Saved */}
-          <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
-            <CardContent className="p-4">
-              <div className="flex items-center gap-2 mb-2">
-                <Clock className="h-4 w-4 text-amber-500" />
-                <p className="text-sm font-medium text-gray-600">
-                  Time Saved
-                </p>
-              </div>
-              <p className="text-2xl font-bold text-amber-500">
-                {analytics.timeSaved}h
-              </p>
-            </CardContent>
-          </Card>
-
-          {/* Messages */}
-          <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
-            <CardContent className="p-4">
-              <div className="flex items-center gap-2 mb-2">
-                <MessageSquare className="h-4 w-4 text-purple-500" />
-                <p className="text-sm font-medium text-gray-600">
-                  Messages
-                </p>
-              </div>
-              <p className="text-2xl font-bold text-purple-500">
-                {analytics.messages}
-              </p>
-            </CardContent>
-          </Card>
+          <StatCard
+            icon={Users}
+            iconColor="text-blue-500"
+            label="Leads collected"
+            value={analytics.leadsCollected}
+          />
+          <StatCard
+            icon={Users}
+            iconColor="text-green-500"
+            label="Assisted Customers"
+            value={analytics.assistedCustomers}
+          />
+          <StatCard
+            icon={Clock}
+            iconColor="text-amber-500"
+            label="Time Saved"
+            value={`${analytics.timeSaved}h`}
+          />
+          <StatCard
+            icon={MessageSquare}
+            iconColor="text-purple-500"
+            label="Messages"
+            value={analytics.messages}
+          />
         </div>
 
         {/* Conversations Volume Chart */}
         <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
           <div className="p-6">
-            <div className="flex items-center gap-2 mb-6">
-              <TrendingUp className="h-5 w-5 text-[#8aa3d9]" />
-              <h3 className="text-lg font-semibold text-gray-900">Conversations Volume</h3>
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-2">
+                <TrendingUp className="h-5 w-5 text-[#8aa3d9]" />
+                <h3 className="text-lg font-semibold text-gray-900">Conversations Volume</h3>
+              </div>
+              <div className="text-sm text-muted-foreground">
+                Last 30 days
+              </div>
             </div>
-            <div className="h-80">
-              <ChartContainer config={chartConfig}>
-                <LineChart data={chartData}>
-                  <XAxis 
-                    dataKey="date" 
-                    tick={{ fontSize: 12 }}
-                    tickLine={false}
-                    axisLine={false}
-                  />
-                  <YAxis 
-                    tick={{ fontSize: 12 }}
-                    tickLine={false}
-                    axisLine={false}
-                  />
-                  <ChartTooltip 
-                    content={<ChartTooltipContent />}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="conversations"
-                    stroke="#8aa3d9"
-                    strokeWidth={3}
-                    dot={{ fill: "#8aa3d9", strokeWidth: 2, r: 4 }}
-                    activeDot={{ r: 6, fill: "#8aa3d9" }}
-                  />
-                </LineChart>
-              </ChartContainer>
-            </div>
+            <ChartContainer config={chartConfig} className="h-80">
+              <BarChart
+                accessibilityLayer
+                data={chartData}
+                margin={{
+                  top: 20,
+                  left: 12,
+                  right: 12,
+                }}
+              >
+                <XAxis
+                  dataKey="date"
+                  tickLine={false}
+                  axisLine={false}
+                  tickMargin={8}
+                  tickFormatter={(value) => value.slice(0, 3)}
+                />
+                <YAxis
+                  tickLine={false}
+                  axisLine={false}
+                  tickMargin={8}
+                />
+                <ChartTooltip
+                  cursor={false}
+                  content={<ChartTooltipContent hideLabel />}
+                />
+                <Bar 
+                  dataKey="conversations" 
+                  fill="var(--color-conversations)"
+                  radius={[4, 4, 0, 0]}
+                />
+              </BarChart>
+            </ChartContainer>
           </div>
         </Card>
       </div>
