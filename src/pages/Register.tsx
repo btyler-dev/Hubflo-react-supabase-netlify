@@ -1,4 +1,8 @@
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { z } from "zod";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useAuth } from "@/contexts/AuthContext";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -10,38 +14,92 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { UserPlus, Loader2 } from "lucide-react";
+import { Mail, Lock, User, Loader2, Eye, EyeOff } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { PasswordField } from "@/components/auth/PasswordField";
-import { useRegisterForm } from "@/hooks/auth/useRegisterForm";
-import { FullScreenLoader } from "@/components/ui/full-screen-loader";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
+import { FullScreenLoader } from "@/components/ui/full-screen-loader";
+import HubfloBanner from "@/components/ui/HubfloBanner";
 import { useEffect } from "react";
+
+const registerSchema = z.object({
+  firstName: z.string().min(1, { message: "First name is required" }),
+  lastName: z.string().min(1, { message: "Last name is required" }),
+  email: z.string().email({ message: "Please enter a valid email address" }),
+  password: z.string().min(8, { message: "Password must be at least 8 characters" }),
+});
+
+type RegisterFormValues = z.infer<typeof registerSchema>;
 
 // Registration component
 const Register = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const {
-    form,
-    isLoading,
-    showLoadingScreen,
-    loadingMessages,
+  const [isLoading, setIsLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [showLoadingScreen, setShowLoadingScreen] = useState(false);
+  const { signUp } = useAuth();
 
-    onSubmit,
-  } = useRegisterForm();
+  const loadingMessages = [
+    "Creating your account...",
+    "Setting up your workspace...",
+    "Preparing your AI agents...",
+    "Almost ready!",
+  ];
+
+  const form = useForm<RegisterFormValues>({
+    resolver: zodResolver(registerSchema),
+    defaultValues: {
+      firstName: "",
+      lastName: "",
+      email: "",
+      password: "",
+    },
+  });
 
   // If user is already logged in but we're not in a loading state, redirect to home
-  // This prevents interrupting the registration loading process
   useEffect(() => {
     if (user && !showLoadingScreen) {
-      navigate("/", { replace: true });
+      navigate("/");
     }
   }, [user, navigate, showLoadingScreen]);
 
-  // Don't render the form if user is already logged in and we're not loading
-  if (user && !showLoadingScreen) {
-    return null;
-  }
+  const onSubmit = async (data: RegisterFormValues) => {
+    setIsLoading(true);
+    setShowLoadingScreen(true);
+    setError(null);
+    
+    try {
+      // Create organization name from first and last name
+      const organizationName = `${data.firstName} ${data.lastName}`.trim();
+      
+      const { error } = await signUp(data.email, data.password, organizationName);
+      
+      if (error) {
+        if (error.message.includes("User already registered")) {
+          setError("An account with this email already exists. Please sign in instead.");
+        } else if (error.message.includes("Password should be at least")) {
+          setError("Password must be at least 6 characters long.");
+        } else {
+          setError(error.message);
+        }
+        setShowLoadingScreen(false);
+      } else {
+        // Success - user will be redirected by the useEffect above
+        // Keep loading screen visible until redirect happens
+      }
+    } catch (err) {
+      setError("An unexpected error occurred. Please try again.");
+      setShowLoadingScreen(false);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const togglePasswordVisibility = () => {
+    setShowPassword(!showPassword);
+  };
 
   const handleEmailChange = (e) => {
     const value = e.target.value;
@@ -59,55 +117,8 @@ const Register = () => {
         />
       )}
 
-      {/* Full width banner without any margins */}
-      <div className="w-full">
-        <div className="bg-gradient-to-t from-amber-100 via-amber-50 to-white p-6 pb-0 flex flex-col justify-between h-[280px] overflow-hidden relative">
-          <div className="absolute -left-16 -top-16 w-32 h-32 bg-gradient-to-t from-yellow-400 to-amber-300 rounded-full opacity-20 blur-2xl"></div>
-          <div className="absolute -right-16 -bottom-16 w-32 h-32 bg-gradient-to-t from-amber-400 to-yellow-300 rounded-full opacity-20 blur-2xl"></div>
-
-          {/* WhatsApp-style Background Pattern Overlay */}
-          <div
-            style={{
-              position: "absolute",
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              backgroundImage: `url(https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/chat_backgrounds/Whatsapp-Style-Background.svg)`,
-              backgroundSize: "cover",
-              backgroundPosition: "center center",
-              backgroundRepeat: "no-repeat",
-              opacity: 0.06, // Much more subtle
-              zIndex: 1,
-              pointerEvents: "none",
-              filter: "sepia(0.3) saturate(0.8) hue-rotate(20deg)", // More subtle tinting
-            }}
-          />
-
-          <div className="flex justify-center relative z-10">
-            <img
-              src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/hubflo%20agents%20horizontal%20dark.svg"
-              alt="Hubflo Agents Logo"
-              className="h-[50px] w-auto"
-            />
-          </div>
-          <div className="flex justify-center mt-4 relative z-10">
-            <div className="w-[95%] max-w-[320px] h-[160px] flex items-center justify-center">
-              <img
-                src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/2%20agents%20animation%20gif.gif"
-                alt="Hubflo Agents"
-                className="w-full h-auto max-h-full object-contain"
-                loading="eager"
-                onLoad={(e) => {
-                  // Fade in when loaded
-                  e.currentTarget.style.opacity = '1';
-                }}
-                style={{ opacity: '0', transition: 'opacity 0.3s ease-in-out' }}
-              />
-            </div>
-          </div>
-        </div>
-      </div>
+      {/* Reusable banner component */}
+      <HubfloBanner showAnimation={true} />
 
       {/* Content section with proper padding */}
       <div className="flex-1 flex flex-col items-center p-4 pt-8">
@@ -133,7 +144,53 @@ const Register = () => {
           </div>
 
           <Form {...form}>
-            <form onSubmit={onSubmit} className="space-y-4">
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="firstName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-gray-700">First Name</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="John"
+                          {...field}
+                          disabled={isLoading}
+                          autoComplete="given-name"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={form.control}
+                  name="lastName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-gray-700">Last Name</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="Doe"
+                          {...field}
+                          disabled={isLoading}
+                          autoComplete="family-name"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              {error && (
+                <Alert variant="destructive">
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
+
               <FormField
                 control={form.control}
                 name="email"
@@ -172,7 +229,7 @@ const Register = () => {
                   </span>
                 ) : (
                   <span className="flex items-center gap-2">
-                    <UserPlus className="h-4 w-4" />
+                    <User className="h-4 w-4" />
                     Get started
                   </span>
                 )}

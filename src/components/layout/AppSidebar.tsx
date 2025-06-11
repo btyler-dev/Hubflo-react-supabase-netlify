@@ -267,7 +267,7 @@ const AppSidebar = () => {
 
   return (
     <div className="sidebar-tooltips">
-      <Sidebar className="w-[105px] min-w-[105px] max-w-[105px] border-r-0">
+      <Sidebar className="border-r-0">
         <SidebarContent>
           <div className="px-2 py-4 flex justify-center">
             <img
