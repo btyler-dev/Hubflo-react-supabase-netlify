@@ -23,11 +23,13 @@ const ChatCompletedEmail = ({
   const safeClientName = clientName || "John Doe";
   const safeClientEmail = clientEmail || "john.doe@example.com";
   const safeClientPhone = clientPhone || "+1 (555) 123-4567";
-  const safeSummary = summary || "This is a sample conversation summary showing how the email will look with comprehensive information.";
-  const safeConversationId = conversationId || "conv_123456789";
+  const safeSummary = summary || "This is a sample conversation summary showing how the agent helped the client with their inquiry. The conversation covered multiple topics and resulted in a successful resolution.";
+  const safeConversationId = conversationId || "sample-conversation-id";
   const safeOrganizationName = organizationName || "Demo Organization";
-  const safeOrganizationLogoUrl = organizationLogoUrl || "https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20horizontal%20white%20agents.svg";
-  const safeDashboardUrl = dashboardUrl || "https://app.hubflo.io/dashboard";
+  const safeHubfloLogoUrl = "https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/hubflo%20agents%20horizontal%20dark.svg";
+  const safeDashboardUrl = dashboardUrl || "https://app.hubflo.app";
+  const safeMessageCount = messageCount || 12;
+  const safeCompletedAt = completedAt || new Date().toISOString();
 
   // Helper function to format date
   const formatDate = (dateString) => {
@@ -102,20 +104,18 @@ const ChatCompletedEmail = ({
         <Container style={container}>
           {/* Header Section */}
           <Section style={headerSection}>
-            {safeOrganizationLogoUrl && (
-              <div style={{ marginBottom: "16px" }}>
-                <img 
-                  src={safeOrganizationLogoUrl} 
-                  alt={`${safeOrganizationName} logo`}
-                  style={{
-                    height: "40px",
-                    width: "auto",
-                    maxWidth: "200px",
-                    objectFit: "contain"
-                  }}
-                />
-              </div>
-            )}
+            <div style={{ marginBottom: "16px" }}>
+              <img 
+                src={safeHubfloLogoUrl} 
+                alt="Hubflo Agents"
+                style={{
+                  height: "40px",
+                  width: "auto",
+                  maxWidth: "200px",
+                  objectFit: "contain"
+                }}
+              />
+            </div>
             <Heading style={h1}>💬 Chat Completed</Heading>
             <Text style={subtitle}>
               {safeAgentName} has completed a conversation
@@ -127,7 +127,7 @@ const ChatCompletedEmail = ({
             <div style={statsGrid}>
               <div style={statItem}>
                 <Text style={statLabel}>Messages</Text>
-                <Text style={statValue}>{messageCount || 15}</Text>
+                <Text style={statValue}>{safeMessageCount}</Text>
               </div>
               <div style={statItem}>
                 <Text style={statLabel}>Priority</Text>
@@ -178,7 +178,7 @@ const ChatCompletedEmail = ({
               </div>
               <div style={infoItem}>
                 <Text style={infoLabel}>Completed:</Text>
-                <Text style={infoValue}>{formatDate(completedAt || new Date().toISOString())}</Text>
+                <Text style={infoValue}>{formatDate(safeCompletedAt)}</Text>
               </div>
             </div>
           </Section>
