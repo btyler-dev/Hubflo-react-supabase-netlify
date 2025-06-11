@@ -9,6 +9,8 @@ export const useArchiveAgent = () => {
   const { toast } = useToast();
 
   const archive = async (agentId: string) => {
+    if (isArchiving) return false;
+    
     if (!organization?.id) {
       toast({
         variant: "destructive",

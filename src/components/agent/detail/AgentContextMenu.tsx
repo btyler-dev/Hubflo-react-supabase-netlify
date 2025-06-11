@@ -28,10 +28,18 @@ const AgentContextMenu = ({ agent, onArchiveSuccess }: AgentContextMenuProps) =>
   };
 
   const handleArchiveConfirm = async () => {
-    const success = await archive(agent.id);
-    if (success) {
-      setIsArchiveModalOpen(false);
-      onArchiveSuccess?.();
+    try {
+      const success = await archive(agent.id);
+      if (success) {
+        setIsArchiveModalOpen(false);
+        onArchiveSuccess?.();
+      } else {
+        // Archive function already shows error toast, just keep modal open for retry
+        console.log("Archive failed, modal remains open for retry");
+      }
+    } catch (err) {
+      console.error("Unexpected error during archive:", err);
+      // Archive hook already handles errors with toast, no additional action needed
     }
   };
 
