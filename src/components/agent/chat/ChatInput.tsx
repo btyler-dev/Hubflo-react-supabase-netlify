@@ -70,7 +70,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
 
   // Generate styles for the border
   const containerStyle = {
-    border: isFocused ? `4px solid ${brandColor}` : "2px solid #e5e7eb",
+    border: isFocused ? `3px solid ${brandColor}` : "2px solid #e5e7eb",
     backgroundColor: "white",
     borderRadius: "20px",
     position: "relative" as const,
@@ -96,13 +96,17 @@ export const ChatInput: React.FC<ChatInputProps> = ({
           onBlur={handleBlur}
           disabled={isLoading || isDisabled}
           placeholder={placeholder}
-          className="w-full bg-transparent focus:outline-none resize-none overflow-hidden"
+          className="w-full bg-transparent focus:outline-none resize-none overflow-hidden focus:ring-0 focus:border-none"
           style={{
             border: "none",
-            paddingLeft: isFocused ? "16px" : "18px", // Adjust for border width
-            paddingRight: isFocused ? "58px" : "60px", // Adjust for border width
-            paddingTop: isFocused ? "10px" : "12px", // Adjust for border width
-            paddingBottom: isFocused ? "10px" : "12px", // Adjust for border width
+            outline: "none",
+            boxShadow: "none",
+            WebkitAppearance: "none",
+            MozAppearance: "none",
+            paddingLeft: isFocused ? "17px" : "18px", // Adjust for border width (3px vs 2px)
+            paddingRight: isFocused ? "59px" : "60px", // Adjust for border width
+            paddingTop: isFocused ? "11px" : "12px", // Adjust for border width
+            paddingBottom: isFocused ? "11px" : "12px", // Adjust for border width
             fontSize: "15px",
             lineHeight: "1.4",
             minHeight: "24px",
