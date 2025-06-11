@@ -22,7 +22,7 @@ export const StatCard: React.FC<StatCardProps> = ({
       <CardContent className="p-4">
         <div className="flex items-center gap-2 mb-2">
           <Icon className={`h-4 w-4 ${iconColor}`} />
-          <p className="text-sm font-medium text-gray-600">
+          <p className="font-medium text-gray-600" style={{ fontSize: '13px' }}>
             {label}
           </p>
         </div>
