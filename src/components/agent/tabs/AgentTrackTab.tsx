@@ -63,17 +63,22 @@ const AgentTrackTab: React.FC<AgentTrackTabProps> = ({ agent }) => {
           .not("agent_chat_user_id", "is", null); // Only external conversations
 
         // Fetch messages count for this specific agent (external conversations only)
-        const { data: messagesData } = await supabase
-          .from("messages")
+        const conversationsResponse = await supabase
+          .from("conversations")
           .select("id")
-          .in("conversation_id", 
-            (await supabase
-              .from("conversations")
-              .select("id")
-              .eq("agent_id", agent.id)
-              .not("agent_chat_user_id", "is", null) // Only external conversations
-            ).data?.map(c => c.id) || []
-          );
+          .eq("agent_id", agent.id)
+          .not("agent_chat_user_id", "is", null); // Only external conversations
+
+        const conversationIds = conversationsResponse.data?.map(c => c.id) || [];
+        
+        let messagesData = [];
+        if (conversationIds.length > 0) {
+          const { data } = await supabase
+            .from("messages")
+            .select("id")
+            .in("conversation_id", conversationIds);
+          messagesData = data || [];
+        }
 
         // Calculate time-based metrics for conversations
         const now = new Date();
@@ -107,7 +112,7 @@ const AgentTrackTab: React.FC<AgentTrackTabProps> = ({ agent }) => {
         // For now, we'll calculate basic metrics
         // In a real implementation, you'd have more sophisticated analytics
         const assistedCustomers = conversationsCount || 0;
-        const messages = messagesData?.length || 0;
+        const messages = messagesData.length || 0;
         const timeSaved = Math.round((messages * 2) / 60); // Rough estimate: 2 minutes saved per message
         const leadsCollected = Math.round(assistedCustomers * 0.3); // Rough estimate: 30% conversion
 
