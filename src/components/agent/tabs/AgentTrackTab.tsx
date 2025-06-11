@@ -240,25 +240,25 @@ const AgentTrackTab: React.FC<AgentTrackTabProps> = ({ agent }) => {
         <div className="grid grid-cols-1 xs:grid-cols-2 md:grid-cols-4 gap-4 mb-8">
           <StatCard
             icon={Users}
-            iconColor="text-blue-500"
+            iconColor="text-brand-blue"
             label="Leads collected"
             value={analytics.leadsCollected}
           />
           <StatCard
             icon={Users}
-            iconColor="text-green-500"
+            iconColor="text-brand-green"
             label="Assisted Customers"
             value={analytics.assistedCustomers}
           />
           <StatCard
             icon={Clock}
-            iconColor="text-amber-500"
+            iconColor="text-brand-purple"
             label="Time Saved"
             value={`${analytics.timeSaved}h`}
           />
           <StatCard
             icon={MessageSquare}
-            iconColor="text-purple-500"
+            iconColor="text-brand-red"
             label="Messages"
             value={analytics.messages}
           />
