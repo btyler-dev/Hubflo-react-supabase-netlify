@@ -6,6 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 export interface Agent {
   id: string;
   title: string;
+  agent_name: string | null;
   description: string | null;
   organization_id: string;
   created_at: string;
