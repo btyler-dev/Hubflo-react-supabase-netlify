@@ -74,7 +74,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
     backgroundColor: "white",
     borderRadius: "20px",
     position: "relative" as const,
-    minHeight: "48px", // Ensure consistent minimum height
+    minHeight: "52px", // Increased for better text centering
     transition: "border-color 0.2s ease, border-width 0.2s ease",
   };
 
@@ -105,13 +105,14 @@ export const ChatInput: React.FC<ChatInputProps> = ({
             MozAppearance: "none",
             paddingLeft: isFocused ? "17px" : "18px", // Adjust for border width (3px vs 2px)
             paddingRight: isFocused ? "59px" : "60px", // Adjust for border width
-            paddingTop: isFocused ? "11px" : "12px", // Adjust for border width
-            paddingBottom: isFocused ? "11px" : "12px", // Adjust for border width
+            paddingTop: isFocused ? "14px" : "15px", // Better balance for vertical centering
+            paddingBottom: isFocused ? "14px" : "15px", // Better balance for vertical centering
             fontSize: "15px",
-            lineHeight: "1.4",
+            lineHeight: "1.3", // Slightly reduced for better text positioning
             minHeight: "24px",
             maxHeight: "120px",
             transition: "padding 0.2s ease",
+            verticalAlign: "middle" // Helps with text positioning
           }}
           autoComplete="off"
           rows={1}
