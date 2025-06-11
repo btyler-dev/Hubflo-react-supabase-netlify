@@ -13,6 +13,7 @@ import { useAuthState } from "@/hooks/auth/useAuthState";
 import { useFetchUserProfile } from "@/hooks/auth/useFetchUserProfile";
 import { useAuthMethods } from "@/hooks/auth/useAuthMethods";
 import { useAdminStatus } from "@/hooks/auth/useAdminStatus";
+import { useUserSessionManager } from "@/hooks/auth/useUserSessionManager";
 import { Tables, TablesUpdate } from "@/types/database.types";
 import { redirectService } from "@/services/redirectService";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -99,16 +100,63 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     refreshProfile,
   } = useFetchUserProfile(user);
 
-  const { signIn, signUp, signOut, resetPassword, updatePassword } =
-    useAuthMethods(setIsLoading);
+  const {
+    signIn,
+    signUp,
+    signOut: originalSignOut,
+    resetPassword,
+    updatePassword,
+  } = useAuthMethods(setIsLoading);
   const { isAdmin, isLoading: isAdminLoading } = useAdminStatus();
+
+  // Include both auth and profile loading in the main loading state
+  const isLoading = isAuthLoading || isProfileLoading;
+
+  // Initialize session manager
+  const sessionManager = useUserSessionManager({
+    user,
+    organization,
+    isLoading,
+  });
+
+  // Enhanced signOut that includes session cleanup
+  const signOut = useCallback(async () => {
+    try {
+      console.log("[AuthContext] Starting enhanced logout process");
+
+      // First perform our comprehensive cleanup
+      await sessionManager.performLogout();
+
+      // Then perform the original signOut
+      await originalSignOut();
+
+      console.log("[AuthContext] Enhanced logout completed successfully");
+    } catch (error) {
+      console.error("[AuthContext] Error during enhanced logout:", error);
+
+      // Still attempt the original signOut even if cleanup fails
+      try {
+        await originalSignOut();
+      } catch (signOutError) {
+        console.error(
+          "[AuthContext] Original signOut also failed:",
+          signOutError,
+        );
+      }
+
+      toast({
+        variant: "destructive",
+        title: "Logout Warning",
+        description:
+          "Logout completed but some data may not have been cleared completely.",
+        duration: 5000,
+      });
+    }
+  }, [sessionManager, originalSignOut, toast]);
 
   // Track if we're waiting for organization data after registration
   const [isWaitingForOrganization, setIsWaitingForOrganization] =
     useState(false);
-
-  // Include both auth and profile loading in the main loading state
-  const isLoading = isAuthLoading || isProfileLoading;
 
   // Check for pending new user redirect and update waiting state
   useEffect(() => {
