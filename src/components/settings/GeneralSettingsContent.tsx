@@ -741,41 +741,6 @@ const GeneralSettingsContent = () => {
           iconBgColor="bg-amber-100"
           iconTextColor="text-amber-500"
         >
-          <div className="flex justify-between items-start mb-4">
-            <p className="text-sm text-gray-600">
-              Describe what your organization does and offers
-              {isGenerationComplete && (
-                <span className="text-green-600 font-medium"> - Content generated with AI</span>
-              )}
-            </p>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleGenerateWithAI}
-              disabled={isGenerating || (!form.getValues('website_content') && !form.getValues('contact_website'))}
-              className="flex items-center gap-2"
-            >
-              {isGenerating ? (
-                <>
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-900"></div>
-                  Generating...
-                </>
-              ) : (
-                <>
-                  <Wand2 className="h-4 w-4" />
-                  {isGenerationComplete ? (
-                    <>
-                      <Sparkles className="h-4 w-4" />
-                      Regenerate with AI
-                    </>
-                  ) : (
-                    "Generate with AI"
-                  )}
-                </>
-              )}
-            </Button>
-          </div>
-          
           <div className="space-y-4">
             <FormField
               control={form.control}

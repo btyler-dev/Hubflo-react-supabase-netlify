@@ -438,7 +438,7 @@ const ZapierIntegrationCard = ({
         {/* Action Buttons */}
         <div className="flex gap-3 pt-2">
           <Button
-            onClick={() => window.open("https://zapier.com", "_blank")}
+            onClick={() => window.open("https://zapier.com/developer/public-invite/225950/e2f8205a16a77a0e0f88648b2e8a8f04/", "_blank")}
             className="flex items-center gap-2"
             size={compact ? "sm" : "default"}
           >

@@ -48,39 +48,25 @@ const AgentTrackTab: React.FC<AgentTrackTabProps> = ({ agent }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [timeFrame, setTimeFrame] = useState("30d");
 
-  // Fetch agent-specific analytics
+  // Fetch agent-specific analytics using the optimized service
   useEffect(() => {
     const fetchAgentAnalytics = async () => {
       if (!agent?.id || !organization?.id) return;
 
       setIsLoading(true);
       try {
-        // Fetch conversations count for this specific agent (external only)
-        const { count: conversationsCount } = await supabase
-          .from("conversations")
-          .select("*", { count: "exact", head: true })
-          .eq("agent_id", agent.id)
-          .not("agent_chat_user_id", "is", null); // Only external conversations
+        // Use the new optimized analytics service
+        const { data: analyticsData, error } = await analyticsService.getAgentAnalytics(
+          agent.id,
+          timeFrame as "all" | "30d"
+        );
 
-        // Fetch messages count for this specific agent (external conversations only)
-        const conversationsResponse = await supabase
-          .from("conversations")
-          .select("id")
-          .eq("agent_id", agent.id)
-          .not("agent_chat_user_id", "is", null); // Only external conversations
-
-        const conversationIds = conversationsResponse.data?.map(c => c.id) || [];
-        
-        let messagesData = [];
-        if (conversationIds.length > 0) {
-          const { data } = await supabase
-            .from("messages")
-            .select("id")
-            .in("conversation_id", conversationIds);
-          messagesData = data || [];
+        if (error) {
+          console.error("Error fetching agent analytics:", error);
+          return;
         }
 
-        // Calculate time-based metrics for conversations
+        // Fetch additional time-based conversation counts for the chart stats
         const now = new Date();
         const last30Days = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
         const last7Days = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
@@ -88,44 +74,38 @@ const AgentTrackTab: React.FC<AgentTrackTabProps> = ({ agent }) => {
         today.setHours(0, 0, 0, 0);
 
         // Fetch time-based conversation counts (external only)
-        const { count: last30DaysCount } = await supabase
-          .from("conversations")
-          .select("*", { count: "exact", head: true })
-          .eq("agent_id", agent.id)
-          .not("agent_chat_user_id", "is", null) // Only external conversations
-          .gte("created_at", last30Days.toISOString());
-
-        const { count: last7DaysCount } = await supabase
-          .from("conversations")
-          .select("*", { count: "exact", head: true })
-          .eq("agent_id", agent.id)
-          .not("agent_chat_user_id", "is", null) // Only external conversations
-          .gte("created_at", last7Days.toISOString());
-
-        const { count: todayCount } = await supabase
-          .from("conversations")
-          .select("*", { count: "exact", head: true })
-          .eq("agent_id", agent.id)
-          .not("agent_chat_user_id", "is", null) // Only external conversations
-          .gte("created_at", today.toISOString());
-
-        // For now, we'll calculate basic metrics
-        // In a real implementation, you'd have more sophisticated analytics
-        const assistedCustomers = conversationsCount || 0;
-        const messages = messagesData.length || 0;
-        const timeSaved = Math.round((messages * 2) / 60); // Rough estimate: 2 minutes saved per message
-        const leadsCollected = Math.round(assistedCustomers * 0.3); // Rough estimate: 30% conversion
+        const [totalResult, last30DaysResult, last7DaysResult, todayResult] = await Promise.all([
+          supabase
+            .from("conversations")
+            .select("*", { count: "exact", head: true })
+            .eq("agent_id", agent.id)
+            .not("agent_chat_user_id", "is", null),
+          supabase
+            .from("conversations")
+            .select("*", { count: "exact", head: true })
+            .eq("agent_id", agent.id)
+            .not("agent_chat_user_id", "is", null)
+            .gte("created_at", last30Days.toISOString()),
+          supabase
+            .from("conversations")
+            .select("*", { count: "exact", head: true })
+            .eq("agent_id", agent.id)
+            .not("agent_chat_user_id", "is", null)
+            .gte("created_at", last7Days.toISOString()),
+          supabase
+            .from("conversations")
+            .select("*", { count: "exact", head: true })
+            .eq("agent_id", agent.id)
+            .not("agent_chat_user_id", "is", null)
+            .gte("created_at", today.toISOString())
+        ]);
 
         setAnalytics({
-          leadsCollected,
-          assistedCustomers,
-          timeSaved,
-          messages,
-          // Add time-based conversation metrics
-          total: conversationsCount || 0,
-          last30Days: last30DaysCount || 0,
-          last7Days: last7DaysCount || 0,
-          today: todayCount || 0,
+          ...analyticsData,
+          total: totalResult.count || 0,
+          last30Days: last30DaysResult.count || 0,
+          last7Days: last7DaysResult.count || 0,
+          today: todayResult.count || 0,
         });
 
         // Fetch chart data for the last 30 days
@@ -230,7 +210,7 @@ const AgentTrackTab: React.FC<AgentTrackTabProps> = ({ agent }) => {
             <h1 className="text-2xl font-bold text-gray-900 mb-2">Analytics</h1>
             <p className="text-gray-600">Track the performance of your AI agent</p>
           </div>
-          <Button onClick={handleViewConversations} className="bg-blue-600 hover:bg-blue-700 text-white">
+          <Button onClick={handleViewConversations} className="bg-primary hover:bg-primary/90 text-white">
             View conversations
             <ExternalLink className="ml-2 h-4 w-4" />
           </Button>
