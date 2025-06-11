@@ -61,7 +61,7 @@ const Register = () => {
 
       {/* Full width banner without any margins */}
       <div className="w-full">
-        <div className="bg-gradient-to-t from-amber-100 via-amber-50 to-white p-6 pb-0 flex flex-col justify-between max-h-[280px] overflow-hidden relative">
+        <div className="bg-gradient-to-t from-amber-100 via-amber-50 to-white p-6 pb-0 flex flex-col justify-between h-[280px] overflow-hidden relative">
           <div className="absolute -left-16 -top-16 w-32 h-32 bg-gradient-to-t from-yellow-400 to-amber-300 rounded-full opacity-20 blur-2xl"></div>
           <div className="absolute -right-16 -bottom-16 w-32 h-32 bg-gradient-to-t from-amber-400 to-yellow-300 rounded-full opacity-20 blur-2xl"></div>
 
@@ -92,11 +92,19 @@ const Register = () => {
             />
           </div>
           <div className="flex justify-center mt-4 relative z-10">
-            <img
-              src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/2%20agents%20animation%20gif.gif"
-              alt="Hubflo Agents"
-              className="w-[95%] max-w-[320px] h-auto mt-4"
-            />
+            <div className="w-[95%] max-w-[320px] h-[160px] flex items-center justify-center">
+              <img
+                src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/2%20agents%20animation%20gif.gif"
+                alt="Hubflo Agents"
+                className="w-full h-auto max-h-full object-contain"
+                loading="eager"
+                onLoad={(e) => {
+                  // Fade in when loaded
+                  e.currentTarget.style.opacity = '1';
+                }}
+                style={{ opacity: '0', transition: 'opacity 0.3s ease-in-out' }}
+              />
+            </div>
           </div>
         </div>
       </div>

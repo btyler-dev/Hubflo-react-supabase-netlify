@@ -288,10 +288,27 @@ const AppSidebar = () => {
             <div className="flex flex-col items-center">
               <button
                 onClick={handleAvatarClick}
-                className="w-10 h-10 bg-gray-700 rounded-full flex items-center justify-center text-white text-sm font-medium cursor-pointer hover:bg-gray-600 transition-colors"
+                className="w-10 h-10 bg-gray-700 rounded-full flex items-center justify-center text-white text-sm font-medium cursor-pointer hover:bg-gray-600 transition-colors overflow-hidden"
                 title="Go to Account Settings"
               >
-                {getOrgInitials(organization?.name || "")}
+                {organization?.logo_url ? (
+                  <img
+                    src={organization.logo_url}
+                    alt={`${organization.name} logo`}
+                    className="w-full h-full object-cover rounded-full"
+                    onError={(e) => {
+                      // Fallback to initials if logo fails to load
+                      const target = e.target as HTMLImageElement;
+                      target.style.display = 'none';
+                      const parent = target.parentElement;
+                      if (parent) {
+                        parent.innerHTML = getOrgInitials(organization?.name || "");
+                      }
+                    }}
+                  />
+                ) : (
+                  getOrgInitials(organization?.name || "")
+                )}
               </button>
               <span className="text-[9px] mt-1 text-center leading-tight text-gray-400 max-w-[80px]">
                 {organization?.name || ""}

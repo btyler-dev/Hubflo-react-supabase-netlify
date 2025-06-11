@@ -371,7 +371,7 @@ const Home = () => {
                   <Button
                     onClick={openWebsiteTrainingModal}
                     size="lg"
-                    className="bg-brand-yellow hover:bg-yellow-400 text-white border-0"
+                    className="bg-primary hover:bg-primary/90 text-white border-0"
                   >
                     <GraduationCap className="mr-2 h-4 w-4" />
                     <span className="text-base">Train agents on my website</span>
@@ -383,7 +383,7 @@ const Home = () => {
                   <Button
                     onClick={openAgentCreationModal}
                     size="lg"
-                    className="bg-brand-yellow hover:bg-yellow-400 text-white border-0"
+                    className="bg-primary hover:bg-primary/90 text-white border-0"
                   >
                     <span className="text-base">Hire a new AI employee</span>
                   </Button>
@@ -513,7 +513,7 @@ const Home = () => {
                     title="No active agents yet"
                     description="Create your first AI agent to automate customer interactions and provide valuable assistance."
                     action={
-                      <Button onClick={openAgentCreationModal} className="bg-brand-yellow hover:bg-yellow-400 text-white border-0">
+                      <Button onClick={openAgentCreationModal} className="bg-primary hover:bg-primary/90 text-white border-0">
                         <Plus className="mr-2 h-4 w-4" />
                         Create Agent
                       </Button>
