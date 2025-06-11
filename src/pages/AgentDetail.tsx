@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useParams, useSearchParams, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -42,6 +42,7 @@ import {
   ExternalLink,
   BarChart3,
 } from "lucide-react";
+import AgentContextMenu from "@/components/agent/detail/AgentContextMenu";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -106,6 +107,7 @@ const FieldsTabs = ({
 const AgentDetail = () => {
   const { id } = useParams<{ id: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const [agent, setAgent] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -1000,6 +1002,7 @@ const AgentDetail = () => {
                       <p>Open agent page</p>
                     </TooltipContent>
                   </Tooltip>
+
                 </TooltipProvider>
 
                 {/* Share Button */}
@@ -1011,6 +1014,14 @@ const AgentDetail = () => {
                   <Share className="h-4 w-4" />
                   Share
                 </Button>
+
+                {/* Context Menu with Archive */}
+                <div className="ml-2">
+                  <AgentContextMenu 
+                    agent={agent} 
+                    onArchiveSuccess={() => navigate('/agents')}
+                  />
+                </div>
               </div>
             </div>
           </div>
