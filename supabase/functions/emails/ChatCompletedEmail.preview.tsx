@@ -8,7 +8,8 @@ const ChatCompletedEmail = ({
   clientPhone,
   summary, 
   conversationId, 
-  organizationName, 
+  organizationName,
+  organizationLogoUrl,
   dashboardUrl,
   formFieldValues = {},
   discoveredValues = {},
@@ -25,6 +26,7 @@ const ChatCompletedEmail = ({
   const safeSummary = summary || "This is a sample conversation summary showing how the email will look with comprehensive information.";
   const safeConversationId = conversationId || "conv_123456789";
   const safeOrganizationName = organizationName || "Demo Organization";
+  const safeOrganizationLogoUrl = organizationLogoUrl || "https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20horizontal%20white%20agents.svg";
   const safeDashboardUrl = dashboardUrl || "https://app.hubflo.io/dashboard";
 
   // Helper function to format date
@@ -100,6 +102,20 @@ const ChatCompletedEmail = ({
         <Container style={container}>
           {/* Header Section */}
           <Section style={headerSection}>
+            {safeOrganizationLogoUrl && (
+              <div style={{ marginBottom: "16px" }}>
+                <img 
+                  src={safeOrganizationLogoUrl} 
+                  alt={`${safeOrganizationName} logo`}
+                  style={{
+                    height: "40px",
+                    width: "auto",
+                    maxWidth: "200px",
+                    objectFit: "contain"
+                  }}
+                />
+              </div>
+            )}
             <Heading style={h1}>💬 Chat Completed</Heading>
             <Text style={subtitle}>
               {safeAgentName} has completed a conversation
@@ -299,7 +315,7 @@ const container = {
 };
 
 const headerSection = {
-  backgroundColor: "#4f46e5",
+  backgroundColor: "#0f0f23",
   padding: "32px 24px",
   textAlign: "center" as const
 };
@@ -393,7 +409,7 @@ const summaryContainer = {
   backgroundColor: "#f8fafc",
   padding: "16px",
   borderRadius: "8px",
-  borderLeft: "4px solid #4f46e5"
+  borderLeft: "4px solid #0f0f23"
 };
 
 const summaryText = {
@@ -494,7 +510,7 @@ const actionSection = {
 };
 
 const actionButton = {
-  backgroundColor: "#4f46e5",
+  backgroundColor: "#0f0f23",
   color: "#ffffff",
   padding: "12px 24px",
   borderRadius: "8px",
@@ -527,6 +543,7 @@ const sampleProps = {
   summary: "Customer had questions about our enterprise pricing plans and implementation timeline. After discussing their team size (50+ users) and specific requirements, I provided detailed information about our Enterprise plan. The customer is interested in a demo and wants to schedule a call with our solutions architect. No immediate issues reported - very positive interaction.",
   conversationId: "conv_abc123def456",
   organizationName: "HubFlo Solutions",
+  organizationLogoUrl: "https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20horizontal%20white%20agents.svg",
   dashboardUrl: "https://app.hubflo.app",
   formFieldValues: {
     company_size: { title: "Company Size", value: "51-200 employees", type: "select" },

@@ -1,6 +1,6 @@
 // @ts-nocheck
-import { Body, Container, Head, Heading, Hr, Html, Link, Preview, Section, Text } from 'npm:@react-email/components@0.0.22';
-import * as React from 'npm:react@18.3.1';
+import { Body, Container, Head, Heading, Hr, Html, Link, Preview, Section, Text } from '@react-email/components';
+import * as React from 'react';
 
 const ChatCompletedEmail = ({ 
   agentName, 
@@ -9,7 +9,8 @@ const ChatCompletedEmail = ({
   clientPhone,
   summary, 
   conversationId, 
-  organizationName, 
+  organizationName,
+  organizationLogoUrl,
   dashboardUrl,
   formFieldValues = {},
   discoveredValues = {},
@@ -91,6 +92,20 @@ const ChatCompletedEmail = ({
         <Container style={container}>
           {/* Header Section */}
           <Section style={headerSection}>
+            {organizationLogoUrl && (
+              <div style={{ marginBottom: "16px" }}>
+                <img 
+                  src={organizationLogoUrl} 
+                  alt={`${organizationName} logo`}
+                  style={{
+                    height: "40px",
+                    width: "auto",
+                    maxWidth: "200px",
+                    objectFit: "contain"
+                  }}
+                />
+              </div>
+            )}
             <Heading style={h1}>💬 Chat Completed</Heading>
             <Text style={subtitle}>
               {agentName || 'Your Agent'} has completed a conversation
@@ -290,7 +305,7 @@ const container = {
 };
 
 const headerSection = {
-  backgroundColor: "#4f46e5",
+  backgroundColor: "#0f0f23",
   padding: "32px 24px",
   textAlign: "center"
 };
@@ -384,7 +399,7 @@ const summaryContainer = {
   backgroundColor: "#f8fafc",
   padding: "16px",
   borderRadius: "8px",
-  borderLeft: "4px solid #4f46e5"
+  borderLeft: "4px solid #0f0f23"
 };
 
 const summaryText = {
@@ -485,7 +500,7 @@ const actionSection = {
 };
 
 const actionButton = {
-  backgroundColor: "#4f46e5",
+  backgroundColor: "#0f0f23",
   color: "#ffffff",
   padding: "12px 24px",
   borderRadius: "8px",
