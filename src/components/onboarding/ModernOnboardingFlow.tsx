@@ -212,12 +212,7 @@ export function ModernOnboardingFlow() {
     setSubmissionStates(prev => ({ ...prev, [stepId]: true }));
 
     try {
-      // First save the text data
-      const newResponses = { ...responses, [stepId]: textValue };
-      setResponses(newResponses);
-      await saveStepData(stepId, textValue, newResponses);
-      
-      // If this is the website step, trigger organization setup
+      // If this is the website step, handle organization setup BEFORE advancing
       if (stepId === "website" && textValue && organization?.id) {
         console.log("Website step completed, starting organization setup...");
         setIsSettingUpOrganization(true);
@@ -256,6 +251,11 @@ export function ModernOnboardingFlow() {
           setIsSettingUpOrganization(false);
         }
       }
+
+      // Now save the text data and advance to next step
+      const newResponses = { ...responses, [stepId]: textValue };
+      setResponses(newResponses);
+      await saveStepData(stepId, textValue, newResponses);
       
       return true;
     } catch (error) {
@@ -1165,22 +1165,13 @@ Ready to unlock the power of AI for your business? ✨`;
       }
 
       // Handle website separately - save to organization.website
+      // Note: For website step, this is already handled in handleTextSubmission before calling saveStepData
       if (
         stepId === "website" &&
         organization?.id &&
         typeof valueToSave === "string"
       ) {
-        console.log("Saving website:", valueToSave);
-        const { error: updateError } = await supabase
-          .from("organizations")
-          .update({ website: valueToSave })
-          .eq("id", organization.id);
-
-        if (updateError) {
-          console.error("Error updating website:", updateError);
-        } else {
-          console.log("Website updated successfully");
-        }
+        console.log("Website already saved in handleTextSubmission, skipping duplicate save");
       }
 
       // Handle branding separately - save to organization
