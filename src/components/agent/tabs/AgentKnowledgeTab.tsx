@@ -92,8 +92,8 @@ const AgentKnowledgeTab = ({ agentId }: AgentKnowledgeTabProps) => {
                                 }`} 
                             />
                             <div className="text-left">
-                                <h3 className="text-base font-semibold">For this agent only</h3>
-                                <p className="text-sm text-muted-foreground font-normal">Only accessible to this agent</p>
+                                <h3 className="text-base font-medium">For this agent only</h3>
+                                <p className="text-sm text-muted-foreground font-normal">Knowledge items specific to this agent</p>
                             </div>
                         </div>
                         <div onClick={(e) => e.stopPropagation()}>
@@ -147,7 +147,7 @@ const AgentKnowledgeTab = ({ agentId }: AgentKnowledgeTabProps) => {
                                 }`} 
                             />
                             <div className="text-left">
-                                <h3 className="text-base font-semibold">Organization knowledge</h3>
+                                <h3 className="text-base font-medium">Organization knowledge</h3>
                                 <p className="text-sm text-muted-foreground font-normal">Accessible to all agents in your organization</p>
                             </div>
                         </div>
