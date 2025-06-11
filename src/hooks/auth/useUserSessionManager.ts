@@ -5,6 +5,7 @@ import { Tables } from "@/types/database.types";
 import {
   userSessionManager,
   CleanupResult,
+  SessionContext,
 } from "@/services/userSessionManager";
 import { useToast } from "@/hooks/use-toast";
 
@@ -14,11 +15,19 @@ export interface UseUserSessionManagerProps {
   isLoading: boolean;
 }
 
+export interface SessionDebugInfo {
+  currentSession: SessionContext | null;
+  localStorageKeys: string[];
+  sessionStorageKeys: string[];
+  userScopedLocalStorage: string[];
+  userScopedSessionStorage: string[];
+}
+
 export interface UseUserSessionManagerResult {
   performLogout: () => Promise<CleanupResult>;
   performUserChangeCleanup: () => Promise<CleanupResult>;
-  getCurrentSessionInfo: () => any;
-  getDebugInfo: () => any;
+  getCurrentSessionInfo: () => SessionContext | null;
+  getDebugInfo: () => SessionDebugInfo;
   isUserChange: boolean;
 }
 
