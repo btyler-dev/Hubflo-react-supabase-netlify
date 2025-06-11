@@ -1003,20 +1003,6 @@ const AgentDetail = () => {
                     </TooltipContent>
                   </Tooltip>
 
-                  {/* Context Menu with Archive */}
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <div>
-                        <AgentContextMenu 
-                          agent={agent} 
-                          onArchiveSuccess={() => navigate('/agents')}
-                        />
-                      </div>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      <p>More actions</p>
-                    </TooltipContent>
-                  </Tooltip>
                 </TooltipProvider>
 
                 {/* Share Button */}
@@ -1028,6 +1014,14 @@ const AgentDetail = () => {
                   <Share className="h-4 w-4" />
                   Share
                 </Button>
+
+                {/* Context Menu with Archive */}
+                <div className="ml-2">
+                  <AgentContextMenu 
+                    agent={agent} 
+                    onArchiveSuccess={() => navigate('/agents')}
+                  />
+                </div>
               </div>
             </div>
           </div>
