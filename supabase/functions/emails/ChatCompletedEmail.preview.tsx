@@ -98,16 +98,79 @@ const ChatCompletedEmail = ({
 
   return (
     <Html>
-      <Head />
+      <Head>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta httpEquiv="Content-Type" content="text/html; charset=UTF-8" />
+        <style>{`
+          @media only screen and (max-width: 600px) {
+            .container {
+              width: 100% !important;
+              margin: 0 !important;
+              border-radius: 0 !important;
+            }
+            .stats-grid {
+              grid-template-columns: repeat(2, 1fr) !important;
+              gap: 12px !important;
+            }
+            .client-info-grid {
+              grid-template-columns: 1fr !important;
+              gap: 8px !important;
+            }
+            .section {
+              padding: 16px !important;
+            }
+            .header-section {
+              padding: 24px 16px !important;
+            }
+            .stats-section {
+              padding: 16px !important;
+            }
+            .action-section {
+              padding: 16px !important;
+            }
+            .footer {
+              padding: 16px !important;
+            }
+            .logo {
+              height: 32px !important;
+            }
+            .h1 {
+              font-size: 24px !important;
+            }
+            .subtitle {
+              font-size: 14px !important;
+            }
+            .section-title {
+              font-size: 16px !important;
+            }
+            .tags-container {
+              justify-content: center !important;
+            }
+          }
+          
+          @media only screen and (max-width: 480px) {
+            .stats-grid {
+              grid-template-columns: 1fr !important;
+            }
+            .stat-item {
+              padding: 12px !important;
+              background-color: #f8fafc !important;
+              border-radius: 6px !important;
+              border: 1px solid #e2e8f0 !important;
+            }
+          }
+        `}</style>
+      </Head>
       <Preview>Chat Completed: {safeClientName} - {safeOrganizationName}</Preview>
       <Body style={main}>
-        <Container style={container}>
+        <Container style={container} className="container">
           {/* Header Section */}
-          <Section style={headerSection}>
+          <Section style={headerSection} className="header-section">
             <div style={{ marginBottom: "16px" }}>
               <img 
                 src={safeHubfloLogoUrl} 
                 alt="Hubflo Agents"
+                className="logo"
                 style={{
                   height: "40px",
                   width: "auto",
@@ -116,15 +179,15 @@ const ChatCompletedEmail = ({
                 }}
               />
             </div>
-            <Heading style={h1}>💬 Chat Completed</Heading>
-            <Text style={subtitle}>
+            <Heading style={h1} className="h1">💬 Chat Completed</Heading>
+            <Text style={subtitle} className="subtitle">
               {safeAgentName} has completed a conversation
             </Text>
           </Section>
 
           {/* Quick Stats Section */}
-          <Section style={statsSection}>
-            <div style={statsGrid}>
+          <Section style={statsSection} className="stats-section">
+            <div style={statsGrid} className="stats-grid">
               <div style={statItem}>
                 <Text style={statLabel}>Messages</Text>
                 <Text style={statValue}>{safeMessageCount}</Text>
