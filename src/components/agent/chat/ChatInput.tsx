@@ -68,15 +68,14 @@ export const ChatInput: React.FC<ChatInputProps> = ({
     }
   }, [message]);
 
-  // Generate styles for the gradient border
-  const gradientBorderStyle = {
-    border: isFocused ? "1px solid transparent" : "1px solid #e5e7eb",
-    background: isFocused
-      ? `linear-gradient(white, white) padding-box, linear-gradient(45deg, ${brandColor}, ${brandColor}80) border-box`
-      : "white",
-    borderRadius: "20px", // Changed from 9999px to accommodate multiline
+  // Generate styles for the border
+  const containerStyle = {
+    border: isFocused ? `4px solid ${brandColor}` : "2px solid #e5e7eb",
+    backgroundColor: "white",
+    borderRadius: "20px",
     position: "relative" as const,
     minHeight: "48px", // Ensure consistent minimum height
+    transition: "border-color 0.2s ease, border-width 0.2s ease",
   };
 
   return (
@@ -86,7 +85,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
           flex-1 relative rounded-lg overflow-hidden
           ${isDisabled ? "opacity-50" : ""}
         `}
-        style={gradientBorderStyle}
+        style={containerStyle}
       >
         <textarea
           ref={textareaRef}
@@ -100,14 +99,15 @@ export const ChatInput: React.FC<ChatInputProps> = ({
           className="w-full bg-transparent focus:outline-none resize-none overflow-hidden"
           style={{
             border: "none",
-            paddingLeft: "18px",
-            paddingRight: "60px",
-            paddingTop: "12px",
-            paddingBottom: "12px",
+            paddingLeft: isFocused ? "16px" : "18px", // Adjust for border width
+            paddingRight: isFocused ? "58px" : "60px", // Adjust for border width
+            paddingTop: isFocused ? "10px" : "12px", // Adjust for border width
+            paddingBottom: isFocused ? "10px" : "12px", // Adjust for border width
             fontSize: "15px",
             lineHeight: "1.4",
             minHeight: "24px",
             maxHeight: "120px",
+            transition: "padding 0.2s ease",
           }}
           autoComplete="off"
           rows={1}
