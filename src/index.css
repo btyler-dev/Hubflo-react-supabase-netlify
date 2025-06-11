@@ -186,6 +186,14 @@ textarea::placeholder {
   overflow: hidden;
 }
 
+/* Responsive sidebar width */
+@media (max-width: 768px) {
+  :root {
+    --sidebar-width: var(--sidebar-width-mobile);
+    --sidebar-width-icon: var(--sidebar-width-icon-mobile);
+  }
+}
+
 /* Sidebar */
 .sidebar {
   width: 250px;

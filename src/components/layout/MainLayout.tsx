@@ -16,6 +16,8 @@ const MainLayout = ({ children }: { children: React.ReactNode }) => {
           {
             "--sidebar-width": "95px",
             "--sidebar-width-icon": "95px",
+            "--sidebar-width-mobile": "48px",
+            "--sidebar-width-icon-mobile": "48px",
           } as React.CSSProperties
         }
       >
