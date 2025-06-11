@@ -112,6 +112,8 @@ export function useUserSessionManager({
         .finally(() => {
           // Clear the cleanup flag regardless of success or failure
           cleanupInProgressRef.current = false;
+          // Reset the user change flag after cleanup completes
+          setIsUserChange(false);
         });
     }
   }, [user, organization, isLoading, queryClient, toast, setIsUserChange]);
@@ -156,6 +158,8 @@ export function useUserSessionManager({
     } finally {
       // Clear the cleanup flag regardless of success or failure
       cleanupInProgressRef.current = false;
+      // Reset the user change flag after cleanup completes
+      setIsUserChange(false);
     }
   }, [queryClient, toast]);
 
