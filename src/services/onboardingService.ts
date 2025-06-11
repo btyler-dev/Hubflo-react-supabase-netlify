@@ -7,7 +7,6 @@ export interface OnboardingServiceResponse<T = any> {
 }
 
 export interface UpdateOnboardingPayload {
-  company_size?: CompanySize;
   referral_source?: ReferralSource;
   onboarding_profile?: OnboardingProfile;
   onboarding_meta: OnboardingMeta;
@@ -158,9 +157,7 @@ export const onboardingService = {
         };
 
         // Only include fields that are being updated
-        if (stepData.company_size !== undefined) {
-          updatePayload.company_size = stepData.company_size;
-        }
+        // Company size step removed from onboarding flow
         if (stepData.referral_source !== undefined) {
           updatePayload.referral_source = stepData.referral_source;
         }

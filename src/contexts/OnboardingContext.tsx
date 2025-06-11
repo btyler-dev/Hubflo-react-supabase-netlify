@@ -35,18 +35,10 @@ const ONBOARDING_STEPS: OnboardingStep[] = [
     canSkip: false
   },
   { 
-    id: 'company_size', 
-    title: 'Company Size',
-    description: 'Tell us about your company size',
-    stepNumber: 2,
-    isRequired: true,
-    canSkip: false
-  },
-  { 
     id: 'industry', 
     title: 'Industry',
     description: 'What industry is your business in?',
-    stepNumber: 3,
+    stepNumber: 2,
     isRequired: true,
     canSkip: false
   },
@@ -54,7 +46,7 @@ const ONBOARDING_STEPS: OnboardingStep[] = [
     id: 'crm_systems', 
     title: 'CRM Systems',
     description: 'What CRM/ticketing system do you use?',
-    stepNumber: 4,
+    stepNumber: 3,
     isRequired: true,
     canSkip: false
   },
@@ -62,7 +54,7 @@ const ONBOARDING_STEPS: OnboardingStep[] = [
     id: 'daily_contact_volume', 
     title: 'Contact Volume',
     description: 'How many contacts do you receive daily?',
-    stepNumber: 5,
+    stepNumber: 4,
     isRequired: true,
     canSkip: false
   },
@@ -70,7 +62,7 @@ const ONBOARDING_STEPS: OnboardingStep[] = [
     id: 'website', 
     title: 'Website',
     description: 'Your website URL',
-    stepNumber: 6,
+    stepNumber: 5,
     isRequired: true,
     canSkip: false
   },
@@ -78,15 +70,15 @@ const ONBOARDING_STEPS: OnboardingStep[] = [
     id: 'branding', 
     title: 'Branding',
     description: 'Set up your brand colors and logo',
-    stepNumber: 7,
+    stepNumber: 6,
     isRequired: true,
     canSkip: false
   },
   { 
-    id: 'ai_pitch', 
-    title: 'AI Pitch',
-    description: 'Generate your personalized AI pitch',
-    stepNumber: 8,
+    id: 'persona_selection', 
+    title: 'Persona Selection',
+    description: 'Choose your first AI employee',
+    stepNumber: 7,
     isRequired: true,
     canSkip: false
   }
@@ -100,7 +92,6 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
   const totalSteps = ONBOARDING_STEPS.length;
   
   const [data, setData] = useState<OnboardingData>({
-    company_size: undefined,
     referral_source: undefined,
     onboarding_profile: undefined,
     onboarding_meta: {
@@ -122,7 +113,6 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
     // Type-safe access to organization properties with proper typing
     // Handle the fact that organization comes from the database with Json types
     interface OrganizationWithOnboarding {
-      company_size?: string;
       referral_source?: string;
       onboarding_profile?: unknown; // Json type from database
       onboarding_meta?: unknown; // Json type from database
@@ -131,7 +121,6 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
     const orgData = organization as unknown as OrganizationWithOnboarding;
     
     return {
-      company_size: orgData.company_size as CompanySize | undefined,
       referral_source: orgData.referral_source as ReferralSource | undefined,
       onboarding_profile: orgData.onboarding_profile as OnboardingProfile | undefined,
       onboarding_meta: (orgData.onboarding_meta as OnboardingMeta) || {
@@ -151,8 +140,7 @@ export function OnboardingProvider({ children }: OnboardingProviderProps) {
 
   // Memoize expensive operations
   const shouldRefreshProfile = useCallback((stepData: Partial<OnboardingData>) => {
-    return stepData.company_size !== undefined || 
-           stepData.referral_source !== undefined || 
+    return stepData.referral_source !== undefined || 
            stepData.onboarding_profile !== undefined;
   }, []);
 

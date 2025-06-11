@@ -7,6 +7,7 @@ verify_jwt = false
 verify_jwt = false
 [generate-organization-profile]
 verify_jwt = false
+# Brand.dev API integration requires BRAND_DEV_API_KEY environment variable
 [get-inbox-conversations]
 verify_jwt = true
 [generate-agent-setup]

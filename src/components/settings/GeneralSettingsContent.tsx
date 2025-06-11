@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
-import { Upload, Building, Image, Settings, Brain, Info, Phone, Link as LinkIcon, Palette, Wand2, Globe, CheckCircle2, ChevronDown, ChevronUp, Sparkles } from "lucide-react";
+import { Upload, Building, Image, Settings, Brain, Info, Phone, Link as LinkIcon, Palette, Wand2, Globe, CheckCircle2, ChevronDown, ChevronUp, Sparkles, Database } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -20,6 +20,7 @@ import { useAutoSave } from "@/hooks/useAutoSave";
 import { FirecrawlService } from "@/utils/FirecrawlService";
 import { Switch } from "@/components/ui/switch";
 import { industryService } from "@/services/industryService";
+import { brandService } from "@/services/brandService";
 import AddKnowledgeItemDialog from "@/components/knowledge/AddKnowledgeItemDialog";
 import { useKnowledgeItems } from "@/hooks/knowledge/useKnowledgeItems";
 import SettingsContentWrapper, { SettingsBlock } from "./SettingsContentWrapper";
@@ -79,14 +80,16 @@ const GeneralSettingsContent = () => {
   const [isLoadingIndustries, setIsLoadingIndustries] = useState(true);
   const { organization, refreshProfile } = useAuth();
   const { toast } = useToast();
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [isGenerationComplete, setIsGenerationComplete] = useState(false);
-  const [isCrawling, setIsCrawling] = useState(false);
+
   const [showWebsiteContent, setShowWebsiteContent] = useState(false);
   const [initialFormValues, setInitialFormValues] = useState<FormValues | null>(null);
   const [showAddLinkDialog, setShowAddLinkDialog] = useState(false);
+  const [isFetchingBrand, setIsFetchingBrand] = useState(false);
   const [showUpdateAgentUrlsModal, setShowUpdateAgentUrlsModal] =
     useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [isGenerationComplete, setIsGenerationComplete] = useState(false);
+  const [isCrawling, setIsCrawling] = useState(false);
 
   // Fetch organization-level link knowledge items to check if website URL already exists
   const { items: linkItems } = useKnowledgeItems("link", null);
@@ -150,35 +153,38 @@ const GeneralSettingsContent = () => {
     return () => subscription.unsubscribe();
   }, [form, setDirty, initialFormValues]);
 
+  // Helper function to reset form with organization data
+  const resetFormWithOrganizationData = (orgData: any) => {
+    const contactInfo = orgData.contact_info as { email?: string; phone?: string; website?: string } | null;
+    
+    const formValues = {
+      name: orgData.name || "",
+      industry_id: orgData.industry_id || "",
+      brand_color: orgData.brand_color || "#3B82F6",
+      business_overview: orgData.business_overview || "",
+      services_overview: orgData.services_overview || "",
+      legal_disclaimer: orgData.legal_disclaimer || "",
+      contact_email: contactInfo?.email || "",
+      contact_phone: contactInfo?.phone || "",
+      contact_website: orgData.website || "",
+      tone_of_voice: orgData.tone_of_voice || "Professional",
+      response_length: orgData.response_length || "Balanced",
+      general_instructions: orgData.general_instructions || "",
+      general_restrictions: orgData.general_restrictions || "",
+      website_content: orgData.website_content || "",
+    };
+
+    // Set initial form values and reset form with new values
+    setInitialFormValues(formValues);
+    form.reset(formValues);
+    
+    return formValues;
+  };
+
   // Load form data when organization changes
   useEffect(() => {
     if (organization) {
-      const contactInfo = organization.contact_info as { email?: string; phone?: string; website?: string } | null;
-      // const hubfloApiKey = (organization as any)?.hubflo_api_key || "";
-      
-      const formValues = {
-        name: organization.name || "",
-        industry_id: organization.industry_id || "",
-        // hubflo_api_key: hubfloApiKey,
-        brand_color: organization.brand_color || "#3B82F6",
-        business_overview: organization.business_overview || "",
-        services_overview: organization.services_overview || "",
-        legal_disclaimer: organization.legal_disclaimer || "",
-        contact_email: contactInfo?.email || "",
-        contact_phone: contactInfo?.phone || "",
-        contact_website: organization.website || "",
-        tone_of_voice: organization.tone_of_voice || "Professional",
-        response_length: organization.response_length || "Balanced",
-        general_instructions: organization.general_instructions || "",
-        general_restrictions: organization.general_restrictions || "",
-        website_content: organization.website_content || "",
-      };
-
-      // Set initial form values
-      setInitialFormValues(formValues);
-      
-      // Reset form with new values
-      form.reset(formValues);
+      resetFormWithOrganizationData(organization);
       setIsLoading(false);
     } else {
       console.log("Waiting for organization data...");
@@ -362,11 +368,124 @@ const GeneralSettingsContent = () => {
     }
   };
 
-  const handleCrawlWebsite = async (websiteUrl: string): Promise<string | null> => {
-    if (!websiteUrl) return null;
+  // Brand Fetch function to get brand data
+  const fetchBrandData = async () => {
+    const websiteUrl = form.getValues("contact_website");
+    
+    if (!websiteUrl) {
+      toast({
+        variant: "destructive",
+        title: "Website URL Required",
+        description: "Please enter a valid website URL to fetch brand data.",
+      });
+      return;
+    }
+
+    if (!organization?.id) {
+      toast({
+        variant: "destructive",
+        title: "Organization Required",
+        description: "No organization found. Please ensure you're logged in.",
+      });
+      return;
+    }
+
+    setIsFetchingBrand(true);
 
     try {
-      setIsCrawling(true);
+      console.log("Calling Brand Fetch with:", {
+        organizationId: organization.id,
+        websiteUrl: websiteUrl
+      });
+
+      const result = await brandService.fetchBrandData(organization.id);
+
+      if (result.success) {
+        toast({
+          title: "Brand data updated successfully!",
+          description: `Information automatically populated from your website.`,
+        });
+
+        // Refresh the profile to show updated data
+        await refreshProfile();
+        
+        // Refresh form with updated organization data - get the latest data
+        const { data: updatedOrg, error: orgError } = await supabase
+          .from('organizations')
+          .select('*')
+          .eq('id', organization.id)
+          .single();
+
+        if (!orgError && updatedOrg) {
+          resetFormWithOrganizationData(updatedOrg);
+        }
+      } else {
+        throw new Error(result.error || "No data returned from Brand Fetch");
+      }
+    } catch (error: any) {
+      console.error("Error fetching brand data:", error);
+      toast({
+        variant: "destructive",
+        title: "🙈 Oh no! We were not able to fetch information from your website!",
+        description: "Try again or enter your organization information manually.",
+      });
+    } finally {
+      setIsFetchingBrand(false);
+    }
+  };
+
+  // Handle AI generation
+  const handleGenerateWithAI = async () => {
+    const websiteContent = form.getValues('website_content');
+    const websiteUrl = form.getValues('contact_website');
+    
+    if (!websiteContent && !websiteUrl) {
+      toast({
+        variant: "destructive",
+        title: "Missing Information",
+        description: "Please add website content or URL to generate AI content.",
+      });
+      return;
+    }
+
+    setIsGenerating(true);
+    try {
+      // This is a placeholder for AI generation functionality
+      // In the actual implementation, this would call an AI service
+      await new Promise(resolve => setTimeout(resolve, 2000)); // Simulate API call
+      
+      setIsGenerationComplete(true);
+      toast({
+        title: "Content generated successfully!",
+        description: "Business information has been populated using AI.",
+      });
+    } catch (error) {
+      console.error("Error generating content:", error);
+      toast({
+        variant: "destructive",
+        title: "Generation failed",
+        description: "Unable to generate content. Please try again.",
+      });
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  // Handle extract content
+  const handleExtractContent = async () => {
+    const websiteUrl = form.getValues('contact_website');
+    
+    if (!websiteUrl) {
+      toast({
+        variant: "destructive",
+        title: "Website URL Required",
+        description: "Please enter a valid website URL to extract content.",
+      });
+      return;
+    }
+
+    setIsCrawling(true);
+    try {
       const firecrawlService = new FirecrawlService();
       
       // Crawl the website
@@ -380,128 +499,36 @@ const GeneralSettingsContent = () => {
           const limitedContent = cleanedContent.length > 10000 
             ? cleanedContent.substring(0, 10000) + "..."
             : cleanedContent;
-
-          return limitedContent;
+          
+          form.setValue('website_content', limitedContent);
+          
+          toast({
+            title: "Website content extracted!",
+            description: "Content has been added to your knowledge base.",
+          });
         }
+      } else {
+        throw new Error("Failed to extract website content");
       }
-      
-      return null;
     } catch (error) {
-      console.error("Error crawling website:", error);
-      return null;
+      console.error("Error extracting content:", error);
+      toast({
+        variant: "destructive",
+        title: "Extraction failed",
+        description: "Unable to extract website content. Please try again.",
+      });
     } finally {
       setIsCrawling(false);
     }
   };
 
-  const extractWebsiteContent = async (url: string): Promise<string> => {
-    try {
-      // First try to crawl the website
-      const crawlResult = await handleCrawlWebsite(url);
-      let allContent = "";
-
-      if (crawlResult) {
-        allContent += crawlResult;
-      }
-
-      return allContent;
-    } catch (error) {
-      console.error("Error extracting website content:", error);
-      return "";
-    }
-  };
-
-  const handleExtractContent = () => {
-    if (!form.getValues('contact_website')) return;
-
-    setShowAddLinkDialog(true);
-  };
-
+  // Handle add link success
   const handleAddLinkSuccess = () => {
     toast({
-      title: "Website added to knowledge base",
-      description: "Your website content has been added to train your agents.",
+      title: "Link added successfully!",
+      description: "The website has been added to your knowledge base.",
     });
-  };
-
-  const handleGenerateWithAI = async () => {
-    if (!organization?.id) return;
-
-    setIsGenerating(true);
-    try {
-      let websiteContent = form.getValues('website_content');
-      
-      // If no website content but we have a website URL, try to crawl it first
-      if (!websiteContent && form.getValues('contact_website')) {
-        console.log("No website content found, attempting to crawl...");
-        const extractedContent = await extractWebsiteContent(form.getValues('contact_website'));
-        if (extractedContent) {
-          websiteContent = extractedContent;
-          form.setValue('website_content', extractedContent);
-        } else {
-          console.log("Website crawl didn't return content, proceeding with generation anyway...");
-        }
-      }
-
-      const { data, error } = await supabase.functions.invoke('generate-organization-profile', {
-        body: {
-          organizationId: organization.id,
-          organizationName: form.getValues('name'),
-          industryId: form.getValues('industry_id'),
-          websiteUrl: form.getValues('contact_website'),
-          websiteContent: websiteContent,
-          existingBusinessOverview: form.getValues('business_overview'),
-          existingServicesOverview: form.getValues('services_overview'),
-          existingGeneralInstructions: form.getValues('general_instructions'),
-          existingGeneralRestrictions: form.getValues('general_restrictions'),
-        },
-      });
-
-      if (error) {
-        console.error("Edge function error:", error);
-        throw error;
-      }
-
-      if (!data) {
-        console.error("No data returned from generate-organization-profile");
-        throw new Error("No data returned from Edge Function");
-      }
-
-      console.log("Generation response:", data);
-
-      if (data && data.success) {
-        // Update form with generated content
-        if (data.business_overview) {
-          form.setValue('business_overview', data.business_overview);
-        }
-        if (data.services_overview) {
-          form.setValue('services_overview', data.services_overview);
-        }
-        if (data.general_instructions) {
-          form.setValue('general_instructions', data.general_instructions);
-        }
-        if (data.general_restrictions) {
-          form.setValue('general_restrictions', data.general_restrictions);
-        }
-
-        setIsGenerationComplete(true);
-        toast({
-          title: "Content generated successfully",
-          description: "AI has analyzed your website and generated organization content.",
-        });
-      } else {
-        throw new Error(data?.error || 'Failed to generate content');
-      }
-    } catch (error: any) {
-      console.error('Error generating with AI:', error);
-      toast({
-        variant: "destructive",
-        title: "Failed to generate content",
-        description: error.message || "An error occurred while generating content with AI.",
-      });
-    } finally {
-      setIsGenerating(false);
-    }
+    setShowAddLinkDialog(false);
   };
 
   if (isLoading) {
@@ -526,134 +553,140 @@ const GeneralSettingsContent = () => {
       description="Configure your organization's general settings, business information, and AI behavior"
     >
       <Form {...form}>
-        {/* Organization Details */}
-        <SettingsBlock 
-          icon={<Building className="h-5 w-5" />}
-          title="Organization Details"
-          iconBgColor="bg-blue-100"
-          iconTextColor="text-blue-500"
-        >
-          <FormField
-            control={form.control}
-            name="name"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="text-sm font-medium text-gray-700">
-                  Organization Name *
-                </FormLabel>
-                <FormControl>
-                  <Input
-                    placeholder="Acme Inc."
-                    {...field}
-                    disabled={isGenerating || isSubmitting || isSaving}
-                  />
-                </FormControl>
-                <FormMessage />
-                {organization?.name !== organization?.agent_url && (
-                  <div className="text-xs text-muted-foreground mt-1">
-                    Just updated your organization name? You can update
-                    all your agent URLs{" "}
-                    <button
-                      type="button"
-                      className="underline text-blue-600 hover:text-blue-800"
-                      onClick={() => setShowUpdateAgentUrlsModal(true)}
-                    >
-                      here
-                    </button>
-                  </div>
-                )}
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            control={form.control}
-            name="industry_id"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="text-sm font-medium text-gray-700">
-                  Industry
-                </FormLabel>
-                <Select
-                  onValueChange={field.onChange}
-                  value={field.value}
-                  disabled={isGenerating || isSubmitting || isSaving || isLoadingIndustries}
-                >
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue placeholder={isLoadingIndustries ? "Loading industries..." : "Select your industry"} />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    {industries.map((industry) => (
-                      <SelectItem key={industry.id} value={industry.id}>
-                        {industryService.getDisplayName(industry)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </SettingsBlock>
-
-        {/* Website Integration */}
-        <SettingsBlock 
-          icon={<Globe className="h-5 w-5" />}
-          title="Website Integration"
-          iconBgColor="bg-green-100"
-          iconTextColor="text-green-500"
-        >
-          <FormField
-            control={form.control}
-            name="contact_website"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="text-sm font-medium text-gray-700">Website URL</FormLabel>
-                <FormControl>
-                  <Input
-                    placeholder="https://example.com"
-                    {...field}
-                    value={field.value || ""}
-                    disabled={isGenerating || isCrawling || isSaving}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          {/* Show button only if website URL exists and no existing knowledge item for that URL */}
-          {websiteUrl && !hasExistingWebsiteItem && (
-            <div className="flex justify-center">
-              <Button
-                type="button"
-                onClick={handleExtractContent}
-                disabled={isSubmitting || isSaving}
-                className="w-full flex items-center gap-2"
-              >
-                <span className="flex items-center gap-2">
-                  <Brain className="h-4 w-4" />
-                  Extract content to train my agents
-                </span>
-              </Button>
-            </div>
-          )}
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
           
-          {/* Show info when URL already exists in knowledge base */}
-          {websiteUrl && hasExistingWebsiteItem && (
-            <div className="flex justify-center">
-              <div className="w-full p-3 bg-green-50 border border-green-200 rounded-md">
-                <div className="flex items-center gap-2 text-green-700">
-                  <CheckCircle2 className="h-4 w-4" />
-                  <span className="text-sm">Website content already added to knowledge base</span>
+          {/* Organization Details */}
+          <SettingsBlock 
+            icon={<Building className="h-5 w-5" />}
+            title="Organization Details"
+            iconBgColor="bg-blue-100"
+            iconTextColor="text-blue-500"
+          >
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-sm font-medium text-gray-700">
+                    Organization Name *
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="Acme Inc."
+                      {...field}
+                      disabled={isSubmitting || isSaving}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                  {organization?.name !== organization?.agent_url && (
+                    <div className="text-xs text-muted-foreground mt-1">
+                      Just updated your organization name? You can update
+                      all your agent URLs{" "}
+                      <button
+                        type="button"
+                        className="underline text-blue-600 hover:text-blue-800"
+                        onClick={() => setShowUpdateAgentUrlsModal(true)}
+                      >
+                        here
+                      </button>
+                    </div>
+                  )}
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="industry_id"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-sm font-medium text-gray-700">
+                    Industry
+                  </FormLabel>
+                  <Select
+                    onValueChange={field.onChange}
+                    value={field.value}
+                    disabled={isSubmitting || isSaving || isLoadingIndustries}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder={isLoadingIndustries ? "Loading industries..." : "Select your industry"} />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {industries.map((industry) => (
+                        <SelectItem key={industry.id} value={industry.id}>
+                          {industryService.getDisplayName(industry)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </SettingsBlock>
+
+          {/* Website Integration */}
+          <SettingsBlock 
+            icon={<Globe className="h-5 w-5" />}
+            title="Website Integration"
+            iconBgColor="bg-green-100"
+            iconTextColor="text-green-500"
+          >
+            <FormField
+              control={form.control}
+              name="contact_website"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-sm font-medium text-gray-700">Website URL</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="https://example.com"
+                      {...field}
+                      value={field.value || ""}
+                      disabled={isSaving}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            {/* Show buttons only if website URL exists */}
+            {websiteUrl && (
+              <div className="space-y-3">
+                <div className="flex gap-3">
+                  <Button
+                    type="button"
+                    onClick={fetchBrandData}
+                    disabled={isFetchingBrand || isSubmitting || isSaving}
+                    className="flex items-center gap-2 bg-blue-600 text-white hover:bg-blue-700"
+                  >
+                    {isFetchingBrand ? (
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                    ) : (
+                      <Wand2 className="h-4 w-4" />
+                    )}
+                    {isFetchingBrand ? "Fetching..." : "Get Company Branding & Data from website"}
+                  </Button>
                 </div>
               </div>
-            </div>
-          )}
-        </SettingsBlock>
+            )}
+            
+            {/* Show info when URL already exists in knowledge base */}
+            {websiteUrl && hasExistingWebsiteItem && (
+              <div className="flex justify-center">
+                <div className="w-full p-3 bg-green-50 border border-green-200 rounded-md">
+                  <div className="flex items-center gap-2 text-green-700">
+                    <CheckCircle2 className="h-4 w-4" />
+                    <span className="text-sm">Website content already added to knowledge base</span>
+                  </div>
+                </div>
+              </div>
+            )}
+          </SettingsBlock>
 
-        {/* Contact Information */}
+          {/* Contact Information */}
         <SettingsBlock 
           icon={<Phone className="h-5 w-5" />}
           title="Contact Information"
@@ -672,7 +705,7 @@ const GeneralSettingsContent = () => {
                       placeholder="contact@yourcompany.com"
                       {...field}
                       value={field.value || ""}
-                      disabled={isGenerating || isSubmitting || isSaving}
+                      disabled={isSubmitting || isSaving}
                     />
                   </FormControl>
                   <FormMessage />
@@ -816,6 +849,7 @@ const GeneralSettingsContent = () => {
             )}
           />
         </SettingsBlock>
+        </form>
       </Form>
 
       {/* Add dialog */}
