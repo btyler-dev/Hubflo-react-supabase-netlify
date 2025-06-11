@@ -10,7 +10,7 @@ export interface PublicAgentData {
   error: string | null;
 }
 
-export const usePublicAgent = (publicId: string | undefined): PublicAgentData => {
+export const usePublicAgent = (publicId: string | undefined, agentUrl: string | undefined): PublicAgentData => {
   const [agent, setAgent] = useState<any>(null);
   const [organization, setOrganization] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -52,6 +52,12 @@ export const usePublicAgent = (publicId: string | undefined): PublicAgentData =>
         
         if (data.organization) {
           console.log("Found organization:", data.organization);
+          // If the agent URL does not match, return an error
+          if (data.organization?.agent_url !== agentUrl) {
+            setError("Agent URL does not match.");
+            setIsLoading(false);
+            return;
+          }
           setOrganization(data.organization);
         }
       } catch (err: any) {

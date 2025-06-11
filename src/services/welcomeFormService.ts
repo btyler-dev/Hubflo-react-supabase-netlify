@@ -46,7 +46,10 @@ export const welcomeFormService = {
         // Update organization name
         supabase
           .from("organizations")
-          .update({ name: data.organizationName.trim() })
+          .update({
+            name: data.organizationName.trim(),
+            agent_url: data.organizationName.trim()
+          })
           .eq("id", organizationId)
       ]);
 

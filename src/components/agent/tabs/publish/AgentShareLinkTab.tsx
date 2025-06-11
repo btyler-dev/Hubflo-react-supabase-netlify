@@ -6,10 +6,12 @@ import { copyToClipboard } from "@/lib/utils";
 import { useToast } from '@/hooks/use-toast';
 
 type AgentShareLinkTabProps = {
+  agentUrl: string;
   agentPublicId: string;
 };
 
 const AgentShareLinkTab: React.FC<AgentShareLinkTabProps> = ({
+  agentUrl,
   agentPublicId
 }) => {
   const { toast } = useToast();
@@ -17,9 +19,9 @@ const AgentShareLinkTab: React.FC<AgentShareLinkTabProps> = ({
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      setShareableLink(`${window.location.origin}/chat/${agentPublicId}`);
+      setShareableLink(`${window.location.origin}/${encodeURIComponent(agentUrl)}/${agentPublicId}`);
     }
-  }, [agentPublicId]);
+  }, [agentPublicId, agentUrl]);
 
   const handleCopyLink = () => {
     copyToClipboard(shareableLink, "The shareable link has been copied to your clipboard.");

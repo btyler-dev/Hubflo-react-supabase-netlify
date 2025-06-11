@@ -35,7 +35,10 @@ const AgentPublishTab = ({
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <AgentShareLinkTab agentPublicId={agent.public_id} />
+              <AgentShareLinkTab
+                agentPublicId={agent.public_id}
+                agentUrl={organization?.agent_url || ''}
+              />
             </CardContent>
           </Card>
           

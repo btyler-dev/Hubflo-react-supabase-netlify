@@ -245,7 +245,7 @@ const Home = () => {
 
   const copyAgentLink = async (e: React.MouseEvent, agent: any) => {
     e.stopPropagation();
-    const url = `${window.location.origin}/chat/${agent.public_id}`;
+    const url = `${window.location.origin}/${encodeURIComponent(organization?.agent_url)}/${agent.public_id}`;
     try {
       await navigator.clipboard.writeText(url);
       toast({
@@ -263,7 +263,7 @@ const Home = () => {
 
   const openAgentChat = (e: React.MouseEvent, agent: any) => {
     e.stopPropagation();
-    window.open(`/chat/${agent.public_id}`, "_blank");
+    window.open(`/${encodeURIComponent(organization?.agent_url)}/${agent.public_id}`, "_blank");
   };
 
   const handleNavigateToDetail = (id: string) => {
