@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Routes, Route, useLocation, useNavigate } from "react-router-dom";
-import { ChevronDown, AlignJustify, User, Building2, CreditCard, Settings } from "lucide-react";
+import { ChevronDown, User, Building2, CreditCard, Settings, Palette } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import { SidebarTrigger } from "@/components/ui/sidebar";
@@ -11,16 +11,19 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 
-import AccountSettings from "./AccountSettings";
-import OrganizationSettings from "./OrganizationSettings";
-import BillingSettings from "./BillingSettings";
-import GeneralSettings from "./GeneralSettings";
+// Import existing settings components
+import AccountSettingsPage from "./AccountSettingsPage";
+import BusinessSettingsPage from "./BusinessSettingsPage";
+import AppearanceSettingsPage from "./AppearanceSettingsPage";
+import GeneralSettingsContent from "@/components/settings/GeneralSettingsContent";
+import SubscriptionSettingsContent from "@/components/settings/SubscriptionSettingsContent";
 
 const settingsPages = [
   { id: "account", label: "Account", icon: User, path: "/settings/account" },
-  { id: "organization", label: "Organization", icon: Building2, path: "/settings/organization" },
-  { id: "billing", label: "Billing", icon: CreditCard, path: "/settings/billing" },
+  { id: "business", label: "Business", icon: Building2, path: "/settings/business" },
   { id: "general", label: "General", icon: Settings, path: "/settings/general" },
+  { id: "appearance", label: "Appearance", icon: Palette, path: "/settings/appearance" },
+  { id: "billing", label: "Billing", icon: CreditCard, path: "/settings/billing" },
 ];
 
 export default function SettingsPage() {
@@ -127,13 +130,22 @@ export default function SettingsPage() {
         </div>
 
         {/* Page Content */}
-        <div className="flex-1 overflow-auto p-4">
+        <div className="flex-1 overflow-auto">
           <Routes>
-            <Route path="/account" element={<AccountSettings />} />
-            <Route path="/organization" element={<OrganizationSettings />} />
-            <Route path="/billing" element={<BillingSettings />} />
-            <Route path="/general" element={<GeneralSettings />} />
-            <Route path="/" element={<AccountSettings />} />
+            <Route path="/account" element={<AccountSettingsPage />} />
+            <Route path="/business" element={<BusinessSettingsPage />} />
+            <Route path="/appearance" element={<AppearanceSettingsPage />} />
+            <Route path="/general" element={
+              <div className="p-4">
+                <GeneralSettingsContent />
+              </div>
+            } />
+            <Route path="/billing" element={
+              <div className="p-4">
+                <SubscriptionSettingsContent />
+              </div>
+            } />
+            <Route path="/" element={<AccountSettingsPage />} />
           </Routes>
         </div>
       </div>
