@@ -849,6 +849,7 @@ const GeneralSettingsContent = () => {
             )}
           />
         </SettingsBlock>
+        </form>
       </Form>
 
       {/* Add dialog */}
