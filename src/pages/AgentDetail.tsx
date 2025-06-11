@@ -40,6 +40,7 @@ import {
   BellRing,
   Copy,
   ExternalLink,
+  BarChart3,
 } from "lucide-react";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
@@ -61,6 +62,7 @@ import AgentKnowledgeTab from "@/components/agent/tabs/AgentKnowledgeTab";
 import AgentInternalChatTab from "@/components/agent/tabs/AgentInternalChatTab";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { formatDistanceToNow } from "date-fns";
+import AgentTrackTab from "@/components/agent/tabs/AgentTrackTab";
 
 /* ------------------------------------------------------------------ */
 /* --------------------------- helper UI ---------------------------- */
@@ -931,6 +933,17 @@ const AgentDetail = () => {
                   <MessageCircle className="h-4 w-4" />
                   Chat
                 </button>
+                <button
+                  onClick={() => handleTabChange("track")}
+                  className={`py-4 px-6 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
+                    activeTab === "track"
+                      ? "border-[#8aa3d9] text-[#8aa3d9]"
+                      : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+                  }`}
+                >
+                  <BarChart3 className="h-4 w-4" />
+                  Track
+                </button>
               </div>
               
               {/* Action Buttons - Top Right */}
@@ -1105,6 +1118,11 @@ const AgentDetail = () => {
                   </TabsContent>
                 )}
               </Tabs>
+            ) : activeTab === "track" ? (
+              /* Track Tab Content - Full Width */
+              <div className="flex-1 h-full">
+                <AgentTrackTab agent={agent} />
+              </div>
             ) : (
               /* Chat Tab Content - Full Width */
               <div className="flex-1 h-full">

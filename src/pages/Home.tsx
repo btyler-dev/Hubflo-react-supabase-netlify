@@ -4,6 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import MainLayout from "@/components/layout/MainLayout";
 import PageHeader from "@/components/layout/PageHeader";
 import { Card, CardContent } from "@/components/ui/card";
+import { StatCard } from "@/components/ui/stat-card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -408,129 +409,59 @@ const Home = () => {
               <div className="w-full">
                 <TabsContent value="30d" className="space-y-0">
                   <div className="grid grid-cols-1 xs:grid-cols-2 md:grid-cols-4 gap-4">
-                    {/* Leads collected */}
-                    <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
-                      <CardContent className="p-4">
-                        <div className="flex items-center gap-2 mb-2">
-                          <Users className="h-4 w-4 text-blue-500" />
-                          <p className="text-sm font-medium text-gray-600">
-                            Leads collected
-                          </p>
-                        </div>
-                        <p className="text-2xl font-bold text-blue-500">
-                          {analytics.leadsCollected}
-                        </p>
-                      </CardContent>
-                    </Card>
-
-                    {/* Assisted Customers */}
-                    <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
-                      <CardContent className="p-4">
-                        <div className="flex items-center gap-2 mb-2">
-                          <Users className="h-4 w-4 text-green-500" />
-                          <p className="text-sm font-medium text-gray-600">
-                            Assisted Customers
-                          </p>
-                        </div>
-                        <p className="text-2xl font-bold text-green-500">
-                          {analytics.assistedCustomers}
-                        </p>
-                      </CardContent>
-                    </Card>
-
-                    {/* Time Saved */}
-                    <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
-                      <CardContent className="p-4">
-                        <div className="flex items-center gap-2 mb-2">
-                          <Clock className="h-4 w-4 text-amber-500" />
-                          <p className="text-sm font-medium text-gray-600">
-                            Time Saved
-                          </p>
-                        </div>
-                        <p className="text-2xl font-bold text-amber-500">
-                          {analytics.timeSaved}h
-                        </p>
-                      </CardContent>
-                    </Card>
-
-                    {/* Messages */}
-                    <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
-                      <CardContent className="p-4">
-                        <div className="flex items-center gap-2 mb-2">
-                          <MessageSquare className="h-4 w-4 text-purple-500" />
-                          <p className="text-sm font-medium text-gray-600">
-                            Messages
-                          </p>
-                        </div>
-                        <p className="text-2xl font-bold text-purple-500">
-                          {analytics.messages}
-                        </p>
-                      </CardContent>
-                    </Card>
+                    <StatCard
+                      icon={Users}
+                      iconColor="text-blue-500"
+                      label="Leads collected"
+                      value={analytics.leadsCollected}
+                    />
+                    <StatCard
+                      icon={Users}
+                      iconColor="text-green-500"
+                      label="Assisted Customers"
+                      value={analytics.assistedCustomers}
+                    />
+                    <StatCard
+                      icon={Clock}
+                      iconColor="text-amber-500"
+                      label="Time Saved"
+                      value={`${analytics.timeSaved}h`}
+                    />
+                    <StatCard
+                      icon={MessageSquare}
+                      iconColor="text-purple-500"
+                      label="Messages"
+                      value={analytics.messages}
+                    />
                   </div>
                 </TabsContent>
 
                 <TabsContent value="all" className="space-y-0">
                   <div className="grid grid-cols-1 xs:grid-cols-2 md:grid-cols-4 gap-4">
-                    {/* Leads collected */}
-                    <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
-                      <CardContent className="p-4">
-                        <div className="flex items-center gap-2 mb-2">
-                          <Users className="h-4 w-4 text-blue-500" />
-                          <p className="text-sm font-medium text-gray-600">
-                            Leads collected
-                          </p>
-                        </div>
-                        <p className="text-2xl font-bold text-blue-500">
-                          {analytics.leadsCollected}
-                        </p>
-                      </CardContent>
-                    </Card>
-
-                    {/* Assisted Customers */}
-                    <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
-                      <CardContent className="p-4">
-                        <div className="flex items-center gap-2 mb-2">
-                          <Users className="h-4 w-4 text-green-500" />
-                          <p className="text-sm font-medium text-gray-600">
-                            Assisted Customers
-                          </p>
-                        </div>
-                        <p className="text-2xl font-bold text-green-500">
-                          {analytics.assistedCustomers}
-                        </p>
-                      </CardContent>
-                    </Card>
-
-                    {/* Time Saved */}
-                    <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
-                      <CardContent className="p-4">
-                        <div className="flex items-center gap-2 mb-2">
-                          <Clock className="h-4 w-4 text-amber-500" />
-                          <p className="text-sm font-medium text-gray-600">
-                            Time Saved
-                          </p>
-                        </div>
-                        <p className="text-2xl font-bold text-amber-500">
-                          {analytics.timeSaved}h
-                        </p>
-                      </CardContent>
-                    </Card>
-
-                    {/* Messages */}
-                    <Card className="overflow-hidden border border-gray-100 shadow-sm bg-white">
-                      <CardContent className="p-4">
-                        <div className="flex items-center gap-2 mb-2">
-                          <MessageSquare className="h-4 w-4 text-purple-500" />
-                          <p className="text-sm font-medium text-gray-600">
-                            Messages
-                          </p>
-                        </div>
-                        <p className="text-2xl font-bold text-purple-500">
-                          {analytics.messages}
-                        </p>
-                      </CardContent>
-                    </Card>
+                    <StatCard
+                      icon={Users}
+                      iconColor="text-blue-500"
+                      label="Leads collected"
+                      value={analytics.leadsCollected}
+                    />
+                    <StatCard
+                      icon={Users}
+                      iconColor="text-green-500"
+                      label="Assisted Customers"
+                      value={analytics.assistedCustomers}
+                    />
+                    <StatCard
+                      icon={Clock}
+                      iconColor="text-amber-500"
+                      label="Time Saved"
+                      value={`${analytics.timeSaved}h`}
+                    />
+                    <StatCard
+                      icon={MessageSquare}
+                      iconColor="text-purple-500"
+                      label="Messages"
+                      value={analytics.messages}
+                    />
                   </div>
                 </TabsContent>
               </div>

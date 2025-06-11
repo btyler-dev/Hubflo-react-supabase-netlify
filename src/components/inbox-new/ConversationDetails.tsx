@@ -470,9 +470,18 @@ const ConversationDetails = ({ conversation }: ConversationDetailsProps) => {
                     <Textarea
                         placeholder={conversation.state === 'completed'
                             ? "This conversation is closed"
-                            : "Type your message..."}
+                            : "Type your message... (Shift+Enter for new line)"}
                         value={newMessage}
                         onChange={(e) => setNewMessage(e.target.value)}
+                        onKeyDown={(e) => {
+                            // Send message on Enter, but allow Shift+Enter for new lines
+                            if (e.key === "Enter" && !e.shiftKey) {
+                                e.preventDefault();
+                                if (conversation.state === 'open' && newMessage.trim() && !isSending) {
+                                    handleSendMessage();
+                                }
+                            }
+                        }}
                         className="min-h-[60px] resize-none"
                         disabled={conversation.state !== 'open' || isSending}
                     />
