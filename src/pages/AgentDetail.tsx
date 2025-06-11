@@ -43,7 +43,7 @@ import {
   ExternalLink,
   BarChart3,
   ArrowLeft,
-  Menu,
+  AlignJustify,
 } from "lucide-react";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
@@ -933,9 +933,9 @@ const AgentDetail = () => {
                     variant="ghost"
                     size="sm"
                     onClick={() => setIsMobileSidebarOpen(true)}
-                    className="h-8 w-8 p-0"
+                    className="h-10 w-10 p-0"
                   >
-                    <Menu className="h-4 w-4" />
+                    <AlignJustify className="h-5 w-5" />
                   </Button>
                 </div>
               )}
@@ -1228,7 +1228,7 @@ const AgentDetail = () => {
             
             {/* Sidebar Content */}
             <div
-              className={`absolute left-0 top-0 h-full w-80 bg-[#fafbfc] transform transition-transform duration-300 ${
+              className={`absolute left-0 top-0 h-full w-64 bg-[#fafbfc] transform transition-transform duration-300 ${
                 isMobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'
               }`}
             >
