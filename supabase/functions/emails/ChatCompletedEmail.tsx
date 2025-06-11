@@ -19,6 +19,19 @@ const ChatCompletedEmail = ({
   messageCount = 0,
   completedAt
 }) => {
+  // Provide fallback values for preview (same as preview template)
+  const safeAgentName = agentName || "Demo Agent";
+  const safeClientName = clientName || "John Doe";
+  const safeClientEmail = clientEmail || "john.doe@example.com";
+  const safeClientPhone = clientPhone || "+1 (555) 123-4567";
+  const safeSummary = summary || "This is a sample conversation summary showing how the email will look with comprehensive information.";
+  const safeConversationId = conversationId || "conv_123456789";
+  const safeOrganizationName = organizationName || "Demo Organization";
+  const safeOrganizationLogoUrl = organizationLogoUrl || "https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20horizontal%20white%20agents.svg";
+  const safeDashboardUrl = dashboardUrl || "https://app.hubflo.io/dashboard";
+  const safeMessageCount = messageCount || 15;
+  const safeCompletedAt = completedAt || new Date().toISOString();
+
   // Helper function to format date
   const formatDate = (dateString) => {
     if (!dateString) return "Not available";
@@ -87,16 +100,16 @@ const ChatCompletedEmail = ({
   return (
     <Html>
       <Head />
-      <Preview>Chat Completed: {clientName || 'Anonymous'} - {organizationName}</Preview>
+      <Preview>Chat Completed: {safeClientName} - {safeOrganizationName}</Preview>
       <Body style={main}>
         <Container style={container}>
           {/* Header Section */}
           <Section style={headerSection}>
-            {organizationLogoUrl && (
+            {safeOrganizationLogoUrl && (
               <div style={{ marginBottom: "16px" }}>
                 <img 
-                  src={organizationLogoUrl} 
-                  alt={`${organizationName} logo`}
+                  src={safeOrganizationLogoUrl} 
+                  alt={`${safeOrganizationName} logo`}
                   style={{
                     height: "40px",
                     width: "auto",
@@ -108,7 +121,7 @@ const ChatCompletedEmail = ({
             )}
             <Heading style={h1}>💬 Chat Completed</Heading>
             <Text style={subtitle}>
-              {agentName || 'Your Agent'} has completed a conversation
+              {safeAgentName} has completed a conversation
             </Text>
           </Section>
 
@@ -117,7 +130,7 @@ const ChatCompletedEmail = ({
             <div style={statsGrid}>
               <div style={statItem}>
                 <Text style={statLabel}>Messages</Text>
-                <Text style={statValue}>{messageCount || 0}</Text>
+                <Text style={statValue}>{safeMessageCount}</Text>
               </div>
               <div style={statItem}>
                 <Text style={statLabel}>Priority</Text>
@@ -147,15 +160,15 @@ const ChatCompletedEmail = ({
             <div style={clientInfoGrid}>
               <div style={infoItem}>
                 <Text style={infoLabel}>Name:</Text>
-                <Text style={infoValue}>{clientName || 'Anonymous'}</Text>
+                <Text style={infoValue}>{safeClientName}</Text>
               </div>
               <div style={infoItem}>
                 <Text style={infoLabel}>Email:</Text>
-                <Text style={infoValue}>{clientEmail || 'Not provided'}</Text>
+                <Text style={infoValue}>{safeClientEmail}</Text>
               </div>
               <div style={infoItem}>
                 <Text style={infoLabel}>Phone:</Text>
-                <Text style={infoValue}>{clientPhone || 'Not provided'}</Text>
+                <Text style={infoValue}>{safeClientPhone}</Text>
               </div>
               <div style={infoItem}>
                 <Text style={infoLabel}>Type:</Text>
@@ -168,7 +181,7 @@ const ChatCompletedEmail = ({
               </div>
               <div style={infoItem}>
                 <Text style={infoLabel}>Completed:</Text>
-                <Text style={infoValue}>{formatDate(completedAt)}</Text>
+                <Text style={infoValue}>{formatDate(safeCompletedAt)}</Text>
               </div>
             </div>
           </Section>
@@ -197,7 +210,7 @@ const ChatCompletedEmail = ({
             <Heading style={sectionTitle}>📄 Conversation Summary</Heading>
             <div style={summaryContainer}>
               <Text style={summaryText}>
-                {summary || 'No summary available for this conversation.'}
+                {safeSummary}
               </Text>
             </div>
             
@@ -267,7 +280,7 @@ const ChatCompletedEmail = ({
           {/* Action Button */}
           <Section style={actionSection}>
             <Link 
-              href={`${dashboardUrl}/conversations/${conversationId}`} 
+              href={`${safeDashboardUrl}/conversations/${safeConversationId}`} 
               style={actionButton}
             >
               View Full Conversation →
@@ -277,7 +290,7 @@ const ChatCompletedEmail = ({
           {/* Footer */}
           <Hr style={hr} />
           <Text style={footer}>
-            This is an automated notification from {organizationName || 'your organization'}.<br />
+            This is an automated notification from {safeOrganizationName}.<br />
             You're receiving this because you have email notifications enabled for your agent.
           </Text>
         </Container>
