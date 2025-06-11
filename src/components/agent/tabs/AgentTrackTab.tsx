@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { StatCard } from "@/components/ui/stat-card";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer } from "recharts";
-import { Users, MessageSquare, Clock, TrendingUp } from "lucide-react";
+import { Users, MessageSquare, Clock, TrendingUp, ExternalLink } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { analyticsService } from "@/services/analyticsService";
 import { useAuth } from "@/contexts/AuthContext";
@@ -19,6 +19,10 @@ interface AgentAnalytics {
   assistedCustomers: number;
   timeSaved: number;
   messages: number;
+  total: number;
+  last30Days: number;
+  last7Days: number;
+  today: number;
 }
 
 interface ConversationVolumeData {
@@ -35,6 +39,10 @@ const AgentTrackTab: React.FC<AgentTrackTabProps> = ({ agent }) => {
     assistedCustomers: 0,
     timeSaved: 0,
     messages: 0,
+    total: 0,
+    last30Days: 0,
+    last7Days: 0,
+    today: 0,
   });
   const [chartData, setChartData] = useState<ConversationVolumeData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -65,6 +73,32 @@ const AgentTrackTab: React.FC<AgentTrackTabProps> = ({ agent }) => {
             ).data?.map(c => c.id) || []
           );
 
+        // Calculate time-based metrics for conversations
+        const now = new Date();
+        const last30Days = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+        const last7Days = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        // Fetch time-based conversation counts
+        const { count: last30DaysCount } = await supabase
+          .from("conversations")
+          .select("*", { count: "exact", head: true })
+          .eq("agent_id", agent.id)
+          .gte("created_at", last30Days.toISOString());
+
+        const { count: last7DaysCount } = await supabase
+          .from("conversations")
+          .select("*", { count: "exact", head: true })
+          .eq("agent_id", agent.id)
+          .gte("created_at", last7Days.toISOString());
+
+        const { count: todayCount } = await supabase
+          .from("conversations")
+          .select("*", { count: "exact", head: true })
+          .eq("agent_id", agent.id)
+          .gte("created_at", today.toISOString());
+
         // For now, we'll calculate basic metrics
         // In a real implementation, you'd have more sophisticated analytics
         const assistedCustomers = conversationsCount || 0;
@@ -77,6 +111,11 @@ const AgentTrackTab: React.FC<AgentTrackTabProps> = ({ agent }) => {
           assistedCustomers,
           timeSaved,
           messages,
+          // Add time-based conversation metrics
+          total: conversationsCount || 0,
+          last30Days: last30DaysCount || 0,
+          last7Days: last7DaysCount || 0,
+          today: todayCount || 0,
         });
 
         // Fetch chart data for the last 30 days
@@ -95,36 +134,51 @@ const AgentTrackTab: React.FC<AgentTrackTabProps> = ({ agent }) => {
     if (!agent?.id) return;
 
     try {
-      // Generate data for the last 30 days
-      const thirtyDaysAgo = new Date();
-      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+      // Generate data for the last 4 months
+      const fourMonthsAgo = new Date();
+      fourMonthsAgo.setMonth(fourMonthsAgo.getMonth() - 4);
 
       const { data: conversationsData } = await supabase
         .from("conversations")
         .select("created_at")
         .eq("agent_id", agent.id)
-        .gte("created_at", thirtyDaysAgo.toISOString())
+        .gte("created_at", fourMonthsAgo.toISOString())
         .order("created_at", { ascending: true });
 
-      // Group conversations by date
+      // Group conversations by week (first day of the week)
       const groupedData = conversationsData?.reduce((acc, conv) => {
-        const date = new Date(conv.created_at).toISOString().split('T')[0];
-        acc[date] = (acc[date] || 0) + 1;
+        const date = new Date(conv.created_at);
+        // Get the first day of the week (Monday)
+        const firstDayOfWeek = new Date(date);
+        const day = firstDayOfWeek.getDay();
+        const diff = firstDayOfWeek.getDate() - day + (day === 0 ? -6 : 1);
+        firstDayOfWeek.setDate(diff);
+        
+        const weekKey = firstDayOfWeek.toISOString().split('T')[0];
+        acc[weekKey] = (acc[weekKey] || 0) + 1;
         return acc;
       }, {} as Record<string, number>) || {};
 
-      // Generate chart data for all 30 days (including days with 0 conversations)
+      // Generate chart data for all weeks in the last 6 months
       const chartData: ConversationVolumeData[] = [];
-      for (let i = 29; i >= 0; i--) {
-        const date = new Date();
-        date.setDate(date.getDate() - i);
-        const dateStr = date.toISOString().split('T')[0];
-        const formattedDate = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      const today = new Date();
+      
+      for (let i = 0; i < 18; i++) { // ~18 weeks in 4 months
+        const weekStart = new Date(today);
+        weekStart.setDate(today.getDate() - (i * 7));
         
-        chartData.push({
+        // Get Monday of this week
+        const day = weekStart.getDay();
+        const diff = weekStart.getDate() - day + (day === 0 ? -6 : 1);
+        weekStart.setDate(diff);
+        
+        const weekKey = weekStart.toISOString().split('T')[0];
+        const formattedDate = weekStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        
+        chartData.unshift({ // Add to beginning for chronological order
           date: formattedDate,
-          conversations: groupedData[dateStr] || 0,
-          messages: (groupedData[dateStr] || 0) * 3, // Rough estimate: 3 messages per conversation
+          conversations: groupedData[weekKey] || 0,
+          messages: (groupedData[weekKey] || 0) * 3, // Rough estimate: 3 messages per conversation
         });
       }
 
@@ -165,8 +219,9 @@ const AgentTrackTab: React.FC<AgentTrackTabProps> = ({ agent }) => {
             <h1 className="text-2xl font-bold text-gray-900 mb-2">Analytics</h1>
             <p className="text-gray-600">Track the performance of your AI agent</p>
           </div>
-          <Button onClick={handleViewConversations} className="bg-[#8aa3d9] hover:bg-[#7892d1]">
+          <Button onClick={handleViewConversations} className="bg-blue-600 hover:bg-blue-700 text-white">
             View conversations
+            <ExternalLink className="ml-2 h-4 w-4" />
           </Button>
         </div>
 
@@ -206,43 +261,65 @@ const AgentTrackTab: React.FC<AgentTrackTabProps> = ({ agent }) => {
                 <TrendingUp className="h-5 w-5 text-[#8aa3d9]" />
                 <h3 className="text-lg font-semibold text-gray-900">Conversations Volume</h3>
               </div>
-              <div className="text-sm text-muted-foreground">
-                Last 30 days
+              
+              {/* Small stat cards in top right */}
+              <div className="flex gap-2">
+                <div className="text-center p-2 bg-gray-50 rounded-lg min-w-[60px]">
+                  <div className="text-xs text-gray-500 mb-1">Total</div>
+                  <div className="text-sm font-semibold text-gray-900">{analytics.total}</div>
+                </div>
+                <div className="text-center p-2 bg-gray-50 rounded-lg min-w-[60px]">
+                  <div className="text-xs text-gray-500 mb-1">30d</div>
+                  <div className="text-sm font-semibold text-gray-900">{analytics.last30Days}</div>
+                </div>
+                <div className="text-center p-2 bg-gray-50 rounded-lg min-w-[60px]">
+                  <div className="text-xs text-gray-500 mb-1">7d</div>
+                  <div className="text-sm font-semibold text-gray-900">{analytics.last7Days}</div>
+                </div>
+                <div className="text-center p-2 bg-gray-50 rounded-lg min-w-[60px]">
+                  <div className="text-xs text-gray-500 mb-1">Today</div>
+                  <div className="text-sm font-semibold text-gray-900">{analytics.today}</div>
+                </div>
               </div>
             </div>
-            <ChartContainer config={chartConfig} className="h-80">
-              <BarChart
-                accessibilityLayer
-                data={chartData}
-                margin={{
-                  top: 20,
-                  left: 12,
-                  right: 12,
-                }}
-              >
-                <XAxis
-                  dataKey="date"
-                  tickLine={false}
-                  axisLine={false}
-                  tickMargin={8}
-                  tickFormatter={(value) => value.slice(0, 3)}
-                />
-                <YAxis
-                  tickLine={false}
-                  axisLine={false}
-                  tickMargin={8}
-                />
-                <ChartTooltip
-                  cursor={false}
-                  content={<ChartTooltipContent hideLabel />}
-                />
-                <Bar 
-                  dataKey="conversations" 
-                  fill="var(--color-conversations)"
-                  radius={[4, 4, 0, 0]}
-                />
-              </BarChart>
-            </ChartContainer>
+            
+            <div className="w-full">
+              <ChartContainer config={chartConfig} className="h-80 w-full">
+                <BarChart
+                  accessibilityLayer
+                  data={chartData}
+                  margin={{
+                    top: 20,
+                    left: 12,
+                    right: 12,
+                  }}
+                >
+                  <XAxis
+                    dataKey="date"
+                    tickLine={false}
+                    axisLine={false}
+                    tickMargin={8}
+                    angle={-45}
+                    textAnchor="end"
+                    height={60}
+                  />
+                  <YAxis
+                    tickLine={false}
+                    axisLine={false}
+                    tickMargin={8}
+                  />
+                  <ChartTooltip
+                    cursor={false}
+                    content={<ChartTooltipContent hideLabel />}
+                  />
+                  <Bar 
+                    dataKey="conversations" 
+                    fill="var(--color-conversations)"
+                    radius={[4, 4, 0, 0]}
+                  />
+                </BarChart>
+              </ChartContainer>
+            </div>
           </div>
         </Card>
       </div>
