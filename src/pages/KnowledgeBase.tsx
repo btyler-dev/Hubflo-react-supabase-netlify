@@ -3,7 +3,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import MainLayout from "@/components/layout/MainLayout";
 import { EmptyState } from "@/components/ui/empty-state";
 import { BookOpen } from "lucide-react";
-import { useKnowledgeItems, useDeleteKnowledgeItem } from "@/hooks/knowledge/useKnowledgeItems";
+import { useKnowledgeItems, useDeleteKnowledgeItem, KnowledgeItemType } from "@/hooks/knowledge/useKnowledgeItems";
 import { useAgentList } from "@/hooks/agent/useAgentList";
 import AddKnowledgeDropdown from "@/components/knowledge/AddKnowledgeDropdown";
 import KnowledgeSection from "@/components/knowledge/KnowledgeSection";
@@ -64,7 +64,7 @@ const KnowledgeBase = () => {
   };
 
   const handleDelete = async (id: string, type: string, filePath?: string) => {
-    const success = await deleteItem(id, type as any, filePath);
+    const success = await deleteItem(id, type as KnowledgeItemType, filePath);
     if (success) {
       refetch();
       toast({
