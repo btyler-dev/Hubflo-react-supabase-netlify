@@ -1,287 +1,142 @@
-import { useState, useEffect } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
-import MainLayout from "@/components/layout/MainLayout";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Settings, Palette, CreditCard, User, Zap, AlignJustify, ChevronDown, X } from "lucide-react";
+import React, { useState } from "react";
+import { Routes, Route, useLocation, useNavigate } from "react-router-dom";
+import { ChevronDown, AlignJustify, User, Building2, CreditCard, Settings } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
+import { SidebarTrigger } from "@/components/ui/sidebar";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import GeneralSettingsContent from "../../components/settings/GeneralSettingsContent";
-import AppearanceSettingsContent from "../../components/settings/AppearanceSettingsContent";
-import SubscriptionSettingsContent from "../../components/settings/SubscriptionSettingsContent";
-import ProfileSettingsContent from "../../components/settings/ProfileSettingsContent";
-import IntegrationsSettingsContent from "../../components/settings/IntegrationsSettingsContent";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
 
-type SettingsTab = "general" | "appearance" | "subscription" | "profile" | "integrations";
+import AccountSettings from "./AccountSettings";
+import OrganizationSettings from "./OrganizationSettings";
+import BillingSettings from "./BillingSettings";
+import GeneralSettings from "./GeneralSettings";
 
-const SettingsPage = () => {
-  const [searchParams, setSearchParams] = useSearchParams();
+const settingsPages = [
+  { id: "account", label: "Account", icon: User, path: "/settings/account" },
+  { id: "organization", label: "Organization", icon: Building2, path: "/settings/organization" },
+  { id: "billing", label: "Billing", icon: CreditCard, path: "/settings/billing" },
+  { id: "general", label: "General", icon: Settings, path: "/settings/general" },
+];
+
+export default function SettingsPage() {
+  const location = useLocation();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
-  
-  // Get current tab from URL params, default to "general"
-  const currentTab = (searchParams.get("tab") as SettingsTab) || "general";
-  const [activeTab, setActiveTab] = useState<SettingsTab>(currentTab);
-  
-  // Mobile sidebar state  
-  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [isSettingsSidebarOpen, setIsSettingsSidebarOpen] = useState(false);
 
-  // Sync activeTab with URL changes
-  useEffect(() => {
-    setActiveTab(currentTab);
-  }, [currentTab]);
+  const currentPath = location.pathname;
+  const currentPage = settingsPages.find(page => page.path === currentPath) || settingsPages[0];
 
-  const handleTabChange = (tab: SettingsTab) => {
-    setActiveTab(tab);
-    setSearchParams({ tab });
+  const handlePageSelect = (path: string) => {
+    navigate(path);
+    setIsSettingsSidebarOpen(false);
   };
 
-  const tabs = [
-    {
-      id: "general" as const,
-      label: "General",
-      icon: Settings,
-      description: "Organization setup and AI behavior"
-    },
-    {
-      id: "appearance" as const,
-      label: "Chat Appearance",
-      icon: Palette,
-      description: "Branding and visual customization"
-    },
-    {
-      id: "subscription" as const,
-      label: "Subscription & Usage",
-      icon: CreditCard,
-      description: "Billing and plan management"
-    },
-    {
-      id: "integrations" as const,
-      label: "Integrations",
-      icon: Zap,
-      description: "Connect with external tools like Zapier"
-    },
-    {
-      id: "profile" as const,
-      label: "My Profile",
-      icon: User,
-      description: "Account and profile settings"
-    }
-  ];
-
-  const renderTabContent = () => {
-    switch (activeTab) {
-      case "general":
-        return <GeneralSettingsContent />;
-      case "appearance":
-        return <AppearanceSettingsContent />;
-      case "subscription":
-        return <SubscriptionSettingsContent />;
-      case "integrations":
-        return <IntegrationsSettingsContent />;
-      case "profile":
-        return <ProfileSettingsContent />;
-      default:
-        return <GeneralSettingsContent />;
-    }
-  };
+  const renderSettingsSidebar = () => (
+    <div className="h-full bg-white border-r border-gray-200 overflow-y-auto">
+      <div className="p-4">
+        <h2 className="text-lg font-semibold text-gray-900 mb-4">Settings</h2>
+        <nav className="space-y-1">
+          {settingsPages.map((page) => {
+            const Icon = page.icon;
+            const isActive = currentPath === page.path;
+            
+            return (
+              <button
+                key={page.id}
+                onClick={() => handlePageSelect(page.path)}
+                className={`w-full flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors ${
+                  isActive
+                    ? "bg-blue-50 text-blue-700 border-r-2 border-blue-700"
+                    : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                }`}
+              >
+                <Icon className="mr-3 h-5 w-5" />
+                {page.label}
+              </button>
+            );
+          })}
+        </nav>
+      </div>
+    </div>
+  );
 
   return (
-    <MainLayout>
-      <div className="flex h-full bg-gray-50">
-        {/* Desktop Left Sidebar - Hidden on mobile */}
-        <div className={`w-80 bg-white border-r border-gray-200 flex-shrink-0 ${isMobile ? 'hidden' : ''}`}>
-          <div className="p-6 border-b border-gray-200">
-            <h1 className="text-xl font-semibold text-gray-900">Settings</h1>
-            <p className="text-sm text-gray-500 mt-1">
-              Manage your organization and account preferences
-            </p>
-          </div>
-          
-          <ScrollArea className="h-[calc(100vh-140px)]">
-            <nav className="p-4 space-y-2">
-              {tabs.map((tab) => {
-                const Icon = tab.icon;
-                return (
-                  <button
-                    key={tab.id}
-                    onClick={() => handleTabChange(tab.id)}
-                    className={`w-full text-left px-4 py-3 rounded-lg transition-all duration-200 flex items-start gap-3 ${
-                      activeTab === tab.id
-                        ? "bg-[#8aa3d9] text-white"
-                        : "text-gray-700 hover:text-[#8aa3d9] hover:bg-[#8aa3d9] hover:bg-opacity-5"
-                    }`}
-                  >
-                    <Icon className="h-5 w-5 mt-0.5 flex-shrink-0" />
-                    <div className="flex-1 min-w-0">
-                      <div className="font-medium text-sm">{tab.label}</div>
-                      <div className={`text-xs mt-0.5 ${
-                        activeTab === tab.id 
-                          ? "text-white/80" 
-                          : "text-gray-500"
-                      }`}>
-                        {tab.description}
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
-            </nav>
-          </ScrollArea>
+    <div className="flex h-screen bg-gray-50">
+      {/* Desktop Sidebar */}
+      {!isMobile && (
+        <div className="w-64 flex-shrink-0">
+          {renderSettingsSidebar()}
         </div>
+      )}
 
-        {/* Main Content */}
-        <div className="flex-1 overflow-hidden flex flex-col">
-          {/* Mobile Top Navigation */}
-          {isMobile && (
-            <div className="bg-white border-b border-gray-200 p-4 flex-shrink-0">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setIsMobileSidebarOpen(true)}
-                    className="h-10 w-10 p-0"
-                  >
-                    <AlignJustify className="h-5 w-5" />
-                  </Button>
-                  <h1 className="text-lg font-semibold text-gray-900">Settings</h1>
-                </div>
+      {/* Mobile Settings Sidebar Sheet */}
+      {isMobile && (
+        <Sheet open={isSettingsSidebarOpen} onOpenChange={setIsSettingsSidebarOpen}>
+          <SheetContent side="left" className="w-64 p-0">
+            {renderSettingsSidebar()}
+          </SheetContent>
+        </Sheet>
+      )}
 
-                {/* Dropdown for settings pages */}
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="outline" className="flex items-center gap-2">
-                      {(() => {
-                        const currentTab = tabs.find(tab => tab.id === activeTab);
-                        const Icon = currentTab?.icon;
-                        return Icon ? <Icon className="h-4 w-4" /> : null;
-                      })()}
-                      {tabs.find(tab => tab.id === activeTab)?.label}
-                      <ChevronDown className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-64">
-                    {tabs.map((tab) => {
-                      const Icon = tab.icon;
-                      return (
-                        <DropdownMenuItem
-                          key={tab.id}
-                          onClick={() => handleTabChange(tab.id)}
-                          className={`flex items-center gap-3 p-3 cursor-pointer ${
-                            activeTab === tab.id ? 'bg-[#8aa3d9] text-white' : ''
-                          }`}
-                        >
-                          <Icon className="h-4 w-4" />
-                          <div>
-                            <div className="font-medium text-sm">{tab.label}</div>
-                            <div className={`text-xs ${
-                              activeTab === tab.id ? 'text-white/80' : 'text-gray-500'
-                            }`}>
-                              {tab.description}
-                            </div>
-                          </div>
-                        </DropdownMenuItem>
-                      );
-                    })}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-            </div>
-          )}
-
-          {/* Content Area */}
-          <ScrollArea className="h-full">
-            <div className={`${isMobile ? 'p-4' : 'p-8'}`}>
-              {renderTabContent()}
-            </div>
-          </ScrollArea>
-        </div>
-
-        {/* Mobile Sidebar Overlay */}
-        {isMobile && (
-          <div
-            className={`fixed inset-0 z-50 transition-all duration-300 ${
-              isMobileSidebarOpen 
-                ? 'opacity-100 visible' 
-                : 'opacity-0 invisible'
-            }`}
-          >
-            {/* Backdrop */}
-            <div 
-              className="absolute inset-0 bg-black bg-opacity-50"
-              onClick={() => setIsMobileSidebarOpen(false)}
-            />
+      {/* Main Content */}
+      <div className="flex-1 flex flex-col overflow-hidden">
+        {/* Top Navigation */}
+        <div className="bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            {/* Mobile burger menu - opens global sidebar */}
+            {isMobile && (
+              <SidebarTrigger className="p-2" />
+            )}
             
-            {/* Sidebar Content */}
-            <div
-              className={`absolute left-0 top-0 h-full w-80 bg-white transform transition-transform duration-300 ${
-                isMobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'
-              }`}
-            >
-              <div className="p-6 border-b border-gray-200">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h1 className="text-xl font-semibold text-gray-900">Settings</h1>
-                    <p className="text-sm text-gray-500 mt-1">
-                      Manage your organization and account preferences
-                    </p>
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setIsMobileSidebarOpen(false)}
-                    className="h-8 w-8 p-0"
-                  >
-                    <X className="h-4 w-4" />
+            {/* Mobile dropdown for settings navigation */}
+            {isMobile ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="flex items-center gap-2 text-left font-medium">
+                    <currentPage.icon className="h-5 w-5" />
+                    {currentPage.label}
+                    <ChevronDown className="h-4 w-4" />
                   </Button>
-                </div>
-              </div>
-              
-              <ScrollArea className="h-[calc(100vh-140px)]">
-                <nav className="p-4 space-y-2">
-                  {tabs.map((tab) => {
-                    const Icon = tab.icon;
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-48">
+                  {settingsPages.map((page) => {
+                    const Icon = page.icon;
                     return (
                       <button
-                        key={tab.id}
-                        onClick={() => {
-                          handleTabChange(tab.id);
-                          setIsMobileSidebarOpen(false);
-                        }}
-                        className={`w-full text-left px-4 py-3 rounded-lg transition-all duration-200 flex items-start gap-3 ${
-                          activeTab === tab.id
-                            ? "bg-[#8aa3d9] text-white"
-                            : "text-gray-700 hover:text-[#8aa3d9] hover:bg-[#8aa3d9] hover:bg-opacity-5"
-                        }`}
+                        key={page.id}
+                        onClick={() => handlePageSelect(page.path)}
+                        className="w-full flex items-center px-3 py-2 text-sm hover:bg-gray-50 rounded-sm"
                       >
-                        <Icon className="h-5 w-5 mt-0.5 flex-shrink-0" />
-                        <div className="flex-1 min-w-0">
-                          <div className="font-medium text-sm">{tab.label}</div>
-                          <div className={`text-xs mt-0.5 ${
-                            activeTab === tab.id 
-                              ? "text-white/80" 
-                              : "text-gray-500"
-                          }`}>
-                            {tab.description}
-                          </div>
-                        </div>
+                        <Icon className="mr-3 h-4 w-4" />
+                        {page.label}
                       </button>
                     );
                   })}
-                </nav>
-              </ScrollArea>
-            </div>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <h1 className="text-lg font-semibold text-gray-900">Settings</h1>
+            )}
           </div>
-        )}
-      </div>
-    </MainLayout>
-  );
-};
+        </div>
 
-export default SettingsPage; 
+        {/* Page Content */}
+        <div className="flex-1 overflow-auto p-4">
+          <Routes>
+            <Route path="/account" element={<AccountSettings />} />
+            <Route path="/organization" element={<OrganizationSettings />} />
+            <Route path="/billing" element={<BillingSettings />} />
+            <Route path="/general" element={<GeneralSettings />} />
+            <Route path="/" element={<AccountSettings />} />
+          </Routes>
+        </div>
+      </div>
+    </div>
+  );
+} 
