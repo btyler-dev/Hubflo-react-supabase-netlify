@@ -70,6 +70,17 @@ body {
   color: #060520;
 }
 
+/* Apply Sora font to all headings */
+h1, h2, h3, h4, h5, h6,
+.text-xl, .text-2xl, .text-3xl, .text-4xl, .text-5xl, .text-6xl {
+  font-family: "Sora", "Inter", system-ui, sans-serif;
+}
+
+/* Utility class for manual heading font application */
+.font-heading {
+  font-family: "Sora", "Inter", system-ui, sans-serif;
+}
+
 /* Add this to ensure cards still have white background */
 .card,
 .bg-card,
@@ -152,6 +163,7 @@ body {
 
 /* Page titles and headings */
 .modern-page-title {
+  font-family: "Sora", "Inter", system-ui, sans-serif;
   font-size: 22px;
   font-weight: 600;
   color: #060520;
