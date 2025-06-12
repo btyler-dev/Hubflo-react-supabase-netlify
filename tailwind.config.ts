@@ -36,6 +36,7 @@ export default {
     extend: {
       fontFamily: {
         sans: ["Inter", "system-ui", "sans-serif"],
+        heading: ["Sora", "Inter", "system-ui", "sans-serif"],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -182,10 +183,22 @@ export default {
               overflowX: "auto",
               fontSize: "0.875em",
             },
-            h1: { color: "inherit" },
-            h2: { color: "inherit" },
-            h3: { color: "inherit" },
-            h4: { color: "inherit" },
+            h1: { 
+              color: "inherit",
+              fontFamily: ["Sora", "Inter", "system-ui", "sans-serif"]
+            },
+            h2: { 
+              color: "inherit",
+              fontFamily: ["Sora", "Inter", "system-ui", "sans-serif"]
+            },
+            h3: { 
+              color: "inherit",
+              fontFamily: ["Sora", "Inter", "system-ui", "sans-serif"]
+            },
+            h4: { 
+              color: "inherit",
+              fontFamily: ["Sora", "Inter", "system-ui", "sans-serif"]
+            },
           },
         },
       },

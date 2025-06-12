@@ -47,25 +47,25 @@ export function useRegisterForm() {
   const loadingMessages = () => {
     switch (currentStep) {
       case RegistrationStep.CREATING_ACCOUNT:
-        return ["Creating your account..."];
+        return ["Welcome to Hubflo Agents ☺️"];
       case RegistrationStep.WAITING_FOR_SESSION:
-        return ["Setting up authentication..."];
+        return ["Welcome to Hubflo Agents ☺️"];
       case RegistrationStep.CREATING_ORGANIZATION:
-        return ["Creating your organization..."];
+        return ["Ready to hire your first AI employees?"];
       case RegistrationStep.FINALIZING:
-        return ["Finalizing setup..."];
+        return ["Ready to hire your first AI employees?"];
       case RegistrationStep.WAITING_FOR_PROFILE_REFRESH:
-        return ["Loading your profile..."];
+        return ["Ready to hire your first AI employees?"];
       case RegistrationStep.WAITING_FOR_AUTH_CONTEXT:
-        return ["Preparing your workspace..."];
+        return ["Setting up your AI workspace..."];
       case RegistrationStep.PREPARING_ONBOARDING:
-        return ["Almost ready..."];
+        return ["Setting up your AI workspace..."];
       case RegistrationStep.TAKING_A_BREATH:
-        return ["Getting ready..."];
+        return ["Let's go!"];
       case RegistrationStep.ERROR:
         return ["Error encountered", error || "Something went wrong"];
       default:
-        return ["Getting ready..."];
+        return ["Let's go!"];
     }
   };
 
@@ -252,13 +252,7 @@ export function useRegisterForm() {
       // Step 8: Mark as complete
       setCurrentStep(RegistrationStep.COMPLETE);
 
-      // Success notification
-      toast({
-        variant: "success",
-        title: "Registration Successful",
-        description:
-          "Your account and organization have been created. Please check your email to verify your account.",
-      });
+      // Success notification removed - user will see onboarding flow instead
 
       // Brief pause to show the success state
       await new Promise((resolve) => setTimeout(resolve, 300));

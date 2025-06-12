@@ -8,7 +8,8 @@ const ChatCompletedEmail = ({
   clientPhone,
   summary, 
   conversationId, 
-  organizationName, 
+  organizationName,
+  organizationLogoUrl,
   dashboardUrl,
   formFieldValues = {},
   discoveredValues = {},
@@ -22,10 +23,13 @@ const ChatCompletedEmail = ({
   const safeClientName = clientName || "John Doe";
   const safeClientEmail = clientEmail || "john.doe@example.com";
   const safeClientPhone = clientPhone || "+1 (555) 123-4567";
-  const safeSummary = summary || "This is a sample conversation summary showing how the email will look with comprehensive information.";
-  const safeConversationId = conversationId || "conv_123456789";
+  const safeSummary = summary || "This is a sample conversation summary showing how the agent helped the client with their inquiry. The conversation covered multiple topics and resulted in a successful resolution.";
+  const safeConversationId = conversationId || "sample-conversation-id";
   const safeOrganizationName = organizationName || "Demo Organization";
-  const safeDashboardUrl = dashboardUrl || "https://app.hubflo.io/dashboard";
+  const safeHubfloLogoUrl = "https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20horizontal%20white%20agents.svg";
+  const safeDashboardUrl = dashboardUrl || "https://app.hubflo.app";
+  const safeMessageCount = messageCount || 12;
+  const safeCompletedAt = completedAt || new Date().toISOString();
 
   // Helper function to format date
   const formatDate = (dateString) => {
@@ -94,24 +98,99 @@ const ChatCompletedEmail = ({
 
   return (
     <Html>
-      <Head />
+      <Head>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta httpEquiv="Content-Type" content="text/html; charset=UTF-8" />
+        <style>{`
+          @media only screen and (max-width: 600px) {
+            .container {
+              width: 100% !important;
+              margin: 0 !important;
+              border-radius: 0 !important;
+            }
+            .stats-grid {
+              grid-template-columns: repeat(2, 1fr) !important;
+              gap: 12px !important;
+            }
+            .client-info-grid {
+              grid-template-columns: 1fr !important;
+              gap: 8px !important;
+            }
+            .section {
+              padding: 16px !important;
+            }
+            .header-section {
+              padding: 24px 16px !important;
+            }
+            .stats-section {
+              padding: 16px !important;
+            }
+            .action-section {
+              padding: 16px !important;
+            }
+            .footer {
+              padding: 16px !important;
+            }
+            .logo {
+              height: 32px !important;
+            }
+            .h1 {
+              font-size: 24px !important;
+            }
+            .subtitle {
+              font-size: 14px !important;
+            }
+            .section-title {
+              font-size: 16px !important;
+            }
+            .tags-container {
+              justify-content: center !important;
+            }
+          }
+          
+          @media only screen and (max-width: 480px) {
+            .stats-grid {
+              grid-template-columns: 1fr !important;
+            }
+            .stat-item {
+              padding: 12px !important;
+              background-color: #f8fafc !important;
+              border-radius: 6px !important;
+              border: 1px solid #e2e8f0 !important;
+            }
+          }
+        `}</style>
+      </Head>
       <Preview>Chat Completed: {safeClientName} - {safeOrganizationName}</Preview>
       <Body style={main}>
-        <Container style={container}>
+        <Container style={container} className="container">
           {/* Header Section */}
-          <Section style={headerSection}>
-            <Heading style={h1}>💬 Chat Completed</Heading>
-            <Text style={subtitle}>
+          <Section style={headerSection} className="header-section">
+            <div style={{ marginBottom: "16px" }}>
+              <img 
+                src={safeHubfloLogoUrl} 
+                alt="Hubflo Agents"
+                className="logo"
+                style={{
+                  height: "40px",
+                  width: "auto",
+                  maxWidth: "200px",
+                  objectFit: "contain"
+                }}
+              />
+            </div>
+            <Heading style={h1} className="h1">💬 Chat Completed</Heading>
+            <Text style={subtitle} className="subtitle">
               {safeAgentName} has completed a conversation
             </Text>
           </Section>
 
           {/* Quick Stats Section */}
-          <Section style={statsSection}>
-            <div style={statsGrid}>
+          <Section style={statsSection} className="stats-section">
+            <div style={statsGrid} className="stats-grid">
               <div style={statItem}>
                 <Text style={statLabel}>Messages</Text>
-                <Text style={statValue}>{messageCount || 15}</Text>
+                <Text style={statValue}>{safeMessageCount}</Text>
               </div>
               <div style={statItem}>
                 <Text style={statLabel}>Priority</Text>
@@ -162,7 +241,7 @@ const ChatCompletedEmail = ({
               </div>
               <div style={infoItem}>
                 <Text style={infoLabel}>Completed:</Text>
-                <Text style={infoValue}>{formatDate(completedAt || new Date().toISOString())}</Text>
+                <Text style={infoValue}>{formatDate(safeCompletedAt)}</Text>
               </div>
             </div>
           </Section>
@@ -299,7 +378,7 @@ const container = {
 };
 
 const headerSection = {
-  backgroundColor: "#4f46e5",
+  backgroundColor: "#0f0f23",
   padding: "32px 24px",
   textAlign: "center" as const
 };
@@ -393,7 +472,7 @@ const summaryContainer = {
   backgroundColor: "#f8fafc",
   padding: "16px",
   borderRadius: "8px",
-  borderLeft: "4px solid #4f46e5"
+  borderLeft: "4px solid #0f0f23"
 };
 
 const summaryText = {
@@ -494,7 +573,7 @@ const actionSection = {
 };
 
 const actionButton = {
-  backgroundColor: "#4f46e5",
+  backgroundColor: "#0f0f23",
   color: "#ffffff",
   padding: "12px 24px",
   borderRadius: "8px",
@@ -527,6 +606,7 @@ const sampleProps = {
   summary: "Customer had questions about our enterprise pricing plans and implementation timeline. After discussing their team size (50+ users) and specific requirements, I provided detailed information about our Enterprise plan. The customer is interested in a demo and wants to schedule a call with our solutions architect. No immediate issues reported - very positive interaction.",
   conversationId: "conv_abc123def456",
   organizationName: "HubFlo Solutions",
+  organizationLogoUrl: "https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20horizontal%20white%20agents.svg",
   dashboardUrl: "https://app.hubflo.app",
   formFieldValues: {
     company_size: { title: "Company Size", value: "51-200 employees", type: "select" },

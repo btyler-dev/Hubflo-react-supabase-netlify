@@ -74,6 +74,7 @@ const AppSidebar = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [logoError, setLogoError] = useState(false);
 
   const isActive = (path: string) => {
     // For agents section
@@ -121,6 +122,10 @@ const AppSidebar = () => {
 
   const handleAvatarClick = () => {
     navigate("/settings?tab=profile");
+  };
+
+  const handleLogoError = () => {
+    setLogoError(true);
   };
 
   const renderRegularNavigation = () => (
@@ -267,7 +272,7 @@ const AppSidebar = () => {
 
   return (
     <div className="sidebar-tooltips">
-      <Sidebar className="w-[95px] min-w-[95px] max-w-[95px]">
+      <Sidebar className="border-r-0">
         <SidebarContent>
           <div className="px-2 py-4 flex justify-center">
             <img
@@ -288,10 +293,19 @@ const AppSidebar = () => {
             <div className="flex flex-col items-center">
               <button
                 onClick={handleAvatarClick}
-                className="w-10 h-10 bg-gray-700 rounded-full flex items-center justify-center text-white text-sm font-medium cursor-pointer hover:bg-gray-600 transition-colors"
+                className="w-10 h-10 bg-gray-700 rounded-full flex items-center justify-center text-white text-sm font-medium cursor-pointer hover:bg-gray-600 transition-colors overflow-hidden"
                 title="Go to Account Settings"
               >
-                {getOrgInitials(organization?.name || "")}
+                {organization?.logo_url && !logoError ? (
+                  <img
+                    src={organization.logo_url}
+                    alt={`${organization.name} logo`}
+                    className="w-full h-full object-cover rounded-full"
+                    onError={handleLogoError}
+                  />
+                ) : (
+                  getOrgInitials(organization?.name || "")
+                )}
               </button>
               <span className="text-[9px] mt-1 text-center leading-tight text-gray-400 max-w-[80px]">
                 {organization?.name || ""}

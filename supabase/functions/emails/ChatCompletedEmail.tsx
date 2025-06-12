@@ -1,15 +1,33 @@
-// @ts-nocheck
-import { Body, Container, Head, Heading, Hr, Html, Link, Preview, Section, Text } from 'npm:@react-email/components@0.0.22';
-import * as React from 'npm:react@18.3.1';
+import { Body, Container, Head, Heading, Hr, Html, Link, Preview, Section, Text } from '@react-email/components';
+import * as React from 'react';
 
-const ChatCompletedEmail = ({ 
+interface ChatCompletedEmailProps {
+  agentName?: string;
+  clientName?: string;
+  clientEmail?: string;
+  clientPhone?: string;
+  summary?: string;
+  conversationId?: string;
+  organizationName?: string;
+  organizationLogoUrl?: string;
+  dashboardUrl?: string;
+  formFieldValues?: Record<string, any>;
+  discoveredValues?: Record<string, any>;
+  preSessionFields?: Record<string, any>;
+  conversationAnalytics?: Record<string, any>;
+  messageCount?: number;
+  completedAt?: string;
+}
+
+const ChatCompletedEmail: React.FC<ChatCompletedEmailProps> = ({ 
   agentName, 
   clientName, 
   clientEmail, 
   clientPhone,
   summary, 
   conversationId, 
-  organizationName, 
+  organizationName,
+  organizationLogoUrl,
   dashboardUrl,
   formFieldValues = {},
   discoveredValues = {},
@@ -18,6 +36,19 @@ const ChatCompletedEmail = ({
   messageCount = 0,
   completedAt
 }) => {
+  // Provide fallback values for preview (same as preview template)
+  const safeAgentName = agentName || "Demo Agent";
+  const safeClientName = clientName || "John Doe";
+  const safeClientEmail = clientEmail || "john.doe@example.com";
+  const safeClientPhone = clientPhone || "+1 (555) 123-4567";
+  const safeSummary = summary || "This is a sample conversation summary showing how the agent helped the client with their inquiry. The conversation covered multiple topics and resulted in a successful resolution.";
+  const safeConversationId = conversationId || "sample-conversation-id";
+  const safeOrganizationName = organizationName || "Demo Organization";
+  const safeHubfloLogoUrl = "https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20horizontal%20white%20agents.svg";
+  const safeDashboardUrl = dashboardUrl || "https://app.hubflo.app";
+  const safeMessageCount = messageCount || 12;
+  const safeCompletedAt = completedAt || new Date().toISOString();
+
   // Helper function to format date
   const formatDate = (dateString) => {
     if (!dateString) return "Not available";
@@ -42,7 +73,7 @@ const ChatCompletedEmail = ({
       borderRadius: '4px',
       fontSize: '12px',
       fontWeight: '600',
-      textTransform: 'uppercase',
+      textTransform: 'uppercase' as const,
       letterSpacing: '0.5px'
     };
 
@@ -68,7 +99,7 @@ const ChatCompletedEmail = ({
       borderRadius: '4px',
       fontSize: '12px',
       fontWeight: '600',
-      textTransform: 'capitalize'
+      textTransform: 'capitalize' as const
     };
 
     switch(sentiment?.toLowerCase()) {
@@ -85,38 +116,113 @@ const ChatCompletedEmail = ({
 
   return (
     <Html>
-      <Head />
-      <Preview>Chat Completed: {clientName || 'Anonymous'} - {organizationName}</Preview>
+      <Head>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta httpEquiv="Content-Type" content="text/html; charset=UTF-8" />
+        <style>{`
+          @media only screen and (max-width: 600px) {
+            .container {
+              width: 100% !important;
+              margin: 0 !important;
+              border-radius: 0 !important;
+            }
+            .stats-grid {
+              grid-template-columns: repeat(2, 1fr) !important;
+              gap: 12px !important;
+            }
+            .client-info-grid {
+              grid-template-columns: 1fr !important;
+              gap: 8px !important;
+            }
+            .section {
+              padding: 16px !important;
+            }
+            .header-section {
+              padding: 24px 16px !important;
+            }
+            .stats-section {
+              padding: 16px !important;
+            }
+            .action-section {
+              padding: 16px !important;
+            }
+            .footer {
+              padding: 16px !important;
+            }
+            .logo {
+              height: 32px !important;
+            }
+            .h1 {
+              font-size: 24px !important;
+            }
+            .subtitle {
+              font-size: 14px !important;
+            }
+            .section-title {
+              font-size: 16px !important;
+            }
+            .tags-container {
+              justify-content: center !important;
+            }
+          }
+          
+          @media only screen and (max-width: 480px) {
+            .stats-grid {
+              grid-template-columns: 1fr !important;
+            }
+            .stat-item {
+              padding: 12px !important;
+              background-color: #f8fafc !important;
+              border-radius: 6px !important;
+              border: 1px solid #e2e8f0 !important;
+            }
+          }
+        `}</style>
+      </Head>
+      <Preview>Chat Completed: {safeClientName} - {safeOrganizationName}</Preview>
       <Body style={main}>
-        <Container style={container}>
+        <Container style={container} className="container">
           {/* Header Section */}
-          <Section style={headerSection}>
-            <Heading style={h1}>💬 Chat Completed</Heading>
-            <Text style={subtitle}>
-              {agentName || 'Your Agent'} has completed a conversation
+          <Section style={headerSection} className="header-section">
+            <div style={{ marginBottom: "16px" }}>
+              <img 
+                src={safeHubfloLogoUrl} 
+                alt="Hubflo Agents"
+                className="logo"
+                style={{
+                  height: "40px",
+                  width: "auto",
+                  maxWidth: "200px",
+                  objectFit: "contain"
+                }}
+              />
+            </div>
+            <Heading style={h1} className="h1">💬 Chat Completed</Heading>
+            <Text style={subtitle} className="subtitle">
+              {safeAgentName} has completed a conversation
             </Text>
           </Section>
 
           {/* Quick Stats Section */}
-          <Section style={statsSection}>
-            <div style={statsGrid}>
-              <div style={statItem}>
+          <Section style={statsSection} className="stats-section">
+            <div style={statsGrid} className="stats-grid">
+              <div style={statItem} className="stat-item">
                 <Text style={statLabel}>Messages</Text>
-                <Text style={statValue}>{messageCount || 0}</Text>
+                <Text style={statValue}>{safeMessageCount}</Text>
               </div>
-              <div style={statItem}>
+              <div style={statItem} className="stat-item">
                 <Text style={statLabel}>Priority</Text>
                 <div style={getPriorityStyle(conversationAnalytics?.priority)}>
                   {conversationAnalytics?.priority || 'Medium'}
                 </div>
               </div>
-              <div style={statItem}>
+              <div style={statItem} className="stat-item">
                 <Text style={statLabel}>Sentiment</Text>
                 <div style={getSentimentStyle(conversationAnalytics?.sentiment)}>
                   {conversationAnalytics?.sentiment || 'Neutral'}
                 </div>
               </div>
-              <div style={statItem}>
+              <div style={statItem} className="stat-item">
                 <Text style={statLabel}>Time Saved</Text>
                 <Text style={statValue}>
                   {conversationAnalytics?.estimated_time_saved ? 
@@ -127,20 +233,20 @@ const ChatCompletedEmail = ({
           </Section>
 
           {/* Client Information Section */}
-          <Section style={section}>
-            <Heading style={sectionTitle}>👤 Client Information</Heading>
-            <div style={clientInfoGrid}>
+          <Section style={section} className="section">
+            <Heading style={sectionTitle} className="section-title">👤 Client Information</Heading>
+            <div style={clientInfoGrid} className="client-info-grid">
               <div style={infoItem}>
                 <Text style={infoLabel}>Name:</Text>
-                <Text style={infoValue}>{clientName || 'Anonymous'}</Text>
+                <Text style={infoValue}>{safeClientName}</Text>
               </div>
               <div style={infoItem}>
                 <Text style={infoLabel}>Email:</Text>
-                <Text style={infoValue}>{clientEmail || 'Not provided'}</Text>
+                <Text style={infoValue}>{safeClientEmail}</Text>
               </div>
               <div style={infoItem}>
                 <Text style={infoLabel}>Phone:</Text>
-                <Text style={infoValue}>{clientPhone || 'Not provided'}</Text>
+                <Text style={infoValue}>{safeClientPhone}</Text>
               </div>
               <div style={infoItem}>
                 <Text style={infoLabel}>Type:</Text>
@@ -153,15 +259,15 @@ const ChatCompletedEmail = ({
               </div>
               <div style={infoItem}>
                 <Text style={infoLabel}>Completed:</Text>
-                <Text style={infoValue}>{formatDate(completedAt)}</Text>
+                <Text style={infoValue}>{formatDate(safeCompletedAt)}</Text>
               </div>
             </div>
           </Section>
 
           {/* Pre-Session Information */}
           {Object.keys(preSessionFields).length > 0 && (
-            <Section style={section}>
-              <Heading style={sectionTitle}>📝 Pre-Chat Information</Heading>
+            <Section style={section} className="section">
+              <Heading style={sectionTitle} className="section-title">📝 Pre-Chat Information</Heading>
               <div style={fieldsContainer}>
                 {Object.entries(preSessionFields).map(([key, value]) => (
                   value && value !== 'null' && value !== '' && key !== '_timestamp' && (
@@ -178,11 +284,11 @@ const ChatCompletedEmail = ({
           )}
 
           {/* Conversation Summary */}
-          <Section style={section}>
-            <Heading style={sectionTitle}>📄 Conversation Summary</Heading>
+          <Section style={section} className="section">
+            <Heading style={sectionTitle} className="section-title">📄 Conversation Summary</Heading>
             <div style={summaryContainer}>
               <Text style={summaryText}>
-                {summary || 'No summary available for this conversation.'}
+                {safeSummary}
               </Text>
             </div>
             
@@ -207,8 +313,8 @@ const ChatCompletedEmail = ({
 
           {/* Form Fields Section */}
           {Object.keys(formFieldValues).length > 0 && (
-            <Section style={section}>
-              <Heading style={sectionTitle}>📋 Form Fields</Heading>
+            <Section style={section} className="section">
+              <Heading style={sectionTitle} className="section-title">📋 Form Fields</Heading>
               <div style={fieldsContainer}>
                 {Object.entries(formFieldValues).map(([key, field]) => (
                   <div key={key} style={formField}>
@@ -222,8 +328,8 @@ const ChatCompletedEmail = ({
 
           {/* Discovered Information */}
           {Object.keys(discoveredValues).length > 0 && (
-            <Section style={section}>
-              <Heading style={sectionTitle}>🔍 Discovered Information</Heading>
+            <Section style={section} className="section">
+              <Heading style={sectionTitle} className="section-title">🔍 Discovered Information</Heading>
               <div style={fieldsContainer}>
                 {Object.entries(discoveredValues).map(([key, field]) => (
                   <div key={key} style={discoveredField}>
@@ -237,9 +343,9 @@ const ChatCompletedEmail = ({
 
           {/* Tags Section */}
           {conversationAnalytics?.tags && conversationAnalytics.tags.length > 0 && (
-            <Section style={section}>
-              <Heading style={sectionTitle}>🏷️ Tags</Heading>
-              <div style={tagsContainer}>
+            <Section style={section} className="section">
+              <Heading style={sectionTitle} className="section-title">🏷️ Tags</Heading>
+              <div style={tagsContainer} className="tags-container">
                 {conversationAnalytics.tags.map((tagLabel, index) => (
                   <span key={index} style={tag}>
                     {tagLabel}
@@ -250,9 +356,9 @@ const ChatCompletedEmail = ({
           )}
 
           {/* Action Button */}
-          <Section style={actionSection}>
+          <Section style={actionSection} className="action-section">
             <Link 
-              href={`${dashboardUrl}/conversations/${conversationId}`} 
+              href={`${safeDashboardUrl}/conversations/${safeConversationId}`} 
               style={actionButton}
             >
               View Full Conversation →
@@ -261,8 +367,8 @@ const ChatCompletedEmail = ({
 
           {/* Footer */}
           <Hr style={hr} />
-          <Text style={footer}>
-            This is an automated notification from {organizationName || 'your organization'}.<br />
+          <Text style={footer} className="footer">
+            This is an automated notification from {safeOrganizationName}.<br />
             You're receiving this because you have email notifications enabled for your agent.
           </Text>
         </Container>
@@ -286,13 +392,14 @@ const container = {
   borderRadius: "12px",
   boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1)",
   overflow: "hidden",
-  maxWidth: "600px"
+  maxWidth: "600px",
+  width: "100%"
 };
 
 const headerSection = {
-  backgroundColor: "#4f46e5",
+  backgroundColor: "#0f0f23",
   padding: "32px 24px",
-  textAlign: "center"
+  textAlign: "center" as const
 };
 
 const h1 = {
@@ -323,7 +430,7 @@ const statsGrid = {
 };
 
 const statItem = {
-  textAlign: "center"
+  textAlign: "center" as const
 };
 
 const statLabel = {
@@ -384,7 +491,7 @@ const summaryContainer = {
   backgroundColor: "#f8fafc",
   padding: "16px",
   borderRadius: "8px",
-  borderLeft: "4px solid #4f46e5"
+  borderLeft: "4px solid #0f0f23"
 };
 
 const summaryText = {
@@ -460,12 +567,12 @@ const fieldValue = {
   color: "#1f2937",
   margin: "0",
   fontWeight: "400",
-  wordBreak: "break-word"
+  wordBreak: "break-word" as const
 };
 
 const tagsContainer = {
   display: "flex",
-  flexWrap: "wrap",
+  flexWrap: "wrap" as const,
   gap: "8px"
 };
 
@@ -480,12 +587,12 @@ const tag = {
 
 const actionSection = {
   padding: "24px",
-  textAlign: "center",
+  textAlign: "center" as const,
   backgroundColor: "#fafbfc"
 };
 
 const actionButton = {
-  backgroundColor: "#4f46e5",
+  backgroundColor: "#0f0f23",
   color: "#ffffff",
   padding: "12px 24px",
   borderRadius: "8px",
@@ -504,7 +611,7 @@ const footer = {
   color: "#64748b",
   fontSize: "12px",
   lineHeight: "1.5",
-  textAlign: "center",
+  textAlign: "center" as const,
   padding: "24px",
   backgroundColor: "#f8fafc"
 };

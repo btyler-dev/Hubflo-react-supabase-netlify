@@ -5,6 +5,7 @@ import { OnboardingErrorBoundary } from '@/components/onboarding/OnboardingError
 import { useAuth } from '@/contexts/AuthContext';
 import { Navigate, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { FuturisticLoader } from '@/components/ui/FuturisticLoader';
 
 export default function OnboardingPage() {
   const { user, organization, isLoading, refreshProfile } = useAuth();
@@ -75,11 +76,7 @@ export default function OnboardingPage() {
               </p>
               
               <div className="flex justify-center">
-                <div className="flex space-x-2">
-                  <div className="w-2 h-2 bg-[#ecb22d] rounded-full animate-bounce"></div>
-                  <div className="w-2 h-2 bg-[#ecb22d] rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
-                  <div className="w-2 h-2 bg-[#ecb22d] rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
-                </div>
+                <FuturisticLoader size={60} />
               </div>
             </div>
           </div>
@@ -179,11 +176,7 @@ export default function OnboardingPage() {
               )}
               
               <div className="flex justify-center">
-                <div className="flex space-x-2">
-                  <div className="w-2 h-2 bg-[#ecb22d] rounded-full animate-bounce"></div>
-                  <div className="w-2 h-2 bg-[#ecb22d] rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
-                  <div className="w-2 h-2 bg-[#ecb22d] rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
-                </div>
+                <FuturisticLoader size={60} />
               </div>
             </div>
           </div>

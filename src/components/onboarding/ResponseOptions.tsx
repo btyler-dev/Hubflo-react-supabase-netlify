@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Check, CheckCircle } from 'lucide-react';
 import { ColorPicker } from '@/components/settings/ColorPicker';
 import ImageUpload from '@/components/common/ImageUpload';
+import { FuturisticLoader } from '@/components/ui/FuturisticLoader';
 
 interface Option {
   value: string;
@@ -175,7 +176,12 @@ export function ResponseOptions({
               onClick={() => onSelect(selectedValues)}
               disabled={disabled || isSubmitting}
             >
-              {isSubmitting ? (submitText || 'Submitting...') : 'Continue'}
+              {isSubmitting ? (
+                <div className="flex items-center justify-center gap-2">
+                  <FuturisticLoader size={20} />
+                  <span>{submitText || 'Submitting...'}</span>
+                </div>
+              ) : 'Continue'}
             </button>
           )}
         </div>
@@ -206,7 +212,12 @@ export function ResponseOptions({
             onClick={() => onSelect({ continue: true, textValue: localTextValue })}
             disabled={disabled || isSubmitting}
           >
-            {isSubmitting ? (submitText || 'Submitting...') : 'Continue'}
+            {isSubmitting ? (
+              <div className="flex items-center justify-center gap-2">
+                <FuturisticLoader size={20} />
+                <span>{submitText || 'Submitting...'}</span>
+              </div>
+            ) : 'Continue'}
           </button>
         </div>
       </div>
@@ -242,7 +253,12 @@ export function ResponseOptions({
             onClick={() => onSelect({ continue: true })}
             disabled={disabled || isSubmitting}
           >
-            {isSubmitting ? (submitText || 'Submitting...') : 'Continue'}
+            {isSubmitting ? (
+              <div className="flex items-center justify-center gap-2">
+                <FuturisticLoader size={20} />
+                <span>{submitText || 'Submitting...'}</span>
+              </div>
+            ) : 'Continue'}
           </button>
         </div>
       </div>
@@ -264,14 +280,11 @@ export function ResponseOptions({
           onClick={() => onSelect('continue')}
           disabled={isDisabled}
         >
-          {isGeneratingPitch && (
-            <span className="inline-flex items-center">
-              <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-gray-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-              </svg>
-            </span>
-          )}
+                      {isGeneratingPitch && (
+              <span className="inline-flex items-center mr-3">
+                <FuturisticLoader size={20} />
+              </span>
+            )}
           {buttonText}
         </button>
       </div>
@@ -328,7 +341,12 @@ export function ResponseOptions({
             onClick={() => onSelect({ continue: true })}
             disabled={!(welcomeFormData?.firstName?.trim() && welcomeFormData?.lastName?.trim() && welcomeFormData?.organizationName?.trim()) || disabled || isSubmitting}
           >
-            {isSubmitting ? (submitText || 'Submitting...') : 'Continue'}
+            {isSubmitting ? (
+              <div className="flex items-center justify-center gap-2">
+                <FuturisticLoader size={20} />
+                <span>{submitText || 'Submitting...'}</span>
+              </div>
+            ) : 'Continue'}
           </button>
         </div>
       </div>

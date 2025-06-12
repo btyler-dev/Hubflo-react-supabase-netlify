@@ -23,6 +23,7 @@ import { onboardingService } from "@/services/onboardingService";
 import { welcomeFormService } from "@/services/welcomeFormService";
 import { brandService } from "@/services/brandService";
 import { useAuth } from "@/contexts/AuthContext";
+import { FuturisticLoader } from "@/components/ui/FuturisticLoader";
 
 interface ConversationStep {
   id: string;
@@ -1472,25 +1473,23 @@ Ready to unlock the power of AI for your business? ✨`;
           ></div>
         </div>
 
-        <div className="flex-1 flex flex-col justify-center items-center px-4 relative z-10">
-          <div className="max-w-2xl w-full">
-            <ChatBubble
-              message="Loading your onboarding progress..."
-              isTyping={true}
-              showAvatar={true}
-            />
-
-            <div className="flex justify-center mt-8">
-              <div className="flex space-x-2">
-                <div className="w-2 h-2 bg-[#ecb22d] rounded-full animate-bounce"></div>
-                <div
-                  className="w-2 h-2 bg-[#ecb22d] rounded-full animate-bounce"
-                  style={{ animationDelay: "0.1s" }}
-                ></div>
-                <div
-                  className="w-2 h-2 bg-[#ecb22d] rounded-full animate-bounce"
-                  style={{ animationDelay: "0.2s" }}
-                ></div>
+        <div className="flex-1 flex flex-col justify-center items-center px-4 relative z-10 min-h-screen">
+          <div className="max-w-2xl w-full text-center">
+            <div className="flex justify-center mb-8">
+              <img 
+                src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/hubflo%20agents%20horizontal%20dark.svg" 
+                alt="Hubflo Agents Logo" 
+                className="h-[50px] w-auto" 
+              />
+            </div>
+            
+            <div className="bg-white p-6 rounded-2xl border border-gray-100 max-w-md mx-auto" style={{ boxShadow: "1px 1px 3px rgba(0, 0, 0, 0.08)" }}>
+              <p className="text-gray-800 text-base mb-6">
+                Loading your onboarding progress...
+              </p>
+              
+              <div className="flex justify-center">
+                <FuturisticLoader size={60} />
               </div>
             </div>
           </div>

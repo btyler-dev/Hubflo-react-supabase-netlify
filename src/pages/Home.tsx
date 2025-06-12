@@ -333,7 +333,7 @@ const Home = () => {
         {/* Full width banner without any margins - moved outside container */}
         <div className="relative w-full">
           <div className="absolute inset-0 w-screen bg-gradient-to-b from-amber-100 via-amber-50 to-white" style={{left: '50%', transform: 'translateX(-50%)'}}></div>
-          <div className="relative p-12 pb-12 pt-20 flex flex-col justify-center items-center overflow-hidden">
+          <div className="relative px-6 sm:px-12 py-12 pt-20 flex flex-col justify-center items-center overflow-hidden">
 
 
             {/* WhatsApp-style Background Pattern Overlay with gradient mask */}
@@ -358,7 +358,7 @@ const Home = () => {
             />
 
             <div className="text-center relative z-10">
-              <h1 className="text-[32px] font-bold mb-4 sm:mb-8 tracking-tight">
+              <h1 className="text-2xl sm:text-[32px] font-bold mb-4 sm:mb-8 tracking-tight leading-tight">
                 Welcome to your{" "}
                 <span className="bg-clip-text text-transparent bg-gradient-to-r from-yellow-500 to-amber-500">
                   team's HQ
@@ -371,7 +371,7 @@ const Home = () => {
                   <Button
                     onClick={openWebsiteTrainingModal}
                     size="lg"
-                    className="bg-brand-yellow hover:bg-yellow-400 text-white border-0"
+                    className="bg-primary hover:bg-primary/90 text-white border-0"
                   >
                     <GraduationCap className="mr-2 h-4 w-4" />
                     <span className="text-base">Train agents on my website</span>
@@ -383,7 +383,7 @@ const Home = () => {
                   <Button
                     onClick={openAgentCreationModal}
                     size="lg"
-                    className="bg-brand-yellow hover:bg-yellow-400 text-white border-0"
+                    className="bg-primary hover:bg-primary/90 text-white border-0"
                   >
                     <span className="text-base">Hire a new AI employee</span>
                   </Button>
@@ -394,7 +394,7 @@ const Home = () => {
         </div>
 
         {/* Content container for the rest of the page */}
-        <div className="container mx-auto py-4 sm:py-8 px-2 sm:px-4 w-full max-w-[56rem]">
+        <div className="container mx-auto py-4 sm:py-8 px-4 sm:px-6 w-full max-w-[56rem]">
           {/* Stat Cards - Outside of welcome box */}
           <div className="mb-8 sm:mb-16">
             <Tabs defaultValue="30d" onValueChange={setTimeFrame}>
@@ -411,25 +411,25 @@ const Home = () => {
                   <div className="grid grid-cols-1 xs:grid-cols-2 md:grid-cols-4 gap-4">
                     <StatCard
                       icon={Users}
-                      iconColor="text-blue-500"
+                      iconColor="text-brand-blue"
                       label="Leads collected"
                       value={analytics.leadsCollected}
                     />
                     <StatCard
                       icon={Users}
-                      iconColor="text-green-500"
+                      iconColor="text-brand-green"
                       label="Assisted Customers"
                       value={analytics.assistedCustomers}
                     />
                     <StatCard
                       icon={Clock}
-                      iconColor="text-amber-500"
+                      iconColor="text-brand-purple"
                       label="Time Saved"
                       value={`${analytics.timeSaved}h`}
                     />
                     <StatCard
                       icon={MessageSquare}
-                      iconColor="text-purple-500"
+                      iconColor="text-brand-red"
                       label="Messages"
                       value={analytics.messages}
                     />
@@ -440,25 +440,25 @@ const Home = () => {
                   <div className="grid grid-cols-1 xs:grid-cols-2 md:grid-cols-4 gap-4">
                     <StatCard
                       icon={Users}
-                      iconColor="text-blue-500"
+                      iconColor="text-brand-blue"
                       label="Leads collected"
                       value={analytics.leadsCollected}
                     />
                     <StatCard
                       icon={Users}
-                      iconColor="text-green-500"
+                      iconColor="text-brand-green"
                       label="Assisted Customers"
                       value={analytics.assistedCustomers}
                     />
                     <StatCard
                       icon={Clock}
-                      iconColor="text-amber-500"
+                      iconColor="text-brand-purple"
                       label="Time Saved"
                       value={`${analytics.timeSaved}h`}
                     />
                     <StatCard
                       icon={MessageSquare}
-                      iconColor="text-purple-500"
+                      iconColor="text-brand-red"
                       label="Messages"
                       value={analytics.messages}
                     />
@@ -513,7 +513,7 @@ const Home = () => {
                     title="No active agents yet"
                     description="Create your first AI agent to automate customer interactions and provide valuable assistance."
                     action={
-                      <Button onClick={openAgentCreationModal}>
+                      <Button onClick={openAgentCreationModal} className="bg-primary hover:bg-primary/90 text-white border-0">
                         <Plus className="mr-2 h-4 w-4" />
                         Create Agent
                       </Button>

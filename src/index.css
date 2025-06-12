@@ -52,6 +52,15 @@ body,
   .duration-500 {
     animation-duration: 500ms;
   }
+
+  /* Hide scrollbars */
+  .scrollbar-hide {
+    -ms-overflow-style: none;  /* Internet Explorer 10+ */
+    scrollbar-width: none;  /* Firefox */
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;  /* Safari and Chrome */
+  }
 }
 
 /* Global styles */
@@ -59,6 +68,17 @@ body {
   font-family: "Inter", "Helvetica Neue", sans-serif;
   background-color: #ffffff;
   color: #060520;
+}
+
+/* Apply Sora font to all headings */
+h1, h2, h3, h4, h5, h6,
+.text-xl, .text-2xl, .text-3xl, .text-4xl, .text-5xl, .text-6xl {
+  font-family: "Sora", "Inter", system-ui, sans-serif;
+}
+
+/* Utility class for manual heading font application */
+.font-heading {
+  font-family: "Sora", "Inter", system-ui, sans-serif;
 }
 
 /* Add this to ensure cards still have white background */
@@ -93,17 +113,17 @@ body {
   --popover-foreground: 222.2 84% 4.9%;
   --border: 214.3 31.8% 91.4%;
   --input: 214.3 31.8% 91.4%;
-  --ring: 221 51% 70%; /* #8aa3d9 */
+  --ring: 226 35% 70%; /* #9eacd3 - now brand-blue */
 
   /* Official Brand Colors */
   --brand-yellow: 43 96% 56%; /* #eab308 */
   --brand-blue: 226 35% 70%; /* #9eacd3 */
-  --brand-green: 162 42% 55%; /* #5ccaa5 */
-  --brand-purple: 238 69% 70%; /* #7a7ce4 */
+  --brand-green: 160 84% 39%; /* #059669 */
+  --brand-purple: 239 84% 67%; /* #6366f1 */
   --brand-red: 0 84% 60%; /* #ef4444 */
 
   /* Brand Color Variants for Better UX */
-  --success: 162 42% 55%; /* Uses brand green */
+  --success: 160 84% 39%; /* Uses brand green */
   --success-foreground: 0 0% 100%;
   --warning: 43 96% 56%; /* Uses brand yellow */
   --warning-foreground: 43 96% 16%;
@@ -143,6 +163,7 @@ body {
 
 /* Page titles and headings */
 .modern-page-title {
+  font-family: "Sora", "Inter", system-ui, sans-serif;
   font-size: 22px;
   font-weight: 600;
   color: #060520;
@@ -184,6 +205,14 @@ textarea::placeholder {
   display: flex;
   height: 100vh;
   overflow: hidden;
+}
+
+/* Responsive sidebar width */
+@media (max-width: 768px) {
+  :root {
+    --sidebar-width: var(--sidebar-width-mobile);
+    --sidebar-width-icon: var(--sidebar-width-icon-mobile);
+  }
 }
 
 /* Sidebar */
