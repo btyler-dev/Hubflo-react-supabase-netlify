@@ -23,6 +23,7 @@ import { onboardingService } from "@/services/onboardingService";
 import { welcomeFormService } from "@/services/welcomeFormService";
 import { brandService } from "@/services/brandService";
 import { useAuth } from "@/contexts/AuthContext";
+import { FuturisticLoader } from "@/components/ui/FuturisticLoader";
 
 interface ConversationStep {
   id: string;
@@ -1488,11 +1489,7 @@ Ready to unlock the power of AI for your business? ✨`;
               </p>
               
               <div className="flex justify-center">
-                <div className="flex space-x-2">
-                  <div className="w-2 h-2 bg-[#ecb22d] rounded-full animate-bounce"></div>
-                  <div className="w-2 h-2 bg-[#ecb22d] rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
-                  <div className="w-2 h-2 bg-[#ecb22d] rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
-                </div>
+                <FuturisticLoader size={60} />
               </div>
             </div>
           </div>
