@@ -6,6 +6,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { BrowserRouter as Router } from "react-router-dom";
 
+// Initialize Sentry as early as possible
+import { initSentry } from "@/config/sentry";
+initSentry();
+
 // Create a client instance
 const queryClient = new QueryClient({
   defaultOptions: {

@@ -1,6 +1,9 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 
+// Import Sentry utilities
+import { withSentry, captureMessage, addBreadcrumb } from "../_shared/sentry.ts";
+
 // Import types
 import { RequestBody, ChatResponse } from "@/types.ts";
 
@@ -31,11 +34,17 @@ import {
   detectSchedulingRequest,
 } from "@/tool-handler.ts";
 
-serve(async (req) => {
+serve(withSentry("chat-with-agent", async (req) => {
   // Handle CORS preflight requests
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
+
+  // Add breadcrumb for function start
+  addBreadcrumb("Chat with agent function started", "function_execution", {
+    method: req.method,
+    url: req.url,
+  });
 
   try {
     // Verify API key is available
@@ -185,4 +194,4 @@ serve(async (req) => {
     logger.error("Error in chat-with-agent function:", "GENERAL", errorObj);
     return createErrorResponse(errorObj);
   }
-});
+}));
