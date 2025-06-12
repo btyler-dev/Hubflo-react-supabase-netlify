@@ -73,9 +73,11 @@ export const FullScreenLoader: React.FC<FullScreenLoaderProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-background/95 backdrop-blur-sm transition-all duration-300">
       <div className="flex flex-col items-center gap-4 text-center p-6">
-        <FuturisticLoader size={60} />
+        <div className="mb-8">
+          <FuturisticLoader size={180} />
+        </div>
         <div className="space-y-2">
-          <p className="text-xl font-medium text-foreground min-h-[28px] transition-opacity duration-300">
+          <p className="text-2xl font-medium text-foreground min-h-[32px] transition-opacity duration-300">
             {messages[currentMessageIndex]}
           </p>
         </div>
