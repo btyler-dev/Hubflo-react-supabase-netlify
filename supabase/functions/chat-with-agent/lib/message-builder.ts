@@ -139,7 +139,14 @@ Apply these formatting naturally without explaining the formats.`,
     });
   }
 
-  // 2. AGENT INSTRUCTIONS (System)
+  // 2. IDENTITY & USER CONTEXT (Developer)
+  input.push({
+    type: "message",
+    role: "developer",
+    content: `You're ${agent.name || "an AI assistant"}, you work for ${agent.organization?.name || agent.organizations?.name || "the organization"}.${agentChatUser ? `\n\n${formatUserInformation(agentChatUser)}` : ""}`,
+  });
+
+  // 3. AGENT INSTRUCTIONS (System)
   if (agent.instructions) {
     input.push({
       type: "message",
@@ -148,7 +155,7 @@ Apply these formatting naturally without explaining the formats.`,
     });
   }
 
-  // 2.1. AGENT RESTRICTIONS (System)
+  // 3.1. AGENT RESTRICTIONS (System)
   if (agent.general_restrictions) {
     input.push({
       type: "message",
@@ -157,14 +164,28 @@ Apply these formatting naturally without explaining the formats.`,
     });
   }
 
-  // 2b. IDENTITY & USER CONTEXT (Developer)
-  input.push({
-    type: "message",
-    role: "developer",
-    content: `You're ${agent.name || "an AI assistant"}, you work for ${agent.organization?.name || agent.organizations?.name || "the organization"}.${agentChatUser ? `\n\n${formatUserInformation(agentChatUser)}` : ""}`,
-  });
+  // 3.2. BEHAVIORS (System) - Only if they exist and are active
+  if (behaviors && behaviors.length > 0) {
+    // Filter to only include active behaviors
+    const activeBehaviors = behaviors.filter(behavior => behavior.is_active !== false);
+    
+    if (activeBehaviors.length > 0) {
+      input.push({
+        type: "message",
+        role: "system",
+        content:
+          "BEHAVIORS:\n" +
+          activeBehaviors
+            .map(
+              (behavior, index) =>
+                `--- Behavior ${index + 1}: ${behavior.title} ---\n${behavior.description}${behavior.comment ? `\n(Note: ${behavior.comment})` : ''}`
+            )
+            .join("\n\n"),
+      });
+    }
+  }
 
-  // 2c. ORGANIZATION CONTEXT (Developer)
+  // 4. ORGANIZATION CONTEXT (Developer)
   const org = agent.organization || agent.organizations;
   if (org) {
     const orgContextParts: string[] = [];
@@ -188,16 +209,9 @@ Apply these formatting naturally without explaining the formats.`,
     }
   }
 
-  // 3. FORM FIELDS (Developer) - Only if they exist
+  // 5. FORM FIELDS (Developer) - Only if they exist
   if (formFields.length > 0) {
-    input.push({
-      type: "message",
-      role: "developer",
-      content: systemPrompts.form_field_instructions || 
-        "IMPORTANT INSTRUCTIONS FOR INFORMATION COLLECTION:\n\n1. Ask for ONE FIELD AT A TIME in a natural, conversational way\n2. Never ask multiple questions at once\n3. Wait for the user to respond to each question before asking the next one\n4. Double-check answers and ask follow-up questions if responses are vague\n5. Build on the user's previous answers to make the conversation feel natural\n6. Keep the tone friendly and avoid overwhelming the user\n7. Make sure to collect ALL REQUIRED form fields - do not end the conversation until all required fields have been collected\n8. Pay attention to any specific instructions within each field description that tell you when or if to ask certain questions\n9. If a field is marked as optional and the context suggests it isn't relevant, you may skip it",
-    });
-
-    // 3b. FORM FIELDS DATA (Developer)
+    // 5a. FORM FIELDS DATA (Developer)
     input.push({
       type: "message",
       role: "developer",
@@ -210,9 +224,17 @@ Apply these formatting naturally without explaining the formats.`,
           "\n"
         )}\n\nIMPORTANT: Collect all REQUIRED fields before ending the conversation.`,
     });
+
+    // 5b. FORM FIELD INSTRUCTIONS (Developer)
+    input.push({
+      type: "message",
+      role: "developer",
+      content: systemPrompts.form_field_instructions || 
+        "IMPORTANT INSTRUCTIONS FOR INFORMATION COLLECTION:\n\n1. Ask for ONE FIELD AT A TIME in a natural, conversational way\n2. Never ask multiple questions at once\n3. Wait for the user to respond to each question before asking the next one\n4. Double-check answers and ask follow-up questions if responses are vague\n5. Build on the user's previous answers to make the conversation feel natural\n6. Keep the tone friendly and avoid overwhelming the user\n7. Make sure to collect ALL REQUIRED form fields - do not end the conversation until all required fields have been collected\n8. Pay attention to any specific instructions within each field description that tell you when or if to ask certain questions\n9. If a field is marked as optional and the context suggests it isn't relevant, you may skip it",
+    });
   }
 
-  // 4. FORMATTING INSTRUCTIONS (Developer)
+  // 6. FORMATTING INSTRUCTIONS (Developer)
   input.push({
     type: "message",
     role: "developer",
@@ -241,7 +263,7 @@ Do NOT feel obligated to add follow-up suggestions to every response - only use 
 Apply these formatting naturally without explaining the formats.`,
   });
 
-  // 5. KNOWLEDGE BASE ACCESS (Developer) - Only if vector stores are available
+  // 7. KNOWLEDGE BASE ACCESS (Developer) - Only if vector stores are available
   // Check if agent has vector stores available
   let hasVectorStores = false;
   if (agent.organization_id) {
@@ -273,7 +295,7 @@ Apply these formatting naturally without explaining the formats.`,
   //   content: `${toneOfVoice ? `TONE: ${agent.tone_of_voice_description || toneOfVoice}` : ""}${responseLength ? `\n\nLENGTH: ${agent.response_length_description || responseLength}` : ""}${agent.general_restrictions ? `\n\n${agent.general_restrictions}` : ""}`,
   // });
 
-  // 6. SCHEDULING CAPABILITY (Developer)
+  // 8. SCHEDULING CAPABILITY (Developer)
   const schedulingConfig = parseSchedulingConfig(agent.skills_scheduling);
   const schedulingEnabled = schedulingConfig?.enabled ?? false;
 
@@ -303,7 +325,7 @@ Apply these formatting naturally without explaining the formats.`,
     content: schedulingInstruction,
   });
 
-  // 6. ORGANIZATION CONTEXT (System)
+  // 9. ORGANIZATION CONTEXT (System)
   const orgInstructions =
     agent.organizations?.general_instructions ||
     agent.organization?.general_instructions;
@@ -314,9 +336,7 @@ Apply these formatting naturally without explaining the formats.`,
     content: orgInstructions || "",
   });
 
-
-
-  // 8. WEB SEARCH INSTRUCTIONS (System) - Only if web search is enabled
+  // 10. WEB SEARCH INSTRUCTIONS (System) - Only if web search is enabled
   const organizationWebsite =
     agent.organization?.website || agent.organizations?.website || undefined;
   const webSearchInstructions = generateWebSearchInstructions(
@@ -332,28 +352,7 @@ Apply these formatting naturally without explaining the formats.`,
     });
   }
 
-  // 9. BEHAVIORS (System) - Only if they exist and are active
-  if (behaviors && behaviors.length > 0) {
-    // Filter to only include active behaviors
-    const activeBehaviors = behaviors.filter(behavior => behavior.is_active !== false);
-    
-    if (activeBehaviors.length > 0) {
-      input.push({
-        type: "message",
-        role: "system",
-        content:
-          "BEHAVIORS:\n" +
-          activeBehaviors
-            .map(
-              (behavior, index) =>
-                `--- Behavior ${index + 1}: ${behavior.title} ---\n${behavior.description}${behavior.comment ? `\n(Note: ${behavior.comment})` : ''}`
-            )
-            .join("\n\n"),
-      });
-    }
-  }
-
-  // 10. DEFAULT SYSTEM PROMPT (Developer) - Sandwich technique end
+  // 11. DEFAULT SYSTEM PROMPT (Developer) - Sandwich technique end
   if (systemPrompts.default_system_prompt) {
     input.push({
       type: "message",
