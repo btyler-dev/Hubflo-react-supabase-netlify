@@ -1,4 +1,4 @@
-import { useAuth } from "@/contexts/AuthContext";
+import React, { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   BookOpen,
@@ -34,7 +34,7 @@ import {
   SidebarMenuSubItem,
   SidebarMenuSubButton,
 } from "@/components/ui/sidebar";
-import { useState } from "react";
+import { useAuth } from "@/contexts/AuthContext";
 
 // Main navigation items
 const navItems = [
@@ -70,10 +70,11 @@ const superAdminSecondaryItems = [
 ];
 
 const AppSidebar = () => {
-  const { user, organization, signOut, isAdmin } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  const { user, organization, signOut, isAdmin } = useAuth();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [logoError, setLogoError] = useState(false);
 
   const isActive = (path: string) => {
     // For agents section
@@ -121,6 +122,10 @@ const AppSidebar = () => {
 
   const handleAvatarClick = () => {
     navigate("/settings?tab=profile");
+  };
+
+  const handleLogoError = () => {
+    setLogoError(true);
   };
 
   const renderRegularNavigation = () => (
@@ -291,20 +296,12 @@ const AppSidebar = () => {
                 className="w-10 h-10 bg-gray-700 rounded-full flex items-center justify-center text-white text-sm font-medium cursor-pointer hover:bg-gray-600 transition-colors overflow-hidden"
                 title="Go to Account Settings"
               >
-                {organization?.logo_url ? (
+                {organization?.logo_url && !logoError ? (
                   <img
                     src={organization.logo_url}
                     alt={`${organization.name} logo`}
                     className="w-full h-full object-cover rounded-full"
-                    onError={(e) => {
-                      // Fallback to initials if logo fails to load
-                      const target = e.target as HTMLImageElement;
-                      target.style.display = 'none';
-                      const parent = target.parentElement;
-                      if (parent) {
-                        parent.innerHTML = getOrgInitials(organization?.name || "");
-                      }
-                    }}
+                    onError={handleLogoError}
                   />
                 ) : (
                   getOrgInitials(organization?.name || "")

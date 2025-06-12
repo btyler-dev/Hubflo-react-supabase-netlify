@@ -80,7 +80,7 @@ const Register = () => {
         if (error.message.includes("User already registered")) {
           setError("An account with this email already exists. Please sign in instead.");
         } else if (error.message.includes("Password should be at least")) {
-          setError("Password must be at least 6 characters long.");
+          setError("Password must be at least 8 characters long.");
         } else {
           setError(error.message);
         }

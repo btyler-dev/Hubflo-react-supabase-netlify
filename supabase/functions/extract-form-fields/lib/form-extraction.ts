@@ -1,22 +1,44 @@
 import * as logger from "./logger.ts";
+import { getSystemPrompts } from "../../chat-with-agent/lib/system-prompts.ts";
+
 const openAIApiKey = Deno.env.get("OPENAI_API_KEY");
 /**
  * Build the system prompt for form field extraction
- */ function buildFieldExtractionPrompt(formattedConversation, formFields) {
-  const conversationText = formattedConversation.map((msg)=>`${msg.role.toUpperCase()}: ${msg.content}`).join("\n");
-  const fieldsDescription = formFields.map((field)=>{
-    let description = `- "${field.title}" (ID: ${field.id})`;
-    if (field.instructions) {
-      description += `: ${field.instructions}`;
-    }
-    if (field.answer_type) {
-      description += ` (Type: ${field.answer_type})`;
-    }
-    if (field.options && field.options.length > 0) {
-      description += ` (Options: ${field.options.join(', ')})`;
-    }
-    return description;
-  }).join("\n");
+ */
+async function buildFieldExtractionPrompt(formattedConversation, formFields) {
+  const systemPrompts = await getSystemPrompts();
+  
+  const conversationText = formattedConversation
+    .map((msg) => `${msg.role.toUpperCase()}: ${msg.content}`)
+    .join("\n");
+
+  const fieldsDescription = formFields
+    .map((field) => {
+      let description = `- "${field.title}" (ID: ${field.id})`;
+      if (field.instructions) {
+        description += `: ${field.instructions}`;
+      }
+      if (field.answer_type) {
+        description += ` (Type: ${field.answer_type})`;
+      }
+      if (field.options && field.options.length > 0) {
+        description += ` (Options: ${field.options.join(', ')})`;
+      }
+      return description;
+    })
+    .join("\n");
+
+  const instructions = systemPrompts.form_field_extraction_instructions || 
+    `INSTRUCTIONS:
+- Extract values ONLY if they are explicitly mentioned in the conversation
+- For each extracted field, return an object with field_id, field_name, and value
+- Use the exact field_id provided above for each field
+- If a field value is not found or unclear, set value to null
+- Be conservative - only extract what you're confident about
+- For select fields, only use the provided options
+- For arrays/lists, extract all mentioned items
+- For booleans, extract only if explicitly stated`;
+
   return `Extract form field values from this conversation and return them as structured data.
 
 CONVERSATION:
@@ -25,15 +47,7 @@ ${conversationText}
 FIELDS TO EXTRACT:
 ${fieldsDescription}
 
-INSTRUCTIONS:
-- Extract values ONLY if they are explicitly mentioned in the conversation
-- For each extracted field, return an object with field_id, field_name, and value
-- Use the exact field_id provided above for each field
-- If a field value is not found or unclear, set value to null
-- Be conservative - only extract what you're confident about
-- For select fields, only use the provided options
-- For arrays/lists, extract all mentioned items
-- For booleans, extract only if explicitly stated
+${instructions}
 
 Return a JSON object with an "extracted_fields" array containing the extracted field objects.`;
 }
@@ -92,7 +106,7 @@ Return a JSON object with an "extracted_fields" array containing the extracted f
         success: true
       };
     }
-    const systemMessage = buildFieldExtractionPrompt(messages, formFields);
+    const systemMessage = await buildFieldExtractionPrompt(messages, formFields);
     const schema = generateFormFieldsSchema(formFields);
     const response = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",

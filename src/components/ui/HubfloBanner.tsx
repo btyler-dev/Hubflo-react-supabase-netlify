@@ -3,17 +3,20 @@ import React from "react";
 interface HubfloBannerProps {
   className?: string;
   showAnimation?: boolean;
-  height?: string;
+  height?: number;
 }
 
 const HubfloBanner: React.FC<HubfloBannerProps> = ({ 
   className = "", 
   showAnimation = true,
-  height = "h-[280px]"
+  height = 280
 }) => {
   return (
     <div className={`w-full ${className}`}>
-      <div className={`bg-gradient-to-t from-amber-100 via-amber-50 to-white p-6 pb-0 flex flex-col justify-between ${height} overflow-hidden relative`}>
+      <div 
+        className="bg-gradient-to-t from-amber-100 via-amber-50 to-white p-6 pb-0 flex flex-col justify-between overflow-hidden relative"
+        style={{ height: `${height}px` }}
+      >
         <div className="absolute -left-16 -top-16 w-32 h-32 bg-gradient-to-t from-yellow-400 to-amber-300 rounded-full opacity-20 blur-2xl"></div>
         <div className="absolute -right-16 -bottom-16 w-32 h-32 bg-gradient-to-t from-amber-400 to-yellow-300 rounded-full opacity-20 blur-2xl"></div>
         

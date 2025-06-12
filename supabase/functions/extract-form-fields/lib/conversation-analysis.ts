@@ -1,5 +1,7 @@
 import * as logger from "./logger.ts";
 import { z } from "zod";
+import { getSystemPrompts } from "../../chat-with-agent/lib/system-prompts.ts";
+
 const openAIApiKey = Deno.env.get("OPENAI_API_KEY");
 const conversationAnalysisSchema = z.object({
   priority: z.enum([
@@ -145,8 +147,12 @@ const conversationAnalysisSchema = z.object({
 };
 /**
  * Build system prompt for conversation analysis
- */ function buildAnalysisPrompt() {
-  return `You are an expert conversation analyst. Analyze the provided conversation and extract key insights.
+ */
+async function buildAnalysisPrompt() {
+  const systemPrompts = await getSystemPrompts();
+  
+  return systemPrompts.conversation_analysis_instructions || 
+    `You are an expert conversation analyst. Analyze the provided conversation and extract key insights.
 
 ## INSTRUCTIONS
 
@@ -231,7 +237,7 @@ Be conservative with your assessments. When in doubt, use null values or lower c
         success: true
       };
     }
-    const systemMessage = buildAnalysisPrompt();
+    const systemMessage = await buildAnalysisPrompt();
     const response = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
       headers: {
