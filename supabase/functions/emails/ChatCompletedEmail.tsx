@@ -1,8 +1,25 @@
-// @ts-nocheck
 import { Body, Container, Head, Heading, Hr, Html, Link, Preview, Section, Text } from '@react-email/components';
 import * as React from 'react';
 
-const ChatCompletedEmail = ({ 
+interface ChatCompletedEmailProps {
+  agentName?: string;
+  clientName?: string;
+  clientEmail?: string;
+  clientPhone?: string;
+  summary?: string;
+  conversationId?: string;
+  organizationName?: string;
+  organizationLogoUrl?: string;
+  dashboardUrl?: string;
+  formFieldValues?: Record<string, any>;
+  discoveredValues?: Record<string, any>;
+  preSessionFields?: Record<string, any>;
+  conversationAnalytics?: Record<string, any>;
+  messageCount?: number;
+  completedAt?: string;
+}
+
+const ChatCompletedEmail: React.FC<ChatCompletedEmailProps> = ({ 
   agentName, 
   clientName, 
   clientEmail, 
@@ -56,7 +73,7 @@ const ChatCompletedEmail = ({
       borderRadius: '4px',
       fontSize: '12px',
       fontWeight: '600',
-      textTransform: 'uppercase',
+      textTransform: 'uppercase' as const,
       letterSpacing: '0.5px'
     };
 
@@ -82,7 +99,7 @@ const ChatCompletedEmail = ({
       borderRadius: '4px',
       fontSize: '12px',
       fontWeight: '600',
-      textTransform: 'capitalize'
+      textTransform: 'capitalize' as const
     };
 
     switch(sentiment?.toLowerCase()) {
@@ -550,12 +567,12 @@ const fieldValue = {
   color: "#1f2937",
   margin: "0",
   fontWeight: "400",
-  wordBreak: "break-word"
+  wordBreak: "break-word" as const
 };
 
 const tagsContainer = {
   display: "flex",
-  flexWrap: "wrap",
+  flexWrap: "wrap" as const,
   gap: "8px"
 };
 

@@ -1436,8 +1436,8 @@ Ready to unlock the power of AI for your business? ✨`;
     );
   }
 
-  // Show loading state while data is being fetched
-  if (isLoading) {
+  // Show loading state while we're determining the current step OR if currentStep is undefined
+  if (isLoading || !currentStep) {
     return (
       <div className="min-h-screen bg-gradient-to-t from-amber-100/30 via-amber-50/20 to-white relative overflow-hidden">
         {/* Background elements */}

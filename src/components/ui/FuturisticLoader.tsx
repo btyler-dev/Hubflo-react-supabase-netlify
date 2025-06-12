@@ -5,7 +5,7 @@ interface FuturisticLoaderProps {
   className?: string;
 }
 
-export const FuturisticLoader: React.FC<FuturisticLoaderProps> = ({ 
+const FuturisticLoaderInner: React.FC<FuturisticLoaderProps> = ({ 
   size = 80, 
   className = "" 
 }) => {
@@ -240,4 +240,6 @@ export const FuturisticLoader: React.FC<FuturisticLoaderProps> = ({
       </svg>
     </div>
   );
-}; 
+};
+
+export const FuturisticLoader = React.memo(FuturisticLoaderInner); 

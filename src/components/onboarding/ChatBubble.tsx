@@ -18,10 +18,12 @@ export function ChatBubble({ message, isTyping = false, onTypingComplete, showAv
   
   // Preload the image to minimize fallback display time
   useEffect(() => {
+    let isMounted = true;
     const img = new Image();
-    img.onload = () => setImageLoaded(true);
-    img.onerror = () => setImageError(true);
+    img.onload = () => isMounted && setImageLoaded(true);
+    img.onerror = () => isMounted && setImageError(true);
     img.src = avatarUrl;
+    return () => { isMounted = false; };
   }, [avatarUrl]);
 
   return (
