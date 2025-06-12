@@ -269,7 +269,7 @@ const KnowledgeBase = () => {
             </Accordion>
 
             {/* Empty state when no knowledge items exist */}
-            {items.length === 0 && (
+            {totalKnowledgeItemsCount === 0 && (
               <EmptyState
                 icon={BookOpen}
                 title="No knowledge items yet"
