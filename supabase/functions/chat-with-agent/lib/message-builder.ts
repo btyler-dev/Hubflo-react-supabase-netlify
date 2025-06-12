@@ -126,7 +126,7 @@ Keep short (1-5 words) from user's perspective
 Do NOT feel obligated to add follow-up suggestions to every response - only use them when offering specific options or choices.
 
 Apply these formatting naturally without explaining the formats.`,
-      conversation_closing_instructions: "When the conversation has reached its natural conclusion, add the text '<b>Submit & Close</b>' at the end of your message. This will display a button for the user to close the conversation. Do not add follow-up suggestions in the same message where you include this closing button."
+
     };
   }
 
@@ -145,6 +145,15 @@ Apply these formatting naturally without explaining the formats.`,
       type: "message",
       role: "system",
       content: agent.instructions,
+    });
+  }
+
+  // 2.1. AGENT RESTRICTIONS (System)
+  if (agent.general_restrictions) {
+    input.push({
+      type: "message",
+      role: "system",
+      content: `##Restrictions: ${agent.general_restrictions}`,
     });
   }
 
@@ -305,18 +314,7 @@ Apply these formatting naturally without explaining the formats.`,
     content: orgInstructions || "",
   });
 
-  // 7. ORGANIZATION RESTRICTIONS (System)
-  const orgRestrictions =
-    agent.organizations?.general_restrictions ||
-    agent.organization?.general_restrictions;
 
-  if (orgRestrictions) {
-    input.push({
-      type: "message",
-      role: "system",
-      content: orgRestrictions,
-    });
-  }
 
   // 8. WEB SEARCH INSTRUCTIONS (System) - Only if web search is enabled
   const organizationWebsite =
