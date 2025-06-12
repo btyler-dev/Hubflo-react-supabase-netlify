@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ChatMessage } from "./types";
 import { Button } from "@/components/ui/button";
-import { processMessageContent } from "@/utils/followUpSuggestions";
+// import { processMessageContent } from "@/utils/followUpSuggestions";
 import ChatMessageBubble from "./ChatMessageBubble";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { Tables } from "@/types/database.types";
@@ -24,7 +24,7 @@ type ChatMessagesProps = {
   isConversationLoading?: boolean;
 };
 
-type ProcessedChatMessage = ChatMessage & { displayContent?: string };
+// type ProcessedChatMessage = ChatMessage & { displayContent?: string };
 
 const ChatMessages: React.FC<ChatMessagesProps> = ({
   chatMessages,
@@ -33,12 +33,12 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({
   organization,
   brandColor = "#060520",
   textColor = "#FFFFFF",
-  isPublic = false,
-  isMobile = false,
+  // isPublic = false,
+  // isMobile = false,
   onSendMessage,
   onCloseConversation,
-  hasMoreMessages = false,
-  onLoadMoreMessages,
+  // hasMoreMessages = false,
+  // onLoadMoreMessages,
   isLoadingMore = false,
   isConversationLoading = false,
 }) => {
@@ -48,6 +48,15 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const [autoScroll, setAutoScroll] = useState(true);
+
+  // NEW: Track how many messages to display
+  const MESSAGES_PER_PAGE = 20;
+  const [messagesToShow, setMessagesToShow] = useState(MESSAGES_PER_PAGE);
+
+  // When chatMessages changes (e.g., new conversation), reset messagesToShow
+  useEffect(() => {
+    setMessagesToShow(MESSAGES_PER_PAGE);
+  }, [chatMessages]);
 
   // track manual scroll position
   useEffect(() => {
@@ -77,8 +86,10 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({
   /* ------------------------------------------------------------------ */
   /* message preprocessing                                               */
   /* ------------------------------------------------------------------ */
-  // Now we'll use our rich content parser in the ChatMessageBubble component directly
-  const messages = chatMessages;
+  // Only show the last N messages
+  const totalMessages = chatMessages.length;
+  const startIdx = Math.max(0, totalMessages - messagesToShow);
+  const visibleMessages = chatMessages.slice(startIdx);
 
   // Apply 1.25rem padding (p-5) for all views
   const padding = "p-5";
@@ -103,45 +114,39 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({
           </div>
         ) : (
           <>
-            {/* Load More button */}
-            {hasMoreMessages && onLoadMoreMessages && chatMessages.length > 0 && (
+            {/* Load More button (pagination) */}
+            {totalMessages > messagesToShow && (
               <div className="flex justify-center sticky top-0 z-10 py-2">
                 <Button
-                  onClick={onLoadMoreMessages}
+                  onClick={() => setMessagesToShow((prev) => prev + MESSAGES_PER_PAGE)}
                   disabled={isLoadingMore}
                   variant="outline"
                   size="sm"
                   className="flex items-center gap-1"
                 >
-                  {isLoadingMore ? (
-                    <span>Loading...</span>
-                  ) : (
-                    <>
-                      <ChevronUp size={16} />
-                      <span>Load earlier messages</span>
-                    </>
-                  )}
+                  <ChevronUp size={16} />
+                  <span>Load earlier messages</span>
                 </Button>
               </div>
             )}
 
             {/* empty‑state */}
-            {chatMessages.length === 0 && !isLoading ? (
+            {visibleMessages.length === 0 && !isLoading ? (
               <div className="flex items-center justify-center py-10">
                 <p className="text-muted-foreground">
                   Start a conversation with {agent?.agent_name || agent?.title || "the AI"}
                 </p>
               </div>
             ) : (
-              chatMessages.map((msg, i) => (
+              visibleMessages.map((msg, i) => (
                 <ChatMessageBubble
-                  key={i}
+                  key={startIdx + i}
                   content={msg.content}
                   type={msg.type}
                   agent={agent}
                   organization={organization}
                   isLoading={
-                    isLoading && i === chatMessages.length - 1 && msg.type === "agent"
+                    isLoading && (startIdx + i) === chatMessages.length - 1 && msg.type === "agent"
                   }
                   brandColor={brandColor}
                   textColor={textColor}
@@ -180,7 +185,7 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({
       </div>
 
       {/* floating “scroll to latest” button */}
-      {!autoScroll && messages.length > 0 && (
+      {!autoScroll && visibleMessages.length > 0 && (
         <Button
           onClick={() => {
             scrollToBottom();
