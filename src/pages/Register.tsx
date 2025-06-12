@@ -1,8 +1,4 @@
-import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { z } from "zod";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { useAuth } from "@/contexts/AuthContext";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -14,92 +10,39 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { Mail, Lock, User, Loader2, Eye, EyeOff } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { UserPlus, Loader2 } from "lucide-react";
 import { PasswordField } from "@/components/auth/PasswordField";
-import GoogleSignInButton from "@/components/GoogleSignInButton";
+import { useRegisterForm } from "@/hooks/auth/useRegisterForm";
 import { FullScreenLoader } from "@/components/ui/full-screen-loader";
+import GoogleSignInButton from "@/components/GoogleSignInButton";
 import HubfloBanner from "@/components/ui/HubfloBanner";
 import { useEffect } from "react";
-
-const registerSchema = z.object({
-  firstName: z.string().min(1, { message: "First name is required" }),
-  lastName: z.string().min(1, { message: "Last name is required" }),
-  email: z.string().email({ message: "Please enter a valid email address" }),
-  password: z.string().min(8, { message: "Password must be at least 8 characters" }),
-});
-
-type RegisterFormValues = z.infer<typeof registerSchema>;
 
 // Registration component
 const Register = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [isLoading, setIsLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [showLoadingScreen, setShowLoadingScreen] = useState(false);
-  const { signUp } = useAuth();
+  const {
+    form,
+    isLoading,
+    showLoadingScreen,
+    loadingMessages,
 
-  const loadingMessages = [
-    "Creating your account...",
-    "Setting up your workspace...",
-    "Preparing your AI agents...",
-    "Almost ready!",
-  ];
-
-  const form = useForm<RegisterFormValues>({
-    resolver: zodResolver(registerSchema),
-    defaultValues: {
-      firstName: "",
-      lastName: "",
-      email: "",
-      password: "",
-    },
-  });
+    onSubmit,
+  } = useRegisterForm();
 
   // If user is already logged in but we're not in a loading state, redirect to home
+  // This prevents interrupting the registration loading process
   useEffect(() => {
     if (user && !showLoadingScreen) {
-      navigate("/");
+      navigate("/", { replace: true });
     }
   }, [user, navigate, showLoadingScreen]);
 
-  const onSubmit = async (data: RegisterFormValues) => {
-    setIsLoading(true);
-    setShowLoadingScreen(true);
-    setError(null);
-    
-    try {
-      // Create organization name from first and last name
-      const organizationName = `${data.firstName} ${data.lastName}`.trim();
-      
-      const { error } = await signUp(data.email, data.password, organizationName);
-      
-      if (error) {
-        if (error.message.includes("User already registered")) {
-          setError("An account with this email already exists. Please sign in instead.");
-        } else if (error.message.includes("Password should be at least")) {
-          setError("Password must be at least 8 characters long.");
-        } else {
-          setError(error.message);
-        }
-        setShowLoadingScreen(false);
-      } else {
-        // Success - user will be redirected by the useEffect above
-        // Keep loading screen visible until redirect happens
-      }
-    } catch (err) {
-      setError("An unexpected error occurred. Please try again.");
-      setShowLoadingScreen(false);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const togglePasswordVisibility = () => {
-    setShowPassword(!showPassword);
-  };
+  // Don't render the form if user is already logged in and we're not loading
+  if (user && !showLoadingScreen) {
+    return null;
+  }
 
   const handleEmailChange = (e) => {
     const value = e.target.value;
@@ -144,53 +87,7 @@ const Register = () => {
           </div>
 
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="firstName"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-gray-700">First Name</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="John"
-                          {...field}
-                          disabled={isLoading}
-                          autoComplete="given-name"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                
-                <FormField
-                  control={form.control}
-                  name="lastName"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-gray-700">Last Name</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="Doe"
-                          {...field}
-                          disabled={isLoading}
-                          autoComplete="family-name"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              {error && (
-                <Alert variant="destructive">
-                  <AlertDescription>{error}</AlertDescription>
-                </Alert>
-              )}
-
+            <form onSubmit={onSubmit} className="space-y-4">
               <FormField
                 control={form.control}
                 name="email"
@@ -229,7 +126,7 @@ const Register = () => {
                   </span>
                 ) : (
                   <span className="flex items-center gap-2">
-                    <User className="h-4 w-4" />
+                    <UserPlus className="h-4 w-4" />
                     Get started
                   </span>
                 )}

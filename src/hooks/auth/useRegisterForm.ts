@@ -252,6 +252,14 @@ export function useRegisterForm() {
       // Step 8: Mark as complete
       setCurrentStep(RegistrationStep.COMPLETE);
 
+      // Success notification
+      toast({
+        variant: "success",
+        title: "Registration Successful",
+        description:
+          "Your account and organization have been created. Please check your email to verify your account.",
+      });
+
       // Brief pause to show the success state
       await new Promise((resolve) => setTimeout(resolve, 300));
 

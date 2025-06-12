@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { TypingAnimation } from './TypingAnimation';
 import ReactMarkdown from 'react-markdown';
@@ -11,16 +11,33 @@ interface ChatBubbleProps {
 }
 
 export function ChatBubble({ message, isTyping = false, onTypingComplete, showAvatar = true }: ChatBubbleProps) {
+  const [imageLoaded, setImageLoaded] = useState(false);
+  const [imageError, setImageError] = useState(false);
+  
+  const avatarUrl = "https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/avatars/Lexi%20micro%20gif.gif";
+  
+  // Preload the image to minimize fallback display time
+  useEffect(() => {
+    const img = new Image();
+    img.onload = () => setImageLoaded(true);
+    img.onerror = () => setImageError(true);
+    img.src = avatarUrl;
+  }, [avatarUrl]);
+
   return (
     <div className="flex items-start gap-3 mb-6">
       {showAvatar && (
         <Avatar className="flex-shrink-0" style={{ width: '100px', height: '100px' }}>
-          <AvatarImage 
-            src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/avatars/Lexi%20micro%20gif.gif" 
-            alt="Lexi AI" 
-            className="object-cover"
-          />
-          <AvatarFallback className="bg-blue-500 text-white text-xl font-medium">
+          {(imageLoaded || imageError) && (
+            <AvatarImage 
+              src={avatarUrl}
+              alt="Lexi AI" 
+              className="object-cover"
+              onLoad={() => setImageLoaded(true)}
+              onError={() => setImageError(true)}
+            />
+          )}
+          <AvatarFallback className="bg-[#ecb22d] text-white text-xl font-medium">
             L
           </AvatarFallback>
         </Avatar>

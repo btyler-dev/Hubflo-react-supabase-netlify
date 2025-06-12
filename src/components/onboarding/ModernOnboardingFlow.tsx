@@ -1435,8 +1435,8 @@ Ready to unlock the power of AI for your business? ✨`;
     );
   }
 
-  // Show loading state while we're determining the current step OR if currentStep is undefined
-  if (isLoading || !currentStep) {
+  // Show loading state while data is being fetched
+  if (isLoading) {
     return (
       <div className="min-h-screen bg-gradient-to-t from-amber-100/30 via-amber-50/20 to-white relative overflow-hidden">
         {/* Background elements */}
@@ -1472,25 +1472,27 @@ Ready to unlock the power of AI for your business? ✨`;
           ></div>
         </div>
 
-        <div className="flex-1 flex flex-col justify-center items-center px-4 relative z-10">
-          <div className="max-w-2xl w-full">
-            <ChatBubble
-              message="Loading your onboarding progress..."
-              isTyping={true}
-              showAvatar={true}
-            />
-
-            <div className="flex justify-center mt-8">
-              <div className="flex space-x-2">
-                <div className="w-2 h-2 bg-[#ecb22d] rounded-full animate-bounce"></div>
-                <div
-                  className="w-2 h-2 bg-[#ecb22d] rounded-full animate-bounce"
-                  style={{ animationDelay: "0.1s" }}
-                ></div>
-                <div
-                  className="w-2 h-2 bg-[#ecb22d] rounded-full animate-bounce"
-                  style={{ animationDelay: "0.2s" }}
-                ></div>
+        <div className="flex-1 flex flex-col justify-center items-center px-4 relative z-10 min-h-screen">
+          <div className="max-w-2xl w-full text-center">
+            <div className="flex justify-center mb-8">
+              <img 
+                src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/hubflo%20agents%20horizontal%20dark.svg" 
+                alt="Hubflo Agents Logo" 
+                className="h-[50px] w-auto" 
+              />
+            </div>
+            
+            <div className="bg-white p-6 rounded-2xl border border-gray-100 max-w-md mx-auto" style={{ boxShadow: "1px 1px 3px rgba(0, 0, 0, 0.08)" }}>
+              <p className="text-gray-800 text-base mb-6">
+                Loading your onboarding progress...
+              </p>
+              
+              <div className="flex justify-center">
+                <div className="flex space-x-2">
+                  <div className="w-2 h-2 bg-[#ecb22d] rounded-full animate-bounce"></div>
+                  <div className="w-2 h-2 bg-[#ecb22d] rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
+                  <div className="w-2 h-2 bg-[#ecb22d] rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+                </div>
               </div>
             </div>
           </div>
