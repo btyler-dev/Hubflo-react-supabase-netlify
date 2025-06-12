@@ -254,6 +254,7 @@ const KnowledgeBase = () => {
                               agentId={agent.id}
                               showAddButton={false}
                               showRefreshButton={false}
+                              showEmptyState={false}
                               onDelete={handleDelete}
                               onEdit={refetch}
                               onRefresh={refetch}

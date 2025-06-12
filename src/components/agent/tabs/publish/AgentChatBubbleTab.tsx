@@ -2,15 +2,16 @@ import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { Copy, ExternalLink, Check, Code, Settings, Eye } from "lucide-react";
+import { Copy, ExternalLink, Check, Code, Settings, Eye, CheckCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { copyToClipboard } from "@/lib/utils";
 import { Database } from "@/integrations/supabase/types";
-
-type Tables<T extends keyof Database['public']['Tables']> = Database['public']['Tables'][T]['Row'];
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+
+type Tables<T extends keyof Database['public']['Tables']> = Database['public']['Tables'][T]['Row'];
 
 interface AgentChatBubbleTabProps {
   agent: Tables<"agents">;
@@ -122,7 +123,7 @@ const AgentChatBubbleTab: React.FC<AgentChatBubbleTabProps> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="h-full bg-white">
       {/* Welcome Message Configuration */}
       <DetailBlock 
         icon={<Settings className="h-5 w-5" />}
@@ -154,103 +155,301 @@ const AgentChatBubbleTab: React.FC<AgentChatBubbleTabProps> = ({
       </DetailBlock>
 
       {/* Embed Code Section */}
-      <DetailBlock 
-        icon={<Code className="h-5 w-5" />}
-        title="Embed Code"
-        iconBgColor="bg-green-100"
-        iconTextColor="text-green-500"
-      >
-        <div className="space-y-4">
-          <div className="flex items-center gap-2">
-            <Badge variant="secondary" className="text-xs">
-              HTML
-            </Badge>
-          </div>
+      <div className="flex-1 p-6 overflow-y-auto">
+        <div className="mb-8">
+          <h3 className="text-lg font-semibold text-gray-900 mb-2">Chat Bubble Code</h3>
+          <p className="text-sm text-gray-600 mb-4">
+            Copy and paste this code into your website to add the chat bubble.
+          </p>
           
-          <div className="relative">
-            <pre className="bg-gray-900 text-gray-100 p-4 rounded-lg overflow-x-auto text-sm font-mono border">
-              <code className="language-html">{generateEmbedCode()}</code>
+                                <div className="relative">
+            <pre className="bg-gray-50 border rounded-lg p-4 text-sm font-mono overflow-x-auto max-h-40">
+              <code>{generateEmbedCode()}</code>
             </pre>
             <Button
-              variant="ghost"
+              onClick={handleCopyEmbedCode}
+              className="absolute top-2 right-2 h-8 w-8 p-0"
+              variant="outline"
               size="sm"
-              onClick={handleCopyEmbedCode}
-              className="absolute top-2 right-2 h-8 w-8 p-0 hover:bg-gray-700"
             >
-              {copied ? (
-                <Check className="h-4 w-4 text-green-400" />
-              ) : (
-                <Copy className="h-4 w-4 text-gray-400" />
-              )}
+              {copied ? <CheckCircle className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}
             </Button>
-          </div>
-
-          {/* Action Buttons */}
-          <div className="flex gap-3">
-            <Button
-              variant="outline"
-              onClick={handleCopyEmbedCode}
-              className={copied ? "bg-green-50 border-green-200" : ""}
-            >
-              {copied ? (
-                <>
-                  <Check className="h-4 w-4 mr-2 text-green-600" />
-                  <span className="text-green-600">Copied!</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="h-4 w-4 mr-2" />
-                  Copy Code
-                </>
-              )}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => window.open(testUrl, "_blank")}
-            >
-              <Eye className="h-4 w-4 mr-2" />
-              Preview
-            </Button>
-          </div>
-
-          {/* Installation Instructions */}
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-            <h4 className="font-medium text-blue-900 mb-3 flex items-center gap-2">
-              <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-              Quick Installation
-            </h4>
-            <ol className="space-y-2 text-sm text-blue-800">
-              <li className="flex items-start gap-2">
-                <span className="bg-blue-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center mt-0.5 font-medium">
-                  1
-                </span>
-                <span>Copy the embed code above</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="bg-blue-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center mt-0.5 font-medium">
-                  2
-                </span>
-                <span>
-                  Paste it before the closing{" "}
-                  <code className="bg-blue-100 px-1 rounded">
-                    &lt;/body&gt;
-                  </code>{" "}
-                  tag in your website
-                </span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="bg-blue-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center mt-0.5 font-medium">
-                  3
-                </span>
-                <span>
-                  The chat bubble will appear automatically in the
-                  bottom-right corner
-                </span>
-              </li>
-            </ol>
           </div>
         </div>
-      </DetailBlock>
+
+        {/* Platform-Specific Instructions */}
+        <div className="mb-8">
+          <h3 className="text-lg font-semibold text-gray-900 mb-2">Platform Instructions</h3>
+          <p className="text-sm text-gray-600 mb-4">
+            Choose your platform below for step-by-step installation instructions.
+          </p>
+
+          <Accordion type="single" collapsible className="w-full space-y-2">
+            {/* WordPress */}
+            <AccordionItem value="wordpress" className="border rounded-lg">
+              <AccordionTrigger className="px-4 py-3 hover:no-underline">
+                <div className="flex items-center space-x-3">
+                  <div className="w-6 h-6 bg-blue-600 rounded flex items-center justify-center">
+                    <span className="text-white text-xs font-bold">W</span>
+                  </div>
+                  <span className="font-medium">WordPress</span>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent className="px-4 pb-4">
+                <div className="space-y-4 text-sm">
+                  <div>
+                    <h4 className="font-semibold mb-2">Method 1: Using a Plugin (Recommended)</h4>
+                    <ol className="list-decimal list-inside space-y-1 text-gray-700">
+                      <li>Install the "Insert Headers and Footers" plugin</li>
+                      <li>Go to Settings → Insert Headers and Footers</li>
+                      <li>Paste the code in the "Scripts in Footer" section</li>
+                      <li>Click "Save"</li>
+                    </ol>
+                  </div>
+                  
+                  <div>
+                    <h4 className="font-semibold mb-2">Method 2: Theme Files</h4>
+                    <ol className="list-decimal list-inside space-y-1 text-gray-700">
+                      <li>Go to Appearance → Theme Editor</li>
+                      <li>Select "Theme Footer (footer.php)"</li>
+                      <li>Paste the code before the closing &lt;/body&gt; tag</li>
+                      <li>Click "Update File"</li>
+                    </ol>
+                  </div>
+                  
+                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
+                    <p className="text-amber-800 text-xs">
+                      <strong>Note:</strong> Method 1 is recommended as theme updates won't remove your code.
+                    </p>
+                  </div>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+
+            {/* Squarespace */}
+            <AccordionItem value="squarespace" className="border rounded-lg">
+              <AccordionTrigger className="px-4 py-3 hover:no-underline">
+                <div className="flex items-center space-x-3">
+                  <div className="w-6 h-6 bg-black rounded flex items-center justify-center">
+                    <span className="text-white text-xs font-bold">S</span>
+                  </div>
+                  <span className="font-medium">Squarespace</span>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent className="px-4 pb-4">
+                <div className="space-y-4 text-sm">
+                  <div>
+                    <h4 className="font-semibold mb-2">Method 1: Code Injection (Site-wide)</h4>
+                    <ol className="list-decimal list-inside space-y-1 text-gray-700">
+                      <li>Go to Settings → Advanced → Code Injection</li>
+                      <li>Paste the code in the "Footer" section</li>
+                      <li>Click "Save"</li>
+                    </ol>
+                  </div>
+                  
+                  <div>
+                    <h4 className="font-semibold mb-2">Method 2: Code Block (Specific Pages)</h4>
+                    <ol className="list-decimal list-inside space-y-1 text-gray-700">
+                      <li>Edit the page where you want the chat</li>
+                      <li>Click the "+" icon to add a block</li>
+                      <li>Select "Code" from the block menu</li>
+                      <li>Paste the code and click "Apply"</li>
+                    </ol>
+                  </div>
+                  
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                    <p className="text-blue-800 text-xs">
+                      <strong>Tip:</strong> Use Method 1 to show the chat on all pages, or Method 2 for specific pages only.
+                    </p>
+                  </div>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+
+            {/* Wix */}
+            <AccordionItem value="wix" className="border rounded-lg">
+              <AccordionTrigger className="px-4 py-3 hover:no-underline">
+                <div className="flex items-center space-x-3">
+                  <div className="w-6 h-6 bg-purple-600 rounded flex items-center justify-center">
+                    <span className="text-white text-xs font-bold">W</span>
+                  </div>
+                  <span className="font-medium">Wix</span>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent className="px-4 pb-4">
+                <div className="space-y-4 text-sm">
+                  <div>
+                    <h4 className="font-semibold mb-2">Using Wix Editor</h4>
+                    <ol className="list-decimal list-inside space-y-1 text-gray-700">
+                      <li>Go to Settings → Custom Code in your Wix Editor</li>
+                      <li>Click "+ Add Custom Code"</li>
+                      <li>Paste the code in the code box</li>
+                      <li>Choose "Body - end" for code placement</li>
+                      <li>Select "All pages" or specific pages</li>
+                      <li>Click "Apply"</li>
+                    </ol>
+                  </div>
+                  
+                  <div>
+                    <h4 className="font-semibold mb-2">Alternative: HTML Embed</h4>
+                    <ol className="list-decimal list-inside space-y-1 text-gray-700">
+                      <li>Click "Add" → "Embed" → "HTML iframe"</li>
+                      <li>Click "Enter Code"</li>
+                      <li>Paste the code and click "Update"</li>
+                      <li>Position the invisible iframe anywhere on your page</li>
+                    </ol>
+                  </div>
+                  
+                  <div className="bg-purple-50 border border-purple-200 rounded-lg p-3">
+                    <p className="text-purple-800 text-xs">
+                      <strong>Note:</strong> The first method is recommended for site-wide chat functionality.
+                    </p>
+                  </div>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+
+            {/* Google Tag Manager */}
+            <AccordionItem value="gtm" className="border rounded-lg">
+              <AccordionTrigger className="px-4 py-3 hover:no-underline">
+                <div className="flex items-center space-x-3">
+                  <div className="w-6 h-6 bg-green-600 rounded flex items-center justify-center">
+                    <span className="text-white text-xs font-bold">G</span>
+                  </div>
+                  <span className="font-medium">Google Tag Manager</span>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent className="px-4 pb-4">
+                <div className="space-y-4 text-sm">
+                  <div>
+                    <h4 className="font-semibold mb-2">Setup Instructions</h4>
+                    <ol className="list-decimal list-inside space-y-1 text-gray-700">
+                      <li>Log in to your Google Tag Manager account</li>
+                      <li>Select your website container</li>
+                      <li>Click "Tags" → "New"</li>
+                      <li>Choose "Custom HTML" as tag type</li>
+                      <li>Paste the code in the HTML field</li>
+                      <li>Set trigger to "All Pages" (or create a custom trigger)</li>
+                      <li>Save and publish the container</li>
+                    </ol>
+                  </div>
+                  
+                  <div>
+                    <h4 className="font-semibold mb-2">Advanced: Page-Specific Loading</h4>
+                    <ol className="list-decimal list-inside space-y-1 text-gray-700">
+                      <li>Create a new trigger</li>
+                      <li>Choose "Page View" trigger type</li>
+                      <li>Set conditions (e.g., Page URL contains "contact")</li>
+                      <li>Apply this trigger to your chat tag</li>
+                    </ol>
+                  </div>
+                  
+                  <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+                    <p className="text-green-800 text-xs">
+                      <strong>Benefit:</strong> GTM allows easy management and conditional loading of your chat widget.
+                    </p>
+                  </div>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+
+            {/* Custom HTML/Website */}
+            <AccordionItem value="custom" className="border rounded-lg">
+              <AccordionTrigger className="px-4 py-3 hover:no-underline">
+                <div className="flex items-center space-x-3">
+                  <div className="w-6 h-6 bg-gray-600 rounded flex items-center justify-center">
+                    <span className="text-white text-xs font-bold">&lt;/&gt;</span>
+                  </div>
+                  <span className="font-medium">Custom HTML Website</span>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent className="px-4 pb-4">
+                <div className="space-y-4 text-sm">
+                  <div>
+                    <h4 className="font-semibold mb-2">Direct HTML Implementation</h4>
+                    <ol className="list-decimal list-inside space-y-1 text-gray-700">
+                      <li>Open your HTML file(s) in a text editor</li>
+                      <li>Locate the closing &lt;/body&gt; tag</li>
+                      <li>Paste the code just before the &lt;/body&gt; tag</li>
+                      <li>Save the file(s)</li>
+                      <li>Upload to your web server</li>
+                    </ol>
+                  </div>
+                  
+                  <div>
+                    <h4 className="font-semibold mb-2">Template/Include Method</h4>
+                    <ol className="list-decimal list-inside space-y-1 text-gray-700">
+                      <li>Create a new file (e.g., chat-widget.html)</li>
+                      <li>Add the code to this file</li>
+                      <li>Include it in your template footer</li>
+                      <li>Example: &lt;?php include 'chat-widget.html'; ?&gt;</li>
+                    </ol>
+                  </div>
+                  
+                  <div className="bg-gray-50 border border-gray-200 rounded-lg p-3">
+                    <p className="text-gray-800 text-xs">
+                      <strong>Best Practice:</strong> Place the code just before &lt;/body&gt; for optimal page load performance.
+                    </p>
+                  </div>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+
+            {/* Shopify */}
+            <AccordionItem value="shopify" className="border rounded-lg">
+              <AccordionTrigger className="px-4 py-3 hover:no-underline">
+                <div className="flex items-center space-x-3">
+                  <div className="w-6 h-6 bg-green-500 rounded flex items-center justify-center">
+                    <span className="text-white text-xs font-bold">S</span>
+                  </div>
+                  <span className="font-medium">Shopify</span>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent className="px-4 pb-4">
+                <div className="space-y-4 text-sm">
+                  <div>
+                    <h4 className="font-semibold mb-2">Theme File Method</h4>
+                    <ol className="list-decimal list-inside space-y-1 text-gray-700">
+                      <li>Go to Online Store → Themes</li>
+                      <li>Click "Actions" → "Edit code"</li>
+                      <li>Open "theme.liquid" file</li>
+                      <li>Paste the code before the closing &lt;/body&gt; tag</li>
+                      <li>Click "Save"</li>
+                    </ol>
+                  </div>
+                  
+                  <div>
+                    <h4 className="font-semibold mb-2">App/Script Tag Method</h4>
+                    <ol className="list-decimal list-inside space-y-1 text-gray-700">
+                      <li>Go to Settings → Checkout</li>
+                      <li>Scroll to "Order status page" scripts</li>
+                      <li>Paste code for post-purchase chat</li>
+                      <li>Or use Settings → Web Pixels for site-wide</li>
+                    </ol>
+                  </div>
+                  
+                  <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+                    <p className="text-green-800 text-xs">
+                      <strong>Tip:</strong> Consider customer support during checkout vs. browsing phases.
+                    </p>
+                  </div>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
+        </div>
+
+        {/* General Tips Section */}
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+          <h4 className="font-semibold text-blue-900 mb-2">💡 General Tips</h4>
+          <ul className="space-y-1 text-sm text-blue-800">
+            <li>• Test the chat widget on both desktop and mobile devices</li>
+            <li>• Clear your browser cache if changes don't appear immediately</li>
+            <li>• The chat bubble will appear in the bottom-right corner by default</li>
+            <li>• Contact your web developer if you're unsure about code placement</li>
+          </ul>
+        </div>
+      </div>
     </div>
   );
 };
