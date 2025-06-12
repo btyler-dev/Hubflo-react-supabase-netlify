@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useAuth } from "@/contexts/AuthContext";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   BookOpen,
@@ -34,7 +34,7 @@ import {
   SidebarMenuSubItem,
   SidebarMenuSubButton,
 } from "@/components/ui/sidebar";
-import { useAuth } from "@/contexts/AuthContext";
+import { useState } from "react";
 
 // Main navigation items
 const navItems = [
@@ -70,9 +70,9 @@ const superAdminSecondaryItems = [
 ];
 
 const AppSidebar = () => {
+  const { user, organization, signOut, isAdmin } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, organization, signOut, isAdmin } = useAuth();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [logoError, setLogoError] = useState(false);
 
