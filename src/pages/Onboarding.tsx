@@ -87,7 +87,6 @@ const Onboarding = () => {
 
   // Prepare loading messages for initial page load
   const [loadingMessages] = useState([
-    "Welcome to Hubflo Agents ☺️",
     "Ready to hire your first AI employees?",
     "Preparing your AI workspace..."
   ]);
