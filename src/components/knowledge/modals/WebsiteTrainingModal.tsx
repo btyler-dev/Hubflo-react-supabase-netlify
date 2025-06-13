@@ -77,7 +77,8 @@ const stageMessages: Record<
   PROCESSING: { message: "🧠 Preparing for AI search...", progress: 75 },
   FINALIZING: { message: "✅ Finalizing...", progress: 90 },
   COMPLETED: {
-    message: "✅ Website content added! Your agents can now answer questions about your business.",
+    message:
+      "✅ Website content added! Your agents can now answer questions about your business.",
     progress: 100,
   },
 };
@@ -113,9 +114,11 @@ const WebsiteTrainingModal = ({
   useEffect(() => {
     if (organization) {
       // Get website from organization.website field or contact_info.website
-      const contactInfo = organization.contact_info as { website?: string } | null;
+      const contactInfo = organization.contact_info as {
+        website?: string;
+      } | null;
       const websiteUrl = organization.website || contactInfo?.website || "";
-      
+
       if (websiteUrl) {
         form.setValue("url", websiteUrl);
       }
@@ -185,13 +188,13 @@ const WebsiteTrainingModal = ({
       console.log("Crawl response:", result);
 
       setCrawlStage("PROCESSING");
-      
+
       // Simulate processing time
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+
       setCrawlStage("FINALIZING");
-      await new Promise(resolve => setTimeout(resolve, 500));
-      
+      await new Promise((resolve) => setTimeout(resolve, 500));
+
       setCrawlStage("COMPLETED");
 
       // Wait a bit to show the completion message
@@ -203,11 +206,11 @@ const WebsiteTrainingModal = ({
           onOpenChange(false);
         }
       }, 2000);
-
     } catch (error: any) {
       console.error("Crawl processing failed:", error);
       setCrawlError(
-        error.message || "Failed to process website. Please try again."
+        error.message ||
+          "An unknown error occurred. Please try again or contact support.",
       );
       setCrawlStage(null);
       setIsCrawling(false);
@@ -226,7 +229,8 @@ const WebsiteTrainingModal = ({
       // Create the knowledge item first
       const result = await createItem({
         title: `${organization.name}'s Website`,
-        description: "You can use our website to answer user's questions about our business",
+        description:
+          "You can use our website to answer user's questions about our business",
         type: "link",
         url: values.url,
         agent_id: null, // Organization level by default
@@ -237,10 +241,11 @@ const WebsiteTrainingModal = ({
           id: result.id,
           url: values.url,
           title: `${organization.name}'s Website`,
-          description: "You can use our website to answer user's questions about our business",
+          description:
+            "You can use our website to answer user's questions about our business",
           pages: values.pages,
         };
-        
+
         setSavedItemData(itemData);
         await processLinkForAI(itemData);
       } else {
@@ -248,7 +253,10 @@ const WebsiteTrainingModal = ({
       }
     } catch (error: any) {
       console.error("Submit error:", error);
-      setFormError(error.message || "Failed to save website. Please try again.");
+      setFormError(
+        error.message ||
+          "An unknown error occurred. Please try again or contact support.",
+      );
     }
   };
 
@@ -394,7 +402,9 @@ const WebsiteTrainingModal = ({
                 disabled={isLoading || isCrawling}
                 className="w-full bg-brand-yellow hover:bg-yellow-400 text-white"
               >
-                {isLoading || isCrawling ? "Training in progress..." : "🚀 Launch website training"}
+                {isLoading || isCrawling
+                  ? "Training in progress..."
+                  : "🚀 Launch website training"}
               </Button>
             </div>
           </form>
@@ -404,4 +414,4 @@ const WebsiteTrainingModal = ({
   );
 };
 
-export default WebsiteTrainingModal; 
+export default WebsiteTrainingModal;

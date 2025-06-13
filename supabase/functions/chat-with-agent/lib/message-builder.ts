@@ -6,10 +6,8 @@ import {
   AgentChatUser,
   Behavior,
   FormField,
-  WebSearchSettings,
   AgentLink,
 } from "./types.ts";
-import * as logger from "./logger.ts";
 import { formatUserInformation } from "./user-formatter.ts";
 import { isWebSearchEnabled } from "./openai-service.ts";
 import { getSystemPrompts } from "./system-prompts.ts";
@@ -17,7 +15,7 @@ import { getSystemPrompts } from "./system-prompts.ts";
 // Scheduling types for backend
 interface SchedulingSkillConfig {
   enabled: boolean;
-  booking_type: 'Calendly' | 'Manual';
+  booking_type: "Calendly" | "Manual";
   scheduling_link?: string;
   instructions?: string;
 }
@@ -25,47 +23,60 @@ interface SchedulingSkillConfig {
 // Helper function to safely parse skills_scheduling from Json
 function parseSchedulingConfig(jsonData: any): SchedulingSkillConfig | null {
   if (!jsonData) return null;
-  
+
   let parsedData = jsonData;
-  
+
   // If it's a string, try to parse it as JSON
-  if (typeof jsonData === 'string') {
+  if (typeof jsonData === "string") {
     try {
       parsedData = JSON.parse(jsonData);
     } catch (error) {
-      console.error('Failed to parse scheduling config JSON:', error);
+      console.error("Failed to parse scheduling config JSON:", error);
       return null;
     }
   }
-  
+
   // Validate required fields
-  if (typeof parsedData !== 'object' || 
-      typeof parsedData.enabled !== 'boolean' ||
-      (parsedData.booking_type !== 'Calendly' && parsedData.booking_type !== 'Manual')) {
+  if (
+    typeof parsedData !== "object" ||
+    typeof parsedData.enabled !== "boolean" ||
+    (parsedData.booking_type !== "Calendly" &&
+      parsedData.booking_type !== "Manual")
+  ) {
     return null;
   }
-  
+
   // Validate optional fields if present
-  if (parsedData.scheduling_link !== undefined && typeof parsedData.scheduling_link !== 'string') {
+  if (
+    parsedData.scheduling_link !== undefined &&
+    typeof parsedData.scheduling_link !== "string"
+  ) {
     return null;
   }
-  
-  if (parsedData.instructions !== undefined && typeof parsedData.instructions !== 'string') {
+
+  if (
+    parsedData.instructions !== undefined &&
+    typeof parsedData.instructions !== "string"
+  ) {
     return null;
   }
-  
+
   // Validate that Calendly booking type has a scheduling link if enabled
-  if (parsedData.enabled && 
-      parsedData.booking_type === 'Calendly' && 
-      (!parsedData.scheduling_link || parsedData.scheduling_link.trim() === '')) {
-    console.warn('Calendly booking type is enabled but scheduling_link is missing or empty');
+  if (
+    parsedData.enabled &&
+    parsedData.booking_type === "Calendly" &&
+    (!parsedData.scheduling_link || parsedData.scheduling_link.trim() === "")
+  ) {
+    console.warn(
+      "Calendly booking type is enabled but scheduling_link is missing or empty",
+    );
   }
-  
+
   return {
     enabled: parsedData.enabled,
     booking_type: parsedData.booking_type,
     scheduling_link: parsedData.scheduling_link || undefined,
-    instructions: parsedData.instructions || undefined
+    instructions: parsedData.instructions || undefined,
   };
 }
 
@@ -80,7 +91,7 @@ export async function buildOpenAIInput(
   behaviors: Behavior[],
   lastUserMessage: { content: string },
   messages: { type: string; content: string }[],
-  isPublic: boolean = false
+  _isPublic: boolean = false,
 ): Promise<Array<Record<string, unknown>>> {
   const input: Array<Record<string, unknown>> = [];
 
@@ -92,7 +103,8 @@ export async function buildOpenAIInput(
     console.error("Failed to fetch system prompts, using fallback:", error);
     // Use fallback hardcoded system prompts
     systemPrompts = {
-      default_system_prompt: "You are a helpful AI assistant. Follow all instructions carefully and provide accurate, helpful responses.",
+      default_system_prompt:
+        "You are a helpful AI assistant. Follow all instructions carefully and provide accurate, helpful responses.",
       form_field_instructions: `IMPORTANT INSTRUCTIONS FOR INFORMATION COLLECTION:
 
 1. Ask for ONE FIELD AT A TIME in a natural, conversational way
@@ -126,7 +138,8 @@ Keep short (1-5 words) from user's perspective
 Do NOT feel obligated to add follow-up suggestions to every response - only use them when offering specific options or choices.
 
 Apply these formatting naturally without explaining the formats.`,
-
+      conversation_closing_instructions:
+        "When the conversation has reached its natural conclusion, add the text '<b>Submit & Close</b>' at the end of your message. This will display a button for the user to close the conversation. Do not add follow-up suggestions in the same message where you include this closing button.",
     };
   }
 
@@ -167,8 +180,10 @@ Apply these formatting naturally without explaining the formats.`,
   // 3.2. BEHAVIORS (System) - Only if they exist and are active
   if (behaviors && behaviors.length > 0) {
     // Filter to only include active behaviors
-    const activeBehaviors = behaviors.filter(behavior => behavior.is_active !== false);
-    
+    const activeBehaviors = behaviors.filter(
+      (behavior) => behavior.is_active !== false,
+    );
+
     if (activeBehaviors.length > 0) {
       input.push({
         type: "message",
@@ -178,7 +193,7 @@ Apply these formatting naturally without explaining the formats.`,
           activeBehaviors
             .map(
               (behavior, index) =>
-                `--- Behavior ${index + 1}: ${behavior.title} ---\n${behavior.description}${behavior.comment ? `\n(Note: ${behavior.comment})` : ''}`
+                `--- Behavior ${index + 1}: ${behavior.title} ---\n${behavior.description}${behavior.comment ? `\n(Note: ${behavior.comment})` : ""}`,
             )
             .join("\n\n"),
       });
@@ -197,8 +212,10 @@ Apply these formatting naturally without explaining the formats.`,
       if (org.email) contacts.push(org.email);
       orgContextParts.push(`Contact information: ${contacts.join(", ")}`);
     }
-    if (org.business_overview) orgContextParts.push(`Business overview: ${org.business_overview}`);
-    if (org.services_overview) orgContextParts.push(`Services provided: ${org.services_overview}`);
+    if (org.business_overview)
+      orgContextParts.push(`Business overview: ${org.business_overview}`);
+    if (org.services_overview)
+      orgContextParts.push(`Services provided: ${org.services_overview}`);
 
     if (orgContextParts.length > 0) {
       input.push({
@@ -211,26 +228,27 @@ Apply these formatting naturally without explaining the formats.`,
 
   // 5. FORM FIELDS (Developer) - Only if they exist
   if (formFields.length > 0) {
-    // 5a. FORM FIELDS DATA (Developer)
+    // 5a. FORM FIELD INSTRUCTIONS (Developer)
+    input.push({
+      type: "message",
+      role: "developer",
+      content:
+        systemPrompts.form_field_instructions ||
+        "IMPORTANT INSTRUCTIONS FOR INFORMATION COLLECTION:\n\n1. Ask for ONE FIELD AT A TIME in a natural, conversational way\n2. Never ask multiple questions at once\n3. Wait for the user to respond to each question before asking the next one\n4. Double-check answers and ask follow-up questions if responses are vague\n5. Build on the user's previous answers to make the conversation feel natural\n6. Keep the tone friendly and avoid overwhelming the user\n7. Make sure to collect ALL REQUIRED form fields - do not end the conversation until all required fields have been collected\n8. Pay attention to any specific instructions within each field description that tell you when or if to ask certain questions\n9. If a field is marked as optional and the context suggests it isn't relevant, you may skip it",
+    });
+
+    // 5b. FORM FIELDS DATA (Developer)
     input.push({
       type: "message",
       role: "developer",
       content: `FORM FIELDS TO COLLECT:\n${formFields
         .map(
           (field, index) =>
-            `${index + 1}. ${field.title}${field.is_required ? " (REQUIRED)" : " (Optional)"}: ${field.field_key || field.id}${field.instructions ? `\n   Instructions: ${field.instructions}` : ""}`
+            `${index + 1}. ${field.title}${field.is_required ? " (REQUIRED)" : " (Optional)"}: ${field.field_key || field.id}${field.instructions ? `\n   Instructions: ${field.instructions}` : ""}`,
         )
         .join(
-          "\n"
+          "\n",
         )}\n\nIMPORTANT: Collect all REQUIRED fields before ending the conversation.`,
-    });
-
-    // 5b. FORM FIELD INSTRUCTIONS (Developer)
-    input.push({
-      type: "message",
-      role: "developer",
-      content: systemPrompts.form_field_instructions || 
-        "IMPORTANT INSTRUCTIONS FOR INFORMATION COLLECTION:\n\n1. Ask for ONE FIELD AT A TIME in a natural, conversational way\n2. Never ask multiple questions at once\n3. Wait for the user to respond to each question before asking the next one\n4. Double-check answers and ask follow-up questions if responses are vague\n5. Build on the user's previous answers to make the conversation feel natural\n6. Keep the tone friendly and avoid overwhelming the user\n7. Make sure to collect ALL REQUIRED form fields - do not end the conversation until all required fields have been collected\n8. Pay attention to any specific instructions within each field description that tell you when or if to ask certain questions\n9. If a field is marked as optional and the context suggests it isn't relevant, you may skip it",
     });
   }
 
@@ -238,7 +256,8 @@ Apply these formatting naturally without explaining the formats.`,
   input.push({
     type: "message",
     role: "developer",
-    content: systemPrompts.formatting_instructions || 
+    content:
+      systemPrompts.formatting_instructions ||
       `FORMAT YOUR ANSWERS AS FOLLOWS
 Text Structure:
 
@@ -269,14 +288,17 @@ Apply these formatting naturally without explaining the formats.`,
   if (agent.organization_id) {
     try {
       const { getAvailableVectorStores } = await import("./vector-service.ts");
-      const vectorStoreIds = await getAvailableVectorStores(agent.id, agent.organization_id);
+      const vectorStoreIds = await getAvailableVectorStores(
+        agent.id,
+        agent.organization_id,
+      );
       hasVectorStores = vectorStoreIds && vectorStoreIds.length > 0;
     } catch (error) {
       console.warn("Could not check vector stores:", error);
       hasVectorStores = false;
     }
   }
-  
+
   if (hasVectorStores && systemPrompts.knowledge_base_instructions) {
     input.push({
       type: "message",
@@ -288,7 +310,7 @@ Apply these formatting naturally without explaining the formats.`,
   // COMMENTED OUT - Section 5: TONE & LENGTH & RESTRICTIONS (Developer)
   // const toneOfVoice = agent.tone_of_voice;
   // const responseLength = agent.response_length;
-  // 
+  //
   // input.push({
   //   type: "message",
   //   role: "developer",
@@ -302,18 +324,22 @@ Apply these formatting naturally without explaining the formats.`,
   let schedulingInstruction = "";
 
   if (!schedulingEnabled) {
-    schedulingInstruction = "SCHEDULING CAPABILITY: You do not have the ability to book a call or event for the user.";
+    schedulingInstruction =
+      "SCHEDULING CAPABILITY: You do not have the ability to book a call or event for the user.";
   } else if (schedulingConfig && schedulingConfig.booking_type === "Calendly") {
     if (schedulingConfig.scheduling_link) {
-      schedulingInstruction = "SCHEDULING CAPABILITY: If the user wants to schedule a call or appointment, you can give them access to our calendar, just include <calendly>Button text here</calendly>.";
+      schedulingInstruction =
+        "SCHEDULING CAPABILITY: If the user wants to schedule a call or appointment, you can give them access to our calendar, just include <calendly>Button text here</calendly>.";
       if (schedulingConfig.instructions) {
         schedulingInstruction += `\n\nImportant instructions: ${schedulingConfig.instructions}`;
       }
     } else {
-      schedulingInstruction = "SCHEDULING CAPABILITY: Scheduling is enabled but not properly configured. Please contact the administrator.";
+      schedulingInstruction =
+        "SCHEDULING CAPABILITY: Scheduling is enabled but not properly configured. Please contact the administrator.";
     }
   } else if (schedulingConfig && schedulingConfig.booking_type === "Manual") {
-    schedulingInstruction = "SCHEDULING CAPABILITY: You can manually assist users to book an appointment or call, simply collect their availabilities, make sure to get a few slots.";
+    schedulingInstruction =
+      "SCHEDULING CAPABILITY: You can manually assist users to book an appointment or call, simply collect their availabilities, make sure to get a few slots.";
     if (schedulingConfig.instructions) {
       schedulingInstruction += `\n\nImportant instructions: ${schedulingConfig.instructions}`;
     }
@@ -341,7 +367,7 @@ Apply these formatting naturally without explaining the formats.`,
     agent.organization?.website || agent.organizations?.website || undefined;
   const webSearchInstructions = generateWebSearchInstructions(
     agent,
-    organizationWebsite
+    organizationWebsite,
   );
 
   if (webSearchInstructions) {
@@ -352,7 +378,30 @@ Apply these formatting naturally without explaining the formats.`,
     });
   }
 
-  // 11. DEFAULT SYSTEM PROMPT (Developer) - Sandwich technique end
+  // 11. BEHAVIORS (System) - Only if they exist and are active
+  if (behaviors && behaviors.length > 0) {
+    // Filter to only include active behaviors
+    const activeBehaviors = behaviors.filter(
+      (behavior) => behavior.is_active !== false,
+    );
+
+    if (activeBehaviors.length > 0) {
+      input.push({
+        type: "message",
+        role: "system",
+        content:
+          "BEHAVIORS:\n" +
+          activeBehaviors
+            .map(
+              (behavior, index) =>
+                `--- Behavior ${index + 1}: ${behavior.title} ---\n${behavior.description}${behavior.comment ? `\n(Note: ${behavior.comment})` : ""}`,
+            )
+            .join("\n\n"),
+      });
+    }
+  }
+
+  // 12. DEFAULT SYSTEM PROMPT (Developer) - Sandwich technique end
   if (systemPrompts.default_system_prompt) {
     input.push({
       type: "message",
@@ -371,7 +420,7 @@ Apply these formatting naturally without explaining the formats.`,
 export function buildLegacySystemMessage(
   agent: Agent,
   agentChatUser: AgentChatUser | null,
-  behaviors: Behavior[]
+  behaviors: Behavior[],
 ): string {
   let systemMessage = "You are a helpful assistant.";
 
@@ -441,7 +490,7 @@ export function buildLegacySystemMessage(
     agent.organization?.website || agent.organizations?.website || undefined;
   const webSearchInstructions = generateWebSearchInstructions(
     agent,
-    organizationWebsite
+    organizationWebsite,
   );
 
   if (webSearchInstructions) {
@@ -513,8 +562,10 @@ export function buildLegacySystemMessage(
   // Add behaviors if available
   if (behaviors && behaviors.length > 0) {
     // Filter to only include active behaviors
-    const activeBehaviors = behaviors.filter(behavior => behavior.is_active !== false);
-    
+    const activeBehaviors = behaviors.filter(
+      (behavior) => behavior.is_active !== false,
+    );
+
     if (activeBehaviors.length > 0) {
       systemMessage += "\n\nHere are some behaviors you should follow:\n";
       activeBehaviors.forEach((behavior, index) => {
@@ -550,7 +601,7 @@ export function buildLegacySystemMessage(
  */
 export function generateWebSearchInstructions(
   agent: Agent,
-  organizationWebsite: string | undefined
+  organizationWebsite: string | undefined,
 ): string {
   if (!isWebSearchEnabled(agent.allow_web_search)) {
     return "";
@@ -559,37 +610,47 @@ export function generateWebSearchInstructions(
   const instructions: string[] = ["Web Search Instructions:"];
   const webSearchSettings =
     typeof agent.allow_web_search === "string"
-      ? { 
-          google_search: true, 
-          company_website: false, 
-          links: [], 
+      ? {
+          google_search: true,
+          company_website: false,
+          links: [],
           selected_links: [],
-          web_search_instructions: undefined 
+          web_search_instructions: undefined,
         }
       : (agent.allow_web_search as any); // Use any to handle potential missing properties
 
   // Google search logic
   if (webSearchSettings.google_search) {
-    instructions.push("you can browse the internet to answer the user's query if necessary");
+    instructions.push(
+      "you can browse the internet to answer the user's query if necessary",
+    );
   } else {
-    instructions.push("You should never browse the entire internet, only browse the websites provided if provided and if necessary.");
+    instructions.push(
+      "You should never browse the entire internet, only browse the websites provided if provided and if necessary.",
+    );
   }
 
   // Company website
   if (webSearchSettings.company_website) {
     if (organizationWebsite) {
-      instructions.push(`You can browse our company website to answer the user's query: ${organizationWebsite}`);
+      instructions.push(
+        `You can browse our company website to answer the user's query: ${organizationWebsite}`,
+      );
     } else {
       instructions.push(
-        "The company website URL is not configured, so skip company-site browsing."
+        "The company website URL is not configured, so skip company-site browsing.",
       );
     }
   }
 
   // Links in new format
   if (webSearchSettings.links && webSearchSettings.links.length > 0) {
-    const linksList = webSearchSettings.links.map((link: AgentLink) => link.url).join(", ");
-    instructions.push(`You can browse these websites to answer the user's query: ${linksList}`);
+    const linksList = webSearchSettings.links
+      .map((link: AgentLink) => link.url)
+      .join(", ");
+    instructions.push(
+      `You can browse these websites to answer the user's query: ${linksList}`,
+    );
 
     // Add detailed link information
     instructions.push("\nDetailed website information:");
@@ -613,8 +674,10 @@ export function generateWebSearchInstructions(
     webSearchSettings.selected_links.length > 0
   ) {
     const linksList = webSearchSettings.selected_links.join(", ");
-    instructions.push(`You can browse these websites to answer the user's query: ${linksList}`);
-    
+    instructions.push(
+      `You can browse these websites to answer the user's query: ${linksList}`,
+    );
+
     instructions.push("\nAdditional websites you can access:");
     webSearchSettings.selected_links.forEach((url: string, index: number) => {
       instructions.push(`${index + 1}. ${url}`);
@@ -623,7 +686,9 @@ export function generateWebSearchInstructions(
 
   // Custom web search instructions
   if (webSearchSettings.web_search_instructions) {
-    instructions.push(`Important instructions on how to use web search tool: ${webSearchSettings.web_search_instructions}`);
+    instructions.push(
+      `Important instructions on how to use web search tool: ${webSearchSettings.web_search_instructions}`,
+    );
   }
 
   return instructions.join("\n\n");

@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { FirecrawlService } from "@/utils/FirecrawlService";
 import { Button } from "@/components/ui/button";
@@ -12,7 +11,10 @@ interface WebsiteCrawlerProps {
   onContentExtracted: (content: string) => void;
 }
 
-const WebsiteCrawler = ({ websiteUrl, onContentExtracted }: WebsiteCrawlerProps) => {
+const WebsiteCrawler = ({
+  websiteUrl,
+  onContentExtracted,
+}: WebsiteCrawlerProps) => {
   const [isLoading, setIsLoading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -35,34 +37,44 @@ const WebsiteCrawler = ({ websiteUrl, onContentExtracted }: WebsiteCrawlerProps)
     try {
       // Log the extraction attempt
       console.log(`Attempting to extract content from: ${websiteUrl}`);
-      
+
       const result = await FirecrawlService.crawlWebsite(websiteUrl);
       setProgress(90);
-      
+
       if (result.success && result.data) {
         // Extract markdown content from all crawled pages
         const allContent = result.data.data
-          ?.filter(item => item.markdown)
-          .map(item => item.markdown)
+          ?.filter((item) => item.markdown)
+          .map((item) => item.markdown)
           .join("\n\n---\n\n");
-        
+
         if (allContent) {
-          console.log("Content extracted successfully, length:", allContent.length);
+          console.log(
+            "Content extracted successfully, length:",
+            allContent.length,
+          );
           onContentExtracted(allContent);
           toast({
             title: "Content Extracted",
-            description: "Website content has been successfully extracted and added to the content field.",
+            description:
+              "Website content has been successfully extracted and added to the content field.",
           });
         } else {
           console.warn("No content was found in the crawl results");
-          setError("The crawl completed successfully, but no content was found.");
+          setError(
+            "The crawl completed successfully, but no content was found.",
+          );
           toast({
             title: "No Content Found",
-            description: "The crawl completed successfully, but no content was found.",
+            description:
+              "The crawl completed successfully, but no content was found.",
           });
         }
       } else {
-        const errorMsg = result.error || "Failed to crawl website. Please try again.";
+        // Always show a user-friendly error message
+        const errorMsg =
+          result.error ||
+          "An unknown error occurred. Please try again or contact support.";
         console.error("Crawl failed:", errorMsg);
         setError(errorMsg);
         toast({
@@ -72,7 +84,10 @@ const WebsiteCrawler = ({ websiteUrl, onContentExtracted }: WebsiteCrawlerProps)
         });
       }
     } catch (error) {
-      const errorMsg = error instanceof Error ? error.message : "An unexpected error occurred. Please try again.";
+      const errorMsg =
+        error instanceof Error
+          ? error.message
+          : "An unexpected error occurred. Please try again.";
       console.error("Unexpected error during crawl:", error);
       setError(errorMsg);
       toast({
@@ -95,7 +110,7 @@ const WebsiteCrawler = ({ websiteUrl, onContentExtracted }: WebsiteCrawlerProps)
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
-      
+
       <Button
         onClick={handleCrawl}
         disabled={isLoading || !websiteUrl}
@@ -113,7 +128,7 @@ const WebsiteCrawler = ({ websiteUrl, onContentExtracted }: WebsiteCrawlerProps)
           </span>
         )}
       </Button>
-      
+
       {isLoading && <Progress value={progress} />}
     </div>
   );
