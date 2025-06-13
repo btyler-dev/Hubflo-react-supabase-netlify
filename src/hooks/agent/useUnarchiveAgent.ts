@@ -5,6 +5,7 @@ import { unarchiveAgent } from "@/services/templateService";
 
 export const useUnarchiveAgent = () => {
   const [isUnarchiving, setIsUnarchiving] = useState(false);
+  const [planLimitModalOpen, setPlanLimitModalOpen] = useState(false);
   const { organization } = useAuth();
   const { toast } = useToast();
 
@@ -24,6 +25,11 @@ export const useUnarchiveAgent = () => {
     try {
       const { error } = await unarchiveAgent(agentId, organization.id);
       
+      if (error === "plan_limit_reached") {
+        setPlanLimitModalOpen(true);
+        return "plan_limit_reached";
+      }
+
       if (error) {
         throw error;
       }
@@ -47,5 +53,5 @@ export const useUnarchiveAgent = () => {
     }
   };
 
-  return { unarchive, isUnarchiving };
+  return { unarchive, isUnarchiving, planLimitModalOpen, setPlanLimitModalOpen };
 }; 
