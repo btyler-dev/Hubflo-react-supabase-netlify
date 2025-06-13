@@ -20,6 +20,7 @@ interface KnowledgeSectionProps {
     agentId?: string | null;
     showAddButton?: boolean;
     showRefreshButton?: boolean;
+    showEmptyState?: boolean;
     onAddSuccess?: () => void;
     onDelete?: (id: string, type: string, filePath?: string) => Promise<boolean>;
     onEdit?: () => void;
@@ -35,6 +36,7 @@ const KnowledgeSection = ({
     agentId,
     showAddButton = false,
     showRefreshButton = false,
+    showEmptyState = true,
     onAddSuccess,
     onDelete,
     onEdit,
@@ -71,14 +73,16 @@ const KnowledgeSection = ({
         <div className="space-y-4">
             {/* Knowledge Items List */}
             {filteredItems.length === 0 ? (
-                <EmptyState
-                    icon={activeFilter === "all" ? BookOpen : 
-                          activeFilter === "links" ? LinkIcon :
-                          activeFilter === "files" ? File : FileText}
-                    title={`No ${activeFilter === "all" ? "knowledge items" : activeFilter} yet`}
-                    description={`${activeFilter === "all" ? "This section doesn't have any knowledge items" : 
-                                  `No ${activeFilter} have been added to this section`}.`}
-                />
+                showEmptyState ? (
+                    <EmptyState
+                        icon={activeFilter === "all" ? BookOpen : 
+                              activeFilter === "links" ? LinkIcon :
+                              activeFilter === "files" ? File : FileText}
+                        title={`No ${activeFilter === "all" ? "knowledge items" : activeFilter} yet`}
+                        description={`${activeFilter === "all" ? "This section doesn't have any knowledge items" : 
+                                      `No ${activeFilter} have been added to this section`}.`}
+                    />
+                ) : null
             ) : (
                 <div className="space-y-3">
                     {filteredItems.map((item) => (

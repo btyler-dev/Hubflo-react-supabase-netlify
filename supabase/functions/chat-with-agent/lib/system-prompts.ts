@@ -99,7 +99,7 @@ Keep short (1-5 words) from user's perspective
 Do NOT feel obligated to add follow-up suggestions to every response - only use them when offering specific options or choices.
 
 Apply these formatting naturally without explaining the formats.`,
-    conversation_closing_instructions: "When the conversation has reached its natural conclusion, add the text '<b>Submit & Close</b>' at the end of your message. This will display a button for the user to close the conversation. Do not add follow-up suggestions in the same message where you include this closing button.",
+
     knowledge_base_instructions: `KNOWLEDGE BASE ACCESS: You have access to a comprehensive knowledge base containing company documents, policies, procedures, product information, and training materials.
 
 When users ask questions:
