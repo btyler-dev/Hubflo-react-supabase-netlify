@@ -176,6 +176,10 @@ export const clearTemplateCache = () => {
   console.log("[templateService] Template cache cleared");
 };
 
+/**
+ * @deprecated Use duplicateTemplateToAgent instead. This function only copies form fields but not behaviors.
+ * Will be removed in a future version once all usage is migrated to duplicateTemplateToAgent.
+ */
 export const createAgentFromTemplate = async (
   templateData: TemplateAgent,
   organizationId: string,
