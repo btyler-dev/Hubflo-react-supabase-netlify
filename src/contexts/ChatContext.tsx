@@ -58,13 +58,13 @@ export const ChatProvider = ({
   const { agentChatUser, setAgentChatUser } = useAgentChatUser(
     isPublic,
     userInfo,
-    agent,
+    agent
   );
   const { toast } = useToast();
 
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [previousResponseId, setPreviousResponseId] = useState<string | null>(
-    null,
+    null
   );
   const [isFirstInteraction, setIsFirstInteraction] = useState(true);
   const [hasDisplayedWelcome, setHasDisplayedWelcome] = useState(false);
@@ -73,9 +73,10 @@ export const ChatProvider = ({
   // Use different hooks based on whether this is public or internal
   const externalConversationData = useFetchConversation(null, agent?.id);
   const internalConversationData = useFetchInternalConversation(agent?.id);
+
   const specificInternalConversationData = useFetchSpecificInternalConversation(
     selectedConversationId,
-    agent?.id,
+    agent?.id
   );
 
   // Choose the appropriate data source
@@ -94,7 +95,7 @@ export const ChatProvider = ({
 
   // If selectedConversationId is provided, use that instead of the fetched conversation
   const [conversationId, setConversationId] = useState<string | null>(
-    selectedConversationId || initialConversationId,
+    selectedConversationId || initialConversationId
   );
 
   // Update conversationId when selectedConversationId changes
@@ -113,7 +114,7 @@ export const ChatProvider = ({
     setConversationId,
     agentChatUser,
     setAgentChatUser,
-    isPublic,
+    isPublic
   );
 
   const {
@@ -139,7 +140,7 @@ export const ChatProvider = ({
       const { messages, hasMore } = await chatPersistenceService.fetchMessages(
         conversationId,
         50,
-        offset,
+        offset
       );
 
       if (messages && messages.length > 0) {
@@ -163,7 +164,7 @@ export const ChatProvider = ({
         const { hasMore } = await chatPersistenceService.fetchMessages(
           conversationId,
           1,
-          chatMessages.length,
+          chatMessages.length
         );
         setHasMoreMessages(hasMore);
       };
@@ -180,12 +181,41 @@ export const ChatProvider = ({
     if (initialMessages.length > 0) {
       setChatMessages(initialMessages);
       setIsFirstInteraction(false);
+    } else if (
+      !hasDisplayedWelcome &&
+      !isFetchLoading &&
+      agent?.welcome_message &&
+      ((isPublic && agentChatUser) || !isPublic)
+    ) {
+      setHasDisplayedWelcome(true);
+      const welcomeMsg: ChatMessage = {
+        type: "agent",
+        content: agent.welcome_message,
+        timestamp: new Date().toISOString(),
+      };
+      setChatMessages([welcomeMsg]);
+      setIsFirstInteraction(false);
+
+      // Store the welcome message in memory but DON'T create a conversation yet
+      // We'll save it to the database when the user actually responds
     }
 
     if (initialPrevResponseId) {
       setPreviousResponseId(initialPrevResponseId);
     }
-  }, [initialConversationId, initialMessages, initialPrevResponseId]);
+  }, [
+    hasDisplayedWelcome,
+    isFetchLoading,
+    agent?.welcome_message,
+    isPublic,
+    agentChatUser,
+    setHasDisplayedWelcome,
+    initialConversationId,
+    initialPrevResponseId,
+    initialMessages,
+    setConversationId,
+    setPreviousResponseId,
+  ]);
 
   useEffect(() => {
     if (fetchError && onError) {
@@ -201,7 +231,7 @@ export const ChatProvider = ({
       if (organization?.id) {
         const limitError = await checkPlanLimits(
           organization.id,
-          "conversations",
+          "conversations"
         );
         if (limitError) {
           toast({
@@ -240,18 +270,18 @@ export const ChatProvider = ({
 
           // If we have a welcome message displayed, save it first before saving the user's message
           const welcomeMessage = chatMessages.find(
-            (msg) => msg.type === "agent" && hasDisplayedWelcome,
+            (msg) => msg.type === "agent" && hasDisplayedWelcome
           );
           if (welcomeMessage) {
             try {
               await saveAssistantMessage(
                 currentConversationId,
-                welcomeMessage.content,
+                welcomeMessage.content
               );
             } catch (saveErr) {
               console.error(
                 "Failed to save welcome message to database:",
-                saveErr,
+                saveErr
               );
               // Continue even if saving welcome message fails
             }
@@ -322,12 +352,12 @@ export const ChatProvider = ({
               await saveAssistantMessage(
                 currentConversationId,
                 data.response,
-                data.responseId,
+                data.responseId
               );
             } catch (saveErr) {
               console.error(
                 "Failed to save assistant message to database:",
-                saveErr,
+                saveErr
               );
               // Continue with the conversation even if saving fails
             }
@@ -341,7 +371,7 @@ export const ChatProvider = ({
                     org_id: organization.id,
                     counter_name: "conversations_this_month",
                     increment_by: 1,
-                  },
+                  }
                 );
                 if (updateError) {
                   throw updateError;
@@ -349,7 +379,7 @@ export const ChatProvider = ({
               } catch (err) {
                 console.error(
                   "Failed to increment conversations_this_month:",
-                  err,
+                  err
                 );
               }
             }
@@ -375,12 +405,12 @@ export const ChatProvider = ({
             try {
               await saveSystemMessage(
                 currentConversationId,
-                `Error: ${errorMessage}`,
+                `Error: ${errorMessage}`
               );
             } catch (saveErr) {
               console.error(
                 "Failed to save error message to database:",
-                saveErr,
+                saveErr
               );
             }
 
@@ -390,7 +420,7 @@ export const ChatProvider = ({
               description: err.message,
             });
           },
-        },
+        }
       );
     },
     [
@@ -410,7 +440,7 @@ export const ChatProvider = ({
       setChatMessages,
       toast,
       setConversationId,
-    ],
+    ]
   );
 
   const { canResetConversation, handleResetConversation: originalHandleReset } =
@@ -423,7 +453,7 @@ export const ChatProvider = ({
       conversationId,
       setConversationId,
       setPreviousResponseId,
-      setConversationState,
+      setConversationState
     );
 
   // Wrap the reset function to also clear persistence data
@@ -447,8 +477,6 @@ export const ChatProvider = ({
 
     // Call the original reset function for any other cleanup
     originalHandleReset();
-
-
   }, [
     originalHandleReset,
     isPublic,
@@ -473,52 +501,18 @@ export const ChatProvider = ({
     setChatMessages,
     setConversationState,
     agent.id,
-    onError,
+    onError
   );
 
   const { handleReopenConversation } = useConversationReopening(
     conversationId,
     setChatMessages,
     setConversationState,
-    onError,
+    onError
   );
-
-
 
   const isLoading = isSendLoading;
   const isConversationLoading = isFetchLoading;
-
-  useEffect(() => {
-    if (
-      !hasDisplayedWelcome &&
-      !isFetchLoading &&
-      chatMessages.length === 0 &&
-      agent?.welcome_message &&
-      ((isPublic && agentChatUser) || !isPublic)
-    ) {
-      setHasDisplayedWelcome(true);
-      const welcomeMsg: ChatMessage = {
-        type: "agent",
-        content: agent.welcome_message,
-        timestamp: new Date().toISOString(),
-      };
-      setChatMessages([welcomeMsg]);
-      setIsFirstInteraction(false);
-
-      // Store the welcome message in memory but DON'T create a conversation yet
-      // We'll save it to the database when the user actually responds
-    }
-  }, [
-    hasDisplayedWelcome,
-    isFetchLoading,
-    chatMessages.length,
-    agent?.welcome_message,
-    isPublic,
-    agentChatUser,
-    setHasDisplayedWelcome,
-    setChatMessages,
-    setIsFirstInteraction,
-  ]);
 
   // ChatContext state tracking for debugging if needed
 
@@ -570,7 +564,7 @@ export const ChatProvider = ({
     if (conversationId && isPublic && agent?.public_id) {
       chatPersistenceService.storeConversationId(
         agent.public_id,
-        conversationId,
+        conversationId
       );
     }
   }, [conversationId, isPublic, agent?.public_id]);
