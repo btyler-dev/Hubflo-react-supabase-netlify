@@ -80,10 +80,13 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   useEffect(() => {
     if (!isLoading && !isDisabled && wasDisabledDueToLoading && textareaRef.current) {
       // Small delay to ensure the DOM has updated
-      setTimeout(() => {
+      const timeoutId = setTimeout(() => {
         textareaRef.current?.focus();
         setWasDisabledDueToLoading(false);
       }, 100);
+
+      // Cleanup function to clear timeout if component unmounts
+      return () => clearTimeout(timeoutId);
     }
   }, [isLoading, isDisabled, wasDisabledDueToLoading]);
 

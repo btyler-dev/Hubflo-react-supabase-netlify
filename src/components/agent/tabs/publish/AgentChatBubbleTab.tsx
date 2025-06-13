@@ -168,7 +168,7 @@ const AgentChatBubbleTab: React.FC<AgentChatBubbleTabProps> = ({
             </pre>
             <div className="absolute top-2 right-2 flex gap-2">
               <Button
-                onClick={() => window.open(testUrl, '_blank')}
+                onClick={() => window.open(testUrl, '_blank', 'noopener,noreferrer')}
                 className="h-8 w-8 p-0"
                 variant="outline"
                 size="sm"

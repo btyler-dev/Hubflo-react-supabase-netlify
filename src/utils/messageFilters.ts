@@ -37,7 +37,7 @@ export function removeSourcesFooter(content: string): string {
   
   // Check if there's a hanging "Source:" with minimal content that doesn't look like proper citations
   // Remove "Source:" if it's not followed by proper citation format within reasonable distance
-  const hangingSourcePattern = /\n?\s*Sources?:\s*(?![[\d+\]]|\*\*|[A-Za-z0-9]{3,})/i;
+  const hangingSourcePattern = /\n?\s*Sources?:\s*(?!\[\d+\]|\*\*|[A-Za-z0-9]{3,})/i;
   cleanedContent = cleanedContent.replace(hangingSourcePattern, '');
   
   // Trim any trailing whitespace
@@ -61,7 +61,7 @@ export function hasSourceReferences(content: string): boolean {
   
   // Check for empty or hanging "Source:" patterns that should be removed
   const emptySourcePattern = /Sources?:\s*$/i;
-  const hangingSourcePattern = /Sources?:\s*(?![[\d+\]]|\*\*|[A-Za-z0-9]{3,})/i;
+  const hangingSourcePattern = /Sources?:\s*(?!\[\d+\]|\*\*|[A-Za-z0-9]{3,})/i;
   
   return sourcesPattern.test(content) || 
          filePattern.test(content) || 
