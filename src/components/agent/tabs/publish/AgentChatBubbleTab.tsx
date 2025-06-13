@@ -163,8 +163,8 @@ const AgentChatBubbleTab: React.FC<AgentChatBubbleTabProps> = ({
           </p>
           
                                 <div className="relative">
-            <pre className="bg-gray-50 border rounded-lg p-4 text-sm font-mono overflow-x-auto max-h-40">
-              <code>{generateEmbedCode()}</code>
+            <pre className="bg-gray-50 border rounded-lg p-4 text-sm font-mono overflow-x-auto max-h-40 whitespace-pre-wrap break-all">
+              <code className="whitespace-pre-wrap break-all">{generateEmbedCode()}</code>
             </pre>
             <div className="absolute top-2 right-2 flex gap-2">
               <Button
