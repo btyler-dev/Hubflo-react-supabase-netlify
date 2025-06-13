@@ -37,7 +37,7 @@ serve(async (req) => {
 
     // Calculate the cutoff time (3 minutes ago - TEMPORARY FOR TESTING)
     const now = new Date();
-    const threeMinutesAgo = new Date(now.getTime() - 3 * 60 * 1000);
+    const threeMinutesAgo = new Date(now.getTime() - 10 * 60 * 1000);
     const cutoffTime = threeMinutesAgo.toISOString();
 
     console.log(
