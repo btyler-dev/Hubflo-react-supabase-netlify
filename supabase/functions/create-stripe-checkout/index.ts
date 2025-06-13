@@ -96,6 +96,9 @@ serve(async (req) => {
         success_url: `${origin}/thank-you`,
         cancel_url: `${origin}/payment`,
         mode: "subscription",
+        discounts: [{
+          coupon: 'OFAf0jDT',
+        }],
         allow_promotion_codes: true,
         subscription_data: {
           metadata: {

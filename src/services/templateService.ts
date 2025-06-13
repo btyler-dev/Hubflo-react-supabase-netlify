@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { checkPlanLimits } from "@/lib/planLimits";
 
 // Define TemplateAgent interface for agents table
 interface TemplateAgent {
@@ -84,6 +85,18 @@ interface AgentCache {
 
 // Cache storage for regular agents with 5-minute expiration
 let agentCache: AgentCache | null = null;
+
+// Type guard for TemplateAgent
+function isTemplateAgent(obj: any): obj is TemplateAgent {
+  return (
+    obj &&
+    typeof obj === 'object' &&
+    typeof obj.id === 'string' &&
+    typeof obj.title === 'string' &&
+    typeof obj.organization_id === 'string' &&
+    typeof obj.created_by === 'string'
+  );
+}
 
 export const fetchTemplateAgents = async (
   params: { is_template?: boolean; search?: string; category?: string } = {
@@ -346,6 +359,12 @@ export const fetchAgents = async (
   params: { search?: string; includeConversationCounts?: boolean; includeArchived?: boolean } = {}
 ) => {
   try {
+    const { functionsUrl, anonKey } = getSupabaseUrls();
+
+    if (!functionsUrl) {
+      throw new Error("VITE_SUPABASE_URL environment variable is not set");
+    }
+
     const isBasicFetch = !params.search && !params.includeArchived;
 
     // If we're fetching all agents (no search filter and not including archived) and we have a valid cache, use it
@@ -359,8 +378,11 @@ export const fetchAgents = async (
       const cachedResult = recentSearchCache.get(
         `agents_${organizationId}_${JSON.stringify(params)}`
       )?.result;
+      const filteredAgents = Array.isArray(agentCache.data)
+        ? agentCache.data.filter(isTemplateAgent)
+        : [];
       return {
-        data: agentCache.data,
+        data: filteredAgents,
         conversationCounts: cachedResult?.conversationCounts || {},
       };
     }
@@ -380,7 +402,7 @@ export const fetchAgents = async (
     // If no cache hit, fetch from database
     let query = supabase
       .from("agents")
-      .select("*")
+      .select("*" as any)
       .eq("organization_id", organizationId)
       .eq("is_template", false);
 
@@ -404,7 +426,10 @@ export const fetchAgents = async (
     // Handle conversation counts if requested
     let conversationCounts: Record<string, number> = {};
     if (params.includeConversationCounts && data && data.length > 0) {
-      const agentIds = data.map((agent) => agent.id);
+      const agentArray: TemplateAgent[] = Array.isArray(data)
+        ? (data as unknown[]).filter(isTemplateAgent) as TemplateAgent[]
+        : [];
+      const agentIds = agentArray.map((agent) => agent.id);
       const { data: conversationsData, error: conversationsError } =
         await supabase
           .from("conversations")
@@ -414,17 +439,26 @@ export const fetchAgents = async (
 
       if (!conversationsError && conversationsData) {
         // Initialize counts object with zeros for all agent IDs
-        conversationCounts = agentIds.reduce(
-          (counts: Record<string, number>, id) => {
-            counts[id] = 0;
-            return counts;
-          },
-          {}
-        );
+        if (Array.isArray(agentIds)) {
+          conversationCounts = agentIds.reduce(
+            (counts: Record<string, number>, id: string) => {
+              counts[id] = 0;
+              return counts;
+            },
+            {}
+          );
+        }
 
         // Count conversations for each agent, only counting those with a valid user
         conversationsData.forEach((item) => {
-          if (conversationCounts[item.agent_id] !== undefined && item.agent_chat_user_id) {
+          if (
+            item &&
+            typeof item === 'object' &&
+            'agent_id' in item &&
+            typeof item.agent_id === 'string' &&
+            conversationCounts[item.agent_id] !== undefined &&
+            item.agent_chat_user_id
+          ) {
             conversationCounts[item.agent_id]++;
           }
         });
@@ -446,10 +480,24 @@ export const fetchAgents = async (
       });
 
       // If this is a basic fetch, update the agent cache
-      if (isBasicFetch && data) {
+      if (isBasicFetch && Array.isArray(data)) {
         agentCache = {
           timestamp: Date.now(),
-          data: data as TemplateAgent[],
+          data: (data as unknown[]).filter((item) => {
+            return (
+              item !== null &&
+              typeof item === 'object' &&
+              'id' in item &&
+              'title' in item &&
+              'organization_id' in item &&
+              'created_by' in item
+            );
+          }) as TemplateAgent[],
+        };
+      } else if (isBasicFetch) {
+        agentCache = {
+          timestamp: Date.now(),
+          data: [],
         };
       }
 
@@ -529,9 +577,9 @@ export const deleteAgent = async (agentId: string, organizationId: string) => {
 export const getTemplateById = async (templateId: string) => {
   try {
     // Check cache first
-    if (templateAgentCache) {
+    if (templateAgentCache && Array.isArray(templateAgentCache.data)) {
       const cachedTemplate = templateAgentCache.data.find(
-        (t) => t.id === templateId
+        (t) => isTemplateAgent(t) && t.id === templateId
       );
       if (cachedTemplate) {
         console.log("[templateService] Using cached template");
@@ -819,6 +867,28 @@ export const archiveAgent = async (agentId: string, organizationId: string) => {
       return { error };
     }
 
+    // decrease the active_agents_count by 1
+    // First, fetch the current count
+    const { data: orgData, error: orgError } = await supabase
+      .from("organizations")
+      .select("active_agents_count")
+      .eq("id", organizationId)
+      .single();
+
+    if (!orgError && orgData && typeof orgData.active_agents_count === "number") {
+      const newCount = Math.max(0, orgData.active_agents_count - 1);
+      const { error: updateError } = await supabase
+        .from("organizations")
+        .update({ active_agents_count: newCount })
+        .eq("id", organizationId);
+
+      if (updateError) {
+        console.error("Error updating organization:", updateError);
+      }
+    } else if (orgError) {
+      console.error("Error fetching organization for agent count update:", orgError);
+    }
+
     // Clear caches since an agent was archived
     clearAllCaches();
 
@@ -834,6 +904,12 @@ export const unarchiveAgent = async (agentId: string, organizationId: string) =>
   try {
     console.log(`[templateService] Unarchiving agent: ${agentId} for organization: ${organizationId}`);
 
+    // Check plan limits before unarchiving
+    const planLimitError = await checkPlanLimits(organizationId, "active_agents");
+    if (planLimitError) {
+      return { error: "plan_limit_reached" };
+    }
+
     const { data, error } = await supabase
       .from("agents")
       .update({ archived: false } as any)
@@ -845,6 +921,28 @@ export const unarchiveAgent = async (agentId: string, organizationId: string) =>
     if (error) {
       console.error("Error unarchiving agent:", error);
       return { error };
+    }
+
+    // After unarchiving, increment active_agents_count by 1
+    // First, fetch the current count
+    const { data: orgData, error: orgError } = await supabase
+      .from("organizations")
+      .select("active_agents_count")
+      .eq("id", organizationId)
+      .single();
+
+    if (!orgError && orgData && typeof orgData.active_agents_count === "number") {
+      const newCount = orgData.active_agents_count + 1;
+      const { error: updateError } = await supabase
+        .from("organizations")
+        .update({ active_agents_count: newCount })
+        .eq("id", organizationId);
+
+      if (updateError) {
+        console.error("Error updating organization (increment):", updateError);
+      }
+    } else if (orgError) {
+      console.error("Error fetching organization for agent count update (increment):", orgError);
     }
 
     // Clear caches since an agent was unarchived
@@ -864,7 +962,7 @@ export const fetchArchivedAgents = async (organizationId: string) => {
 
     const { data, error } = await supabase
       .from("agents")
-      .select("*")
+      .select("*" as any)
       .eq("organization_id", organizationId)
       .eq("is_template", false)
       .eq("archived", true)

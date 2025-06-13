@@ -215,7 +215,7 @@ const AddFileForm = ({
     setSavedItemData(null);
 
     try {
-      let limitError = await checkPlanLimits(orgId, "files");
+      let limitError = await checkPlanLimits(orgId, "knowledge_items");
       if (limitError) {
         toast({
           variant: "destructive",
@@ -260,13 +260,13 @@ const AddFileForm = ({
         try {
           const { data: orgData, error: orgError } = await supabase
             .from("organizations")
-            .select("files_count, storage_usage_mb")
+            .select("id")
             .eq("id", orgId)
             .single();
           if (!orgError && orgData) {
             await supabase.rpc("increment_org_usage", {
               org_id: orgId,
-              inc_files: 1,
+              inc_files: 0,
               inc_storage: fileSizeMB,
             });
             console.log(

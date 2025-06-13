@@ -6,6 +6,8 @@ import { ChevronRight, Archive, RotateCcw } from "lucide-react";
 import { useArchivedAgents, ArchivedAgent } from "@/hooks/agent/useArchivedAgents";
 import { useUnarchiveAgent } from "@/hooks/agent/useUnarchiveAgent";
 import { getConsistentColor } from "@/lib/utils";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { useNavigate } from "react-router-dom";
 
 interface ArchivedAgentsSectionProps {
   onUnarchiveSuccess?: () => void;
@@ -14,11 +16,12 @@ interface ArchivedAgentsSectionProps {
 const ArchivedAgentsSection = ({ onUnarchiveSuccess }: ArchivedAgentsSectionProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const { archivedAgents, isLoading, refetch } = useArchivedAgents();
-  const { unarchive, isUnarchiving } = useUnarchiveAgent();
+  const { unarchive, isUnarchiving, planLimitModalOpen, setPlanLimitModalOpen } = useUnarchiveAgent();
+  const navigate = useNavigate();
 
   const handleUnarchive = async (agentId: string) => {
-    const success = await unarchive(agentId);
-    if (success) {
+    const result = await unarchive(agentId);
+    if (result === true) {
       refetch();
       onUnarchiveSuccess?.();
     }
@@ -156,6 +159,33 @@ const ArchivedAgentsSection = ({ onUnarchiveSuccess }: ArchivedAgentsSectionProp
           })}
         </div>
       )}
+
+      {/* Plan Limit Modal */}
+      <Dialog open={planLimitModalOpen} onOpenChange={setPlanLimitModalOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>You have reached the limit!</DialogTitle>
+            <DialogDescription>
+              You have reached the max number of agents permitted in your plan. To create a new agent, you can either
+              <ul className="list-disc pl-5 mt-2 mb-2">
+                <li>Archive existing agents (open the agent then click on the contextual menu in top right corner)</li>
+                <li>Upgrade your plan</li>
+              </ul>
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              onClick={() => {
+                setPlanLimitModalOpen(false);
+                navigate("/settings?tab=subscription");
+              }}
+              className="w-full"
+            >
+              Upgrade my plan
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
