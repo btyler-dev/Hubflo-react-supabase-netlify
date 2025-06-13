@@ -166,14 +166,31 @@ const AgentChatBubbleTab: React.FC<AgentChatBubbleTabProps> = ({
             <pre className="bg-gray-50 border rounded-lg p-4 text-sm font-mono overflow-x-auto max-h-40">
               <code>{generateEmbedCode()}</code>
             </pre>
-            <Button
-              onClick={handleCopyEmbedCode}
-              className="absolute top-2 right-2 h-8 w-8 p-0"
-              variant="outline"
-              size="sm"
-            >
-              {copied ? <CheckCircle className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}
-            </Button>
+            <div className="absolute top-2 right-2 flex gap-2">
+              <Button
+                onClick={() => window.open(testUrl, '_blank')}
+                className="h-8 w-8 p-0"
+                variant="outline"
+                size="sm"
+                title="Preview embed"
+              >
+                <Eye className="h-4 w-4" />
+              </Button>
+              <Button
+                onClick={handleCopyEmbedCode}
+                className="h-8 w-8 p-0"
+                variant="outline"
+                size="sm"
+                title="Copy code"
+              >
+                {copied ? <CheckCircle className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}
+              </Button>
+            </div>
+          </div>
+          
+          <div className="flex items-center gap-2 text-sm text-gray-600 mt-2">
+            <Eye className="h-4 w-4" />
+            <span>Use the preview button to test your chat bubble before adding it to your website.</span>
           </div>
         </div>
 
