@@ -35,9 +35,9 @@ serve(async (req) => {
       "AUTO-CLOSE: Starting auto-close check for inactive external conversations (excluding internal users)"
     );
 
-    // Calculate the cutoff time (3 minutes ago - TEMPORARY FOR TESTING)
+    // Calculate the cutoff time (10 minutes ago - TEMPORARY FOR TESTING)
     const now = new Date();
-    const threeMinutesAgo = new Date(now.getTime() - 3 * 60 * 1000);
+    const threeMinutesAgo = new Date(now.getTime() - 10 * 60 * 1000);
     const cutoffTime = threeMinutesAgo.toISOString();
 
     console.log(
@@ -166,7 +166,7 @@ serve(async (req) => {
           body: JSON.stringify({
             conversation_id: conversation.id,
             content:
-              "This conversation has been automatically closed due to 3 minutes of inactivity.",
+              "This conversation has been automatically closed due to 10 minutes of inactivity.",
             role: "system",
             created_at: now.toISOString(),
           }),
