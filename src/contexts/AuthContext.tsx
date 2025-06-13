@@ -19,6 +19,7 @@ import { redirectService } from "@/services/redirectService";
 import { useNavigate, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { setUser } from "@/config/sentry";
 
 // Type-safe utility to get safe organization fields for updates
 type OrganizationUpdateFields = TablesUpdate<"organizations">;
@@ -113,6 +114,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Include both auth and profile loading in the main loading state
   const isLoading = isAuthLoading || isProfileLoading;
+
+  // Update Sentry user context when user/profile changes
+  useEffect(() => {
+    if (user && userProfile) {
+      setUser({
+        id: user.id,
+        email: user.email || undefined,
+        username: userProfile.full_name || undefined,
+      });
+    } else if (!user) {
+      // Clear user context on logout
+      setUser({ id: '', email: undefined, username: undefined });
+    }
+  }, [user, userProfile]);
 
   // Initialize session manager
   const sessionManager = useUserSessionManager({
