@@ -682,10 +682,19 @@ export const duplicateTemplateToAgent = async (
         thank_you_message: template.thank_you_message,
         instructions: template.instructions,
         restrictions: template.restrictions,
+        hidden_template_instructions: template.hidden_template_instructions,
         
         // Visual elements
         avatar_url: template.avatar_url,
         banner: template.banner,
+        
+        // Splash page settings
+        splash_page_title: template.splash_page_title,
+        splash_page_subtitle: template.splash_page_subtitle,
+        start_button_text: template.start_button_text,
+        
+        // AI settings
+        ai_temperature: template.ai_temperature,
         
         // Notification settings - prefill with user's email
         notification_email: userEmail,
