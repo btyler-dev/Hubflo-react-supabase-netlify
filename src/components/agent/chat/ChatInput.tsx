@@ -27,6 +27,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
 }) => {
   const [message, setMessage] = useState("");
   const [isFocused, setIsFocused] = useState(false);
+  const [wasDisabledDueToLoading, setWasDisabledDueToLoading] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const handleSend = () => {
@@ -67,6 +68,24 @@ export const ChatInput: React.FC<ChatInputProps> = ({
       textarea.style.height = `${Math.min(scrollHeight, 120)}px`;
     }
   }, [message]);
+
+  // Track when input gets disabled due to loading to restore focus later
+  useEffect(() => {
+    if (isLoading && isFocused) {
+      setWasDisabledDueToLoading(true);
+    }
+  }, [isLoading, isFocused]);
+
+  // Restore focus when loading finishes and input was previously focused
+  useEffect(() => {
+    if (!isLoading && !isDisabled && wasDisabledDueToLoading && textareaRef.current) {
+      // Small delay to ensure the DOM has updated
+      setTimeout(() => {
+        textareaRef.current?.focus();
+        setWasDisabledDueToLoading(false);
+      }, 100);
+    }
+  }, [isLoading, isDisabled, wasDisabledDueToLoading]);
 
   // Generate styles for the border
   const containerStyle = {
