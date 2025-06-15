@@ -213,7 +213,7 @@ export function ModernOnboardingFlow() {
     setSubmissionStates(prev => ({ ...prev, [stepId]: true }));
 
     try {
-      // If this is the website step, handle organization setup BEFORE advancing
+      // If this is the website step, handle organization setup with full-screen loader
       if (stepId === "website" && textValue && organization?.id) {
         console.log("Website step completed, starting organization setup...");
         setIsSettingUpOrganization(true);
@@ -230,20 +230,26 @@ export function ModernOnboardingFlow() {
             throw new Error("Failed to save website URL");
           }
 
-          // Refresh profile to get updated organization
-          await refreshProfile();
-          
+          // Add a small delay to ensure smooth transition to loader
+          await new Promise(resolve => setTimeout(resolve, 500));
+
           // Now call brand fetch service
           console.log("Calling brand fetch for organization setup...");
           const result = await brandService.fetchBrandData(organization.id);
           
           if (result.success) {
             console.log("Organization setup completed successfully");
-            // We'll show a success message but continue the flow
           } else {
             console.warn("Brand fetch failed, but continuing onboarding:", result.error);
             // Don't fail the onboarding if brand fetch fails - it's optional enhancement
           }
+
+          // Refresh profile to get updated organization data
+          await refreshProfile();
+          
+          // Add another small delay for smooth transition
+          await new Promise(resolve => setTimeout(resolve, 800));
+          
         } catch (error) {
           console.error("Organization setup failed:", error);
           // Don't fail the onboarding, just log the error
@@ -253,10 +259,19 @@ export function ModernOnboardingFlow() {
         }
       }
 
-      // Now save the text data and advance to next step
-      const newResponses = { ...responses, [stepId]: textValue };
-      setResponses(newResponses);
-      await saveStepData(stepId, textValue, newResponses);
+      // For website step, we handle advancement separately to prevent glitch
+      if (stepId === "website") {
+        const newResponses = { ...responses, [stepId]: textValue };
+        setResponses(newResponses);
+        // Save data but don't call saveStepData (which would advance immediately)
+        // Instead, advance manually after all operations complete
+        await advanceToNextStep();
+      } else {
+        // For other steps, use normal flow
+        const newResponses = { ...responses, [stepId]: textValue };
+        setResponses(newResponses);
+        await saveStepData(stepId, textValue, newResponses);
+      }
       
       return true;
     } catch (error) {
@@ -378,7 +393,7 @@ export function ModernOnboardingFlow() {
       case "welcome":
         return "Saving your information...";
       case "website":
-        return isSettingUpOrganization ? "Setting up your organization..." : "Analyzing your website...";
+        return isSettingUpOrganization ? "Hubflo AI agents are visiting your website to extract information and brand assets..." : "Analyzing your website...";
       case "branding":
         return "Uploading your brand assets...";
       case "ai_pitch":
@@ -1366,6 +1381,75 @@ Ready to unlock the power of AI for your business? ✨`;
     // Use the helper function to advance
     await advanceToNextStep();
   };
+
+  // Show brand extraction loader when setting up organization
+  if (isSettingUpOrganization) {
+    return (
+      <div className="min-h-screen bg-gradient-to-t from-amber-100/30 via-amber-50/20 to-white relative overflow-hidden">
+        {/* Background elements */}
+        <div className="absolute -left-16 -top-16 w-32 h-32 bg-gradient-to-t from-yellow-400 to-amber-300 rounded-full opacity-10 blur-2xl"></div>
+        <div className="absolute -right-16 -bottom-16 w-32 h-32 bg-gradient-to-t from-amber-400 to-yellow-300 rounded-full opacity-10 blur-2xl"></div>
+
+        {/* WhatsApp-style Background Pattern Overlay */}
+        <div
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundImage: `url(https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/chat_backgrounds/Whatsapp-Style-Background.svg)`,
+            backgroundSize: "cover",
+            backgroundPosition: "center center",
+            backgroundRepeat: "no-repeat",
+            opacity: 0.02,
+            zIndex: 1,
+            pointerEvents: "none",
+            filter: "sepia(0.3) saturate(0.8) hue-rotate(20deg)",
+          }}
+        />
+
+        {/* Progress indicator */}
+        <div className="w-full h-1 bg-gray-100 relative z-10">
+          <div
+            className="h-full bg-[#ecb22d] transition-all duration-500 ease-out"
+            style={{
+              width: `${((currentStepIndex + 1) / CONVERSATION_STEPS.length) * 100}%`,
+            }}
+          ></div>
+        </div>
+
+        {/* Header with logo */}
+        <div className="text-center py-8 px-4 relative z-10">
+          <div className="flex justify-center">
+            <img
+              src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/hubflo%20agents%20horizontal%20dark.svg"
+              alt="Hubflo Agents Logo"
+              className="h-[50px] w-auto"
+            />
+          </div>
+        </div>
+
+        <div className="flex-1 flex flex-col justify-center items-center px-4 relative z-10 min-h-screen">
+          <div className="max-w-2xl w-full text-center">
+            <div className="bg-white p-8 rounded-2xl border border-gray-100 max-w-lg mx-auto" style={{ boxShadow: "1px 1px 3px rgba(0, 0, 0, 0.08)" }}>
+              <p className="text-gray-800 text-lg mb-8 leading-relaxed">
+                🤖 Hubflo AI agents are visiting your website to extract information and brand assets...
+              </p>
+              
+              <div className="flex justify-center mb-6">
+                <FuturisticLoader size={80} />
+              </div>
+              
+              <p className="text-gray-500 text-sm">
+                This may take a few moments while we analyze your website
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (isProcessing) {
     return (
