@@ -235,9 +235,7 @@ serve(async (req) => {
           conversationId: conversation.id,
           organizationName:
             conversation.agent.organization?.name || "Unknown Organization",
-          dashboardUrl:
-            conversation.agent.organization?.website ||
-            "https://app.hubflo.app",
+          dashboardUrl: "https://app.hubflo.ai",
           formFieldValues: formattedFieldValues,
           discoveredValues: formattedDiscoveredValues,
           preSessionFields: resolvedPreSessionFields,
