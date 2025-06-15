@@ -9,6 +9,7 @@ import {
   clearAllCaches,
   duplicateTemplateToAgent,
 } from "@/services/templateService";
+import { applyAgentDefaults, getDefaultFormFields } from "@/services/agentDefaults";
 import { ChevronLeft, ChevronRight, CheckCircle, AlertCircle } from "lucide-react";
 import {
   generateAgentSetup,
@@ -583,29 +584,45 @@ const AgentCreationWizard = ({ onClose }: { onClose: () => void }) => {
           navigate(`/agents/${agentId}`);
         }, 3000);
       } else {
-        // custom
+        // custom - apply defaults
+        const agentWithDefaults = applyAgentDefaults(
+          {
+            title: `${currentPersona.avatar_name} Agent`,
+            description: currentPersona.client_facing_description || null,
+            persona_id: currentPersona.id === "custom" ? null : currentPersona.id,
+          },
+          organization.name || "Our Company",
+          user.email || "",
+          organization.industry_id
+        );
+
         const { data, error } = await supabase
           .from("agents")
           .insert({
-            title: `${currentPersona.avatar_name} Agent`,
-            description: currentPersona.client_facing_description || null,
+            ...agentWithDefaults,
             organization_id: organization.id,
             created_by: user.id,
-            persona_id: currentPersona.id === "custom" ? null : currentPersona.id,
-            industry_id: organization.industry_id,
-            welcome_message: "Hello! How can I help you today?",
-            conversation_starters: [],
-            thank_you_message: "Thank you for your time!",
-            instructions: "You are a helpful AI assistant.",
-            restrictions: "Please be professional and helpful.",
-            notification_email: user.email || "",
-            is_template: false,
-            is_active: true,
           })
           .select()
           .single();
 
         if (error) throw error;
+
+        // Create default form fields for the new agent
+        const defaultFields = getDefaultFormFields().map(field => ({
+          ...field,
+          agent_id: data.id,
+        }));
+
+        const { error: fieldsError } = await supabase
+          .from("form_fields")
+          .insert(defaultFields);
+
+        if (fieldsError) {
+          console.error("Error creating default form fields:", fieldsError);
+          // Don't fail the whole operation, just log the error
+        }
+
         clearAllCaches();
         setSuccess(true);
         setTimeout(() => {

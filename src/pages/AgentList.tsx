@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Trash2, Plus, Building, AlertCircle, Power, Users, BookTemplate, Copy, ExternalLink, MessageCircle, Edit, TrendingUp, Calendar } from "lucide-react";
+import { Trash2, Plus, Building, AlertCircle, Power, Users, BookTemplate, Copy, ExternalLink, MessageCircle, Edit, TrendingUp, Calendar, Phone } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import MainLayout from "@/components/layout/MainLayout";
@@ -24,6 +24,7 @@ import { Badge } from "@/components/ui/badge";
 import { getConsistentColor } from "@/lib/utils";
 import { LucideIconByName, IconMap } from "@/components/ui/lucide-icons";
 import { fetchAgents, clearAllCaches, deleteAgent } from "@/services/templateService";
+import { applyAgentDefaults, getDefaultFormFields } from "@/services/agentDefaults";
 
 import AgentCreationModal from "@/components/agent/AgentCreationModal";
 import ArchivedAgentsSection from "@/components/agent/ArchivedAgentsSection";
@@ -54,6 +55,7 @@ const AgentList = () => {
     last30Days: number;
     last24Hours: number;
   }>>({});
+  const [agentType, setAgentType] = useState<"chat" | "voice">("chat");
 
   // Keep reference to whether templates have been loaded
   const templatesLoadedRef = useRef(false);
@@ -285,11 +287,21 @@ const AgentList = () => {
     }
 
     try {
+      // Apply default values to the new agent
+      const agentWithDefaults = applyAgentDefaults(
+        {
+          title: values.title,
+          description: values.description || null,
+        },
+        organization.name || "Our Company",
+        user.email || "",
+        organization.industry_id
+      );
+
       const { data, error } = await supabase
         .from("agents")
         .insert({
-          title: values.title,
-          description: values.description || null,
+          ...agentWithDefaults,
           organization_id: organization.id,
           created_by: user.id
         })
@@ -298,12 +310,27 @@ const AgentList = () => {
 
       if (error) throw error;
 
+      // Create default form fields for the new agent
+      const defaultFields = getDefaultFormFields().map(field => ({
+        ...field,
+        agent_id: data.id,
+      }));
+
+      const { error: fieldsError } = await supabase
+        .from("form_fields")
+        .insert(defaultFields);
+
+      if (fieldsError) {
+        console.error("Error creating default form fields:", fieldsError);
+        // Don't fail the whole operation, just log the error
+      }
+
       // Clear caches since we've added a new agent
       clearAllCaches();
 
       toast({
         title: "Agent created",
-        description: "Your new agent has been created successfully."
+        description: "Your new agent has been created successfully with default settings."
       });
 
       setIsCreateModalOpen(false);
@@ -390,11 +417,23 @@ const AgentList = () => {
           <div className="flex justify-between items-center mb-6">
             <div className="flex items-center gap-4">
               <h1 className="text-2xl font-semibold">My Agents</h1>
+              <Tabs value={agentType} onValueChange={(value) => setAgentType(value as "chat" | "voice")} className="ml-4">
+                <TabsList className="bg-gray-100">
+                  <TabsTrigger value="chat" className="text-sm flex items-center gap-2">
+                    <MessageCircle className="h-4 w-4" />
+                    Chat
+                  </TabsTrigger>
+                  <TabsTrigger value="voice" className="text-sm flex items-center gap-2">
+                    <Phone className="h-4 w-4" />
+                    Voice
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
             </div>
             
             <Button
               onClick={() => setIsCreateModalOpen(true)}
-              disabled={!organization}
+              disabled={!organization || agentType === "voice"}
               size="sm"
             >
               <Plus className="mr-2 h-4 w-4" />
@@ -417,7 +456,17 @@ const AgentList = () => {
           )}
 
           {/* Main Content */}
-          {isLoading ? (
+          {agentType === "voice" ? (
+            <Card className="bg-muted/50">
+              <CardContent className="py-12 flex flex-col items-center justify-center">
+                <Phone className="h-12 w-12 text-muted-foreground mb-4" />
+                <h3 className="text-xl font-semibold mb-2">Voice Agents coming soon</h3>
+                <p className="text-muted-foreground mb-6 text-center max-w-md">
+                  Soon you'll be able to create agents to handle phone calls from your leads and clients.
+                </p>
+              </CardContent>
+            </Card>
+          ) : isLoading ? (
             <div className="space-y-4">
               {[...Array(6)].map((_, i) => (
                 <Card key={i} className="h-32 border border-gray-200">
