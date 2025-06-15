@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
-import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
+import { chatPersistenceService } from "@/services/chatPersistenceService";
+import { getUserSession } from "@/services/authService";
 import {
   ConversationHookResult,
   ConversationData,
@@ -8,85 +9,132 @@ import {
   createEnrichedConversation,
 } from "@/utils/conversationUtils";
 
-const useFetchInternalConversation = (
-  agentId?: string,
-): ConversationHookResult => {
-  const { user } = useAuth();
-  const [conversation, setConversation] = useState<ConversationData | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [initialMessages, setInitialMessages] = useState<any[]>([]);
-  const [previousResponseId, setPreviousResponseId] = useState<string | null>(null);
+interface InternalConversationData {
+  conversationId: string | null;
+  isLoading: boolean;
+  error: Error | null;
+}
 
-  const fetchInternalConversation = async () => {
-    if (!user?.id || !agentId) {
-      setIsLoading(false);
+export function useFetchInternalConversation(agentId: string | undefined) {
+  const [data, setData] = useState<InternalConversationData>({
+    conversationId: null,
+    isLoading: true,
+    error: null,
+  });
+
+  useEffect(() => {
+    if (!agentId) {
+      setData({
+        conversationId: null,
+        isLoading: false,
+        error: new Error("Agent ID is required"),
+      });
       return;
     }
 
-    try {
-      // Look for the most recent internal conversation for this user and agent
-      const { data: conversationData, error: conversationError } = await supabase
-        .from("conversations")
-        .select(`
-          *,
-          messages (
-            id,
-            sender_type,
-            content,
-            created_at,
-            metadata,
-            openai_message_id
-          ),
-          agent:agents (*)
-        `)
-        .eq("agent_id", agentId)
-        .eq("user_id", user.id)
-        .is("agent_chat_user_id", null) // Ensure it's an internal conversation
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .single();
+    async function fetchConversation() {
+      try {
+        setData((prev) => ({ ...prev, isLoading: true, error: null }));
 
-      if (conversationError && conversationError.code !== "PGRST116") {
-        throw conversationError;
+        // First, get the current user session
+        const session = await getUserSession();
+        if (!session?.user?.id) {
+          throw new Error("User not authenticated");
+        }
+
+        const userId = session.user.id;
+        console.log(
+          `[FETCH-INTERNAL] Loading conversation for user ${userId} + agent ${agentId}`,
+        );
+
+        // Step 1: Check localStorage for previously viewed conversation
+        const storedConversationId =
+          chatPersistenceService.getStoredInternalConversationId(
+            userId,
+            agentId,
+          );
+
+        if (storedConversationId) {
+          console.log(
+            `[FETCH-INTERNAL] Found stored conversation: ${storedConversationId}`,
+          );
+
+          // Step 2: Validate that the stored conversation still exists and belongs to the user
+          const isValid =
+            await chatPersistenceService.validateStoredInternalConversation(
+              userId,
+              agentId,
+              storedConversationId,
+            );
+
+          if (isValid) {
+            console.log(
+              `[FETCH-INTERNAL] Using valid stored conversation: ${storedConversationId}`,
+            );
+            setData({
+              conversationId: storedConversationId,
+              isLoading: false,
+              error: null,
+            });
+            return;
+          } else {
+            console.log(
+              `[FETCH-INTERNAL] Stored conversation was invalid, will find most recent`,
+            );
+          }
+        }
+
+        // Step 3: No valid stored conversation, find the most recently active one
+        const mostRecentConversationId =
+          await chatPersistenceService.getMostRecentInternalConversation(
+            userId,
+            agentId,
+          );
+
+        if (mostRecentConversationId) {
+          console.log(
+            `[FETCH-INTERNAL] Using most recent conversation: ${mostRecentConversationId}`,
+          );
+
+          // Store this as the new "last viewed" conversation
+          chatPersistenceService.storeInternalConversationId(
+            userId,
+            agentId,
+            mostRecentConversationId,
+          );
+
+          setData({
+            conversationId: mostRecentConversationId,
+            isLoading: false,
+            error: null,
+          });
+          return;
+        }
+
+        // Step 4: No conversations exist, return null (new conversation will be created when user sends first message)
+        console.log(
+          `[FETCH-INTERNAL] No conversations found for user ${userId} + agent ${agentId}`,
+        );
+        setData({
+          conversationId: null,
+          isLoading: false,
+          error: null,
+        });
+      } catch (error) {
+        console.error(
+          "[FETCH-INTERNAL] Error fetching internal conversation:",
+          error,
+        );
+        setData({
+          conversationId: null,
+          isLoading: false,
+          error: error instanceof Error ? error : new Error("Unknown error"),
+        });
       }
-
-      if (!conversationData) {
-        setIsLoading(false);
-        return;
-      }
-
-      // Process messages using shared utility
-      const { messages, previousResponseId: responseId } = processConversationMessages(
-        conversationData.messages
-      );
-
-      // Create enriched conversation using shared utility
-      const enrichedConversation = createEnrichedConversation(conversationData, responseId);
-
-      setConversation(enrichedConversation);
-      setInitialMessages(messages);
-      setPreviousResponseId(responseId);
-    } catch (error) {
-      console.error("Error fetching internal conversation:", error);
-      setError(error instanceof Error ? error.message : "Failed to load conversation");
-    } finally {
-      setIsLoading(false);
     }
-  };
 
-  useEffect(() => {
-    fetchInternalConversation();
-  }, [user?.id, agentId]);
+    fetchConversation();
+  }, [agentId]);
 
-  return {
-    conversation,
-    isLoading,
-    error,
-    conversationId: conversation?.id || null,
-    initialMessages,
-    previousResponseId,
-  };
-};
-
-export default useFetchInternalConversation;
+  return data;
+}

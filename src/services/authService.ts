@@ -1,4 +1,4 @@
-import { supabase } from '../lib/supabase';
+import { supabase } from "../lib/supabase";
 
 export interface AuthError {
   message: string;
@@ -11,7 +11,7 @@ export const authService = {
   async signInWithGoogle() {
     try {
       const { data, error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
+        provider: "google",
         options: {
           redirectTo: `${window.location.origin}/auth/callback`,
         },
@@ -23,7 +23,10 @@ export const authService = {
       return {
         data: null,
         error: {
-          message: error instanceof Error ? error.message : 'An error occurred during Google sign in',
+          message:
+            error instanceof Error
+              ? error.message
+              : "An error occurred during Google sign in",
         },
       };
     }
@@ -40,7 +43,10 @@ export const authService = {
     } catch (error) {
       return {
         error: {
-          message: error instanceof Error ? error.message : 'An error occurred during sign out',
+          message:
+            error instanceof Error
+              ? error.message
+              : "An error occurred during sign out",
         },
       };
     }
@@ -51,14 +57,20 @@ export const authService = {
    */
   async getSession() {
     try {
-      const { data: { session }, error } = await supabase.auth.getSession();
+      const {
+        data: { session },
+        error,
+      } = await supabase.auth.getSession();
       if (error) throw error;
       return { session, error: null };
     } catch (error) {
       return {
         session: null,
         error: {
-          message: error instanceof Error ? error.message : 'An error occurred while getting session',
+          message:
+            error instanceof Error
+              ? error.message
+              : "An error occurred while getting session",
         },
       };
     }
@@ -69,16 +81,34 @@ export const authService = {
    */
   async getUser() {
     try {
-      const { data: { user }, error } = await supabase.auth.getUser();
+      const {
+        data: { user },
+        error,
+      } = await supabase.auth.getUser();
       if (error) throw error;
       return { user, error: null };
     } catch (error) {
       return {
         user: null,
         error: {
-          message: error instanceof Error ? error.message : 'An error occurred while getting user',
+          message:
+            error instanceof Error
+              ? error.message
+              : "An error occurred while getting user",
         },
       };
     }
   },
-}; 
+};
+
+/**
+ * Get the current user session (simplified helper)
+ */
+export async function getUserSession() {
+  const {
+    data: { session },
+    error,
+  } = await supabase.auth.getSession();
+  if (error) throw error;
+  return session;
+}
