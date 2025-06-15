@@ -4,7 +4,6 @@ import {
   BookOpen,
   CreditCard,
   Inbox,
-  LogOut,
   Users,
   Cog,
   Palette,
@@ -70,7 +69,7 @@ const superAdminSecondaryItems = [
 ];
 
 const AppSidebar = () => {
-  const { user, organization, signOut, isAdmin } = useAuth();
+  const { user, organization, isAdmin } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -113,11 +112,6 @@ const AppSidebar = () => {
       .join("")
       .toUpperCase()
       .substring(0, 2);
-  };
-
-  const handleSignOut = async () => {
-    await signOut();
-    navigate("/login");
   };
 
   const handleAvatarClick = () => {
@@ -290,6 +284,17 @@ const AppSidebar = () => {
 
         <SidebarFooter>
           <div className="px-2 py-3 flex flex-col items-center justify-center space-y-3">
+            {/* Support Button */}
+            <div className="flex flex-col items-center">
+              <Link
+                to="/support"
+                className="w-10 h-10 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center text-2xl cursor-pointer transition-colors"
+                title="Support"
+              >
+                🛟
+              </Link>
+            </div>
+            
             <div className="flex flex-col items-center">
               <button
                 onClick={handleAvatarClick}
@@ -310,15 +315,6 @@ const AppSidebar = () => {
               <span className="text-[9px] mt-1 text-center leading-tight text-gray-400 max-w-[80px]">
                 {organization?.name || ""}
               </span>
-            </div>
-            <div className="flex flex-col items-center">
-              <button
-                onClick={handleSignOut}
-                className="text-sidebar-foreground/70 hover:text-sidebar-foreground p-2"
-                title="Sign Out"
-              >
-                <LogOut style={{ width: "1.2rem", height: "1.2rem" }} />
-              </button>
             </div>
           </div>
         </SidebarFooter>

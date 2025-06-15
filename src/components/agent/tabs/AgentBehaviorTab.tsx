@@ -104,25 +104,7 @@ const AgentBehaviorTab = ({ agent, updateAgent }: AgentBehaviorTabProps) => {
           <GeneralInstructionsForm
             agent={agent}
             updateAgent={updateAgent}
-            smallerHeight={true}
-          />
-        </CardContent>
-      </Card>
-
-      {/* Greeting & Closing Messages Section */}
-      <Card className="border rounded-2xl">
-        <CardContent className="p-5">
-          <SectionHeader
-            icon={<MessageSquareIcon className="h-5 w-5" />}
-            title="Greeting & closing messages"
-          />
-
-          <AgentBasicSettingsForm
-            agent={agent}
-            updateAgent={updateAgent}
-            hideTitle={true}
-            enableAutoSave={true}
-            showOnly={["welcome_message", "conversation_starters", "thank_you_message"]}
+            smallerHeight={false}
           />
         </CardContent>
       </Card>
@@ -197,6 +179,24 @@ const AgentBehaviorTab = ({ agent, updateAgent }: AgentBehaviorTabProps) => {
               ))}
             </div>
           )}
+        </CardContent>
+      </Card>
+
+      {/* Greeting & Closing Messages Section */}
+      <Card className="border rounded-2xl">
+        <CardContent className="p-5">
+          <SectionHeader
+            icon={<MessageSquareIcon className="h-5 w-5" />}
+            title="Greeting & closing messages"
+          />
+
+          <AgentBasicSettingsForm
+            agent={agent}
+            updateAgent={updateAgent}
+            hideTitle={true}
+            enableAutoSave={true}
+            showOnly={["welcome_message", "conversation_starters", "thank_you_message"]}
+          />
         </CardContent>
       </Card>
 

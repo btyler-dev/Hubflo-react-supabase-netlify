@@ -335,6 +335,7 @@ const InboxNew = () => {
     const [conversationInfo, setConversationInfo] = useState<Conversation | null>(null);
     const [loadingConversation, setLoadingConversation] = useState(false);
     const [forceRefresh, setForceRefresh] = useState(false);
+    const [inboxType, setInboxType] = useState<"chats" | "calls">("chats");
     const [agents, setAgents] = useState<Array<{id: string; agent_name: string; title?: string}>>([]);
     const [selectedAgentId, setSelectedAgentId] = useState<string>("all");
     const [loadingAgents, setLoadingAgents] = useState(false);
@@ -703,8 +704,26 @@ const InboxNew = () => {
     return (
         <TooltipProvider>
             <MainLayout>
-                {/* Fixed PageHeader */}
-                <PageHeader title="Inbox" />
+                {/* Fixed PageHeader with Tabs */}
+                <div className="border-b bg-white">
+                    <div className="px-6 py-4">
+                        <div className="flex items-center gap-4">
+                            <h1 className="text-2xl font-semibold">Inbox</h1>
+                            <Tabs value={inboxType} onValueChange={(value) => setInboxType(value as "chats" | "calls")} className="ml-4">
+                                <TabsList className="bg-gray-100">
+                                    <TabsTrigger value="chats" className="text-sm flex items-center gap-2">
+                                        <MessageSquare className="h-4 w-4" />
+                                        Chats
+                                    </TabsTrigger>
+                                    <TabsTrigger value="calls" className="text-sm flex items-center gap-2">
+                                        <Phone className="h-4 w-4" />
+                                        Calls
+                                    </TabsTrigger>
+                                </TabsList>
+                            </Tabs>
+                        </div>
+                    </div>
+                </div>
             
             {/* Scrollable content area */}
             <div className="flex flex-col flex-1 overflow-hidden">
@@ -798,6 +817,17 @@ const InboxNew = () => {
                 </div>
 
                 {/* Main content area with proper flex structure */}
+                {inboxType === "calls" ? (
+                    <div className="flex-1 flex items-center justify-center p-6">
+                        <div className="text-center">
+                            <Phone className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+                            <h3 className="text-xl font-semibold mb-2">Voice Agents coming soon</h3>
+                            <p className="text-muted-foreground mb-6 max-w-md">
+                                Soon you'll be able to create agents to handle phone calls from your leads and clients.
+                            </p>
+                        </div>
+                    </div>
+                ) : (
                 <div className="flex flex-1 overflow-hidden">
                     {/* Left column - Conversation list (25% on desktop, full width on mobile if no conversation selected) */}
                     <div className={`${
@@ -1205,6 +1235,7 @@ const InboxNew = () => {
                         )}
                     </div>
                 </div>
+                )}
             </div>
         </MainLayout>
         </TooltipProvider>

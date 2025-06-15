@@ -92,11 +92,11 @@ const GeneralInstructionsForm = ({
           render={({ field }) => (
             <FormItem>
               <FormLabel className="text-sm font-normal text-gray-700">
-                Instructions
+                Main goals and general behavior for your agent
               </FormLabel>
               <FormControl>
                 <Textarea
-                  placeholder="Enter specific instructions for your agent"
+                  placeholder="Describe the main goals and general behavior for your agent"
                   className={`${textareaHeight} focus:border-[#060520] focus:ring-1 focus:ring-[#060520]`}
                   {...field}
                   value={field.value || ""}
@@ -114,11 +114,11 @@ const GeneralInstructionsForm = ({
             render={({ field }) => (
               <FormItem>
                 <FormLabel className="text-sm font-normal text-gray-700">
-                  Restrictions
+                  What your agent can't or shouldn't do (optional)
                 </FormLabel>
                 <FormControl>
                   <Textarea
-                    placeholder="Enter restrictions for your agent"
+                    placeholder="Describe what your agent can't or shouldn't do"
                     className="min-h-32 focus:border-[#060520] focus:ring-1 focus:ring-[#060520]"
                     {...field}
                     value={field.value || ""}

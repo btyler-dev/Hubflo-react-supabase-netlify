@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { checkPlanLimits } from "@/lib/planLimits";
+import { applyAgentDefaults, getDefaultFormFields } from "@/services/agentDefaults";
 
 // Define TemplateAgent interface for agents table
 interface TemplateAgent {
@@ -674,9 +675,22 @@ export const duplicateTemplateToAgent = async (
   try {
     console.log(`[duplicateTemplateToAgent] Starting duplication of template ${templateId}`);
 
-    // Get the current user to access their email
-    const { data: userData, error: userError } = await supabase.auth.getUser();
-    const userEmail = userData.user?.email || "";
+    // Get the current user to access their email and organization data
+    const [userResult, orgResult] = await Promise.all([
+      supabase.auth.getUser(),
+      supabase
+        .from("organizations")
+        .select("name, industry_id")
+        .eq("id", organizationId)
+        .single()
+    ]);
+    
+    const userEmail = userResult.data.user?.email || "";
+    const organization = orgResult.data;
+    
+    if (orgResult.error) {
+      console.warn(`[duplicateTemplateToAgent] Could not fetch organization data: ${orgResult.error.message}`);
+    }
 
     // Get the template
     const { data: template, error: templateError } = await supabase
@@ -689,6 +703,21 @@ export const duplicateTemplateToAgent = async (
     if (!template) throw new Error("Template not found");
 
     console.log(`[duplicateTemplateToAgent] Found template: ${template.title}`);
+
+    // Get persona information if template has a persona_id
+    let persona = null;
+    if (template.persona_id) {
+      const { data: personaData, error: personaError } = await supabase
+        .from("personas")
+        .select("avatar_name, avatar_image")
+        .eq("id", template.persona_id)
+        .single();
+      
+      if (!personaError && personaData) {
+        persona = personaData;
+        console.log(`[duplicateTemplateToAgent] Found persona: ${persona.avatar_name}`);
+      }
+    }
 
     // Get associated data in parallel for better performance
     const [formFieldsResult, behaviorsResult] = await Promise.all([
@@ -715,18 +744,14 @@ export const duplicateTemplateToAgent = async (
 
     console.log(`[duplicateTemplateToAgent] Found ${formFields.length} form fields and ${behaviors.length} behaviors`);
 
-    // Create new agent from template
-    const { data: newAgent, error: agentError } = await supabase
-      .from("agents")
-      .insert({
+    // Apply defaults to template data, filling in missing values
+    const templateWithDefaults = applyAgentDefaults(
+      {
         // Basic info
         title: template.title,
         description: template.description,
-        agent_name: template.agent_name,
-        
-        // Organization and user info
-        organization_id: organizationId,
-        created_by: userId,
+        // Use persona name if available and template doesn't have agent_name, otherwise use template agent_name
+        agent_name: persona?.avatar_name || template.agent_name,
         
         // Template relationships
         persona_id: template.persona_id || null,
@@ -742,7 +767,8 @@ export const duplicateTemplateToAgent = async (
         hidden_template_instructions: template.hidden_template_instructions,
         
         // Visual elements
-        avatar_url: template.avatar_url,
+        // Use persona avatar if available, otherwise use template avatar
+        avatar_url: persona?.avatar_image || template.avatar_url,
         banner: template.banner,
         
         // Splash page settings
@@ -753,14 +779,32 @@ export const duplicateTemplateToAgent = async (
         // AI settings
         ai_temperature: template.ai_temperature,
         
-        // Notification settings - prefill with user's email
-        notification_email: userEmail,
+        // Features
+        allow_file_search: template.allow_file_search,
+        allow_web_search: template.allow_web_search,
         
         // Flags and settings
         is_template: false,
         is_active: true,
         is_public: template.is_public || false,
-        
+        goal: template.goal,
+        category: template.category,
+      },
+      organization?.name || "Our Company",
+      userEmail,
+      organization?.industry_id
+    );
+
+    // Create new agent from template with defaults applied
+    const { data: newAgent, error: agentError } = await supabase
+      .from("agents")
+      .insert({
+        ...templateWithDefaults,
+        // Organization and user info (always override)
+        organization_id: organizationId,
+        created_by: userId,
+        // Notification settings - prefill with user's email
+        notification_email: userEmail,
         // Generate new public_id
         public_id: crypto.randomUUID(),
       })
@@ -772,7 +816,7 @@ export const duplicateTemplateToAgent = async (
     createdAgentId = newAgent.id;
     console.log(`[duplicateTemplateToAgent] Created new agent: ${newAgent.id}`);
 
-    // Copy form fields if any exist
+    // Copy form fields if any exist, otherwise create default ones
     if (formFields.length > 0) {
       console.log(`[duplicateTemplateToAgent] Copying ${formFields.length} form fields`);
       
@@ -796,6 +840,24 @@ export const duplicateTemplateToAgent = async (
       }
       
       console.log(`[duplicateTemplateToAgent] Successfully copied ${formFields.length} form fields`);
+    } else {
+      // Create default form fields (name, email, phone)
+      console.log(`[duplicateTemplateToAgent] Creating default form fields`);
+      
+      const defaultFields = getDefaultFormFields().map(field => ({
+        ...field,
+        agent_id: newAgent.id,
+      }));
+
+      const { error: defaultFieldsError } = await supabase
+        .from("form_fields")
+        .insert(defaultFields);
+
+      if (defaultFieldsError) {
+        throw new Error(`Default form fields creation failed: ${defaultFieldsError.message}`);
+      }
+      
+      console.log(`[duplicateTemplateToAgent] Successfully created ${defaultFields.length} default form fields`);
     }
 
     // Copy behaviors if any exist
