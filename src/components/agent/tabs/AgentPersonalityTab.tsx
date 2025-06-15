@@ -14,7 +14,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Slider } from "@/components/ui/slider";
 import { useAutoSave } from "@/hooks/useAutoSave";
-import { Zap, ShieldCheck } from "lucide-react";
+import { Zap } from "lucide-react";
 import SectionHeader from "../shared/SectionHeader";
 
 interface AgentPersonalityTabProps {
@@ -27,12 +27,7 @@ const creativitySchema = z.object({
   ai_temperature: z.number().min(0).max(2).default(0.15),
 });
 
-const restrictionsSchema = z.object({
-  restrictions: z.string().optional(),
-});
-
 type CreativityFormValues = z.infer<typeof creativitySchema>;
-type RestrictionsFormValues = z.infer<typeof restrictionsSchema>;
 
 const AgentPersonalityTab = ({
   agent,
@@ -40,7 +35,6 @@ const AgentPersonalityTab = ({
 }: AgentPersonalityTabProps) => {
   const [initialFormValues, setInitialFormValues] = useState<any | null>({
     ai_temperature: agent.ai_temperature ?? 0.15,
-    restrictions: agent.restrictions || "",
   });
 
   const creativityForm = useForm<CreativityFormValues>({
@@ -50,21 +44,12 @@ const AgentPersonalityTab = ({
     },
   });
 
-  const restrictionsForm = useForm<RestrictionsFormValues>({
-    resolver: zodResolver(restrictionsSchema),
-    defaultValues: {
-      restrictions: agent.restrictions || "",
-    },
-  });
-
   const { isSaving, setDirty } = useAutoSave({
     onSave: async () => {
       if (!initialFormValues) return;
       const creativityData = creativityForm.getValues();
-      const restrictionsData = restrictionsForm.getValues();
-      const data = { ...creativityData, ...restrictionsData };
 
-      return await updateAgent(data);
+      return await updateAgent(creativityData);
     },
     successMessage: "Personality settings saved automatically",
     errorMessage: "Failed to auto-save personality settings",
@@ -75,12 +60,7 @@ const AgentPersonalityTab = ({
     if (!initialFormValues) return;
 
     const handleChange = () => {
-      const emailData = creativityForm.getValues();
-      const webhookData = restrictionsForm.getValues();
-      const currentValues = {
-        ...emailData,
-        ...webhookData,
-      };
+      const currentValues = creativityForm.getValues();
       const hasChanges = Object.keys(currentValues).some(
         (key) => currentValues[key] !== initialFormValues[key]
       );
@@ -90,12 +70,10 @@ const AgentPersonalityTab = ({
       }
     };
     const creativitySubscription = creativityForm.watch(handleChange);
-    const restrictionsSubscription = restrictionsForm.watch(handleChange);
     return () => {
       creativitySubscription.unsubscribe();
-      restrictionsSubscription.unsubscribe();
     };
-  }, [creativityForm, restrictionsForm, setDirty, initialFormValues]);
+  }, [creativityForm, setDirty, initialFormValues]);
 
   return (
     <div className="w-full space-y-6">
@@ -142,44 +120,6 @@ const AgentPersonalityTab = ({
                       responses.
                     </p>
                     <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </form>
-          </Form>
-        </CardContent>
-      </Card>
-
-      {/* Restrictions Section */}
-      <Card className="border rounded-2xl">
-        <CardContent className="p-5">
-          <SectionHeader
-            icon={<ShieldCheck className="h-5 w-5" />}
-            title="Restrictions"
-          />
-
-          <Form {...restrictionsForm}>
-            <form className="space-y-4">
-              <FormField
-                control={restrictionsForm.control}
-                name="restrictions"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm font-normal text-gray-700">
-                      Restrictions
-                    </FormLabel>
-                    <FormControl>
-                      <Textarea
-                        placeholder="Enter restrictions for your agent"
-                        className="min-h-24 focus:border-[#060520] focus:ring-1 focus:ring-[#060520]"
-                        {...field}
-                        value={field.value || ""}
-                      />
-                    </FormControl>
-                    <p className="text-xs text-gray-500 mt-2">
-                      Define topics or behaviors your agent should avoid.
-                    </p>
-                    <FormMessage className="text-sm text-[#666]" />
                   </FormItem>
                 )}
               />
