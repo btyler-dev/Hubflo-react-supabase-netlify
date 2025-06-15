@@ -40,6 +40,7 @@ import PricingPage from "@/pages/pricing/PricingPage";
 import AccountSettingsPage from "@/pages/settings/AccountSettingsPage";
 import ThankYouPage from "@/pages/ThankYouPage";
 import StyleGuide from "@/pages/StyleGuide";
+import SupportPage from "@/pages/SupportPage";
 import "./App.css";
 
 export default function App() {
@@ -178,6 +179,7 @@ export default function App() {
           <Route path="/inbox-new" element={<Navigate to="/inbox" replace />} />
 
           <Route path="/knowledge" element={<KnowledgeBase />} />
+          <Route path="/support" element={<SupportPage />} />
 
           <Route path="/debug/edge-functions" element={<EdgeFunctionDebug />} />
           <Route path="/style-guide" element={<StyleGuide />} />

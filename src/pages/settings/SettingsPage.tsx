@@ -2,7 +2,8 @@ import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import MainLayout from "@/components/layout/MainLayout";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Settings, Palette, CreditCard, User, Zap, AlignJustify, ChevronDown, X, ArrowLeft } from "lucide-react";
+import { Settings, Palette, CreditCard, User, Zap, AlignJustify, ChevronDown, X, ArrowLeft, LogOut } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,6 +24,7 @@ const SettingsPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
+  const { signOut } = useAuth();
   
   // Get current tab from URL params, default to "general"
   const currentTab = (searchParams.get("tab") as SettingsTab) || "general";
@@ -39,6 +41,11 @@ const SettingsPage = () => {
   const handleTabChange = (tab: SettingsTab) => {
     setActiveTab(tab);
     setSearchParams({ tab });
+  };
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate("/login");
   };
 
   const tabs = [
@@ -104,33 +111,51 @@ const SettingsPage = () => {
           </div>
           
           <ScrollArea className="h-[calc(100vh-140px)]">
-            <nav className="p-4 space-y-2">
-              {tabs.map((tab) => {
-                const Icon = tab.icon;
-                return (
-                  <button
-                    key={tab.id}
-                    onClick={() => handleTabChange(tab.id)}
-                    className={`w-full text-left px-4 py-3 rounded-lg transition-all duration-200 flex items-start gap-3 ${
-                      activeTab === tab.id
-                        ? "bg-[#8aa3d9] text-white"
-                        : "text-gray-700 hover:text-[#8aa3d9] hover:bg-[#8aa3d9] hover:bg-opacity-5"
-                    }`}
-                  >
-                    <Icon className="h-5 w-5 mt-0.5 flex-shrink-0" />
-                    <div className="flex-1 min-w-0">
-                      <div className="font-medium text-sm">{tab.label}</div>
-                      <div className={`text-xs mt-0.5 ${
-                        activeTab === tab.id 
-                          ? "text-white/80" 
-                          : "text-gray-500"
-                      }`}>
-                        {tab.description}
+            <nav className="p-4 space-y-2 flex flex-col h-full">
+              <div className="space-y-2">
+                {tabs.map((tab) => {
+                  const Icon = tab.icon;
+                  return (
+                    <button
+                      key={tab.id}
+                      onClick={() => handleTabChange(tab.id)}
+                      className={`w-full text-left px-4 py-3 rounded-lg transition-all duration-200 flex items-start gap-3 ${
+                        activeTab === tab.id
+                          ? "bg-[#8aa3d9] text-white"
+                          : "text-gray-700 hover:text-[#8aa3d9] hover:bg-[#8aa3d9] hover:bg-opacity-5"
+                      }`}
+                    >
+                      <Icon className="h-5 w-5 mt-0.5 flex-shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <div className="font-medium text-sm">{tab.label}</div>
+                        <div className={`text-xs mt-0.5 ${
+                          activeTab === tab.id 
+                            ? "text-white/80" 
+                            : "text-gray-500"
+                        }`}>
+                          {tab.description}
+                        </div>
                       </div>
+                    </button>
+                  );
+                })}
+              </div>
+              
+              {/* Logout Button at Bottom */}
+              <div className="mt-auto pt-4 border-t border-gray-200">
+                <button
+                  onClick={handleSignOut}
+                  className="w-full text-left px-4 py-3 rounded-lg transition-all duration-200 flex items-start gap-3 text-red-600 hover:text-red-700 hover:bg-red-50"
+                >
+                  <LogOut className="h-5 w-5 mt-0.5 flex-shrink-0" />
+                  <div className="flex-1 min-w-0">
+                    <div className="font-medium text-sm">Sign Out</div>
+                    <div className="text-xs mt-0.5 text-red-500">
+                      Log out of your account
                     </div>
-                  </button>
-                );
-              })}
+                  </div>
+                </button>
+              </div>
             </nav>
           </ScrollArea>
         </div>
@@ -244,51 +269,72 @@ const SettingsPage = () => {
               </div>
               
               <ScrollArea className="h-[calc(100vh-140px)]">
-                <nav className="p-4 space-y-2">
-                  {/* Back to Dashboard Button */}
-                  <button
-                    onClick={() => {
-                      navigate('/');
-                      setIsMobileSidebarOpen(false);
-                    }}
-                    className="w-full text-left px-4 py-3 rounded-lg transition-all duration-200 flex items-center gap-3 text-gray-700 hover:text-[#8aa3d9] hover:bg-[#8aa3d9] hover:bg-opacity-5 mb-4 border-b border-gray-200 pb-4"
-                  >
-                    <ArrowLeft className="h-5 w-5 flex-shrink-0" />
-                    <div className="flex-1 min-w-0">
-                      <div className="font-medium text-sm">Back to Dashboard</div>
-                      <div className="text-xs text-gray-500">Return to main page</div>
-                    </div>
-                  </button>
+                <nav className="p-4 space-y-2 flex flex-col h-full">
+                  <div className="space-y-2">
+                    {/* Back to Dashboard Button */}
+                    <button
+                      onClick={() => {
+                        navigate('/');
+                        setIsMobileSidebarOpen(false);
+                      }}
+                      className="w-full text-left px-4 py-3 rounded-lg transition-all duration-200 flex items-center gap-3 text-gray-700 hover:text-[#8aa3d9] hover:bg-[#8aa3d9] hover:bg-opacity-5 mb-4 border-b border-gray-200 pb-4"
+                    >
+                      <ArrowLeft className="h-5 w-5 flex-shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <div className="font-medium text-sm">Back to Dashboard</div>
+                        <div className="text-xs text-gray-500">Return to main page</div>
+                      </div>
+                    </button>
 
-                  {tabs.map((tab) => {
-                    const Icon = tab.icon;
-                    return (
-                      <button
-                        key={tab.id}
-                        onClick={() => {
-                          handleTabChange(tab.id);
-                          setIsMobileSidebarOpen(false);
-                        }}
-                        className={`w-full text-left px-4 py-3 rounded-lg transition-all duration-200 flex items-start gap-3 ${
-                          activeTab === tab.id
-                            ? "bg-[#8aa3d9] text-white"
-                            : "text-gray-700 hover:text-[#8aa3d9] hover:bg-[#8aa3d9] hover:bg-opacity-5"
-                        }`}
-                      >
-                        <Icon className="h-5 w-5 mt-0.5 flex-shrink-0" />
-                        <div className="flex-1 min-w-0">
-                          <div className="font-medium text-sm">{tab.label}</div>
-                          <div className={`text-xs mt-0.5 ${
-                            activeTab === tab.id 
-                              ? "text-white/80" 
-                              : "text-gray-500"
-                          }`}>
-                            {tab.description}
+                    {tabs.map((tab) => {
+                      const Icon = tab.icon;
+                      return (
+                        <button
+                          key={tab.id}
+                          onClick={() => {
+                            handleTabChange(tab.id);
+                            setIsMobileSidebarOpen(false);
+                          }}
+                          className={`w-full text-left px-4 py-3 rounded-lg transition-all duration-200 flex items-start gap-3 ${
+                            activeTab === tab.id
+                              ? "bg-[#8aa3d9] text-white"
+                              : "text-gray-700 hover:text-[#8aa3d9] hover:bg-[#8aa3d9] hover:bg-opacity-5"
+                          }`}
+                        >
+                          <Icon className="h-5 w-5 mt-0.5 flex-shrink-0" />
+                          <div className="flex-1 min-w-0">
+                            <div className="font-medium text-sm">{tab.label}</div>
+                            <div className={`text-xs mt-0.5 ${
+                              activeTab === tab.id 
+                                ? "text-white/80" 
+                                : "text-gray-500"
+                            }`}>
+                              {tab.description}
+                            </div>
                           </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  
+                  {/* Logout Button at Bottom */}
+                  <div className="mt-auto pt-4 border-t border-gray-200">
+                    <button
+                      onClick={() => {
+                        handleSignOut();
+                        setIsMobileSidebarOpen(false);
+                      }}
+                      className="w-full text-left px-4 py-3 rounded-lg transition-all duration-200 flex items-start gap-3 text-red-600 hover:text-red-700 hover:bg-red-50"
+                    >
+                      <LogOut className="h-5 w-5 mt-0.5 flex-shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <div className="font-medium text-sm">Sign Out</div>
+                        <div className="text-xs mt-0.5 text-red-500">
+                          Log out of your account
                         </div>
-                      </button>
-                    );
-                  })}
+                      </div>
+                    </button>
+                  </div>
                 </nav>
               </ScrollArea>
             </div>
