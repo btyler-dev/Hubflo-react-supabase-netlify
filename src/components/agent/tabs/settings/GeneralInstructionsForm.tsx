@@ -8,7 +8,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { RichTextEditor } from "@/components/ui/rich-text-editor";
+import { Textarea } from "@/components/ui/textarea";
 import { useEffect, useState } from "react";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import * as z from "zod";
@@ -81,7 +81,7 @@ const GeneralInstructionsForm = ({
     return () => subscription.unsubscribe();
   }, [form, setDirty, initialFormValues]);
 
-  const editorHeight = smallerHeight ? "min-h-24" : "min-h-32";
+  const textareaHeight = smallerHeight ? "min-h-24" : "min-h-32";
 
   return (
     <Form {...form}>
@@ -95,11 +95,11 @@ const GeneralInstructionsForm = ({
                 Main goals and general behavior for your agent
               </FormLabel>
               <FormControl>
-                <RichTextEditor
+                <Textarea
+                  placeholder="Describe the main goals and general behavior for your agent"
+                  className={`${textareaHeight} focus:border-[#060520] focus:ring-1 focus:ring-[#060520]`}
+                  {...field}
                   value={field.value || ""}
-                  onChange={field.onChange}
-                  placeholder="Enter specific instructions for your agent"
-                  minHeight={editorHeight}
                 />
               </FormControl>
               <FormMessage className="text-sm text-[#666]" />
@@ -117,11 +117,11 @@ const GeneralInstructionsForm = ({
                   What your agent can't or shouldn't do (optional)
                 </FormLabel>
                 <FormControl>
-                  <RichTextEditor
+                  <Textarea
+                    placeholder="Describe what your agent can't or shouldn't do"
+                    className="min-h-32 focus:border-[#060520] focus:ring-1 focus:ring-[#060520]"
+                    {...field}
                     value={field.value || ""}
-                    onChange={field.onChange}
-                    placeholder="Enter restrictions for your agent"
-                    minHeight="min-h-32"
                   />
                 </FormControl>
                 <FormMessage className="text-sm text-[#666]" />
