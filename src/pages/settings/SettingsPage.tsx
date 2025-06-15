@@ -145,15 +145,10 @@ const SettingsPage = () => {
               <div className="mt-auto pt-4 border-t border-gray-200">
                 <button
                   onClick={handleSignOut}
-                  className="w-full text-left px-4 py-3 rounded-lg transition-all duration-200 flex items-start gap-3 text-red-600 hover:text-red-700 hover:bg-red-50"
+                  className="w-full text-left px-4 py-3 rounded-lg transition-all duration-200 flex items-center gap-3 text-gray-700 hover:text-gray-900 hover:bg-gray-50"
                 >
-                  <LogOut className="h-5 w-5 mt-0.5 flex-shrink-0" />
-                  <div className="flex-1 min-w-0">
-                    <div className="font-medium text-sm">Sign Out</div>
-                    <div className="text-xs mt-0.5 text-red-500">
-                      Log out of your account
-                    </div>
-                  </div>
+                  <LogOut className="h-5 w-5 flex-shrink-0" />
+                  <div className="font-medium text-sm">Sign Out</div>
                 </button>
               </div>
             </nav>
@@ -324,15 +319,10 @@ const SettingsPage = () => {
                         handleSignOut();
                         setIsMobileSidebarOpen(false);
                       }}
-                      className="w-full text-left px-4 py-3 rounded-lg transition-all duration-200 flex items-start gap-3 text-red-600 hover:text-red-700 hover:bg-red-50"
+                      className="w-full text-left px-4 py-3 rounded-lg transition-all duration-200 flex items-center gap-3 text-gray-700 hover:text-gray-900 hover:bg-gray-50"
                     >
-                      <LogOut className="h-5 w-5 mt-0.5 flex-shrink-0" />
-                      <div className="flex-1 min-w-0">
-                        <div className="font-medium text-sm">Sign Out</div>
-                        <div className="text-xs mt-0.5 text-red-500">
-                          Log out of your account
-                        </div>
-                      </div>
+                      <LogOut className="h-5 w-5 flex-shrink-0" />
+                      <div className="font-medium text-sm">Sign Out</div>
                     </button>
                   </div>
                 </nav>
