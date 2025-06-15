@@ -28,7 +28,7 @@ const AgentShareLinkTab: React.FC<AgentShareLinkTabProps> = ({
   };
   return <div className="space-y-4">
       <div className="flex items-center space-x-2">
-        <div className="bg-[#F1F1F1] p-2 rounded-md flex-1 text-sm overflow-hidden overflow-ellipsis whitespace-nowrap text-foreground max-w-[400px]">
+        <div className="bg-[#F1F1F1] p-2 rounded-md flex-1 text-sm overflow-hidden overflow-ellipsis whitespace-nowrap text-foreground min-w-0">
           {shareableLink}
         </div>
         <Button variant="outline" size="sm" onClick={handleCopyLink}>

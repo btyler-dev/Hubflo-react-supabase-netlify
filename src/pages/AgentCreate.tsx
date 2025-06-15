@@ -1,9 +1,9 @@
 import React, { useEffect, useState, useRef } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { createAgentFromTemplate } from "@/services/templateService";
+import { duplicateTemplateToAgent } from "@/services/templateService";
 import { useToast } from "@/hooks/use-toast";
-import analytics from "@/hooks/useAnalytics";
+import { analytics } from "@/hooks/useAnalytics";
 
 const AgentCreate = () => {
   const location = useLocation();
@@ -31,41 +31,40 @@ const AgentCreate = () => {
         console.log("Creating agent from template with ID:", templateData.id);
         console.log("Template public_id:", templateData.public_id);
         setStatus("Creating new agent...");
-        const result = await createAgentFromTemplate(templateData, organization.id, user.id);
+        const result = await duplicateTemplateToAgent(templateData.id, user.id, organization.id);
 
-        if (result.error) {
-          console.error("Error response from createAgentFromTemplate:", result.error);
-          throw new Error(result.error.message || "Failed to create agent from template");
+        if (!result.success) {
+          console.error("Error response from duplicateTemplateToAgent:", result.error);
+          throw new Error(result.error || "Failed to create agent from template");
         }
 
-        if (!result.data) {
-          console.error("No data returned from createAgentFromTemplate");
-          throw new Error("Agent creation returned no data");
+        if (!result.agentId) {
+          console.error("No agent ID returned from duplicateTemplateToAgent");
+          throw new Error("Agent creation returned no agent ID");
         }
 
-        console.log("Agent creation successful:", result.data);
-        console.log("New agent public_id:", result.data.public_id);
+        console.log("Agent creation successful, ID:", result.agentId);
         setStatus("Success! Redirecting...");
 
         // Track agent creation in Segment
         analytics.trackAgentCreated({
-          agentId: result.data.id,
-          agentName: result.data.title,
-          publicId: result.data.public_id,
+          agentId: result.agentId,
+          agentName: templateData.title,
+          publicId: result.agentPublicId,
           templateId: templateData.id,
           templateName: templateData.title,
-          category: result.data.category || 'unknown',
+          category: templateData.category || 'unknown',
           organizationId: organization.id
         });
 
         // Navigate to the new agent
         toast({
           title: "Agent Created",
-          description: `${result.data.title} has been created successfully.`,
+          description: `${templateData.title} has been created successfully.`,
         });
 
         // Navigate to the agent detail page using the ID from the created agent
-        navigate(`/agents/${result.data.id}`);
+        navigate(`/agents/${result.agentId}`);
       } catch (error: unknown) {
         console.error("Error creating agent from template:", error);
         setStatus("Error creating agent");
