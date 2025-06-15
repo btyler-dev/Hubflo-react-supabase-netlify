@@ -18,18 +18,13 @@ export function removeSourcesFooter(content: string): string {
   
   // Handle edge cases where "Source:" or "Sources:" appears without proper file references
   // This removes "Source:" or "Sources:" when it's at the end with minimal or no content after
-  const emptySourcePattern = /\n?\s*Sources?:\s*$/i;
-  const emptySourceWithWhitespacePattern = /\n?\s*Sources?:\s*[\s\n]*$/i;
-  
-  // Handle cases where there's "Source:" followed by just whitespace or empty content
-  const sourceWithMinimalContentPattern = /\n?\s*Sources?:\s*[\s\n]*.*?$/i;
+  const emptySourcePattern = /\n?\s*Sources?:\s*[\s\n]*$/i;
   
   let cleanedContent = content.replace(sourcesPattern, '');
   cleanedContent = cleanedContent.replace(fileReferencesPattern, '');
   
   // Remove empty "Source:" or "Sources:" at the end
   cleanedContent = cleanedContent.replace(emptySourcePattern, '');
-  cleanedContent = cleanedContent.replace(emptySourceWithWhitespacePattern, '');
   
   // Handle markdown-formatted sources that might be empty
   const markdownSourcePattern = /\n?\s*\*\*Sources?:\*\*\s*$/i;

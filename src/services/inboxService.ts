@@ -299,7 +299,7 @@ export const inboxService = {
         .from("messages")
         .select("*")
         .eq("conversation_id", conversationId)
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: true });
 
       if (msgError) throw msgError;
 

@@ -145,7 +145,7 @@ serve(async (req) => {
         priority
       `
       )
-      .order("updated_at", { ascending: false })
+      .order("created_at", { ascending: false })
       .in("agent_id", agentIds);
 
     // If we're filtering by a single agent, get more results since they're relevant

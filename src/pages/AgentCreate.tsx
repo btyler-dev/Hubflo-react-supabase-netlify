@@ -3,7 +3,7 @@ import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { duplicateTemplateToAgent } from "@/services/templateService";
 import { useToast } from "@/hooks/use-toast";
-import analytics from "@/hooks/useAnalytics";
+import { analytics } from "@/hooks/useAnalytics";
 
 const AgentCreate = () => {
   const location = useLocation();
@@ -50,7 +50,7 @@ const AgentCreate = () => {
         analytics.trackAgentCreated({
           agentId: result.agentId,
           agentName: templateData.title,
-          publicId: templateData.public_id,
+          publicId: result.agentPublicId,
           templateId: templateData.id,
           templateName: templateData.title,
           category: templateData.category || 'unknown',

@@ -13,8 +13,13 @@ interface TemplateAgent {
   conversation_starters?: string[] | null;
   thank_you_message?: string | null;
   restrictions?: string | null;
+  hidden_template_instructions?: string | null;
   avatar_url?: string | null;
   banner?: string | null;
+  splash_page_title?: string | null;
+  splash_page_subtitle?: string | null;
+  start_button_text?: string | null;
+  ai_temperature?: number | null;
   notification_email?: string | null;
   notification_webhook_url?: string | null;
   is_template?: boolean | null;
@@ -601,7 +606,7 @@ export const duplicateTemplateToAgent = async (
   templateId: string,
   userId: string,
   organizationId: string
-): Promise<{ success: boolean; agentId?: string; error?: string }> => {
+): Promise<{ success: boolean; agentId?: string; agentPublicId?: string; error?: string; data?: any }> => {
   // Input validation
   if (!templateId?.trim()) {
     console.error("[duplicateTemplateToAgent] Template ID is required");
@@ -770,7 +775,7 @@ export const duplicateTemplateToAgent = async (
     }
 
     console.log(`[duplicateTemplateToAgent] Successfully completed duplication. New agent ID: ${newAgent.id}`);
-    return { success: true, agentId: newAgent.id };
+    return { success: true, agentId: newAgent.id, agentPublicId: newAgent.public_id, data: newAgent };
 
   } catch (error: any) {
     console.error("[duplicateTemplateToAgent] Error during duplication:", error);
