@@ -8,7 +8,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { Textarea } from "@/components/ui/textarea";
+import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { useEffect, useState } from "react";
 import { useAutoSave } from "@/hooks/useAutoSave";
 import * as z from "zod";
@@ -81,7 +81,7 @@ const GeneralInstructionsForm = ({
     return () => subscription.unsubscribe();
   }, [form, setDirty, initialFormValues]);
 
-  const textareaHeight = smallerHeight ? "min-h-24" : "min-h-32";
+  const editorHeight = smallerHeight ? "min-h-24" : "min-h-32";
 
   return (
     <Form {...form}>
@@ -92,14 +92,14 @@ const GeneralInstructionsForm = ({
           render={({ field }) => (
             <FormItem>
               <FormLabel className="text-sm font-normal text-gray-700">
-                Instructions
+                Main goals and general behavior for your agent
               </FormLabel>
               <FormControl>
-                <Textarea
-                  placeholder="Enter specific instructions for your agent"
-                  className={`${textareaHeight} focus:border-[#060520] focus:ring-1 focus:ring-[#060520]`}
-                  {...field}
+                <RichTextEditor
                   value={field.value || ""}
+                  onChange={field.onChange}
+                  placeholder="Enter specific instructions for your agent"
+                  minHeight={editorHeight}
                 />
               </FormControl>
               <FormMessage className="text-sm text-[#666]" />
@@ -114,14 +114,14 @@ const GeneralInstructionsForm = ({
             render={({ field }) => (
               <FormItem>
                 <FormLabel className="text-sm font-normal text-gray-700">
-                  Restrictions
+                  What your agent can't or shouldn't do (optional)
                 </FormLabel>
                 <FormControl>
-                  <Textarea
-                    placeholder="Enter restrictions for your agent"
-                    className="min-h-32 focus:border-[#060520] focus:ring-1 focus:ring-[#060520]"
-                    {...field}
+                  <RichTextEditor
                     value={field.value || ""}
+                    onChange={field.onChange}
+                    placeholder="Enter restrictions for your agent"
+                    minHeight="min-h-32"
                   />
                 </FormControl>
                 <FormMessage className="text-sm text-[#666]" />
