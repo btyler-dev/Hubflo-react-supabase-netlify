@@ -202,6 +202,40 @@ export function ModernOnboardingFlow() {
     }
   };
 
+  // Helper function to persist only the current step without UI changes
+  const persistCurrentStepOnly = async (newStepNumber: number) => {
+    if (!organization?.id) return;
+
+    try {
+      console.log(`Persisting current step: ${newStepNumber}`);
+      
+      // Get current DB step to prevent going backwards
+      const currentDbStep = (organization.onboarding_meta as any)?.current_step || 1;
+      
+      // Only update if we're advancing or staying on the same step
+      if (newStepNumber >= currentDbStep) {
+        const result = await onboardingService.updateOnboardingData(
+          organization.id,
+          {}, // No data to save, just step progression
+          newStepNumber,
+          CONVERSATION_STEPS.length,
+          false,
+        );
+
+        if (result.error) {
+          console.error("Error persisting current step:", result.error);
+        } else {
+          console.log("Current step persisted successfully:", newStepNumber);
+        }
+      } else {
+        console.log(`Prevented going backwards: DB step ${currentDbStep} > new step ${newStepNumber}`);
+      }
+    } catch (error) {
+      console.error("Error in persistCurrentStepOnly:", error);
+      // Don't throw - this is not critical for user flow
+    }
+  };
+
   const handleTextSubmission = async (stepId: string, textValue: string) => {
     if (textSubmitting) {
       console.log("Text form is already being submitted, ignoring duplicate request");
@@ -215,6 +249,18 @@ export function ModernOnboardingFlow() {
     try {
       // If this is the website step, handle organization setup with full-screen loader
       if (stepId === "website" && textValue && organization?.id) {
+        // Minimal URL sanity-check (keep loose to avoid false negatives)
+        const urlRegex = /^(https?:\/\/)?([\w-]+\.)+[a-z]{2,}.*$/i;
+        if (!urlRegex.test(textValue.trim())) {
+          showError("Please enter a valid URL (e.g. https://acme.com)", stepId);
+          return false;
+        }
+
+        // Prevent state updates on an unmounted component
+        let isCancelled = false;
+        const cancelToken = () => (isCancelled = true);
+        addTimeout(cancelToken, 0); // Will be cleared on unmount via existing cleanup
+
         console.log("Website step completed, starting organization setup...");
         setIsSettingUpOrganization(true);
         
@@ -230,12 +276,30 @@ export function ModernOnboardingFlow() {
             throw new Error("Failed to save website URL");
           }
 
+          // Check if component was unmounted
+          if (isCancelled) {
+            console.log("Component unmounted, cancelling organization setup");
+            return false;
+          }
+
           // Add a small delay to ensure smooth transition to loader
           await new Promise(resolve => setTimeout(resolve, 500));
+
+          // Check again after delay
+          if (isCancelled) {
+            console.log("Component unmounted during delay, cancelling organization setup");
+            return false;
+          }
 
           // Now call brand fetch service
           console.log("Calling brand fetch for organization setup...");
           const result = await brandService.fetchBrandData(organization.id);
+          
+          // Check after brand fetch
+          if (isCancelled) {
+            console.log("Component unmounted after brand fetch, cancelling organization setup");
+            return false;
+          }
           
           if (result.success) {
             console.log("Organization setup completed successfully");
@@ -246,6 +310,12 @@ export function ModernOnboardingFlow() {
 
           // Refresh profile to get updated organization data
           await refreshProfile();
+          
+          // Check after profile refresh
+          if (isCancelled) {
+            console.log("Component unmounted after profile refresh, cancelling organization setup");
+            return false;
+          }
           
           // Add another small delay for smooth transition
           await new Promise(resolve => setTimeout(resolve, 800));
@@ -266,6 +336,9 @@ export function ModernOnboardingFlow() {
         // Save data but don't call saveStepData (which would advance immediately)
         // Instead, advance manually after all operations complete
         await advanceToNextStep();
+        
+        // Explicitly persist the current step to prevent replay on refresh
+        await persistCurrentStepOnly(currentStepIndex + 1);
       } else {
         // For other steps, use normal flow
         const newResponses = { ...responses, [stepId]: textValue };
