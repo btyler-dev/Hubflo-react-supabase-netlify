@@ -118,6 +118,17 @@
       transition: transform 0.2s ease-out;
     }
     
+    .ai-chat-widget-bubble.hidden {
+      display: none !important;
+      visibility: hidden !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+    
+    .ai-chat-widget-container.chat-open .ai-chat-widget-bubble {
+      display: none !important;
+    }
+    
     .ai-chat-widget-bubble:hover {
       transform: scale(1.1);
     }
@@ -497,16 +508,21 @@
 
   // Setup event handlers
   bubble.addEventListener("click", function () {
+    console.log('Bubble clicked, isChatWindowOpen:', isChatWindowOpen);
     if (isChatWindowOpen) {
       chatWindow.style.display = "none";
-      bubble.style.display = "flex";
+      container.classList.remove("chat-open");
+      bubble.classList.remove("hidden");
       isChatWindowOpen = false;
       greetingEl.style.display = agentLoaded ? "block" : "none";
+      console.log('Chat closed, bubble should be visible');
     } else {
       chatWindow.style.display = "flex";
-      bubble.style.display = "none";
+      container.classList.add("chat-open");
+      bubble.classList.add("hidden");
       greetingEl.style.display = "none";
       isChatWindowOpen = true;
+      console.log('Chat opened, bubble should be hidden');
 
       if (agentLoaded) {
         if (!authDone) {
@@ -520,12 +536,15 @@
   });
 
   closeButton.addEventListener("click", function () {
+    console.log('Close button clicked');
     chatWindow.style.display = "none";
-    bubble.style.display = "flex";
+    container.classList.remove("chat-open");
+    bubble.classList.remove("hidden");
     isChatWindowOpen = false;
     if (greetingEl && agentLoaded) {
       greetingEl.style.display = "block";
     }
+    console.log('Chat closed via X button, bubble should be visible');
   });
 
   function createAuthIframe() {
