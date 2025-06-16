@@ -499,10 +499,12 @@
   bubble.addEventListener("click", function () {
     if (isChatWindowOpen) {
       chatWindow.style.display = "none";
+      bubble.style.display = "flex";
       isChatWindowOpen = false;
       greetingEl.style.display = agentLoaded ? "block" : "none";
     } else {
       chatWindow.style.display = "flex";
+      bubble.style.display = "none";
       greetingEl.style.display = "none";
       isChatWindowOpen = true;
 
@@ -519,6 +521,7 @@
 
   closeButton.addEventListener("click", function () {
     chatWindow.style.display = "none";
+    bubble.style.display = "flex";
     isChatWindowOpen = false;
     if (greetingEl && agentLoaded) {
       greetingEl.style.display = "block";
