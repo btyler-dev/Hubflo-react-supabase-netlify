@@ -61,6 +61,7 @@ const AgentChatBubbleTab: React.FC<AgentChatBubbleTabProps> = ({
   const [isUpdating, setIsUpdating] = useState(false);
   const [testUrl, setTestUrl] = useState("");
   const [copied, setCopied] = useState(false);
+  const [gtmCopied, setGtmCopied] = useState(false);
   const { toast } = useToast();
   const [origin, setOrigin] = useState("");
 
@@ -116,10 +117,34 @@ const AgentChatBubbleTab: React.FC<AgentChatBubbleTabProps> = ({
     return scriptCode;
   };
 
+  const generateGtmCode = () => {
+    const gtmCode = `<script>
+// Set configuration for GTM compatibility
+window.hubfloWidgetConfig = {
+  agentId: '${agent.public_id}',
+  type: 'bubble',
+  welcomeMessage: '${welcomeMessage.replace(/'/g, "\\'")}'
+};
+
+// Load the widget script
+var script = document.createElement('script');
+script.src = '${origin}/embed.js';
+document.body.appendChild(script);
+</script>`;
+
+    return gtmCode;
+  };
+
   const handleCopyEmbedCode = () => {
     copyToClipboard(generateEmbedCode(), "Embed code copied to clipboard!");
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleCopyGtmCode = () => {
+    copyToClipboard(generateGtmCode(), "GTM code copied to clipboard!");
+    setGtmCopied(true);
+    setTimeout(() => setGtmCopied(false), 2000);
   };
 
   return (
@@ -158,9 +183,14 @@ const AgentChatBubbleTab: React.FC<AgentChatBubbleTabProps> = ({
       <div className="flex-1 p-6 overflow-y-auto">
         <div className="mb-8">
           <h3 className="text-lg font-semibold text-gray-900 mb-2">Chat Bubble Code</h3>
-          <p className="text-sm text-gray-600 mb-4">
+          <p className="text-sm text-gray-600 mb-2">
             Copy and paste this code into your website to add the chat bubble.
           </p>
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+            <p className="text-blue-800 text-xs">
+              <strong>Note:</strong> This code works for direct injection into HTML. If you're using Google Tag Manager, scroll down to the GTM section for the special GTM-compatible code.
+            </p>
+          </div>
           
                                 <div className="relative">
             <pre className="bg-gray-50 border rounded-lg p-4 text-sm font-mono overflow-x-auto max-h-40 whitespace-pre-wrap break-all">
@@ -338,6 +368,33 @@ const AgentChatBubbleTab: React.FC<AgentChatBubbleTabProps> = ({
               </AccordionTrigger>
               <AccordionContent className="px-4 pb-4">
                 <div className="space-y-4 text-sm">
+                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 mb-4">
+                    <p className="text-amber-800 text-xs">
+                      <strong>Important:</strong> For GTM, use the special code below instead of the basic embed code above.
+                    </p>
+                  </div>
+                  
+                  <div>
+                    <h4 className="font-semibold mb-2">GTM-Compatible Code</h4>
+                    <p className="text-gray-600 mb-2">Copy this code for Google Tag Manager:</p>
+                    <div className="relative">
+                      <div className="bg-gray-900 text-green-400 rounded-lg p-3 font-mono text-xs overflow-x-auto">
+                        <pre>{generateGtmCode()}</pre>
+                      </div>
+                      <div className="absolute top-2 right-2">
+                        <Button
+                          onClick={handleCopyGtmCode}
+                          className="h-8 w-8 p-0"
+                          variant="outline"
+                          size="sm"
+                          title="Copy GTM code"
+                        >
+                          {gtmCopied ? <CheckCircle className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                  
                   <div>
                     <h4 className="font-semibold mb-2">Setup Instructions</h4>
                     <ol className="list-decimal list-inside space-y-1 text-gray-700">
@@ -345,7 +402,7 @@ const AgentChatBubbleTab: React.FC<AgentChatBubbleTabProps> = ({
                       <li>Select your website container</li>
                       <li>Click "Tags" → "New"</li>
                       <li>Choose "Custom HTML" as tag type</li>
-                      <li>Paste the code in the HTML field</li>
+                      <li>Paste the GTM-compatible code above in the HTML field</li>
                       <li>Set trigger to "All Pages" (or create a custom trigger)</li>
                       <li>Save and publish the container</li>
                     </ol>
@@ -363,7 +420,7 @@ const AgentChatBubbleTab: React.FC<AgentChatBubbleTabProps> = ({
                   
                   <div className="bg-green-50 border border-green-200 rounded-lg p-3">
                     <p className="text-green-800 text-xs">
-                      <strong>Benefit:</strong> GTM allows easy management and conditional loading of your chat widget.
+                      <strong>Why different code?</strong> GTM loads scripts differently than direct injection. This special code ensures the widget works properly in GTM environments.
                     </p>
                   </div>
                 </div>
