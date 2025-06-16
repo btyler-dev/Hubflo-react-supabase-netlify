@@ -48,14 +48,14 @@ const ONBOARDING_PERSONAS = [
     name: "Lexi (☺️ Myself )",
     title: "Lead Generation Wizard",
     description: "Engage your website visitors 24/7, qualifies them, schedules appointments, etc.",
-    avatar: "https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/avatars/Lexi%20micro%20gif.gif"
+    avatar: `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/avatars/Lexi%20micro%20gif.gif`
   },
   {
     id: "cory",
     name: "Cory", 
     title: "Customer Support Mastermind",
     description: "Supports your customers by answering their questions 24/7",
-    avatar: "https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/avatars/Codi%20-%20micro%20gif.gif"
+    avatar: `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/avatars/Codi%20-%20micro%20gif.gif`
   }
 ];
 
@@ -1539,7 +1539,7 @@ Ready to unlock the power of AI for your business? ✨`;
             left: 0,
             right: 0,
             bottom: 0,
-            backgroundImage: `url(https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/chat_backgrounds/Whatsapp-Style-Background.svg)`,
+            backgroundImage: `url(${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/chat_backgrounds/Whatsapp-Style-Background.svg)`,
             backgroundSize: "cover",
             backgroundPosition: "center center",
             backgroundRepeat: "no-repeat",
@@ -1559,7 +1559,7 @@ Ready to unlock the power of AI for your business? ✨`;
         <div className="text-center py-8 px-4 relative z-10">
           <div className="flex justify-center">
             <img
-              src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/hubflo%20agents%20horizontal%20dark.svg"
+              src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/public_images/hubflo%20agents%20horizontal%20dark.svg`}
               alt="Hubflo Agents Logo"
               className="h-[50px] w-auto"
             />
@@ -1609,7 +1609,7 @@ Ready to unlock the power of AI for your business? ✨`;
             left: 0,
             right: 0,
             bottom: 0,
-            backgroundImage: `url(https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/chat_backgrounds/Whatsapp-Style-Background.svg)`,
+            backgroundImage: `url(${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/chat_backgrounds/Whatsapp-Style-Background.svg)`,
             backgroundSize: "cover",
             backgroundPosition: "center center",
             backgroundRepeat: "no-repeat",
@@ -1634,7 +1634,7 @@ Ready to unlock the power of AI for your business? ✨`;
           <div className="max-w-2xl w-full text-center">
             <div className="flex justify-center mb-8">
               <img 
-                src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/hubflo%20agents%20horizontal%20dark.svg" 
+                src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/public_images/hubflo%20agents%20horizontal%20dark.svg`} 
                 alt="Hubflo Agents Logo" 
                 className="h-[50px] w-auto" 
               />
@@ -1669,7 +1669,7 @@ Ready to unlock the power of AI for your business? ✨`;
           left: 0,
           right: 0,
           bottom: 0,
-          backgroundImage: `url(https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/chat_backgrounds/Whatsapp-Style-Background.svg)`,
+          backgroundImage: `url(${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/chat_backgrounds/Whatsapp-Style-Background.svg)`,
           backgroundSize: "cover",
           backgroundPosition: "center center",
           backgroundRepeat: "no-repeat",
@@ -1709,7 +1709,7 @@ Ready to unlock the power of AI for your business? ✨`;
       <div className="text-center py-8 px-4 relative z-10">
         <div className="flex justify-center">
           <img
-            src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/hubflo%20agents%20horizontal%20dark.svg"
+            src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/public_images/hubflo%20agents%20horizontal%20dark.svg`}
             alt="Hubflo Agents Logo"
             className="h-[50px] w-auto"
           />

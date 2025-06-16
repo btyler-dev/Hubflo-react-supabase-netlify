@@ -31,7 +31,7 @@ const EdgeFunctionDebugView = ({ agentId, show }: EdgeFunctionDebugProps) => {
     
     try {
       // Simple OPTIONS request to test CORS
-      const response = await fetch("https://gvaimfxjrywshlnkxrbi.supabase.co/functions/v1/chat-with-agent-v2", {
+      const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat-with-agent-v2`, {
         method: "OPTIONS",
         headers: {
           "Content-Type": "application/json",

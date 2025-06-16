@@ -26,7 +26,7 @@ const ChatCompletedEmail = ({
   const safeSummary = summary || "This is a sample conversation summary showing how the agent helped the client with their inquiry. The conversation covered multiple topics and resulted in a successful resolution.";
   const safeConversationId = conversationId || "sample-conversation-id";
   const safeOrganizationName = organizationName || "Demo Organization";
-  const safeHubfloLogoUrl = "https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20horizontal%20white%20agents.svg";
+  const safeHubfloLogoUrl = `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/public_images/logo%20horizontal%20white%20agents.svg`;
   const safeDashboardUrl = dashboardUrl || "https://app.hubflo.app";
   const safeMessageCount = messageCount || 12;
   const safeCompletedAt = completedAt || new Date().toISOString();
@@ -606,7 +606,7 @@ const sampleProps = {
   summary: "Customer had questions about our enterprise pricing plans and implementation timeline. After discussing their team size (50+ users) and specific requirements, I provided detailed information about our Enterprise plan. The customer is interested in a demo and wants to schedule a call with our solutions architect. No immediate issues reported - very positive interaction.",
   conversationId: "conv_abc123def456",
   organizationName: "HubFlo Solutions",
-  organizationLogoUrl: "https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20horizontal%20white%20agents.svg",
+  organizationLogoUrl: `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/public_images/logo%20horizontal%20white%20agents.svg`,
   dashboardUrl: "https://app.hubflo.app",
   formFieldValues: {
     company_size: { title: "Company Size", value: "51-200 employees", type: "select" },

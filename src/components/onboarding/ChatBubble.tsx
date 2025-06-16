@@ -14,7 +14,7 @@ export function ChatBubble({ message, isTyping = false, onTypingComplete, showAv
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageError, setImageError] = useState(false);
   
-  const avatarUrl = "https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/avatars/Lexi%20micro%20gif.gif";
+  const avatarUrl = `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/avatars/Lexi%20micro%20gif.gif`;
   
   // Preload the image to minimize fallback display time
   useEffect(() => {

@@ -28,7 +28,7 @@ const HubfloBanner: React.FC<HubfloBannerProps> = ({
             left: 0,
             right: 0,
             bottom: 0,
-            backgroundImage: `url(https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/chat_backgrounds/Whatsapp-Style-Background.svg)`,
+            backgroundImage: `url(${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/chat_backgrounds/Whatsapp-Style-Background.svg)`,
             backgroundSize: 'cover',
             backgroundPosition: 'center center',
             backgroundRepeat: 'no-repeat',
@@ -41,7 +41,7 @@ const HubfloBanner: React.FC<HubfloBannerProps> = ({
         
         <div className="flex justify-center relative z-10">
           <img 
-            src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/hubflo%20agents%20horizontal%20dark.svg" 
+            src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/public_images/hubflo%20agents%20horizontal%20dark.svg`} 
             alt="Hubflo Agents Logo" 
             className="h-[50px] w-auto" 
           />
@@ -50,7 +50,7 @@ const HubfloBanner: React.FC<HubfloBannerProps> = ({
         {showAnimation && (
           <div className="flex justify-center mt-4 relative z-10">
             <img 
-              src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/2%20agents%20animation%20gif.gif" 
+              src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/public_images/2%20agents%20animation%20gif.gif`} 
               alt="Hubflo Agents" 
               className="w-[95%] max-w-[320px] h-auto mt-4" 
             />

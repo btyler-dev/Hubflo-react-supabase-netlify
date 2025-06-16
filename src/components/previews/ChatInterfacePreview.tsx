@@ -120,7 +120,7 @@ const ChatInterfacePreview: React.FC<ChatInterfacePreviewProps> = ({
                 <div className="relative">
                   <Avatar className="h-[50px] w-[50px]">
                     <AvatarImage
-                      src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/avatars/CleanShot%202025-03-29%20at%2016.00.31@2x.png"
+                      src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/avatars/CleanShot%202025-03-29%20at%2016.00.31@2x.png`}
                       alt={agentName}
                       className="object-contain"
                     />
@@ -173,7 +173,7 @@ const ChatInterfacePreview: React.FC<ChatInterfacePreviewProps> = ({
                 <div className="relative">
                   <Avatar className="h-[50px] w-[50px]">
                     <AvatarImage
-                      src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/avatars/CleanShot%202025-03-29%20at%2016.00.31@2x.png"
+                      src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/avatars/CleanShot%202025-03-29%20at%2016.00.31@2x.png`}
                       alt={agentName}
                       className="object-contain"
                     />
@@ -266,7 +266,7 @@ const ChatInterfacePreview: React.FC<ChatInterfacePreviewProps> = ({
             >
               <div className="w-4 h-4 rounded-full overflow-hidden mr-1.5 flex-shrink-0">
                 <img
-                  src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20squared%20hubflo.webp"
+                  src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/public_images/logo%20squared%20hubflo.webp`}
                   alt="Hubflo Logo"
                   className="w-full h-full object-cover"
                 />

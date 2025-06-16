@@ -270,7 +270,7 @@ const AppSidebar = () => {
         <SidebarContent>
           <div className="px-2 py-4 flex justify-center">
             <img
-              src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20horizontal%20white%20agents.svg"
+              src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/public_images/logo%20horizontal%20white%20agents.svg`}
               alt="FirmAgent Logo"
               className="h-8 w-auto max-w-[80px] object-contain"
             />
