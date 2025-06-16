@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from '@/components/ui/input';
+import { Input } from "@/components/ui/input";
 import { Copy, ExternalLink } from "lucide-react";
 import { copyToClipboard } from "@/lib/utils";
-import { useToast } from '@/hooks/use-toast';
+import { useToast } from "@/hooks/use-toast";
 
 type AgentShareLinkTabProps = {
   agentUrl: string;
@@ -12,37 +12,65 @@ type AgentShareLinkTabProps = {
 
 const AgentShareLinkTab: React.FC<AgentShareLinkTabProps> = ({
   agentUrl,
-  agentPublicId
+  agentPublicId,
 }) => {
   const { toast } = useToast();
-  const [shareableLink, setShareableLink] = useState('');
+  const [shareableLink, setShareableLink] = useState("");
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      setShareableLink(`${window.location.origin}/${encodeURIComponent(agentUrl)}/${agentPublicId}`);
+    if (typeof window !== "undefined") {
+      setShareableLink(
+        `${window.location.origin}/${encodeURIComponent(agentUrl)}/${agentPublicId}`,
+      );
     }
   }, [agentPublicId, agentUrl]);
 
   const handleCopyLink = () => {
-    copyToClipboard(shareableLink, "The shareable link has been copied to your clipboard.");
+    copyToClipboard(
+      shareableLink,
+      "The shareable link has been copied to your clipboard.",
+    );
   };
-  return <div className="space-y-4">
-      <div className="flex items-center space-x-2">
-        <div className="bg-[#F1F1F1] p-2 rounded-md flex-1 text-sm overflow-hidden overflow-ellipsis whitespace-nowrap text-foreground min-w-0">
-          {shareableLink}
-        </div>
-        <Button variant="outline" size="sm" onClick={handleCopyLink}>
-          <Copy className="h-4 w-4 mr-2" />
-          Copy
-        </Button>
-        <Button variant="outline" size="sm" asChild>
-          <a href={shareableLink} target="_blank" rel="noopener noreferrer">
-            <ExternalLink className="h-4 w-4 mr-2" />
-            Open
-          </a>
-        </Button>
+  return (
+    <div className="space-y-6">
+      <div className="space-y-3">
+        <h3 className="text-sm font-medium text-gray-900">Share Link</h3>
+        <p className="text-sm text-gray-600">
+          Share this link with others to let them chat with your agent.
+        </p>
       </div>
-      
-    </div>;
+
+      <div className="space-y-3">
+        <div className="flex items-center gap-2">
+          <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 flex-1 min-w-0">
+            <div
+              className="text-sm text-gray-800 truncate"
+              title={shareableLink}
+            >
+              {shareableLink}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleCopyLink}
+            className="flex-1"
+          >
+            <Copy className="h-4 w-4 mr-2" />
+            Copy Link
+          </Button>
+          <Button variant="outline" size="sm" asChild className="flex-1">
+            <a href={shareableLink} target="_blank" rel="noopener noreferrer">
+              <ExternalLink className="h-4 w-4 mr-2" />
+              Open Link
+            </a>
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
 };
 export default AgentShareLinkTab;
