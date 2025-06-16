@@ -36,7 +36,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
       setMessage("");
       // Reset textarea height after sending
       if (textareaRef.current) {
-        textareaRef.current.style.height = 'auto';
+        textareaRef.current.style.height = "auto";
       }
     }
   };
@@ -62,7 +62,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   useEffect(() => {
     const textarea = textareaRef.current;
     if (textarea) {
-      textarea.style.height = 'auto';
+      textarea.style.height = "auto";
       const scrollHeight = textarea.scrollHeight;
       // Limit height to max 120px (about 4-5 lines)
       textarea.style.height = `${Math.min(scrollHeight, 120)}px`;
@@ -78,7 +78,12 @@ export const ChatInput: React.FC<ChatInputProps> = ({
 
   // Restore focus when loading finishes and input was previously focused
   useEffect(() => {
-    if (!isLoading && !isDisabled && wasDisabledDueToLoading && textareaRef.current) {
+    if (
+      !isLoading &&
+      !isDisabled &&
+      wasDisabledDueToLoading &&
+      textareaRef.current
+    ) {
       // Small delay to ensure the DOM has updated
       const timeoutId = setTimeout(() => {
         textareaRef.current?.focus();
@@ -129,12 +134,12 @@ export const ChatInput: React.FC<ChatInputProps> = ({
             paddingRight: isFocused ? "59px" : "60px", // Adjust for border width
             paddingTop: isFocused ? "14px" : "15px", // Better balance for vertical centering
             paddingBottom: isFocused ? "14px" : "15px", // Better balance for vertical centering
-            fontSize: "15px",
+            fontSize: "16px", // Prevent iOS Safari auto-zoom (must be 16px or larger)
             lineHeight: "1.3", // Slightly reduced for better text positioning
             minHeight: "24px",
             maxHeight: "120px",
             transition: "padding 0.2s ease",
-            verticalAlign: "middle" // Helps with text positioning
+            verticalAlign: "middle", // Helps with text positioning
           }}
           autoComplete="off"
           rows={1}

@@ -51,20 +51,39 @@ export const PublicAgentNavBar: React.FC<PublicAgentNavBarProps> = ({
   };
 
   return (
-    <nav
-      className="fixed top-0 left-0 right-0 z-50 border-b border-white/10"
+    <header
+      className="fixed top-0 left-0 right-0 z-50"
       style={{
         backgroundColor: safeBrandColor,
         color: "#FFFFFF",
-        paddingTop: "env(safe-area-inset-top, 0px)",
+        position: "fixed",
+        top: 0,
+        left: 0,
+        right: 0,
+        width: "100vw",
+        // Make sure header is always visible and extends properly
+        height: "calc(env(safe-area-inset-top, 0px) + 64px)",
+        zIndex: 9999,
+        transform: "translate3d(0, 0, 0)",
+        backfaceVisibility: "hidden",
       }}
     >
+      {/* Safe area spacer - just background color, no content */}
       <div
-        className="flex items-center justify-between px-5 py-2"
+        style={{
+          height: "env(safe-area-inset-top, 0px)",
+          backgroundColor: safeBrandColor,
+        }}
+      />
+
+      {/* Actual header content */}
+      <div
+        className="flex items-center justify-between border-b border-white/10"
         style={{
           height: "64px",
           paddingLeft: "max(20px, env(safe-area-inset-left, 20px))",
           paddingRight: "max(20px, env(safe-area-inset-right, 20px))",
+          backgroundColor: safeBrandColor,
         }}
       >
         {/* Organization Logo and Name */}
@@ -101,6 +120,6 @@ export const PublicAgentNavBar: React.FC<PublicAgentNavBarProps> = ({
           )}
         </div>
       </div>
-    </nav>
+    </header>
   );
 };

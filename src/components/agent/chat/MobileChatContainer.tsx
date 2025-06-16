@@ -88,10 +88,10 @@ export const MobileChatContainer: React.FC = () => {
   const showFollowUps =
     followUpSuggestions.length > 0 && !showConversationStarters;
 
-  // Mobile-optimized background styling - full width, no margins, with safe area support
+  // Mobile-optimized background styling - use stable height that won't interfere with fixed header
   const containerStyle: React.CSSProperties = {
     background: `linear-gradient(to bottom, ${sanitizeBrandColor(organization?.brand_color || "#3b82f6")}26 0%, #ffffff 100%)`,
-    height: "100dvh", // Use dynamic viewport height for mobile
+    height: "100vh", // Use stable viewport height to prevent header repositioning
     width: "100%",
   };
 
@@ -105,12 +105,12 @@ export const MobileChatContainer: React.FC = () => {
     >
       {/* Messages area - scrollable content with top padding for fixed header */}
       <div
-        className="flex-auto min-h-0 overflow-y-auto overflow-x-hidden bg-transparent w-full max-w-full"
+        className="flex-auto min-h-0 overflow-y-auto bg-transparent w-full max-w-full"
         style={{
           paddingTop: "calc(64px + env(safe-area-inset-top, 0px))",
           paddingBottom: isPublic
-            ? "calc(60px + env(safe-area-inset-bottom, 0px))"
-            : "calc(50px + env(safe-area-inset-bottom, 0px))",
+            ? "calc(140px + env(safe-area-inset-bottom, 0px))" // Increased for input + footer + padding
+            : "calc(120px + env(safe-area-inset-bottom, 0px))", // Increased for input + padding
         }}
       >
         <div className="w-full max-w-full">
