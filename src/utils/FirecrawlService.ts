@@ -66,7 +66,7 @@ export class FirecrawlService {
       }
 
       const response = await fetch(
-        "https://gvaimfxjrywshlnkxrbi.supabase.co/functions/v1/firecrawl-crawl",
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/firecrawl-crawl`,
         {
           method: "POST",
           headers: {
@@ -172,7 +172,7 @@ export class FirecrawlService {
         }
 
         const response = await fetch(
-          `https://gvaimfxjrywshlnkxrbi.supabase.co/functions/v1/firecrawl-status/${id}`,
+          `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/firecrawl-status/${id}`,
           {
             method: "GET",
             headers: {

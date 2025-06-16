@@ -137,7 +137,7 @@ export default function PaymentPage() {
             left: 0,
             right: 0,
             bottom: 0,
-            backgroundImage: `url(https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/chat_backgrounds/Whatsapp-Style-Background.svg)`,
+            backgroundImage: `url(${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/chat_backgrounds/Whatsapp-Style-Background.svg)`,
             backgroundSize: "97%",
             backgroundPosition: "center center",
             backgroundRepeat: "repeat",
@@ -167,7 +167,7 @@ export default function PaymentPage() {
           left: 0,
           right: 0,
           bottom: 0,
-          backgroundImage: `url(https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/chat_backgrounds/Whatsapp-Style-Background.svg)`,
+          backgroundImage: `url(${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/chat_backgrounds/Whatsapp-Style-Background.svg)`,
           backgroundSize: "97%",
           backgroundPosition: "center center",
           backgroundRepeat: "repeat",
@@ -184,7 +184,7 @@ export default function PaymentPage() {
         style={{ backgroundColor: "#060520" }}
       >
         <img
-          src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20horizontal%20white%20agents.svg"
+          src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/public_images/logo%20horizontal%20white%20agents.svg`}
           alt="Hubflo Logo"
           className="h-8 w-auto object-contain"
         />
@@ -235,7 +235,7 @@ export default function PaymentPage() {
               {/* First Column - Animation */}
               <div className="flex items-center justify-center p-8">
                 <img
-                  src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/2%20agents%20animation%20gif.gif"
+                  src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/public_images/2%20agents%20animation%20gif.gif`}
                   alt="AI Agents Animation"
                   className="w-full h-auto max-w-sm"
                 />
@@ -339,7 +339,7 @@ export default function PaymentPage() {
                 <div className="flex items-center gap-4">
                   {/* Profile Image */}
                   <img
-                    src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/CleanShot%202025-06-04%20at%2000.55.16@2x.png"
+                    src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/public_images/CleanShot%202025-06-04%20at%2000.55.16@2x.png`}
                     alt="Elena Chen"
                     className="w-12 h-12 rounded-full object-cover"
                   />
@@ -383,7 +383,7 @@ export default function PaymentPage() {
                 <div className="flex items-center gap-4">
                   {/* Profile Image */}
                   <img
-                    src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/testimonial_3.png"
+                    src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/public_images/testimonial_3.png`}
                     alt="Chloe McDonell"
                     className="w-12 h-12 rounded-full object-cover"
                   />

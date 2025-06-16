@@ -60,7 +60,7 @@ const FirecrawlDebug = () => {
         throw new Error("Missing environment variable: VITE_SUPABASE_ANON_KEY");
       }
       
-      const response = await fetch('https://gvaimfxjrywshlnkxrbi.supabase.co/functions/v1/firecrawl-crawl', {
+      const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/firecrawl-crawl`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -106,7 +106,7 @@ const FirecrawlDebug = () => {
         try {
           addLog(`Polling attempt ${attempts + 1}/${maxAttempts}`);
           
-          const statusResponse = await fetch(`https://gvaimfxjrywshlnkxrbi.supabase.co/functions/v1/firecrawl-status/${crawlId}`, {
+          const statusResponse = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/firecrawl-status/${crawlId}`, {
             method: 'GET',
             headers: {
               'Content-Type': 'application/json',

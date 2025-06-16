@@ -64,7 +64,7 @@ export default function OnboardingPage() {
           <div className="max-w-2xl w-full text-center">
             <div className="flex justify-center mb-8">
               <img 
-                src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/hubflo%20agents%20horizontal%20dark.svg" 
+                src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/public_images/hubflo%20agents%20horizontal%20dark.svg`} 
                 alt="Hubflo Agents Logo" 
                 className="h-[50px] w-auto" 
               />
@@ -102,7 +102,7 @@ export default function OnboardingPage() {
           <div className="max-w-2xl w-full text-center">
             <div className="flex justify-center mb-8">
               <img 
-                src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/hubflo%20agents%20horizontal%20dark.svg" 
+                src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/public_images/hubflo%20agents%20horizontal%20dark.svg`} 
                 alt="Hubflo Agents Logo" 
                 className="h-[50px] w-auto" 
               />
@@ -158,7 +158,7 @@ export default function OnboardingPage() {
           <div className="max-w-2xl w-full text-center">
             <div className="flex justify-center mb-8">
               <img 
-                src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/hubflo%20agents%20horizontal%20dark.svg" 
+                src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/public_images/hubflo%20agents%20horizontal%20dark.svg`} 
                 alt="Hubflo Agents Logo" 
                 className="h-[50px] w-auto" 
               />
