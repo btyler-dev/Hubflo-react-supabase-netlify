@@ -51,45 +51,75 @@ export const PublicAgentNavBar: React.FC<PublicAgentNavBarProps> = ({
   };
 
   return (
-    <nav
-      className="w-full flex items-center justify-between px-5 py-2 shadow-sm sticky top-0 z-50"
+    <header
+      className="fixed top-0 left-0 right-0 z-50"
       style={{
         backgroundColor: safeBrandColor,
         color: "#FFFFFF",
-        height: "64px",
+        position: "fixed",
+        top: 0,
+        left: 0,
+        right: 0,
+        width: "100vw",
+        // Make sure header is always visible and extends properly
+        height: "calc(env(safe-area-inset-top, 0px) + 64px)",
+        zIndex: 9999,
+        transform: "translate3d(0, 0, 0)",
+        backfaceVisibility: "hidden",
       }}
     >
-      {/* Organization Logo and Name */}
-      <div className="flex items-center">
-        {avatarUrl && !imageError ? (
-          <img
-            src={avatarUrl}
-            alt={displayName}
-            className="h-10 w-10 mr-3 rounded-full bg-white/20 p-0.5 object-contain"
-            onError={handleImageError}
-          />
-        ) : (
-          <div className="h-10 w-10 mr-3 rounded-full bg-white/20 flex items-center justify-center">
-            <span className="text-white text-xs font-medium">
-              {displayName.substring(0, 2).toUpperCase()}
-            </span>
-          </div>
-        )}
-        <h1 className="text-white font-semibold text-sm">{displayName}</h1>
-      </div>
+      {/* Safe area spacer - just background color, no content */}
+      <div
+        style={{
+          height: "env(safe-area-inset-top, 0px)",
+          backgroundColor: safeBrandColor,
+        }}
+      />
 
-      {/* Contact Icons */}
-      <div className="flex gap-4">
-        {shouldShowPhoneNumber && phone && (
-          <a
-            href={`tel:${phone}`}
-            className="flex items-center justify-center w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 transition-colors"
-            title={`Call ${displayName}`}
-          >
-            <Phone size={18} style={{ color: safeBrandColor }} />
-          </a>
-        )}
+      {/* Actual header content */}
+      <div
+        className="flex items-center justify-between border-b border-white/10"
+        style={{
+          height: "64px",
+          paddingLeft: "max(20px, env(safe-area-inset-left, 20px))",
+          paddingRight: "max(20px, env(safe-area-inset-right, 20px))",
+          backgroundColor: safeBrandColor,
+        }}
+      >
+        {/* Organization Logo and Name */}
+        <div className="flex items-center min-w-0 flex-1 mr-4">
+          {avatarUrl && !imageError ? (
+            <img
+              src={avatarUrl}
+              alt={displayName}
+              className="h-10 w-10 mr-3 rounded-full bg-white/20 p-0.5 object-contain flex-shrink-0"
+              onError={handleImageError}
+            />
+          ) : (
+            <div className="h-10 w-10 mr-3 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0">
+              <span className="text-white text-xs font-medium">
+                {displayName.substring(0, 2).toUpperCase()}
+              </span>
+            </div>
+          )}
+          <h1 className="text-white font-semibold text-sm truncate min-w-0">
+            {displayName}
+          </h1>
+        </div>
+
+        {/* Contact Icons */}
+        <div className="flex gap-2 flex-shrink-0">
+          {shouldShowPhoneNumber && phone && (
+            <a
+              href={`tel:${phone}`}
+              className="flex items-center justify-center w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 transition-colors"
+              title={`Call ${displayName}`}
+            >
+              <Phone size={16} style={{ color: safeBrandColor }} />
+            </a>
+          )}
+        </div>
       </div>
-    </nav>
+    </header>
   );
 };

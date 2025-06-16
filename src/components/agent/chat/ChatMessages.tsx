@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import ChatMessageBubble from "./ChatMessageBubble";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { Tables } from "@/types/database.types";
-
+import { TypingIndicator } from "@/components/ui/TypingIndicator";
 
 type ChatMessagesProps = {
   chatMessages: ChatMessage[];
@@ -66,7 +66,7 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({
     const onScroll = () => {
       const atBottom =
         Math.abs(
-          container.scrollHeight - container.scrollTop - container.clientHeight
+          container.scrollHeight - container.scrollTop - container.clientHeight,
         ) < 50;
       setAutoScroll(atBottom);
     };
@@ -107,9 +107,13 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({
         {isConversationLoading ? (
           <div className="flex justify-center items-center h-full w-full">
             <div className="flex flex-col items-center">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2"
-                style={{ borderColor: brandColor }}></div>
-              <div className="text-sm mt-2 text-gray-500">Loading conversation...</div>
+              <div
+                className="animate-spin rounded-full h-8 w-8 border-b-2"
+                style={{ borderColor: brandColor }}
+              ></div>
+              <div className="text-sm mt-2 text-gray-500">
+                Loading conversation...
+              </div>
             </div>
           </div>
         ) : (
@@ -118,7 +122,9 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({
             {totalMessages > messagesToShow && (
               <div className="flex justify-center sticky top-0 z-10 py-2">
                 <Button
-                  onClick={() => setMessagesToShow((prev) => prev + MESSAGES_PER_PAGE)}
+                  onClick={() =>
+                    setMessagesToShow((prev) => prev + MESSAGES_PER_PAGE)
+                  }
                   disabled={isLoadingMore}
                   variant="outline"
                   size="sm"
@@ -134,7 +140,8 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({
             {visibleMessages.length === 0 && !isLoading ? (
               <div className="flex items-center justify-center py-10">
                 <p className="text-muted-foreground">
-                  Start a conversation with {agent?.agent_name || agent?.title || "the AI"}
+                  Start a conversation with{" "}
+                  {agent?.agent_name || agent?.title || "the AI"}
                 </p>
               </div>
             ) : (
@@ -146,7 +153,9 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({
                   agent={agent}
                   organization={organization}
                   isLoading={
-                    isLoading && (startIdx + i) === chatMessages.length - 1 && msg.type === "agent"
+                    isLoading &&
+                    startIdx + i === chatMessages.length - 1 &&
+                    msg.type === "agent"
                   }
                   brandColor={brandColor}
                   textColor={textColor}
@@ -157,26 +166,7 @@ const ChatMessages: React.FC<ChatMessagesProps> = ({
             )}
 
             {/* typing dots */}
-            {isLoading && (
-              <div className="flex items-start">
-                <div className="flex items-center p-3 rounded-[7px] max-w-[80%] bg-[#f2f2f2]">
-                  <div className="typing-animation flex space-x-1">
-                    <div
-                      className="dot w-2 h-2 bg-gray-400 rounded-full animate-bounce"
-                      style={{ animationDelay: "0ms" }}
-                    />
-                    <div
-                      className="dot w-2 h-2 bg-gray-400 rounded-full animate-bounce"
-                      style={{ animationDelay: "150ms" }}
-                    />
-                    <div
-                      className="dot w-2 h-2 bg-gray-400 rounded-full animate-bounce"
-                      style={{ animationDelay: "300ms" }}
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
+            {isLoading && <TypingIndicator />}
 
             {/* anchor for scroll‑to‑bottom */}
             <div ref={messagesEndRef} className="h-1" />

@@ -30,7 +30,7 @@ const AgentPublishModal: React.FC<AgentPublishModalProps> = ({
   if (!agent?.is_active) {
     return (
       <Dialog open={isOpen} onOpenChange={onClose}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="w-[600px] max-w-[90vw]">
           <DialogHeader>
             <DialogTitle>Share your agent</DialogTitle>
           </DialogHeader>
@@ -49,15 +49,19 @@ const AgentPublishModal: React.FC<AgentPublishModalProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl w-[95vw] max-h-[90vh] overflow-y-auto">
+      <DialogContent className="w-[600px] max-w-[90vw] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Share your agent</DialogTitle>
         </DialogHeader>
         <div className="mt-6">
           <Tabs value={activeTab} onValueChange={setActiveTab}>
             <TabsList className="flex w-full">
-              <TabsTrigger value="link" className="flex-1">With a link</TabsTrigger>
-              <TabsTrigger value="website" className="flex-1">On your website</TabsTrigger>
+              <TabsTrigger value="link" className="flex-1">
+                With a link
+              </TabsTrigger>
+              <TabsTrigger value="website" className="flex-1">
+                On your website
+              </TabsTrigger>
             </TabsList>
 
             <TabsContent value="link" className="mt-6">
@@ -77,4 +81,4 @@ const AgentPublishModal: React.FC<AgentPublishModalProps> = ({
   );
 };
 
-export default AgentPublishModal; 
+export default AgentPublishModal;

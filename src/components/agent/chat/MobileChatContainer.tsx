@@ -10,7 +10,6 @@ import {
   filterRichContentByCapabilities,
 } from "@/utils/richContentParser";
 import { ChatContextType } from "@/hooks/useChatContext";
-import { useSearchParams } from "react-router-dom";
 import { sanitizeBrandColor } from "@/lib/utils";
 
 export const MobileChatContainer: React.FC = () => {
@@ -89,16 +88,10 @@ export const MobileChatContainer: React.FC = () => {
   const showFollowUps =
     followUpSuggestions.length > 0 && !showConversationStarters;
 
-  // Check for embed mode
-  const [searchParams] = useSearchParams();
-  const isEmbedded =
-    searchParams.get("embed") === "true" ||
-    searchParams.get("embedBubble") === "true";
-
-  // Mobile-optimized background styling - full width, no margins
+  // Mobile-optimized background styling - use stable height that won't interfere with fixed header
   const containerStyle: React.CSSProperties = {
     background: `linear-gradient(to bottom, ${sanitizeBrandColor(organization?.brand_color || "#3b82f6")}26 0%, #ffffff 100%)`,
-    height: isEmbedded ? "100%" : "100dvh",
+    height: "100vh", // Use stable viewport height to prevent header repositioning
     width: "100%",
   };
 
@@ -107,119 +100,133 @@ export const MobileChatContainer: React.FC = () => {
 
   return (
     <div
-      className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-white"
+      className="relative flex h-full w-full max-w-full flex-col overflow-hidden bg-white"
       style={containerStyle}
     >
-      {/* Content with mobile-optimized z-index - full width */}
-      <div className="relative z-[1] flex flex-auto min-h-0 flex-col overflow-hidden w-full">
-        {/* Messages area - full width, no side margins */}
-        <div className="flex-auto min-h-0 overflow-y-auto bg-transparent w-full">
-          <div className="w-full">
-            {/* Mobile-specific: Banner section at the top of messages - scrolls with content */}
-            {organization?.banner_url && (
-              <div className="flex-none w-full">
-                <div className="w-full">
-                  <img
-                    src={organization.banner_url}
-                    alt="Organization Banner"
-                    className="w-full h-auto object-cover max-h-[140px]"
-                  />
-                </div>
-              </div>
-            )}
-
-            <ChatMessages
-              chatMessages={chatMessages}
-              isLoading={isLoading}
-              isConversationLoading={isConversationLoading}
-              agent={agent}
-              organization={organization}
-              brandColor={brandColor}
-              textColor={textColor}
-              isPublic={isPublic}
-              isMobile={true}
-              onSendMessage={handleSendMessage}
-              onCloseConversation={handleCloseConversation}
-              hasMoreMessages={hasMoreMessages && !!conversationId}
-              onLoadMoreMessages={handleLoadMoreMessages}
-              isLoadingMore={isLoadingMore}
-            />
-          </div>
-        </div>
-
-        {/* Fixed elements at the bottom - mobile-optimized, full width */}
-        <div className=" z-[1] flex-none sticky bottom-0 bg-white w-full">
-          {/* Conversation starters - full width */}
-          {showConversationStarters && (
-            <div className="w-full px-4 py-3">
-              <div className="flex justify-end">
-                <ConversationStarters
-                  starters={agent.conversation_starters}
-                  onStarterClick={handleSendMessage}
-                  brandColor={brandColor}
+      {/* Messages area - scrollable content with top padding for fixed header */}
+      <div
+        className="flex-auto min-h-0 overflow-y-auto bg-transparent w-full max-w-full"
+        style={{
+          paddingTop: "calc(64px + env(safe-area-inset-top, 0px))",
+          paddingBottom: isPublic
+            ? "calc(140px + env(safe-area-inset-bottom, 0px))" // Increased for input + footer + padding
+            : "calc(120px + env(safe-area-inset-bottom, 0px))", // Increased for input + padding
+        }}
+      >
+        <div className="w-full max-w-full">
+          {/* Mobile-specific: Banner section at the top of messages - scrolls with content */}
+          {organization?.banner_url && (
+            <div className="flex-none w-full max-w-full">
+              <div className="w-full max-w-full overflow-hidden">
+                <img
+                  src={organization.banner_url}
+                  alt="Organization Banner"
+                  className="w-full h-auto object-cover max-h-[140px] max-w-full"
                 />
               </div>
             </div>
           )}
 
-          {/* Follow-up suggestions - full width */}
-          {showFollowUps && (
-            <div className="w-full px-4 py-3">
-              <div className="flex justify-end">
-                <FollowUpSuggestions
-                  suggestions={followUpSuggestions}
-                  onSuggestionClick={handleSendMessage}
-                  brandColor={brandColor}
-                />
-              </div>
-            </div>
-          )}
-
-          {/* Input bar - full width */}
-          <div className="w-full">
-            <ChatInput
-              onSendMessage={handleSendMessage}
-              isLoading={isLoading}
-              brandColor={brandColor}
-              isPublic={isPublic}
-              isMobile={true}
-              onReset={handleResetConversation}
-              canReset={canResetConversation}
-              isDisabled={false}
-              placeholder="Type your message..."
-            />
-          </div>
-        </div>
-
-        {/* Mobile-specific: Only show floating reset button if not public and not already in input */}
-        {chatMessages.length > 1 && !isPublic && !canResetConversation && (
-          <ResetButton
-            onReset={handleResetConversation}
+          <ChatMessages
+            chatMessages={chatMessages}
             isLoading={isLoading}
-            canReset={true}
+            isConversationLoading={isConversationLoading}
+            agent={agent}
+            organization={organization}
             brandColor={brandColor}
+            textColor={textColor}
+            isPublic={isPublic}
             isMobile={true}
+            onSendMessage={handleSendMessage}
+            onCloseConversation={handleCloseConversation}
+            hasMoreMessages={hasMoreMessages && !!conversationId}
+            onLoadMoreMessages={handleLoadMoreMessages}
+            isLoadingMore={isLoadingMore}
           />
+        </div>
+      </div>
+
+      {/* Mobile-specific: Only show floating reset button if not public and not already in input */}
+      {chatMessages.length > 1 && !isPublic && !canResetConversation && (
+        <ResetButton
+          onReset={handleResetConversation}
+          isLoading={isLoading}
+          canReset={true}
+          brandColor={brandColor}
+          isMobile={true}
+        />
+      )}
+
+      {/* Unified Fixed Bottom Area - Input + Footer combined with zero spacing */}
+      <div
+        className="fixed bottom-0 left-0 right-0 z-[2] w-full max-w-full overflow-hidden bg-white"
+        style={{
+          paddingBottom: "env(safe-area-inset-bottom, 0px)",
+          paddingLeft: "env(safe-area-inset-left, 0px)",
+          paddingRight: "env(safe-area-inset-right, 0px)",
+        }}
+      >
+        {/* Conversation starters - full width */}
+        {showConversationStarters && (
+          <div className="w-full px-4 py-3 bg-white">
+            <div className="flex justify-end">
+              <ConversationStarters
+                starters={agent.conversation_starters}
+                onStarterClick={handleSendMessage}
+                brandColor={brandColor}
+              />
+            </div>
+          </div>
         )}
 
-        {/* Powered by Hubflo - mobile-optimized, full width */}
+        {/* Follow-up suggestions - full width */}
+        {showFollowUps && (
+          <div className="w-full px-4 py-3 bg-white">
+            <div className="flex justify-end">
+              <FollowUpSuggestions
+                suggestions={followUpSuggestions}
+                onSuggestionClick={handleSendMessage}
+                brandColor={brandColor}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Input bar - full width, part of unified bottom */}
+        <div className="w-full bg-white">
+          <ChatInput
+            onSendMessage={handleSendMessage}
+            isLoading={isLoading}
+            brandColor={brandColor}
+            isPublic={isPublic}
+            isMobile={true}
+            onReset={handleResetConversation}
+            canReset={canResetConversation}
+            isDisabled={false}
+            placeholder="Type your message..."
+          />
+        </div>
+
+        {/* Powered by Hubflo - directly attached to input with zero spacing */}
         {isPublic && (
-          <div className="relative z-[1] w-full px-4 py-2 text-center bg-gray-100 border-t">
-            <a
-              href="https://hubflo.com/agents"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center text-gray-400 text-xs hover:underline transition-all"
-            >
-              <div className="w-4 h-4 rounded-full overflow-hidden mr-1.5 flex-shrink-0">
-                <img
-                  src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20squared%20hubflo.webp"
-                  alt="Hubflo Logo"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              Powered by Hubflo
-            </a>
+          <div className="w-full text-center bg-gray-100 border-t">
+            <div className="px-4 py-2">
+              <a
+                href="https://hubflo.com/agents"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center text-gray-400 text-xs hover:underline transition-all"
+              >
+                <div className="w-4 h-4 rounded-full overflow-hidden mr-1.5 flex-shrink-0">
+                  <img
+                    src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20squared%20hubflo.webp"
+                    alt="Hubflo Logo"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                Powered by Hubflo
+              </a>
+            </div>
           </div>
         )}
       </div>
