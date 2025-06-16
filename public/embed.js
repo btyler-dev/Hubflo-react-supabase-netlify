@@ -3,28 +3,80 @@
  * Dynamically inserts a chat widget into any website
  */
 (function () {
-  // Get the script element that loaded this script
-  const scriptElement =
-    document.currentScript ||
-    (function () {
-      const scripts = document.getElementsByTagName("script");
-      return scripts[scripts.length - 1];
-    })();
-
-  // Get configuration from data attributes
-  const agentId = scriptElement.dataset.agentId;
-  const embedType = scriptElement.dataset.type || "bubble";
-  const welcomeMessage =
-    scriptElement.dataset.welcomeMessage || "Hi! How can I assist you?";
-
-  if (!agentId) {
-    console.error("Agent ID is required for the chat widget");
-    return;
+  // Enhanced script element detection that works with GTM
+  let scriptElement = document.currentScript;
+  
+  // Fallback for GTM and other dynamic loading scenarios
+  if (!scriptElement) {
+    const scripts = document.getElementsByTagName("script");
+    scriptElement = scripts[scripts.length - 1];
   }
 
-  // Get the origin of the script for loading resources
-  const scriptSrc = scriptElement.src;
-  const origin = new URL(scriptSrc).origin;
+  // Get configuration from data attributes with fallback logic
+  let agentId, embedType, welcomeMessage, origin;
+
+  // Method 1: Try to get from current script element first
+  if (scriptElement && scriptElement.dataset && scriptElement.dataset.agentId) {
+    agentId = scriptElement.dataset.agentId;
+    embedType = scriptElement.dataset.type || "bubble";
+    welcomeMessage = scriptElement.dataset.welcomeMessage || "Hi! How can I assist you?";
+    
+    // Try to get origin from script src
+    if (scriptElement.src && scriptElement.src.includes('hubflo.ai')) {
+      origin = new URL(scriptElement.src).origin;
+    }
+  } 
+  // Method 2: Fallback - look for any script with hubflo agent data
+  else {
+    const hubfloScript = document.querySelector('script[data-agent-id]') || 
+                         Array.from(document.scripts).find(s => s.src && s.src.includes('hubflo.ai'));
+    
+    if (hubfloScript) {
+      agentId = hubfloScript.dataset.agentId;
+      embedType = hubfloScript.dataset.type || "bubble";
+      welcomeMessage = hubfloScript.dataset.welcomeMessage || "Hi! How can I assist you?";
+    }
+  }
+
+  // Method 3: GTM-safe global configuration fallback
+  if (!agentId && window.hubfloWidgetConfig) {
+    agentId = window.hubfloWidgetConfig.agentId;
+    embedType = window.hubfloWidgetConfig.type || "bubble";
+    welcomeMessage = window.hubfloWidgetConfig.welcomeMessage || "Hi! How can I assist you?";
+  }
+
+  // Fallback origin detection for GTM/dynamic loading
+  if (!origin) {
+    // Check if we're on production or staging
+    if (window.location.hostname.includes('hubflo.ai')) {
+      origin = 'https://app.hubflo.ai';
+    } else if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+      // For local development
+      origin = window.location.protocol + '//' + window.location.host;
+    } else {
+      // Default fallback
+      origin = 'https://app.hubflo.ai';
+    }
+  }
+
+  // Debug logging for GTM troubleshooting
+  console.log('Hubflo Widget Debug:', {
+    agentId,
+    embedType,
+    origin,
+    scriptElement: !!scriptElement,
+    currentScript: !!document.currentScript,
+    hostname: window.location.hostname,
+    globalConfig: !!window.hubfloWidgetConfig,
+    detectionMethod: scriptElement?.dataset?.agentId ? 'currentScript' : 
+                     document.querySelector('script[data-agent-id]') ? 'querySelector' : 
+                     window.hubfloWidgetConfig ? 'globalConfig' : 'none'
+  });
+
+  if (!agentId) {
+    console.error("Agent ID is required for the chat widget. Make sure to set data-agent-id attribute.");
+    return;
+  }
 
   // Add styles
   const style = document.createElement("style");
