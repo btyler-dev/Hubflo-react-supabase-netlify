@@ -63,10 +63,13 @@ const TypingIndicator: React.FC<TypingIndicatorProps> = ({
     />
   );
 
-  // Dots container with proper spacing
+  // Dots container with proper spacing and accessibility
   const DotsContainer = () => (
     <div
       className="flex items-center justify-center"
+      role="status"
+      aria-label="Typing"
+      aria-live="polite"
       style={{
         gap: config.spacing,
         height: config.dotSize + config.verticalPadding, // Space for bounce
