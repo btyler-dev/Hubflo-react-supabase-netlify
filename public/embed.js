@@ -6,10 +6,17 @@
   // Enhanced script element detection that works with GTM
   let scriptElement = document.currentScript;
   
-  // Fallback for GTM and other dynamic loading scenarios
+  // Safer fallback for GTM and other dynamic loading scenarios
   if (!scriptElement) {
-    const scripts = document.getElementsByTagName("script");
-    scriptElement = scripts[scripts.length - 1];
+    // First try to find script with hubflo-specific attributes
+    scriptElement = document.querySelector('script[data-agent-id]') ||
+                   Array.from(document.scripts).find(s => s.src && s.src.includes('/embed.js'));
+    
+    // Only use last script as final fallback if no hubflo script found
+    if (!scriptElement) {
+      const scripts = document.getElementsByTagName("script");
+      scriptElement = scripts[scripts.length - 1];
+    }
   }
 
   // Get configuration from data attributes with fallback logic
@@ -59,19 +66,23 @@
     }
   }
 
-  // Debug logging for GTM troubleshooting
-  console.log('Hubflo Widget Debug:', {
-    agentId,
-    embedType,
-    origin,
-    scriptElement: !!scriptElement,
-    currentScript: !!document.currentScript,
-    hostname: window.location.hostname,
-    globalConfig: !!window.hubfloWidgetConfig,
-    detectionMethod: scriptElement?.dataset?.agentId ? 'currentScript' : 
-                     document.querySelector('script[data-agent-id]') ? 'querySelector' : 
-                     window.hubfloWidgetConfig ? 'globalConfig' : 'none'
-  });
+  // Debug logging for GTM troubleshooting (only in development)
+  if (window.location.hostname === 'localhost' || 
+      window.location.hostname === '127.0.0.1' || 
+      window.hubfloDebug === true) {
+    console.log('Hubflo Widget Debug:', {
+      agentId,
+      embedType,
+      origin,
+      scriptElement: !!scriptElement,
+      currentScript: !!document.currentScript,
+      hostname: window.location.hostname,
+      globalConfig: !!window.hubfloWidgetConfig,
+      detectionMethod: scriptElement?.dataset?.agentId ? 'currentScript' : 
+                       document.querySelector('script[data-agent-id]') ? 'querySelector' : 
+                       window.hubfloWidgetConfig ? 'globalConfig' : 'none'
+    });
+  }
 
   if (!agentId) {
     console.error("Agent ID is required for the chat widget. Make sure to set data-agent-id attribute.");

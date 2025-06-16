@@ -121,15 +121,23 @@ const AgentChatBubbleTab: React.FC<AgentChatBubbleTabProps> = ({
     const gtmCode = `<script>
 // Set configuration for GTM compatibility
 window.hubfloWidgetConfig = {
-  agentId: '${agent.public_id}',
+  agentId: ${JSON.stringify(agent.public_id)},
   type: 'bubble',
-  welcomeMessage: '${welcomeMessage.replace(/'/g, "\\'")}'
+  welcomeMessage: ${JSON.stringify(welcomeMessage)}
 };
 
 // Load the widget script
 var script = document.createElement('script');
-script.src = '${origin}/embed.js';
-document.body.appendChild(script);
+script.src = ${JSON.stringify(origin + '/embed.js')};
+
+// Safely append script with fallback
+if (document.body) {
+  document.body.appendChild(script);
+} else if (document.head) {
+  document.head.appendChild(script);
+} else {
+  document.documentElement.appendChild(script);
+}
 </script>`;
 
     return gtmCode;
