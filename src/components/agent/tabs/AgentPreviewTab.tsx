@@ -10,7 +10,8 @@ import { PublicAgentNavBar } from "@/components/agent/chat/PublicAgentNavBar";
 import EdgeFunctionDebugView from "@/components/agent/debug/EdgeFunctionDebugView";
 import { Database } from "@/integrations/supabase/types";
 
-type Tables<T extends keyof Database['public']['Tables']> = Database['public']['Tables'][T]['Row'];
+type Tables<T extends keyof Database["public"]["Tables"]> =
+  Database["public"]["Tables"][T]["Row"];
 import { UnifiedChatEngine } from "@/components/chat/ChatEngine";
 import { UnifiedChatHeader } from "@/components/chat/UnifiedChatHeader";
 
@@ -32,10 +33,7 @@ type AgentPreviewTabProps = {
 const USE_UNIFIED_CHAT = false; // Set to true to test new system
 
 // Inner component using the context
-const AgentPreviewContent = ({
-  hideHeader = false,
-  isMobile = false
-}) => {
+const AgentPreviewContent = ({ hideHeader = false, isMobile = false }) => {
   const {
     agent,
     organization,
@@ -47,17 +45,18 @@ const AgentPreviewContent = ({
     brandColor,
     textColor,
     agentChatUser,
-    debugMode
+    debugMode,
   } = useChatContext();
 
   // Default thank you message
-  const defaultThankYouMessage = "This conversation has been completed. Start a new conversation if you need further assistance.";
+  const defaultThankYouMessage =
+    "This conversation has been completed. Start a new conversation if you need further assistance.";
 
   // Get thank you message from agent or use default
   const thankYouMessage = agent?.thank_you_message || defaultThankYouMessage;
 
   // Check if the conversation is completed
-  const isConversationCompleted = conversationState === 'completed';
+  const isConversationCompleted = conversationState === "completed";
 
   // Determine if we should use the desktop layout based on isMobile flag
   const shouldUseDesktopLayout = !isMobile && isPublic;
@@ -65,12 +64,18 @@ const AgentPreviewContent = ({
   // NEW UNIFIED SYSTEM (when feature flag is enabled)
   if (USE_UNIFIED_CHAT) {
     return (
-      <div className="flex flex-col h-full w-full overflow-hidden bg-white" style={{
-        "--primary": brandColor,
-        "--primary-foreground": (brandColor === "#ffffff" || brandColor === "#fff")
-          ? "#000000"
-          : "#ffffff"
-      } as React.CSSProperties}>
+      <div
+        className="flex flex-col h-full w-full overflow-hidden bg-white"
+        style={
+          {
+            "--primary": brandColor,
+            "--primary-foreground":
+              brandColor === "#ffffff" || brandColor === "#fff"
+                ? "#000000"
+                : "#ffffff",
+          } as React.CSSProperties
+        }
+      >
         {/* Header - unified approach */}
         {!hideHeader && (
           <div className="flex-shrink-0">
@@ -95,8 +100,8 @@ const AgentPreviewContent = ({
         ) : (
           <div className="flex-1 overflow-hidden">
             <UnifiedChatEngine
-              mode={isPublic ? 'external' : 'internal'}
-              layout={shouldUseDesktopLayout ? 'fullpage' : 'widget'}
+              mode={isPublic ? "external" : "internal"}
+              layout={shouldUseDesktopLayout ? "fullpage" : "widget"}
               headerType="none" // Header handled separately above
               showSplash={isPublic} // Only show splash for public (external) views
               isEmbedded={false}
@@ -111,7 +116,9 @@ const AgentPreviewContent = ({
           </div>
         )}
 
-        {debugMode && <EdgeFunctionDebugView agentId={agent.id} show={debugMode} />}
+        {debugMode && (
+          <EdgeFunctionDebugView agentId={agent.id} show={debugMode} />
+        )}
       </div>
     );
   }
@@ -131,21 +138,29 @@ const AgentPreviewContent = ({
           onResumeConversation={handleReopenConversation}
           hideHeader={hideHeader}
         />
-        {debugMode && <EdgeFunctionDebugView agentId={agent.id} show={debugMode} />}
+        {debugMode && (
+          <EdgeFunctionDebugView agentId={agent.id} show={debugMode} />
+        )}
       </>
     );
   }
 
   return (
-    <div className="flex flex-col h-full w-full overflow-hidden bg-white" style={{
-      "--primary": brandColor,
-      "--primary-foreground": (brandColor === "#ffffff" || brandColor === "#fff")
-        ? "#000000"
-        : "#ffffff"
-    } as React.CSSProperties}>
-      {/* Show navbar for public agents or header for internal */}
+    <div
+      className="relative h-full w-full max-w-full overflow-hidden bg-white"
+      style={
+        {
+          "--primary": brandColor,
+          "--primary-foreground":
+            brandColor === "#ffffff" || brandColor === "#fff"
+              ? "#000000"
+              : "#ffffff",
+        } as React.CSSProperties
+      }
+    >
+      {/* Show navbar for public agents or header for internal - now positioned independently */}
       {!hideHeader && (
-        <div className="flex-shrink-0">
+        <>
           {isPublic ? (
             <PublicAgentNavBar
               organization={organization}
@@ -153,29 +168,36 @@ const AgentPreviewContent = ({
               brandColor={brandColor}
             />
           ) : (
-            <ChatHeader
-              agent={agent}
-              brandColor={brandColor}
-              isPublic={isPublic}
-              organization={organization}
-            />
+            <div className="flex-shrink-0">
+              <ChatHeader
+                agent={agent}
+                brandColor={brandColor}
+                isPublic={isPublic}
+                organization={organization}
+              />
+            </div>
           )}
-        </div>
+        </>
       )}
 
-      {isConversationCompleted ? (
-        <ThankYouScreen
-          message={thankYouMessage}
-          brandColor={brandColor}
-          textColor={textColor}
-          onStartNew={handleResetConversation}
-          onResumeConversation={handleReopenConversation}
-        />
-      ) : (
-        <ChatContainer isMobile={isMobile} />
-      )}
+      {/* Main content area - full height */}
+      <div className="h-full w-full max-w-full overflow-hidden">
+        {isConversationCompleted ? (
+          <ThankYouScreen
+            message={thankYouMessage}
+            brandColor={brandColor}
+            textColor={textColor}
+            onStartNew={handleResetConversation}
+            onResumeConversation={handleReopenConversation}
+          />
+        ) : (
+          <ChatContainer isMobile={isMobile} />
+        )}
+      </div>
 
-      {debugMode && <EdgeFunctionDebugView agentId={agent.id} show={debugMode} />}
+      {debugMode && (
+        <EdgeFunctionDebugView agentId={agent.id} show={debugMode} />
+      )}
     </div>
   );
 };
@@ -189,7 +211,7 @@ const AgentPreviewTab = ({
   textColor = "#FFFFFF",
   hideHeader = false,
   isMobile = false,
-  userInfo = null
+  userInfo = null,
 }: AgentPreviewTabProps) => {
   const actualIsMobile = isMobile || useIsMobile();
 
@@ -205,7 +227,7 @@ const AgentPreviewTab = ({
       textColor={textColor}
       userInfo={userInfo}
     >
-      <div className="h-full w-full">
+      <div className="h-full w-full max-w-full overflow-hidden">
         <AgentPreviewContent
           hideHeader={hideHeader}
           isMobile={actualIsMobile}

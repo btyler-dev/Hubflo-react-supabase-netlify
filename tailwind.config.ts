@@ -1,4 +1,6 @@
 import type { Config } from "tailwindcss";
+import tailwindcssAnimate from "tailwindcss-animate";
+import typography from "@tailwindcss/typography";
 
 export default {
   darkMode: ["class"],
@@ -34,6 +36,12 @@ export default {
       },
     },
     extend: {
+      spacing: {
+        "safe-top": "env(safe-area-inset-top)",
+        "safe-bottom": "env(safe-area-inset-bottom)",
+        "safe-left": "env(safe-area-inset-left)",
+        "safe-right": "env(safe-area-inset-right)",
+      },
       fontFamily: {
         sans: ["Inter", "system-ui", "sans-serif"],
         heading: ["Sora", "Inter", "system-ui", "sans-serif"],
@@ -183,26 +191,26 @@ export default {
               overflowX: "auto",
               fontSize: "0.875em",
             },
-            h1: { 
+            h1: {
               color: "inherit",
-              fontFamily: ["Sora", "Inter", "system-ui", "sans-serif"]
+              fontFamily: ["Sora", "Inter", "system-ui", "sans-serif"],
             },
-            h2: { 
+            h2: {
               color: "inherit",
-              fontFamily: ["Sora", "Inter", "system-ui", "sans-serif"]
+              fontFamily: ["Sora", "Inter", "system-ui", "sans-serif"],
             },
-            h3: { 
+            h3: {
               color: "inherit",
-              fontFamily: ["Sora", "Inter", "system-ui", "sans-serif"]
+              fontFamily: ["Sora", "Inter", "system-ui", "sans-serif"],
             },
-            h4: { 
+            h4: {
               color: "inherit",
-              fontFamily: ["Sora", "Inter", "system-ui", "sans-serif"]
+              fontFamily: ["Sora", "Inter", "system-ui", "sans-serif"],
             },
           },
         },
       },
     },
   },
-  plugins: [require("tailwindcss-animate"), require("@tailwindcss/typography")],
+  plugins: [tailwindcssAnimate, typography],
 } satisfies Config;
