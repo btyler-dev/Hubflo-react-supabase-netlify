@@ -1,6 +1,17 @@
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 
+// Subscription data configuration (removed 'subscription' content_category)
+const SUBSCRIPTION_DATA = {
+  value: 90,
+  currency: 'USD',
+  content_ids: ['hubflo-subscription'],
+  contents: [{ id: 'hubflo-subscription', quantity: 1 }],
+  content_type: 'product',
+  content_name: 'Hubflo AI Subscription',
+  num_items: 1,
+} as const;
+
 declare global {
   interface Window {
     analytics: {
@@ -10,9 +21,16 @@ declare global {
       group: (groupId: string, traits?: Record<string, any>) => void;
       reset: () => void;
     };
-    dataLayer: any[];
+    dataLayer?: any[]; // Made optional
   }
 }
+
+// Defensive dataLayer initialization
+const ensureDataLayer = () => {
+  if (typeof window !== 'undefined') {
+    window.dataLayer = window.dataLayer || [];
+  }
+};
 
 export function usePageTracking() {
   const location = useLocation();
@@ -35,6 +53,7 @@ export function usePageTracking() {
       }
 
       // Send virtual pageview to GTM for Meta Pixel
+      ensureDataLayer();
       if (window.dataLayer) {
         window.dataLayer.push({
           event: 'spa_page_view',
@@ -60,12 +79,13 @@ export const analytics = {
       window.analytics.track('User Signed In', properties);
     }
     
-    // Send to GTM for Meta Pixel
+    // Send to GTM for Meta Pixel - properties first, then fixed values
+    ensureDataLayer();
     if (window.dataLayer) {
       window.dataLayer.push({
+        ...properties,
         event: 'user_signed_in',
         user_id: userId,
-        ...properties
       });
     }
   },
@@ -79,15 +99,16 @@ export const analytics = {
       window.analytics.track('User Signed Up', properties);
     }
     
-    // Send Lead event to GTM for Meta Pixel
+    // Send Lead event to GTM for Meta Pixel - properties first, then fixed values
+    ensureDataLayer();
     if (window.dataLayer) {
       window.dataLayer.push({
+        ...properties,
         event: 'Lead',
         user_id: userId,
         content_name: 'User Registration',
         content_category: 'signup',
         status: true,
-        ...properties
       });
     }
   },
@@ -104,13 +125,14 @@ export const analytics = {
       window.analytics.track('Agent Created', properties);
     }
     
-    // Send to GTM for Meta Pixel
+    // Send to GTM for Meta Pixel - properties first, then fixed values
+    ensureDataLayer();
     if (window.dataLayer) {
       window.dataLayer.push({
+        ...properties,
         event: 'agent_created',
         agent_id: properties.agentId,
         agent_name: properties.agentName,
-        ...properties
       });
     }
   },
@@ -129,14 +151,7 @@ export const analytics = {
     [key: string]: any;
   }) => {
     const eventData = {
-      value: 90, // Default subscription value
-      currency: 'USD',
-      content_ids: ['hubflo-subscription'],
-      contents: [{ id: 'hubflo-subscription', quantity: 1 }],
-      content_type: 'product',
-      content_name: 'Hubflo AI Subscription',
-      content_category: 'subscription',
-      num_items: 1,
+      ...SUBSCRIPTION_DATA,
       ...properties
     };
 
@@ -145,10 +160,11 @@ export const analytics = {
     }
     
     // Send InitiateCheckout event to GTM for Meta Pixel
+    ensureDataLayer();
     if (window.dataLayer) {
       window.dataLayer.push({
+        ...eventData,
         event: 'InitiateCheckout',
-        ...eventData
       });
     }
   },
@@ -168,14 +184,7 @@ export const analytics = {
     [key: string]: any;
   }) => {
     const eventData = {
-      value: 90, // Required for Meta Pixel
-      currency: 'USD', // Required for Meta Pixel
-      content_ids: ['hubflo-subscription'],
-      contents: [{ id: 'hubflo-subscription', quantity: 1 }],
-      content_type: 'product',
-      content_name: 'Hubflo AI Subscription',
-      content_category: 'subscription',
-      num_items: 1,
+      ...SUBSCRIPTION_DATA,
       ...properties
     };
 
@@ -184,16 +193,17 @@ export const analytics = {
     }
     
     // Send Purchase event to GTM for Meta Pixel
+    ensureDataLayer();
     if (window.dataLayer) {
       window.dataLayer.push({
+        ...eventData,
         event: 'Purchase',
-        ...eventData
       });
     }
   },
 
   /**
-   * Track lead generation events (general leads, not signup)
+   * Track general lead generation events (different from signup Lead event)
    */
   trackLead: (properties?: {
     email?: string;
@@ -205,7 +215,7 @@ export const analytics = {
   }) => {
     const eventData = {
       content_name: 'Lead Generation',
-      content_category: 'lead',
+      content_category: 'general_lead',
       ...properties
     };
 
@@ -213,11 +223,12 @@ export const analytics = {
       window.analytics.track('Lead', eventData);
     }
     
-    // Send Lead event to GTM for Meta Pixel
+    // Send GeneralLead event to GTM for Meta Pixel (renamed to avoid confusion with signup Lead)
+    ensureDataLayer();
     if (window.dataLayer) {
       window.dataLayer.push({
-        event: 'Lead',
-        ...eventData
+        ...eventData,
+        event: 'GeneralLead',
       });
     }
   },
