@@ -20,6 +20,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { setUser } from "@/config/sentry";
+import { analytics } from "@/hooks/useAnalytics";
 
 // Type-safe utility to get safe organization fields for updates
 type OrganizationUpdateFields = TablesUpdate<"organizations">;
@@ -115,7 +116,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Include both auth and profile loading in the main loading state
   const isLoading = isAuthLoading || isProfileLoading;
 
-  // Update Sentry user context when user/profile changes
+  // Update Sentry user context and Segment analytics when user/profile changes
   useEffect(() => {
     if (user && userProfile) {
       setUser({
@@ -123,11 +124,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         email: user.email || undefined,
         username: userProfile.full_name || undefined,
       });
+
+      // Comprehensive user identification in Segment with organization data
+      analytics.identifyUser(
+        {
+          id: user.id,
+          email: user.email,
+          user_metadata: user.user_metadata,
+        },
+        organization || undefined,
+        {
+          firstName: userProfile.first_name || undefined,
+          lastName: userProfile.last_name || undefined,
+        }
+      );
     } else if (!user) {
       // Clear user context on logout
       setUser({ id: '', email: undefined, username: undefined });
+      // Reset analytics
+      analytics.reset();
     }
-  }, [user, userProfile]);
+  }, [user, userProfile, organization]);
 
   // Initialize session manager
   const sessionManager = useUserSessionManager({

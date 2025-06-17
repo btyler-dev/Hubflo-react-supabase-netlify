@@ -197,30 +197,12 @@ export const applyAgentDefaults = (
 
 /**
  * Default form fields that should be created for every new agent
+ * 
+ * Note: Contact info (name, email, phone) is handled by built-in agent settings
+ * in the contact_info field, not as custom form fields. This function should
+ * only return additional custom fields that users might want by default.
  */
 export const getDefaultFormFields = () => [
-  {
-    title: "Full Name",
-    field_type: "pre-session",
-    answer_type: "text",
-    instructions: "Please provide your full name",
-    is_required: true,
-    position: 1,
-  },
-  {
-    title: "Email Address", 
-    field_type: "pre-session",
-    answer_type: "email",
-    instructions: "Please provide your email address",
-    is_required: true,
-    position: 2,
-  },
-  {
-    title: "Phone Number",
-    field_type: "pre-session", 
-    answer_type: "phone",
-    instructions: "Please provide your phone number",
-    is_required: true,
-    position: 3,
-  },
+  // Return empty array - contact info is handled by built-in agent settings
+  // Custom form fields should be added manually by users through the form fields tab
 ]; 
