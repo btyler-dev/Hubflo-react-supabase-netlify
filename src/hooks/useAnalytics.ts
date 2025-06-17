@@ -71,7 +71,7 @@ export const analytics = {
   },
 
   /**
-   * Track a user sign up (from frontend)
+   * Track a user sign up - Meta Pixel Lead event
    */
   trackSignUp: (userId: string, properties?: Record<string, any>) => {
     if (window.analytics) {
@@ -79,11 +79,14 @@ export const analytics = {
       window.analytics.track('User Signed Up', properties);
     }
     
-    // Send to GTM for Meta Pixel
+    // Send Lead event to GTM for Meta Pixel
     if (window.dataLayer) {
       window.dataLayer.push({
-        event: 'user_signed_up',
+        event: 'Lead',
         user_id: userId,
+        content_name: 'User Registration',
+        content_category: 'signup',
+        status: true,
         ...properties
       });
     }
@@ -113,38 +116,108 @@ export const analytics = {
   },
 
   /**
-   * Track purchase events
+   * Track InitiateCheckout - when user reaches payment page
    */
-  trackPurchase: (value: number, currency: string = 'USD', properties?: Record<string, any>) => {
+  trackInitiateCheckout: (properties?: {
+    value?: number;
+    currency?: string;
+    content_ids?: string[];
+    contents?: Array<{id: string, quantity: number}>;
+    num_items?: number;
+    content_category?: string;
+    content_name?: string;
+    [key: string]: any;
+  }) => {
+    const eventData = {
+      value: 90, // Default subscription value
+      currency: 'USD',
+      content_ids: ['hubflo-subscription'],
+      contents: [{ id: 'hubflo-subscription', quantity: 1 }],
+      content_type: 'product',
+      content_name: 'Hubflo AI Subscription',
+      content_category: 'subscription',
+      num_items: 1,
+      ...properties
+    };
+
     if (window.analytics) {
-      window.analytics.track('Purchase', { value, currency, ...properties });
+      window.analytics.track('Initiate Checkout', eventData);
     }
     
-    // Send to GTM for Meta Pixel
+    // Send InitiateCheckout event to GTM for Meta Pixel
     if (window.dataLayer) {
       window.dataLayer.push({
-        event: 'purchase',
-        value: value,
-        currency: currency,
-        ...properties
+        event: 'InitiateCheckout',
+        ...eventData
       });
     }
   },
 
   /**
-   * Track lead generation events
+   * Track Purchase - when user completes payment
    */
-  trackLead: (email?: string, properties?: Record<string, any>) => {
+  trackPurchase: (properties?: {
+    value?: number;
+    currency?: string;
+    content_ids?: string[];
+    contents?: Array<{id: string, quantity: number}>;
+    content_type?: string;
+    content_name?: string;
+    content_category?: string;
+    num_items?: number;
+    [key: string]: any;
+  }) => {
+    const eventData = {
+      value: 90, // Required for Meta Pixel
+      currency: 'USD', // Required for Meta Pixel
+      content_ids: ['hubflo-subscription'],
+      contents: [{ id: 'hubflo-subscription', quantity: 1 }],
+      content_type: 'product',
+      content_name: 'Hubflo AI Subscription',
+      content_category: 'subscription',
+      num_items: 1,
+      ...properties
+    };
+
     if (window.analytics) {
-      window.analytics.track('Lead', { email, ...properties });
+      window.analytics.track('Purchase', eventData);
     }
     
-    // Send to GTM for Meta Pixel
+    // Send Purchase event to GTM for Meta Pixel
     if (window.dataLayer) {
       window.dataLayer.push({
-        event: 'lead',
-        email: email,
-        ...properties
+        event: 'Purchase',
+        ...eventData
+      });
+    }
+  },
+
+  /**
+   * Track lead generation events (general leads, not signup)
+   */
+  trackLead: (properties?: {
+    email?: string;
+    content_name?: string;
+    content_category?: string;
+    value?: number;
+    currency?: string;
+    [key: string]: any;
+  }) => {
+    const eventData = {
+      content_name: 'Lead Generation',
+      content_category: 'lead',
+      ...properties
+    };
+
+    if (window.analytics) {
+      window.analytics.track('Lead', eventData);
+    }
+    
+    // Send Lead event to GTM for Meta Pixel
+    if (window.dataLayer) {
+      window.dataLayer.push({
+        event: 'Lead',
+        ...eventData
       });
     }
   },

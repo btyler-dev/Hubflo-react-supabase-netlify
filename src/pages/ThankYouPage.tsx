@@ -6,6 +6,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import confetti from 'canvas-confetti';
 import { ChatBubble } from '@/components/onboarding/ChatBubble';
 import { profileService } from '@/services/profileService';
+import { analytics } from '@/hooks/useAnalytics';
 
 export default function ThankYouPage() {
   const { user, organization, userProfile } = useAuth();
@@ -48,6 +49,23 @@ export default function ThankYouPage() {
   }, [user?.id, userProfile]);
 
   useEffect(() => {
+    // Track Purchase event for Meta Pixel / GTM
+    if (user && organization) {
+      analytics.trackPurchase({
+        value: 90,
+        currency: 'USD',
+        content_ids: ['hubflo-subscription'],
+        contents: [{ id: 'hubflo-subscription', quantity: 1 }],
+        content_type: 'product',
+        content_name: 'Hubflo AI Subscription',
+        content_category: 'subscription',
+        num_items: 1,
+        organization_id: organization.id,
+        organization_name: organization.name,
+        user_id: user.id,
+      });
+    }
+
     // Trigger confetti animation on mount
     confetti({
       particleCount: 100,
@@ -66,7 +84,7 @@ export default function ThankYouPage() {
         clearTimeout(timeoutIdRef.current);
       }
     };
-  }, []);
+  }, [user, organization]);
 
   const handleTypingComplete = () => {
     // Stop the typing animation
