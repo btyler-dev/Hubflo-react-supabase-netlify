@@ -71,6 +71,118 @@ export function usePageTracking() {
 
 export const analytics = {
   /**
+   * Identify a user in Segment with comprehensive profile data
+   */
+  identify: (userId: string, traits?: {
+    email?: string;
+    name?: string;
+    firstName?: string;
+    lastName?: string;
+    organizationId?: string;
+    organizationName?: string;
+    plan?: string;
+    industry?: string;
+    [key: string]: any;
+  }) => {
+    if (window.analytics) {
+      window.analytics.identify(userId, traits);
+    }
+  },
+
+  /**
+   * Group user with their organization in Segment
+   */
+  group: (organizationId: string, traits?: {
+    name?: string;
+    plan?: string;
+    industry?: string;
+    website?: string;
+    employeeCount?: number;
+    subscriptionStatus?: string;
+    [key: string]: any;
+  }) => {
+    if (window.analytics) {
+      window.analytics.group(organizationId, traits);
+    }
+  },
+
+  /**
+   * Comprehensive user identification with organization data
+   * Call this whenever user logs in or user/organization data changes
+   */
+  identifyUser: (user: {
+    id: string;
+    email?: string;
+    user_metadata?: any;
+  }, organization?: {
+    id: string;
+    name: string;
+    plan_id?: string;
+    industry_id?: string;
+    website?: string;
+    subscription_status?: string;
+    active_agents_count?: number;
+    created_at?: string;
+    [key: string]: any;
+  }, userProfile?: {
+    firstName?: string;
+    lastName?: string;
+    [key: string]: any;
+  }) => {
+    if (!window.analytics) return;
+
+    // Prepare user traits
+    const userTraits: Record<string, any> = {
+      email: user.email,
+      userId: user.id,
+    };
+
+    // Add name information if available
+    if (userProfile?.firstName) {
+      userTraits.firstName = userProfile.firstName;
+    }
+    if (userProfile?.lastName) {
+      userTraits.lastName = userProfile.lastName;
+    }
+    if (userProfile?.firstName || userProfile?.lastName) {
+      userTraits.name = `${userProfile.firstName || ''} ${userProfile.lastName || ''}`.trim();
+    }
+
+    // Add organization information to user traits
+    if (organization) {
+      userTraits.organizationId = organization.id;
+      userTraits.organizationName = organization.name;
+      userTraits.plan = organization.plan_id;
+      userTraits.industry = organization.industry_id;
+      userTraits.website = organization.website;
+      userTraits.subscriptionStatus = organization.subscription_status;
+    }
+
+    // Add any additional metadata
+    if (user.user_metadata) {
+      Object.assign(userTraits, user.user_metadata);
+    }
+
+    // Identify user in Segment
+    analytics.identify(user.id, userTraits);
+
+    // Group user with organization if available
+    if (organization) {
+      const organizationTraits: Record<string, any> = {
+        name: organization.name,
+        plan: organization.plan_id,
+        industry: organization.industry_id,
+        website: organization.website,
+        subscriptionStatus: organization.subscription_status,
+        activeAgentsCount: organization.active_agents_count,
+        createdAt: organization.created_at,
+      };
+
+      analytics.group(organization.id, organizationTraits);
+    }
+  },
+
+  /**
    * Track a user sign in
    */
   trackSignIn: (userId: string, properties?: Record<string, any>) => {
@@ -239,6 +351,97 @@ export const analytics = {
   reset: () => {
     if (window.analytics) {
       window.analytics.reset();
+    }
+  },
+
+  /**
+   * Track conversation started event
+   */
+  trackConversationStarted: (properties: {
+    agentId: string;
+    agentName: string;
+    conversationId: string;
+    userType?: 'lead' | 'customer' | 'anonymous';
+    [key: string]: any;
+  }) => {
+    if (window.analytics) {
+      window.analytics.track('Conversation Started', properties);
+    }
+    
+    ensureDataLayer();
+    if (window.dataLayer) {
+      window.dataLayer.push({
+        ...properties,
+        event: 'conversation_started',
+        agent_id: properties.agentId,
+        conversation_id: properties.conversationId,
+      });
+    }
+  },
+
+  /**
+   * Track knowledge base item added
+   */
+  trackKnowledgeAdded: (properties: {
+    type: 'file' | 'link' | 'text';
+    agentId?: string;
+    organizationId: string;
+    [key: string]: any;
+  }) => {
+    if (window.analytics) {
+      window.analytics.track('Knowledge Added', properties);
+    }
+    
+    ensureDataLayer();
+    if (window.dataLayer) {
+      window.dataLayer.push({
+        ...properties,
+        event: 'knowledge_added',
+      });
+    }
+  },
+
+  /**
+   * Track subscription events
+   */
+  trackSubscriptionEvent: (eventType: 'trial_started' | 'upgraded' | 'downgraded' | 'cancelled', properties?: {
+    planId?: string;
+    planName?: string;
+    value?: number;
+    currency?: string;
+    [key: string]: any;
+  }) => {
+    const eventData = {
+      subscription_event: eventType,
+      ...properties
+    };
+
+    if (window.analytics) {
+      window.analytics.track('Subscription Event', eventData);
+    }
+    
+    ensureDataLayer();
+    if (window.dataLayer) {
+      window.dataLayer.push({
+        ...eventData,
+        event: 'subscription_event',
+      });
+    }
+  },
+
+  /**
+   * Track page visits for key business pages
+   */
+  trackPageVisit: (pageName: string, properties?: {
+    [key: string]: any;
+  }) => {
+    const eventData = {
+      page_name: pageName,
+      ...properties
+    };
+
+    if (window.analytics) {
+      window.analytics.track('Page Visited', eventData);
     }
   }
 };
