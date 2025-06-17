@@ -42,7 +42,8 @@
       s.parentNode.insertBefore(t,s)}(window, document,'script',
       'https://connect.facebook.net/en_US/fbevents.js');
       fbq('init', '591894202039201');
-      // Manual PageView tracking for SPA - controlled by React Router
+      fbq('track', 'PageView'); // Initial page view
+      // Additional SPA PageView tracking controlled by React Router
     </script>
     <!-- End Facebook Pixel Code -->
     <script>
@@ -109,9 +110,17 @@
         isPublicRoute = true;
       }
       
-      // Only add noscript iframe if not on public route
+      // Only show GTM noscript if not on public route
       if (!isPublicRoute) {
-        document.write('<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-WVDGW5JL" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>');
+        var noscript = document.createElement('noscript');
+        var iframe = document.createElement('iframe');
+        iframe.src = 'https://www.googletagmanager.com/ns.html?id=GTM-WVDGW5JL';
+        iframe.height = '0';
+        iframe.width = '0';
+        iframe.style.display = 'none';
+        iframe.style.visibility = 'hidden';
+        noscript.appendChild(iframe);
+        document.body.insertBefore(noscript, document.body.firstChild);
       }
     })();
     </script>

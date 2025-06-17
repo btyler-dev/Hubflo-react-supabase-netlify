@@ -63,13 +63,14 @@ export const analytics = {
   },
 
   /**
-   * Track page views - Facebook Pixel PageView
+   * Track page views - Segment only (Facebook Pixel PageView handled in index.html)
    */
   trackPageView: (properties?: { 
     page?: string;
     title?: string;
     content_name?: string;
     content_category?: string;
+    isInitialLoad?: boolean;
     [key: string]: any;
   }) => {
     // Segment page tracking
@@ -77,8 +78,9 @@ export const analytics = {
       window.analytics.page(properties);
     }
     
-    // Facebook Pixel PageView
-    if (window.fbq) {
+    // Facebook Pixel PageView - only for SPA navigation (not initial load)
+    // Initial PageView is handled in index.html to avoid race conditions
+    if (window.fbq && !properties?.isInitialLoad) {
       const fbParams: Record<string, any> = {};
       if (properties?.content_name) fbParams.content_name = properties.content_name;
       if (properties?.content_category) fbParams.content_category = properties.content_category;
@@ -346,12 +348,13 @@ export const analytics = {
 export function usePageTracking() {
   const location = useLocation();
   const prevLocationRef = useRef<string>();
+  const isInitialLoadRef = useRef<boolean>(true);
 
   useEffect(() => {
     const currentPath = location.pathname;
     
-    // Only track if the path actually changed
-    if (prevLocationRef.current !== currentPath) {
+    // Only track if the path actually changed (or it's the initial load)
+    if (prevLocationRef.current !== currentPath || isInitialLoadRef.current) {
       // Extract page name from path
       const pageName = currentPath === '/' ? 'home' : currentPath.slice(1).split('/')[0] || 'unknown';
       
@@ -360,10 +363,12 @@ export function usePageTracking() {
         page: currentPath,
         title: document.title,
         content_name: pageName,
-        content_category: 'page_view'
+        content_category: 'page_view',
+        isInitialLoad: isInitialLoadRef.current
       });
 
       prevLocationRef.current = currentPath;
+      isInitialLoadRef.current = false;
     }
   }, [location]);
 } 
