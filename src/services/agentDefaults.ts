@@ -201,7 +201,7 @@ export const applyAgentDefaults = (
 export const getDefaultFormFields = () => [
   {
     title: "Full Name",
-    field_type: "in_conversation",
+    field_type: "pre-session",
     answer_type: "text",
     instructions: "Please provide your full name",
     is_required: true,
@@ -209,7 +209,7 @@ export const getDefaultFormFields = () => [
   },
   {
     title: "Email Address", 
-    field_type: "in_conversation",
+    field_type: "pre-session",
     answer_type: "email",
     instructions: "Please provide your email address",
     is_required: true,
@@ -217,7 +217,7 @@ export const getDefaultFormFields = () => [
   },
   {
     title: "Phone Number",
-    field_type: "in_conversation", 
+    field_type: "pre-session", 
     answer_type: "phone",
     instructions: "Please provide your phone number",
     is_required: true,
