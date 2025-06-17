@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 
-// Subscription data configuration (removed 'subscription' content_category)
+// Subscription data configuration
 const SUBSCRIPTION_DATA = {
   value: 90,
   currency: 'USD',
@@ -21,52 +21,8 @@ declare global {
       group: (groupId: string, traits?: Record<string, any>) => void;
       reset: () => void;
     };
-    dataLayer?: any[]; // Made optional
+    fbq: (action: string, event?: string, parameters?: Record<string, any>) => void;
   }
-}
-
-// Defensive dataLayer initialization
-const ensureDataLayer = () => {
-  if (typeof window !== 'undefined') {
-    window.dataLayer = window.dataLayer || [];
-  }
-};
-
-export function usePageTracking() {
-  const location = useLocation();
-  const prevPathname = useRef<string>(location.pathname);
-
-  useEffect(() => {
-    // Only track if the path has changed
-    if (location.pathname !== prevPathname.current) {
-      const pageProperties = {
-        path: location.pathname,
-        url: window.location.href,
-        title: document.title,
-        search: location.search,
-        hash: location.hash,
-      };
-
-      // Track page view in Segment
-      if (window.analytics) {
-        window.analytics.page(pageProperties);
-      }
-
-      // Send virtual pageview to GTM for Meta Pixel
-      ensureDataLayer();
-      if (window.dataLayer) {
-        window.dataLayer.push({
-          event: 'spa_page_view',
-          page_title: document.title,
-          page_location: window.location.href,
-          page_path: location.pathname,
-        });
-      }
-
-      // Update the previous pathname
-      prevPathname.current = location.pathname;
-    }
-  }, [location]);
 }
 
 export const analytics = {
@@ -103,6 +59,133 @@ export const analytics = {
   }) => {
     if (window.analytics) {
       window.analytics.group(organizationId, traits);
+    }
+  },
+
+  /**
+   * Track page views - Facebook Pixel PageView
+   */
+  trackPageView: (properties?: { 
+    page?: string;
+    title?: string;
+    content_name?: string;
+    content_category?: string;
+    [key: string]: any;
+  }) => {
+    // Segment page tracking
+    if (window.analytics) {
+      window.analytics.page(properties);
+    }
+    
+    // Facebook Pixel PageView
+    if (window.fbq) {
+      const fbParams: Record<string, any> = {};
+      if (properties?.content_name) fbParams.content_name = properties.content_name;
+      if (properties?.content_category) fbParams.content_category = properties.content_category;
+      
+      window.fbq('track', 'PageView', fbParams);
+    }
+  },
+
+  /**
+   * Track a user sign in
+   */
+  trackSignIn: (userId: string, properties?: Record<string, any>) => {
+    if (window.analytics) {
+      window.analytics.identify(userId, properties);
+      window.analytics.track('User Signed In', properties);
+    }
+  },
+
+  /**
+   * Track a user sign up - Facebook Pixel CompleteRegistration event
+   */
+  trackSignUp: (userId: string, properties?: Record<string, any>) => {
+    if (window.analytics) {
+      window.analytics.identify(userId, properties);
+      window.analytics.track('User Signed Up', properties);
+    }
+    
+    // Facebook Pixel CompleteRegistration
+    if (window.fbq) {
+      window.fbq('track', 'CompleteRegistration', {
+        content_name: 'User Registration',
+        content_category: 'signup',
+        status: true,
+        ...properties
+      });
+    }
+  },
+
+  /**
+   * Track agent creation
+   */
+  trackAgentCreated: (properties: { 
+    agentId: string;
+    agentName: string;
+    [key: string]: any;
+  }) => {
+    if (window.analytics) {
+      window.analytics.track('Agent Created', properties);
+    }
+  },
+
+  /**
+   * Track purchase events - Facebook Pixel Purchase
+   */
+  trackPurchase: (properties?: {
+    value?: number;
+    currency?: string;
+    transactionId?: string;
+    planId?: string;
+    [key: string]: any;
+  }) => {
+    const purchaseData = {
+      ...SUBSCRIPTION_DATA,
+      ...properties
+    };
+
+    if (window.analytics) {
+      window.analytics.track('Purchase', purchaseData);
+    }
+
+    // Facebook Pixel Purchase
+    if (window.fbq) {
+      window.fbq('track', 'Purchase', {
+        value: purchaseData.value,
+        currency: purchaseData.currency,
+        content_ids: purchaseData.content_ids,
+        content_type: purchaseData.content_type,
+        content_name: purchaseData.content_name,
+        num_items: purchaseData.num_items,
+        ...properties
+      });
+    }
+  },
+
+  /**
+   * Track checkout initiation - Facebook Pixel InitiateCheckout
+   */
+  trackCheckoutInitiated: (properties?: Record<string, any>) => {
+    const checkoutData = {
+      ...SUBSCRIPTION_DATA,
+      ...properties
+    };
+
+    if (window.analytics) {
+      window.analytics.track('Checkout Initiated', checkoutData);
+    }
+
+    // Facebook Pixel InitiateCheckout
+    if (window.fbq) {
+      window.fbq('track', 'InitiateCheckout', {
+        value: checkoutData.value,
+        currency: checkoutData.currency,
+        content_ids: checkoutData.content_ids,
+        content_type: checkoutData.content_type,
+        num_items: checkoutData.num_items,
+        ...properties
+      });
     }
   },
 
@@ -144,31 +227,31 @@ export const analytics = {
     if (userProfile?.lastName) {
       userTraits.lastName = userProfile.lastName;
     }
-    if (userProfile?.firstName || userProfile?.lastName) {
-      userTraits.name = `${userProfile.firstName || ''} ${userProfile.lastName || ''}`.trim();
+    if (userProfile?.firstName && userProfile?.lastName) {
+      userTraits.name = `${userProfile.firstName} ${userProfile.lastName}`;
     }
 
-    // Add organization information to user traits
+    // Add organization context
     if (organization) {
       userTraits.organizationId = organization.id;
       userTraits.organizationName = organization.name;
       userTraits.plan = organization.plan_id;
       userTraits.industry = organization.industry_id;
-      userTraits.website = organization.website;
       userTraits.subscriptionStatus = organization.subscription_status;
+      userTraits.activeAgentsCount = organization.active_agents_count;
     }
 
-    // Add any additional metadata
+    // Add user metadata
     if (user.user_metadata) {
       Object.assign(userTraits, user.user_metadata);
     }
 
     // Identify user in Segment
-    analytics.identify(user.id, userTraits);
+    window.analytics.identify(user.id, userTraits);
 
-    // Group user with organization if available
+    // Group user with organization in Segment
     if (organization) {
-      const organizationTraits: Record<string, any> = {
+      const orgTraits = {
         name: organization.name,
         plan: organization.plan_id,
         industry: organization.industry_id,
@@ -178,179 +261,7 @@ export const analytics = {
         createdAt: organization.created_at,
       };
 
-      analytics.group(organization.id, organizationTraits);
-    }
-  },
-
-  /**
-   * Track a user sign in
-   */
-  trackSignIn: (userId: string, properties?: Record<string, any>) => {
-    if (window.analytics) {
-      window.analytics.identify(userId, properties);
-      window.analytics.track('User Signed In', properties);
-    }
-    
-    // Send to GTM for Meta Pixel - properties first, then fixed values
-    ensureDataLayer();
-    if (window.dataLayer) {
-      window.dataLayer.push({
-        ...properties,
-        event: 'user_signed_in',
-        user_id: userId,
-      });
-    }
-  },
-
-  /**
-   * Track a user sign up - Meta Pixel CompleteRegistration event
-   */
-  trackSignUp: (userId: string, properties?: Record<string, any>) => {
-    if (window.analytics) {
-      window.analytics.identify(userId, properties);
-      window.analytics.track('User Signed Up', properties);
-    }
-    
-    // Send CompleteRegistration event to GTM for Meta Pixel - properties first, then fixed values
-    ensureDataLayer();
-    if (window.dataLayer) {
-      window.dataLayer.push({
-        ...properties,
-        event: 'CompleteRegistration',
-        user_id: userId,
-        content_name: 'User Registration',
-        content_category: 'signup',
-        status: true,
-      });
-    }
-  },
-
-  /**
-   * Track agent creation
-   */
-  trackAgentCreated: (properties: { 
-    agentId: string;
-    agentName: string;
-    [key: string]: any;
-  }) => {
-    if (window.analytics) {
-      window.analytics.track('Agent Created', properties);
-    }
-    
-    // Send to GTM for Meta Pixel - properties first, then fixed values
-    ensureDataLayer();
-    if (window.dataLayer) {
-      window.dataLayer.push({
-        ...properties,
-        event: 'agent_created',
-        agent_id: properties.agentId,
-        agent_name: properties.agentName,
-      });
-    }
-  },
-
-  /**
-   * Track InitiateCheckout - when user reaches payment page
-   */
-  trackInitiateCheckout: (properties?: {
-    value?: number;
-    currency?: string;
-    content_ids?: string[];
-    contents?: Array<{id: string, quantity: number}>;
-    num_items?: number;
-    content_category?: string;
-    content_name?: string;
-    [key: string]: any;
-  }) => {
-    const eventData = {
-      ...SUBSCRIPTION_DATA,
-      ...properties
-    };
-
-    if (window.analytics) {
-      window.analytics.track('Initiate Checkout', eventData);
-    }
-    
-    // Send InitiateCheckout event to GTM for Meta Pixel
-    ensureDataLayer();
-    if (window.dataLayer) {
-      window.dataLayer.push({
-        ...eventData,
-        event: 'InitiateCheckout',
-      });
-    }
-  },
-
-  /**
-   * Track Purchase - when user completes payment
-   */
-  trackPurchase: (properties?: {
-    value?: number;
-    currency?: string;
-    content_ids?: string[];
-    contents?: Array<{id: string, quantity: number}>;
-    content_type?: string;
-    content_name?: string;
-    content_category?: string;
-    num_items?: number;
-    [key: string]: any;
-  }) => {
-    const eventData = {
-      ...SUBSCRIPTION_DATA,
-      ...properties
-    };
-
-    if (window.analytics) {
-      window.analytics.track('Purchase', eventData);
-    }
-    
-    // Send Purchase event to GTM for Meta Pixel
-    ensureDataLayer();
-    if (window.dataLayer) {
-      window.dataLayer.push({
-        ...eventData,
-        event: 'Purchase',
-      });
-    }
-  },
-
-  /**
-   * Track general lead generation events (different from signup CompleteRegistration event)
-   */
-  trackLead: (properties?: {
-    email?: string;
-    content_name?: string;
-    content_category?: string;
-    value?: number;
-    currency?: string;
-    [key: string]: any;
-  }) => {
-    const eventData = {
-      content_name: 'Lead Generation',
-      content_category: 'general_lead',
-      ...properties
-    };
-
-    if (window.analytics) {
-      window.analytics.track('Lead', eventData);
-    }
-    
-    // Send GeneralLead event to GTM for Meta Pixel (renamed to avoid confusion with signup Lead)
-    ensureDataLayer();
-    if (window.dataLayer) {
-      window.dataLayer.push({
-        ...eventData,
-        event: 'GeneralLead',
-      });
-    }
-  },
-
-  /**
-   * Reset analytics (usually on logout)
-   */
-  reset: () => {
-    if (window.analytics) {
-      window.analytics.reset();
+      window.analytics.group(organization.id, orgTraits);
     }
   },
 
@@ -367,83 +278,92 @@ export const analytics = {
     if (window.analytics) {
       window.analytics.track('Conversation Started', properties);
     }
-    
-    ensureDataLayer();
-    if (window.dataLayer) {
-      window.dataLayer.push({
-        ...properties,
-        event: 'conversation_started',
-        agent_id: properties.agentId,
-        conversation_id: properties.conversationId,
-      });
-    }
   },
 
   /**
-   * Track knowledge base item added
+   * Track knowledge addition events
    */
   trackKnowledgeAdded: (properties: {
-    type: 'file' | 'link' | 'text';
-    agentId?: string;
-    organizationId: string;
+    agentId: string;
+    knowledgeType: 'document' | 'website' | 'text';
+    knowledgeSize?: number;
     [key: string]: any;
   }) => {
     if (window.analytics) {
       window.analytics.track('Knowledge Added', properties);
-    }
-    
-    ensureDataLayer();
-    if (window.dataLayer) {
-      window.dataLayer.push({
-        ...properties,
-        event: 'knowledge_added',
-      });
     }
   },
 
   /**
    * Track subscription events
    */
-  trackSubscriptionEvent: (eventType: 'trial_started' | 'upgraded' | 'downgraded' | 'cancelled', properties?: {
+  trackSubscriptionEvent: (event: 'created' | 'updated' | 'cancelled' | 'renewed', properties?: {
     planId?: string;
     planName?: string;
     value?: number;
     currency?: string;
     [key: string]: any;
   }) => {
-    const eventData = {
-      subscription_event: eventType,
-      ...properties
-    };
-
     if (window.analytics) {
-      window.analytics.track('Subscription Event', eventData);
+      window.analytics.track(`Subscription ${event.charAt(0).toUpperCase() + event.slice(1)}`, properties);
     }
-    
-    ensureDataLayer();
-    if (window.dataLayer) {
-      window.dataLayer.push({
-        ...eventData,
-        event: 'subscription_event',
+  },
+
+  /**
+   * Track page visits for key pages
+   */
+  trackPageVisit: (pageName: string, properties?: Record<string, any>) => {
+    if (window.analytics) {
+      window.analytics.track('Page Visited', { 
+        pageName, 
+        ...properties 
+      });
+    }
+
+    // Facebook Pixel ViewContent for important pages
+    if (window.fbq && ['dashboard', 'agents', 'pricing', 'checkout'].includes(pageName.toLowerCase())) {
+      window.fbq('track', 'ViewContent', {
+        content_name: pageName,
+        content_category: 'page_visit',
+        ...properties
       });
     }
   },
 
   /**
-   * Track page visits for key business pages
+   * Reset analytics (usually on logout)
    */
-  trackPageVisit: (pageName: string, properties?: {
-    [key: string]: any;
-  }) => {
-    const eventData = {
-      page_name: pageName,
-      ...properties
-    };
-
+  reset: () => {
     if (window.analytics) {
-      window.analytics.track('Page Visited', eventData);
+      window.analytics.reset();
     }
-  }
+  },
 };
 
-export default analytics; 
+/**
+ * Hook for tracking page views with React Router
+ */
+export function usePageTracking() {
+  const location = useLocation();
+  const prevLocationRef = useRef<string>();
+
+  useEffect(() => {
+    const currentPath = location.pathname;
+    
+    // Only track if the path actually changed
+    if (prevLocationRef.current !== currentPath) {
+      // Extract page name from path
+      const pageName = currentPath === '/' ? 'home' : currentPath.slice(1).split('/')[0] || 'unknown';
+      
+      // Track page view
+      analytics.trackPageView({
+        page: currentPath,
+        title: document.title,
+        content_name: pageName,
+        content_category: 'page_view'
+      });
+
+      prevLocationRef.current = currentPath;
+    }
+  }, [location]);
+} 

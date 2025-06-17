@@ -1,7 +1,7 @@
 import { useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import analytics from "@/hooks/useAnalytics";
+import { analytics } from "@/hooks/useAnalytics";
 import { formatAuthError, logAuthError } from "@/utils/authErrorHandler";
 
 export function useAuthMethods(setIsLoading: (value: boolean) => void) {

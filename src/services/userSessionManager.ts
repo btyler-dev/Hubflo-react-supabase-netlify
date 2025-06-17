@@ -1,6 +1,6 @@
 import { User } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
-import analytics from "@/hooks/useAnalytics";
+import { analytics } from "@/hooks/useAnalytics";
 import { clearAllCaches } from "@/services/templateService";
 
 /**

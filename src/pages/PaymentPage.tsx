@@ -30,7 +30,7 @@ export default function PaymentPage() {
     isMountedRef.current = true;
 
     // Track InitiateCheckout when payment page loads
-    analytics.trackInitiateCheckout({
+    analytics.trackCheckoutInitiated({
       value: 90,
       currency: 'USD',
       content_ids: ['hubflo-subscription'],
