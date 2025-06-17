@@ -1,6 +1,36 @@
 <!DOCTYPE html>
 <html lang="en">
   <head>
+    <!-- Google Tag Manager - Conditional Loading -->
+    <script>
+    (function() {
+      // Check if current path is a public chat route
+      var path = window.location.pathname;
+      var isPublicRoute = false;
+      
+      // Check for public agent chat routes: /:agentUrl/:publicId
+      var pathSegments = path.split('/').filter(function(segment) { return segment; });
+      if (pathSegments.length === 2 && pathSegments[1].length > 10) {
+        isPublicRoute = true;
+      }
+      
+      // Check for auth routes: /auth/:publicId
+      if (path.startsWith('/auth/')) {
+        isPublicRoute = true;
+      }
+      
+      // Don't load GTM on public routes
+      if (!isPublicRoute) {
+        (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+        new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+        j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+        'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+        })(window,document,'script','dataLayer','GTM-WVDGW5JL');
+      }
+    })();
+    </script>
+    <!-- End Google Tag Manager -->
+    
     <!-- Facebook Pixel Code -->
     <script>
       !function(f,b,e,v,n,t,s)
@@ -65,6 +95,28 @@
   </head>
 
   <body>
+    <!-- Google Tag Manager (noscript) - Conditional Loading -->
+    <script>
+    (function() {
+      // Same logic as in head - check if public route
+      var path = window.location.pathname;
+      var isPublicRoute = false;
+      var pathSegments = path.split('/').filter(function(segment) { return segment; });
+      if (pathSegments.length === 2 && pathSegments[1].length > 10) {
+        isPublicRoute = true;
+      }
+      if (path.startsWith('/auth/')) {
+        isPublicRoute = true;
+      }
+      
+      // Only add noscript iframe if not on public route
+      if (!isPublicRoute) {
+        document.write('<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-WVDGW5JL" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>');
+      }
+    })();
+    </script>
+    <!-- End Google Tag Manager (noscript) -->
+    
     <!-- Facebook Pixel noscript -->
     <noscript>
       <img height="1" width="1" style="display:none" 
