@@ -10,6 +10,7 @@ declare global {
       group: (groupId: string, traits?: Record<string, any>) => void;
       reset: () => void;
     };
+    dataLayer: any[];
   }
 }
 
@@ -33,6 +34,16 @@ export function usePageTracking() {
         window.analytics.page(pageProperties);
       }
 
+      // Send virtual pageview to GTM for Meta Pixel
+      if (window.dataLayer) {
+        window.dataLayer.push({
+          event: 'spa_page_view',
+          page_title: document.title,
+          page_location: window.location.href,
+          page_path: location.pathname,
+        });
+      }
+
       // Update the previous pathname
       prevPathname.current = location.pathname;
     }
@@ -48,6 +59,15 @@ export const analytics = {
       window.analytics.identify(userId, properties);
       window.analytics.track('User Signed In', properties);
     }
+    
+    // Send to GTM for Meta Pixel
+    if (window.dataLayer) {
+      window.dataLayer.push({
+        event: 'user_signed_in',
+        user_id: userId,
+        ...properties
+      });
+    }
   },
 
   /**
@@ -57,6 +77,15 @@ export const analytics = {
     if (window.analytics) {
       window.analytics.identify(userId, properties);
       window.analytics.track('User Signed Up', properties);
+    }
+    
+    // Send to GTM for Meta Pixel
+    if (window.dataLayer) {
+      window.dataLayer.push({
+        event: 'user_signed_up',
+        user_id: userId,
+        ...properties
+      });
     }
   },
 
@@ -70,6 +99,53 @@ export const analytics = {
   }) => {
     if (window.analytics) {
       window.analytics.track('Agent Created', properties);
+    }
+    
+    // Send to GTM for Meta Pixel
+    if (window.dataLayer) {
+      window.dataLayer.push({
+        event: 'agent_created',
+        agent_id: properties.agentId,
+        agent_name: properties.agentName,
+        ...properties
+      });
+    }
+  },
+
+  /**
+   * Track purchase events
+   */
+  trackPurchase: (value: number, currency: string = 'USD', properties?: Record<string, any>) => {
+    if (window.analytics) {
+      window.analytics.track('Purchase', { value, currency, ...properties });
+    }
+    
+    // Send to GTM for Meta Pixel
+    if (window.dataLayer) {
+      window.dataLayer.push({
+        event: 'purchase',
+        value: value,
+        currency: currency,
+        ...properties
+      });
+    }
+  },
+
+  /**
+   * Track lead generation events
+   */
+  trackLead: (email?: string, properties?: Record<string, any>) => {
+    if (window.analytics) {
+      window.analytics.track('Lead', { email, ...properties });
+    }
+    
+    // Send to GTM for Meta Pixel
+    if (window.dataLayer) {
+      window.dataLayer.push({
+        event: 'lead',
+        email: email,
+        ...properties
+      });
     }
   },
 
