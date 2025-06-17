@@ -203,7 +203,7 @@ export const analytics = {
   },
 
   /**
-   * Track a user sign up - Meta Pixel Lead event
+   * Track a user sign up - Meta Pixel CompleteRegistration event
    */
   trackSignUp: (userId: string, properties?: Record<string, any>) => {
     if (window.analytics) {
@@ -211,12 +211,12 @@ export const analytics = {
       window.analytics.track('User Signed Up', properties);
     }
     
-    // Send Lead event to GTM for Meta Pixel - properties first, then fixed values
+    // Send CompleteRegistration event to GTM for Meta Pixel - properties first, then fixed values
     ensureDataLayer();
     if (window.dataLayer) {
       window.dataLayer.push({
         ...properties,
-        event: 'Lead',
+        event: 'CompleteRegistration',
         user_id: userId,
         content_name: 'User Registration',
         content_category: 'signup',
@@ -315,7 +315,7 @@ export const analytics = {
   },
 
   /**
-   * Track general lead generation events (different from signup Lead event)
+   * Track general lead generation events (different from signup CompleteRegistration event)
    */
   trackLead: (properties?: {
     email?: string;
