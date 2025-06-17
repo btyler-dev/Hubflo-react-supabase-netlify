@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import AvailablePlansTab from "@/components/pricing/AvailablePlansTab";
 import PricingFAQ from "@/components/pricing/PricingFAQ";
 import SpecialOfferBanner from "@/components/pricing/SpecialOfferBanner";
+import { analytics } from "@/hooks/useAnalytics";
 
 export default function PaymentPage() {
   const [plans, setPlans] = useState<Plan[]>([]);
@@ -27,6 +28,18 @@ export default function PaymentPage() {
   useEffect(() => {
     // Set mounted flag
     isMountedRef.current = true;
+
+    // Track InitiateCheckout when payment page loads
+    analytics.trackInitiateCheckout({
+      value: 90,
+      currency: 'USD',
+      content_ids: ['hubflo-subscription'],
+      contents: [{ id: 'hubflo-subscription', quantity: 1 }],
+      content_type: 'product',
+      content_name: 'Hubflo AI Subscription',
+      content_category: 'subscription',
+      num_items: 1,
+    });
 
     fetchPlans();
 
