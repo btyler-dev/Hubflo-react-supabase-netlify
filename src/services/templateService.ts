@@ -731,6 +731,10 @@ export const duplicateTemplateToAgent = async (
         .eq("agent_id", templateId)
     ]);
 
+    console.log(`[duplicateTemplateToAgent] Behaviors query result:`, behaviorsResult);
+    console.log(`[duplicateTemplateToAgent] Behaviors error:`, behaviorsResult.error);
+    console.log(`[duplicateTemplateToAgent] Behaviors data:`, behaviorsResult.data);
+
     // Check for errors in parallel fetches
     if (formFieldsResult.error) {
       throw new Error(`Form fields fetch failed: ${formFieldsResult.error.message}`);
@@ -743,6 +747,8 @@ export const duplicateTemplateToAgent = async (
     const behaviors = behaviorsResult.data || [];
 
     console.log(`[duplicateTemplateToAgent] Found ${formFields.length} form fields and ${behaviors.length} behaviors`);
+    console.log(`[duplicateTemplateToAgent] Template ID being queried for behaviors: ${templateId}`);
+    console.log(`[duplicateTemplateToAgent] Behaviors data:`, behaviors);
 
     // Apply defaults to template data, filling in missing values
     const templateWithDefaults = applyAgentDefaults(
