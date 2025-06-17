@@ -731,10 +731,6 @@ export const duplicateTemplateToAgent = async (
         .eq("agent_id", templateId)
     ]);
 
-    console.log(`[duplicateTemplateToAgent] Behaviors query result:`, behaviorsResult);
-    console.log(`[duplicateTemplateToAgent] Behaviors error:`, behaviorsResult.error);
-    console.log(`[duplicateTemplateToAgent] Behaviors data:`, behaviorsResult.data);
-
     // Check for errors in parallel fetches
     if (formFieldsResult.error) {
       throw new Error(`Form fields fetch failed: ${formFieldsResult.error.message}`);
@@ -747,8 +743,6 @@ export const duplicateTemplateToAgent = async (
     const behaviors = behaviorsResult.data || [];
 
     console.log(`[duplicateTemplateToAgent] Found ${formFields.length} form fields and ${behaviors.length} behaviors`);
-    console.log(`[duplicateTemplateToAgent] Template ID being queried for behaviors: ${templateId}`);
-    console.log(`[duplicateTemplateToAgent] Behaviors data:`, behaviors);
 
     // Apply defaults to template data, filling in missing values
     const templateWithDefaults = applyAgentDefaults(
@@ -932,136 +926,5 @@ export const duplicateTemplateToAgent = async (
   } finally {
     // Clear caches in all cases to prevent stale data
     clearAllCaches();
-  }
-};
-
-// Function to archive an agent
-export const archiveAgent = async (agentId: string, organizationId: string) => {
-  try {
-    console.log(`[templateService] Archiving agent: ${agentId} for organization: ${organizationId}`);
-
-    const { data, error } = await supabase
-      .from("agents")
-      .update({ archived: true } as any)
-      .eq("id", agentId)
-      .eq("organization_id", organizationId)
-      .select()
-      .single();
-
-    if (error) {
-      console.error("Error archiving agent:", error);
-      return { error };
-    }
-
-    // decrease the active_agents_count by 1
-    // First, fetch the current count
-    const { data: orgData, error: orgError } = await supabase
-      .from("organizations")
-      .select("active_agents_count")
-      .eq("id", organizationId)
-      .single();
-
-    if (!orgError && orgData && typeof orgData.active_agents_count === "number") {
-      const newCount = Math.max(0, orgData.active_agents_count - 1);
-      const { error: updateError } = await supabase
-        .from("organizations")
-        .update({ active_agents_count: newCount })
-        .eq("id", organizationId);
-
-      if (updateError) {
-        console.error("Error updating organization:", updateError);
-      }
-    } else if (orgError) {
-      console.error("Error fetching organization for agent count update:", orgError);
-    }
-
-    // Clear caches since an agent was archived
-    clearAllCaches();
-
-    return { success: true, data };
-  } catch (error: unknown) {
-    console.error("Error archiving agent:", error);
-    return { error };
-  }
-};
-
-// Function to unarchive an agent
-export const unarchiveAgent = async (agentId: string, organizationId: string) => {
-  try {
-    console.log(`[templateService] Unarchiving agent: ${agentId} for organization: ${organizationId}`);
-
-    // Check plan limits before unarchiving
-    const planLimitError = await checkPlanLimits(organizationId, "active_agents");
-    if (planLimitError) {
-      return { error: "plan_limit_reached" };
-    }
-
-    const { data, error } = await supabase
-      .from("agents")
-      .update({ archived: false } as any)
-      .eq("id", agentId)
-      .eq("organization_id", organizationId)
-      .select()
-      .single();
-
-    if (error) {
-      console.error("Error unarchiving agent:", error);
-      return { error };
-    }
-
-    // After unarchiving, increment active_agents_count by 1
-    // First, fetch the current count
-    const { data: orgData, error: orgError } = await supabase
-      .from("organizations")
-      .select("active_agents_count")
-      .eq("id", organizationId)
-      .single();
-
-    if (!orgError && orgData && typeof orgData.active_agents_count === "number") {
-      const newCount = orgData.active_agents_count + 1;
-      const { error: updateError } = await supabase
-        .from("organizations")
-        .update({ active_agents_count: newCount })
-        .eq("id", organizationId);
-
-      if (updateError) {
-        console.error("Error updating organization (increment):", updateError);
-      }
-    } else if (orgError) {
-      console.error("Error fetching organization for agent count update (increment):", orgError);
-    }
-
-    // Clear caches since an agent was unarchived
-    clearAllCaches();
-
-    return { success: true, data };
-  } catch (error: unknown) {
-    console.error("Error unarchiving agent:", error);
-    return { error };
-  }
-};
-
-// Function to fetch archived agents
-export const fetchArchivedAgents = async (organizationId: string) => {
-  try {
-    console.log(`[templateService] Fetching archived agents for organization: ${organizationId}`);
-
-    const { data, error } = await supabase
-      .from("agents")
-      .select("*" as any)
-      .eq("organization_id", organizationId)
-      .eq("is_template", false)
-      .eq("archived", true)
-      .order("updated_at", { ascending: false });
-
-    if (error) {
-      console.error("Error fetching archived agents:", error);
-      return { error, data: [] };
-    }
-
-    return { data: data || [], error: null };
-  } catch (error: unknown) {
-    console.error("Error fetching archived agents:", error);
-    return { error, data: [] };
   }
 };
