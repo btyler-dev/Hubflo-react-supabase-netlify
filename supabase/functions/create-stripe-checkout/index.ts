@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.7.1";
 import Stripe from "https://esm.sh/stripe@12.0.0?target=deno";
 import { corsHeaders } from "../_shared/cors.ts";
+import { errorResponse } from "../_shared/errorResponse.ts";
 
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
   apiVersion: "2023-10-16",
@@ -9,7 +10,7 @@ const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
 });
 const supabaseClient = createClient(
   Deno.env.get("SUPABASE_URL") ?? "",
-  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
 );
 
 serve(async (req) => {
@@ -22,15 +23,12 @@ serve(async (req) => {
   try {
     const { organizationId, planId } = await req.json();
     if (!organizationId || !planId) {
-      return new Response(
-        JSON.stringify({
-          error: "Organization ID and Plan ID are required",
-        }),
-        {
-          status: 400,
-          headers: corsHeaders,
-        }
-      );
+      return errorResponse({
+        fileName: "create-stripe-checkout/index.ts",
+        functionName: "handler",
+        status: 400,
+        details: "Organization ID and Plan ID are required",
+      });
     }
 
     // Get the origin from the request headers for redirect URLs
@@ -41,7 +39,8 @@ serve(async (req) => {
       .select("id, stripe_customer_id, stripe_subscription_id")
       .eq("id", organizationId)
       .single();
-    if (orgError || !organization) throw orgError || new Error("Organization not found");
+    if (orgError || !organization)
+      throw orgError || new Error("Organization not found");
 
     // Get plan details
     const { data: plan, error: planError } = await supabaseClient
@@ -59,7 +58,8 @@ serve(async (req) => {
         .from("profiles")
         .select("email")
         .eq("organization_id", organizationId);
-      if (profileError || !profileData || !profileData[0]) throw profileError || new Error("Profile not found");
+      if (profileError || !profileData || !profileData[0])
+        throw profileError || new Error("Profile not found");
       const customer = await stripe.customers.create({
         email: profileData[0].email,
         name: `org-${organizationId}`,
@@ -96,9 +96,11 @@ serve(async (req) => {
         success_url: `${origin}/thank-you`,
         cancel_url: `${origin}/payment`,
         mode: "subscription",
-        discounts: [{
-          coupon: 'OFAf0jDT',
-        }],
+        discounts: [
+          {
+            coupon: "OFAf0jDT",
+          },
+        ],
         allow_promotion_codes: true,
         subscription_data: {
           metadata: {
@@ -115,7 +117,8 @@ serve(async (req) => {
       const subscriptionItem = await stripe.subscriptionItems.list({
         subscription: organization.stripe_subscription_id,
       });
-      if (!subscriptionItem.data.length) throw new Error("Subscription item not found");
+      if (!subscriptionItem.data.length)
+        throw new Error("Subscription item not found");
       // Create customer portal configuration
       const configuration = await stripe.billingPortal.configurations.create({
         features: {
@@ -160,21 +163,16 @@ serve(async (req) => {
         },
       });
     }
-    return new Response(
-      JSON.stringify({ url: session.url }),
-      {
-        status: 200,
-        headers: corsHeaders,
-      }
-    );
+    return new Response(JSON.stringify({ url: session.url }), {
+      status: 200,
+      headers: corsHeaders,
+    });
   } catch (error) {
-    console.error("Error:", error);
-    return new Response(
-      JSON.stringify({ error: error.message }),
-      {
-        status: 500,
-        headers: corsHeaders,
-      }
-    );
+    return errorResponse({
+      fileName: "create-stripe-checkout/index.ts",
+      functionName: "handler",
+      status: 500,
+      details: error,
+    });
   }
 });

@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.7.1";
 import { corsHeaders } from "../_shared/cors.ts";
+import { errorResponse } from "../_shared/errorResponse.ts";
 
 interface WebhookPayload {
   success: boolean;
@@ -33,27 +34,34 @@ serve(async (req) => {
 
   try {
     console.log("[firecrawl-webhook] Received webhook request");
-    
+
     // Parse webhook payload
     let payload: WebhookPayload;
     try {
-      payload = await req.json() as WebhookPayload;
-      console.log("[firecrawl-webhook] Webhook payload:", JSON.stringify(payload, null, 2));
+      payload = (await req.json()) as WebhookPayload;
+      console.log(
+        "[firecrawl-webhook] Webhook payload:",
+        JSON.stringify(payload, null, 2),
+      );
     } catch (e) {
       console.error("[firecrawl-webhook] Failed to parse webhook payload:", e);
-      return new Response(
-        JSON.stringify({ success: false, error: "Invalid webhook payload" }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 400 }
-      );
+      return errorResponse({
+        fileName: "firecrawl-webhook/index.ts",
+        functionName: "handler",
+        status: 400,
+        details: "Invalid webhook payload",
+      });
     }
 
     // Validate required metadata
     if (!payload.metadata?.linkId) {
       console.error("[firecrawl-webhook] Missing linkId in webhook metadata");
-      return new Response(
-        JSON.stringify({ success: false, error: "Missing linkId in metadata" }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 400 }
-      );
+      return errorResponse({
+        fileName: "firecrawl-webhook/index.ts",
+        functionName: "handler",
+        status: 400,
+        details: "Missing linkId in metadata",
+      });
     }
 
     const { linkId, organizationId, agentId } = payload.metadata;
@@ -61,31 +69,40 @@ serve(async (req) => {
     // Initialize Supabase client with service role key
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    
+
     if (!supabaseUrl || !supabaseServiceKey) {
-      console.error("[firecrawl-webhook] Missing Supabase environment variables");
-      return new Response(
-        JSON.stringify({ success: false, error: "Server configuration error" }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 500 }
+      console.error(
+        "[firecrawl-webhook] Missing Supabase environment variables",
       );
+      return errorResponse({
+        fileName: "firecrawl-webhook/index.ts",
+        functionName: "handler",
+        status: 500,
+        details: "Server configuration error",
+      });
     }
 
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     // Check for success event using either 'type' or 'event' property
-    const isCompletedEvent = payload.type === "crawl.completed" || payload.event === "completed";
+    const isCompletedEvent =
+      payload.type === "crawl.completed" || payload.event === "completed";
 
     if (isCompletedEvent) {
-      console.log(`Crawl completed for link ${linkId}, fetching actual data from Firecrawl...`);
-      
+      console.log(
+        `Crawl completed for link ${linkId}, fetching actual data from Firecrawl...`,
+      );
+
       // Extract crawl ID from payload
       const crawlId = payload.id;
       if (!crawlId) {
         console.error(`No crawl ID in completed webhook for link ${linkId}`);
-        return new Response(
-          JSON.stringify({ success: false, error: "Missing crawl ID" }),
-          { status: 400, headers: { "Content-Type": "application/json" } }
-        );
+        return errorResponse({
+          fileName: "firecrawl-webhook/index.ts",
+          functionName: "handler",
+          status: 400,
+          details: "Missing crawl ID",
+        });
       }
 
       // Fetch actual crawl data from Firecrawl
@@ -96,80 +113,98 @@ serve(async (req) => {
         }
 
         console.log(`Fetching crawl data for crawl ID: ${crawlId}`);
-        const crawlStatusResponse = await fetch(`https://api.firecrawl.dev/v1/crawl/${crawlId}`, {
-          method: "GET",
-          headers: {
-            "Authorization": `Bearer ${firecrawlApiKey}`,
-            "Content-Type": "application/json"
-          }
-        });
+        const crawlStatusResponse = await fetch(
+          `https://api.firecrawl.dev/v1/crawl/${crawlId}`,
+          {
+            method: "GET",
+            headers: {
+              Authorization: `Bearer ${firecrawlApiKey}`,
+              "Content-Type": "application/json",
+            },
+          },
+        );
 
         if (!crawlStatusResponse.ok) {
-          throw new Error(`Failed to fetch crawl data: ${crawlStatusResponse.status}`);
+          throw new Error(
+            `Failed to fetch crawl data: ${crawlStatusResponse.status}`,
+          );
         }
 
         const crawlData = await crawlStatusResponse.json();
-        console.log(`Fetched crawl data for ${linkId}. Data length: ${crawlData.data ? crawlData.data.length : 0}`);
+        console.log(
+          `Fetched crawl data for ${linkId}. Data length: ${crawlData.data ? crawlData.data.length : 0}`,
+        );
 
         // Extract content from ALL pages in the crawl data
-        if (crawlData.data && Array.isArray(crawlData.data) && crawlData.data.length > 0) {
-          console.log(`Processing ${crawlData.data.length} pages from crawl ${crawlId}`);
-          
+        if (
+          crawlData.data &&
+          Array.isArray(crawlData.data) &&
+          crawlData.data.length > 0
+        ) {
+          console.log(
+            `Processing ${crawlData.data.length} pages from crawl ${crawlId}`,
+          );
+
           let finalContent = "";
-          let validPages = [];
-          
+          const validPages = [];
+
           // Filter pages with actual content
           for (let i = 0; i < crawlData.data.length; i++) {
             const pageData = crawlData.data[i];
-            
+
             if (pageData.markdown && pageData.markdown.trim().length > 0) {
               validPages.push({
                 content: pageData.markdown,
                 title: pageData.metadata?.title || `Page ${i + 1}`,
-                url: pageData.metadata?.sourceURL || ''
+                url: pageData.metadata?.sourceURL || "",
               });
             }
           }
-          
+
           if (validPages.length === 0) {
-            console.log(`No valid content found in any page for link ${linkId}`);
+            console.log(
+              `No valid content found in any page for link ${linkId}`,
+            );
             // Mark as failed crawl
             const { error: updateError } = await supabase
               .from("knowledge_items")
               .update({
                 crawl_status: "failed",
-                updated_at: new Date().toISOString()
+                updated_at: new Date().toISOString(),
               })
               .eq("id", linkId);
 
             if (updateError) {
-              console.error(`Failed to update knowledge item ${linkId} with failed status:`, updateError);
+              console.error(
+                `Failed to update knowledge item ${linkId} with failed status:`,
+                updateError,
+              );
             }
 
             return new Response(
-              JSON.stringify({ 
-                success: true, 
-                message: "Crawl completed but no content extracted" 
+              JSON.stringify({
+                success: true,
+                message: "Crawl completed but no content extracted",
               }),
-              { headers: { "Content-Type": "application/json" } }
+              { headers: { "Content-Type": "application/json" } },
             );
-            
           } else if (validPages.length === 1) {
             // Single page - store content directly without extra formatting
             finalContent = validPages[0].content;
             console.log(`Single page crawl: ${finalContent.length} characters`);
-            
           } else {
             // Multiple pages - concatenate with separators and page info
-            console.log(`Multi-page crawl: combining ${validPages.length} pages`);
-            
+            console.log(
+              `Multi-page crawl: combining ${validPages.length} pages`,
+            );
+
             for (let i = 0; i < validPages.length; i++) {
               const page = validPages[i];
-              
+
               if (i > 0) {
                 finalContent += "\n\n---\n\n";
               }
-              
+
               // Add page header for multi-page content
               finalContent += `# ${page.title}\n\n`;
               if (page.url) {
@@ -185,19 +220,23 @@ serve(async (req) => {
             .update({
               content: finalContent,
               crawl_status: "completed",
-              updated_at: new Date().toISOString()
+              updated_at: new Date().toISOString(),
             })
             .eq("id", linkId);
 
           if (updateError) {
             console.error("Failed to update knowledge item:", updateError);
-            return new Response(
-              JSON.stringify({ error: "Failed to update knowledge item" }),
-              { status: 500, headers: { "Content-Type": "application/json" } }
-            );
+            return errorResponse({
+              fileName: "firecrawl-webhook/index.ts",
+              functionName: "handler",
+              status: 500,
+              details: "Failed to update knowledge item",
+            });
           }
 
-          console.log(`Content updated for link ${linkId}: ${finalContent.length} characters from ${validPages.length} page(s)`);
+          console.log(
+            `Content updated for link ${linkId}: ${finalContent.length} characters from ${validPages.length} page(s)`,
+          );
 
           // Trigger AI processing now that we have content
           try {
@@ -208,32 +247,42 @@ serve(async (req) => {
               method: "POST",
               headers: {
                 "Content-Type": "application/json",
-                "Authorization": `Bearer ${serviceKey}`
+                Authorization: `Bearer ${serviceKey}`,
               },
               body: JSON.stringify({
                 action: "processKnowledgeItem",
                 knowledgeItemId: linkId,
-                organizationId
-              })
+                organizationId,
+              }),
             });
 
             if (!aiProcessResponse.ok) {
               const errorText = await aiProcessResponse.text();
-              console.error(`AI processing failed for link ${linkId}:`, errorText);
+              console.error(
+                `AI processing failed for link ${linkId}:`,
+                errorText,
+              );
               // Don't fail the webhook for this - content was already stored
             } else {
-              console.log(`AI processing completed successfully for link ${linkId}`);
+              console.log(
+                `AI processing completed successfully for link ${linkId}`,
+              );
             }
           } catch (error) {
-            console.error(`Error triggering AI processing for link ${linkId}:`, error);
+            console.error(
+              `Error triggering AI processing for link ${linkId}:`,
+              error,
+            );
             // Don't fail the webhook for this - content was already stored
           }
 
           return new Response(
-            JSON.stringify({ success: true, message: "Content updated and AI processing triggered" }),
-            { headers: { "Content-Type": "application/json" } }
+            JSON.stringify({
+              success: true,
+              message: "Content updated and AI processing triggered",
+            }),
+            { headers: { "Content-Type": "application/json" } },
           );
-
         } else {
           console.log(`No pages found in crawl data for link ${linkId}`);
           // Mark as failed
@@ -241,85 +290,117 @@ serve(async (req) => {
             .from("knowledge_items")
             .update({
               crawl_status: "failed",
-              updated_at: new Date().toISOString()
+              updated_at: new Date().toISOString(),
             })
             .eq("id", linkId);
 
           if (updateError) {
-            console.error(`Failed to update knowledge item ${linkId} with failed status:`, updateError);
+            console.error(
+              `Failed to update knowledge item ${linkId} with failed status:`,
+              updateError,
+            );
           }
 
           return new Response(
-            JSON.stringify({ 
-              success: true, 
-              message: "Crawl completed but no pages found" 
+            JSON.stringify({
+              success: true,
+              message: "Crawl completed but no pages found",
             }),
-            { headers: { "Content-Type": "application/json" } }
+            { headers: { "Content-Type": "application/json" } },
           );
         }
-        
       } catch (fetchError) {
         console.error(`Failed to fetch crawl data for ${linkId}:`, fetchError);
         // Treat as failed
         const { error: updateError } = await supabase
           .from("knowledge_items")
           .update({
-            crawl_status: "failed", 
-            updated_at: new Date().toISOString()
+            crawl_status: "failed",
+            updated_at: new Date().toISOString(),
           })
           .eq("id", linkId);
-          
+
         if (updateError) {
-          console.error(`Failed to update knowledge item ${linkId} with failed status:`, updateError);
+          console.error(
+            `Failed to update knowledge item ${linkId} with failed status:`,
+            updateError,
+          );
         }
-        
+
         return new Response(
-          JSON.stringify({ success: true, message: "Failed to fetch crawl data", error: fetchError.message }),
-          { headers: { "Content-Type": "application/json" } }
+          JSON.stringify({
+            success: true,
+            message: "Failed to fetch crawl data",
+            error: fetchError.message,
+          }),
+          { headers: { "Content-Type": "application/json" } },
         );
       }
-      
-    } else if (payload.type === "crawl.failed" || payload.event === "failed" || !payload.success) {
+    } else if (
+      payload.type === "crawl.failed" ||
+      payload.event === "failed" ||
+      !payload.success
+    ) {
       // Failed crawl
-      const errorMessage = payload.error || payload.data?.metadata?.error || "Crawl failed";
-      console.log(`Processing failed crawl for link ${linkId}: ${errorMessage}`);
-      
+      const errorMessage =
+        payload.error || payload.data?.metadata?.error || "Crawl failed";
+      console.log(
+        `Processing failed crawl for link ${linkId}: ${errorMessage}`,
+      );
+
       const { error: updateError } = await supabase
         .from("knowledge_items")
         .update({
           crawl_status: "failed",
-          updated_at: new Date().toISOString()
+          updated_at: new Date().toISOString(),
         })
         .eq("id", linkId);
 
       if (updateError) {
-        console.error(`Failed to update knowledge item ${linkId}:`, updateError);
-        return new Response(
-          JSON.stringify({ success: false, error: "Database update failed" }),
-          { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 500 }
+        console.error(
+          `Failed to update knowledge item ${linkId}:`,
+          updateError,
         );
+        return errorResponse({
+          fileName: "firecrawl-webhook/index.ts",
+          functionName: "handler",
+          status: 500,
+          details: "Database update failed",
+        });
       }
 
-      console.log(`Successfully updated knowledge item ${linkId} with failed status: ${errorMessage}`);
-      
-      return new Response(
-        JSON.stringify({ success: true, message: "Failed crawl processed", reason: errorMessage }),
-        { headers: { "Content-Type": "application/json" } }
+      console.log(
+        `Successfully updated knowledge item ${linkId} with failed status: ${errorMessage}`,
       );
-      
-    } else {
-      console.log(`Received unhandled webhook event for link ${linkId}:`, payload.type || payload.event);
+
       return new Response(
-        JSON.stringify({ success: true, message: "Event received but not processed" }),
-        { headers: { "Content-Type": "application/json" } }
+        JSON.stringify({
+          success: true,
+          message: "Failed crawl processed",
+          reason: errorMessage,
+        }),
+        { headers: { "Content-Type": "application/json" } },
+      );
+    } else {
+      console.log(
+        `Received unhandled webhook event for link ${linkId}:`,
+        payload.type || payload.event,
+      );
+      return new Response(
+        JSON.stringify({
+          success: true,
+          message: "Event received but not processed",
+        }),
+        { headers: { "Content-Type": "application/json" } },
       );
     }
-
   } catch (error) {
     console.error("[firecrawl-webhook] Unexpected error:", error);
-    return new Response(
-      JSON.stringify({ success: false, error: error.message || "An unexpected error occurred" }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 500 }
-    );
+    return errorResponse({
+      fileName: "firecrawl-webhook/index.ts",
+      functionName: "handler",
+      status: 500,
+      details: error,
+    });
   }
-}); 
+});

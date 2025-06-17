@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { corsHeaders } from "../_shared/cors.ts";
+import { errorResponse } from "../_shared/errorResponse.ts";
 
 const FIRECRAWL_API_URL = "https://api.firecrawl.dev/v1/crawl";
 
@@ -46,13 +47,12 @@ serve(async (req) => {
       );
     } catch (e) {
       console.error("Failed to parse request body:", e);
-      return new Response(
-        JSON.stringify({ success: false, error: "Invalid request body" }),
-        {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-          status: 400,
-        },
-      );
+      return errorResponse({
+        fileName: "firecrawl-crawl/index.ts",
+        functionName: "handler",
+        status: 400,
+        details: e,
+      });
     }
 
     // Use the provided limit or default to 10
@@ -67,58 +67,45 @@ serve(async (req) => {
 
     if (!url) {
       console.error("URL is missing in request");
-      return new Response(
-        JSON.stringify({ success: false, error: "URL is required" }),
-        {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-          status: 400,
-        },
-      );
+      return errorResponse({
+        fileName: "firecrawl-crawl/index.ts",
+        functionName: "handler",
+        status: 400,
+        details: "URL is required",
+      });
     }
 
     if (!linkId || !organizationId) {
       console.error("linkId or organizationId is missing in request");
-      return new Response(
-        JSON.stringify({
-          success: false,
-          error: "linkId and organizationId are required",
-        }),
-        {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-          status: 400,
-        },
-      );
+      return errorResponse({
+        fileName: "firecrawl-crawl/index.ts",
+        functionName: "handler",
+        status: 400,
+        details: "linkId and organizationId are required",
+      });
     }
 
     const apiKey = Deno.env.get("FIRECRAWL_API_KEY");
     if (!apiKey) {
       console.error("Firecrawl API key not configured");
-      return new Response(
-        JSON.stringify({
-          success: false,
-          error: "Firecrawl API key not configured",
-        }),
-        {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-          status: 500,
-        },
-      );
+      return errorResponse({
+        fileName: "firecrawl-crawl/index.ts",
+        functionName: "handler",
+        status: 500,
+        details: "Firecrawl API key not configured",
+      });
     }
 
     // Get Supabase URL for webhook
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     if (!supabaseUrl) {
       console.error("Supabase URL not configured");
-      return new Response(
-        JSON.stringify({
-          success: false,
-          error: "Supabase URL not configured",
-        }),
-        {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-          status: 500,
-        },
-      );
+      return errorResponse({
+        fileName: "firecrawl-crawl/index.ts",
+        functionName: "handler",
+        status: 500,
+        details: "Supabase URL not configured",
+      });
     }
 
     // --- Webhook URL test ---
@@ -130,29 +117,21 @@ serve(async (req) => {
           "Webhook endpoint did not return 2xx:",
           webhookTest.status,
         );
-        return new Response(
-          JSON.stringify({
-            success: false,
-            error: "Webhook endpoint is not available. Please contact support.",
-          }),
-          {
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-            status: 500,
-          },
-        );
+        return errorResponse({
+          fileName: "firecrawl-crawl/index.ts",
+          functionName: "handler",
+          status: 500,
+          details: "Webhook endpoint is not available. Please contact support.",
+        });
       }
     } catch (e) {
       console.error("Failed to reach webhook endpoint:", e);
-      return new Response(
-        JSON.stringify({
-          success: false,
-          error: "Could not reach webhook endpoint. Please contact support.",
-        }),
-        {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-          status: 500,
-        },
-      );
+      return errorResponse({
+        fileName: "firecrawl-crawl/index.ts",
+        functionName: "handler",
+        status: 500,
+        details: "Could not reach webhook endpoint. Please contact support.",
+      });
     }
 
     console.log(
@@ -289,17 +268,12 @@ serve(async (req) => {
       else if (response.status === 400)
         userError =
           "Invalid request to the website crawl service. Please check your input.";
-      return new Response(
-        JSON.stringify({
-          success: false,
-          error: userError,
-          details: responseText.substring(0, 500),
-        }),
-        {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-          status: response.status,
-        },
-      );
+      return errorResponse({
+        fileName: "firecrawl-crawl/index.ts",
+        functionName: "handler",
+        status: response.status,
+        details: userError,
+      });
     }
 
     let data;
@@ -307,17 +281,12 @@ serve(async (req) => {
       data = JSON.parse(responseText);
     } catch (e) {
       console.error("Failed to parse Firecrawl API response:", e);
-      return new Response(
-        JSON.stringify({
-          success: false,
-          error: "Failed to parse website crawl service response.",
-          rawResponse: responseText.substring(0, 1000),
-        }),
-        {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-          status: 500,
-        },
-      );
+      return errorResponse({
+        fileName: "firecrawl-crawl/index.ts",
+        functionName: "handler",
+        status: 500,
+        details: "Failed to parse website crawl service response.",
+      });
     }
 
     console.log("Firecrawl API response processed successfully");
@@ -327,15 +296,11 @@ serve(async (req) => {
     });
   } catch (error) {
     console.error("Unexpected error in firecrawl-crawl:", error);
-    return new Response(
-      JSON.stringify({
-        success: false,
-        error: error.message || "An unexpected error occurred",
-      }),
-      {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-        status: 500,
-      },
-    );
+    return errorResponse({
+      fileName: "firecrawl-crawl/index.ts",
+      functionName: "handler",
+      status: 500,
+      details: error,
+    });
   }
 });

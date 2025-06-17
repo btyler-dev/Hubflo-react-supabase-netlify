@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { corsHeaders } from "../_shared/cors.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { errorResponse } from "../_shared/errorResponse.ts";
 
 interface ConversationResponse {
   id: string;
@@ -43,7 +44,12 @@ serve(async (req) => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
     if (!supabaseUrl || !supabaseServiceKey) {
-      throw new Error("Missing Supabase credentials");
+      return errorResponse({
+        fileName: "get-inbox-conversations/index.ts",
+        functionName: "handler",
+        status: 500,
+        details: "Missing Supabase credentials",
+      });
     }
 
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
@@ -53,9 +59,11 @@ serve(async (req) => {
     const filterAnonymous = requestData.filterAnonymous === true; // Get optional filter option
 
     if (!userId) {
-      return new Response(JSON.stringify({ error: "User ID is required" }), {
+      return errorResponse({
+        fileName: "get-inbox-conversations/index.ts",
+        functionName: "handler",
         status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        details: "User ID is required",
       });
     }
 
@@ -67,14 +75,12 @@ serve(async (req) => {
       .single();
 
     if (profileError || !profileData?.organization_id) {
-      console.error("Error fetching user profile:", profileError);
-      return new Response(
-        JSON.stringify({ error: "Could not find organization for user" }),
-        {
-          status: 404,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
-      );
+      return errorResponse({
+        fileName: "get-inbox-conversations/index.ts",
+        functionName: "handler",
+        status: 404,
+        details: "Could not find organization for user",
+      });
     }
 
     const organizationId = profileData.organization_id;
@@ -86,26 +92,21 @@ serve(async (req) => {
       .eq("organization_id", organizationId);
 
     if (agentsError || !agentsData) {
-      console.error("Error fetching agents:", agentsError);
-      return new Response(
-        JSON.stringify({ error: "Could not fetch agents for organization" }),
-        {
-          status: 500,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
-      );
+      return errorResponse({
+        fileName: "get-inbox-conversations/index.ts",
+        functionName: "handler",
+        status: 500,
+        details: "Could not fetch agents for organization",
+      });
     }
 
     if (agentsData.length === 0) {
       console.log("No agents found for organization:", organizationId);
       // Return empty conversations array instead of error - having 0 agents is normal
-      return new Response(
-        JSON.stringify([]),
-        {
-          status: 200,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
-      );
+      return new Response(JSON.stringify([]), {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     // Get agent IDs - if agentId is provided, only include that one
@@ -113,15 +114,12 @@ serve(async (req) => {
     if (agentId) {
       // Check if the requested agent belongs to this organization
       if (!agentIds.includes(agentId)) {
-        return new Response(
-          JSON.stringify({
-            error: "Agent does not belong to user's organization",
-          }),
-          {
-            status: 403,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          }
-        );
+        return errorResponse({
+          fileName: "get-inbox-conversations/index.ts",
+          functionName: "handler",
+          status: 403,
+          details: "Agent does not belong to user's organization",
+        });
       }
       // Filter to only include the requested agent
       agentIds = [agentId];
@@ -143,7 +141,7 @@ serve(async (req) => {
         status,
         intent,
         priority
-      `
+      `,
       )
       .order("created_at", { ascending: false })
       .in("agent_id", agentIds);
@@ -154,23 +152,24 @@ serve(async (req) => {
       : query.limit(20)); // Get fewer when showing all agents
 
     if (error || !conversationsData) {
-      console.error("Error fetching conversations:", error);
-      return new Response(
-        JSON.stringify({ error: "Failed to fetch conversations" }),
-        {
-          status: 500,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
-      );
+      return errorResponse({
+        fileName: "get-inbox-conversations/index.ts",
+        functionName: "handler",
+        status: 500,
+        details: "Failed to fetch conversations",
+      });
     }
 
     // Create a map of agents for easy lookup
-    const agentMap = agentsData.reduce((map, agent) => {
-      map[agent.id] = {
-        agent_name: agent.agent_name || agent.title || "Unknown Agent",
-      };
-      return map;
-    }, {} as Record<string, { agent_name: string }>);
+    const agentMap = agentsData.reduce(
+      (map, agent) => {
+        map[agent.id] = {
+          agent_name: agent.agent_name || agent.title || "Unknown Agent",
+        };
+        return map;
+      },
+      {} as Record<string, { agent_name: string }>,
+    );
 
     // Process all conversations to get message counts in one batch
     const messageCountMap: Record<string, number> = {};
@@ -216,8 +215,7 @@ serve(async (req) => {
             if (userData) {
               isAnonymous = userData.is_anonymous === true;
               userName =
-                userData.name ||
-                (isAnonymous ? "Anonymous User" : "Guest");
+                userData.name || (isAnonymous ? "Anonymous User" : "Guest");
               userEmail = userData.email || "No email provided";
               userPhone = userData.phone; // Simple direct assignment like contactService
             }
@@ -324,12 +322,14 @@ serve(async (req) => {
             first_user_message: "",
           };
         }
-      })
+      }),
     );
 
     // Filter out anonymous users if requested
     if (filterAnonymous) {
-      processedConversations = processedConversations.filter(conv => !conv.is_anonymous);
+      processedConversations = processedConversations.filter(
+        (conv) => !conv.is_anonymous,
+      );
     }
 
     return new Response(JSON.stringify(processedConversations), {
@@ -337,13 +337,11 @@ serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error) {
-    console.error("Server error:", error);
-    return new Response(
-      JSON.stringify({ error: error.message || "Internal server error" }),
-      {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      }
-    );
+    return errorResponse({
+      fileName: "get-inbox-conversations/index.ts",
+      functionName: "handler",
+      status: 500,
+      details: error,
+    });
   }
 });

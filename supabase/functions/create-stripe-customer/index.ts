@@ -2,13 +2,14 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.7.1";
 import Stripe from "https://esm.sh/stripe@12.0.0?target=deno";
 import { corsHeaders } from "../_shared/cors.ts";
+import { errorResponse } from "../_shared/errorResponse.ts";
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
   apiVersion: "2023-10-16",
   httpClient: Stripe.createFetchHttpClient(),
 });
 const supabaseClient = createClient(
   Deno.env.get("SUPABASE_URL") ?? "",
-  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
 );
 serve(async (req) => {
   // Handle CORS preflight requests
@@ -20,15 +21,12 @@ serve(async (req) => {
   try {
     const { organizationId } = await req.json();
     if (!organizationId) {
-      return new Response(
-        JSON.stringify({
-          error: "Organization ID is required",
-        }),
-        {
-          status: 400,
-          headers: corsHeaders,
-        }
-      );
+      return errorResponse({
+        fileName: "create-stripe-customer/index.ts",
+        functionName: "handler",
+        status: 400,
+        details: "Organization ID is required",
+      });
     }
     // Get organization details
     const { data: organization, error: orgError } = await supabaseClient
@@ -46,7 +44,7 @@ serve(async (req) => {
         {
           status: 200,
           headers: corsHeaders,
-        }
+        },
       );
     }
     // Create a new Stripe customer
@@ -73,18 +71,14 @@ serve(async (req) => {
       {
         status: 200,
         headers: corsHeaders,
-      }
+      },
     );
   } catch (error) {
-    console.error("Error:", error);
-    return new Response(
-      JSON.stringify({
-        error: error.message,
-      }),
-      {
-        status: 500,
-        headers: corsHeaders,
-      }
-    );
+    return errorResponse({
+      fileName: "create-stripe-customer/index.ts",
+      functionName: "handler",
+      status: 500,
+      details: error,
+    });
   }
 });

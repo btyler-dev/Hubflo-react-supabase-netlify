@@ -5,12 +5,13 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.23.0";
 import ChatCompletedEmail from "../emails/ChatCompletedEmail.tsx";
 import { corsHeaders } from "../_shared/cors.ts";
+import { errorResponse } from "../_shared/errorResponse.ts";
 const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
 const supabaseServiceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 const resendApiKey = Deno.env.get("RESEND_API_KEY") || "";
 if (!supabaseUrl || !supabaseServiceRoleKey || !resendApiKey) {
   throw new Error(
-    "Missing required environment variables for Supabase or Resend"
+    "Missing required environment variables for Supabase or Resend",
   );
 }
 const resend = new Resend(resendApiKey);
@@ -25,27 +26,21 @@ serve(async (req) => {
     // Parse and validate request body
     const requestBody = await req.json();
     if (!requestBody || typeof requestBody !== "object") {
-      return new Response(
-        JSON.stringify({
-          error: "Invalid request body",
-        }),
-        {
-          status: 400,
-          headers: corsHeaders,
-        }
-      );
+      return errorResponse({
+        fileName: "notifications-post-chat-completion/index.ts",
+        functionName: "handler",
+        status: 400,
+        details: "Invalid request body",
+      });
     }
     const { conversationId } = requestBody;
     if (!conversationId) {
-      return new Response(
-        JSON.stringify({
-          error: "conversationId is required",
-        }),
-        {
-          status: 400,
-          headers: corsHeaders,
-        }
-      );
+      return errorResponse({
+        fileName: "notifications-post-chat-completion/index.ts",
+        functionName: "handler",
+        status: 400,
+        details: "conversationId is required",
+      });
     }
     // Create a Supabase client
     const supabase = createClient(supabaseUrl, supabaseServiceRoleKey);
@@ -68,44 +63,34 @@ serve(async (req) => {
         phone,
         pre_session_fields
       )
-    `
+    `,
       )
       .eq("id", conversationId)
       .maybeSingle();
     if (conversationError) {
-      console.error("Error fetching conversation:", conversationError);
-      throw conversationError;
+      return errorResponse({
+        fileName: "notifications-post-chat-completion/index.ts",
+        functionName: "handler",
+        status: 500,
+        details: conversationError,
+      });
     }
     if (!conversation) {
-      console.error("Not found conversation with id:", conversationId);
-      return new Response(
-        JSON.stringify({
-          error: {
-            message: "Not found conversation with id:",
-            conversationId,
-          },
-        }),
-        {
-          status: 404,
-          headers: corsHeaders,
-        }
-      );
+      return errorResponse({
+        fileName: "notifications-post-chat-completion/index.ts",
+        functionName: "handler",
+        status: 404,
+        details: `Not found conversation with id: ${conversationId}`,
+      });
     }
     // Validate that conversation has an agent
     if (!conversation.agent) {
-      console.error("Conversation has no associated agent:", conversationId);
-      return new Response(
-        JSON.stringify({
-          error: {
-            message: "Conversation has no associated agent",
-            conversationId,
-          },
-        }),
-        {
-          status: 400,
-          headers: corsHeaders,
-        }
-      );
+      return errorResponse({
+        fileName: "notifications-post-chat-completion/index.ts",
+        functionName: "handler",
+        status: 400,
+        details: `Conversation has no associated agent: ${conversationId}`,
+      });
     }
     // Fetch form field values for this conversation
     const { data: formFieldValues, error: formFieldError } = await supabase
@@ -118,7 +103,7 @@ serve(async (req) => {
           title,
           field_type
         )
-      `
+      `,
       )
       .eq("conversation_id", conversationId);
     if (formFieldError) {
@@ -133,12 +118,12 @@ serve(async (req) => {
       console.error("Error fetching discovered values:", discoveredError);
     }
     // Resolve pre-session field IDs to their titles if we have pre-session fields
-    let resolvedPreSessionFields = {};
+    const resolvedPreSessionFields = {};
     if (conversation.agent_chat_user?.pre_session_fields) {
       const preSessionData = conversation.agent_chat_user.pre_session_fields;
       // Get the field IDs that need to be resolved
       const fieldIds = Object.keys(preSessionData).filter(
-        (key) => key !== "_timestamp"
+        (key) => key !== "_timestamp",
       );
       if (fieldIds.length > 0) {
         // Fetch the form field titles for these IDs
@@ -251,7 +236,7 @@ serve(async (req) => {
           },
           messageCount: messageCount || 0,
           completedAt: conversation.updated_at,
-        })
+        }),
       );
       const { error } = await resend.emails.send({
         from: `${conversation.agent.agent_name || conversation.agent.title || "Agent"} (Hubflo Agents) <notifications@agents.hubflo-app.com>`,
@@ -260,7 +245,7 @@ serve(async (req) => {
         html,
       });
       console.log(
-        `POST CHAT COMPLETION: Sent an email sucessfully to email: ${conversation.agent.notification_email} for chat completion`
+        `POST CHAT COMPLETION: Sent an email sucessfully to email: ${conversation.agent.notification_email} for chat completion`,
       );
       if (error) {
         throw error;
@@ -318,25 +303,16 @@ serve(async (req) => {
         throw err;
       }
       console.log(
-        `POST CHAT COMPLETION: Sent an webhook event sucessfully to url: ${conversation.agent.notification_webhook_url} for chat completion`
+        `POST CHAT COMPLETION: Sent an webhook event sucessfully to url: ${conversation.agent.notification_webhook_url} for chat completion`,
       );
     }
   } catch (error) {
-    console.log(error);
-    // Normalize error.code to prevent undefined status codes
-    const errorCode = error.code || 500;
-    return new Response(
-      JSON.stringify({
-        error: {
-          http_code: errorCode,
-          message: error.message,
-        },
-      }),
-      {
-        status: errorCode,
-        headers: corsHeaders,
-      }
-    );
+    return errorResponse({
+      fileName: "notifications-post-chat-completion/index.ts",
+      functionName: "handler",
+      status: 500,
+      details: error,
+    });
   }
   return new Response(JSON.stringify({}), {
     status: 200,

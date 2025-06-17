@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { corsHeaders } from "../_shared/cors.ts";
+import { errorResponse } from "../_shared/errorResponse.ts";
 
 // Usage:
 // POST /embedding-service
@@ -19,7 +20,12 @@ serve(async (req) => {
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
     if (!openAIApiKey || !supabaseUrl || !supabaseKey) {
-      throw new Error("Missing required environment variables");
+      return errorResponse({
+        fileName: "embedding-service/index.ts",
+        functionName: "handler",
+        status: 500,
+        details: "Missing required environment variables",
+      });
     }
 
     // Parse request body
@@ -34,10 +40,12 @@ serve(async (req) => {
 
       // Validate required fields
       if (!id || !text || !meta) {
-        return new Response(
-          JSON.stringify({ error: "Missing required fields" }),
-          { status: 400, headers: corsHeaders }
-        );
+        return errorResponse({
+          fileName: "embedding-service/index.ts",
+          functionName: "handler",
+          status: 400,
+          details: "Missing required fields",
+        });
       }
 
       // Generate embedding if not provided
@@ -78,10 +86,12 @@ serve(async (req) => {
 
       // Validate required fields
       if (!text && !vector) {
-        return new Response(
-          JSON.stringify({ error: "Missing query text or vector" }),
-          { status: 400, headers: corsHeaders }
-        );
+        return errorResponse({
+          fileName: "embedding-service/index.ts",
+          functionName: "handler",
+          status: 400,
+          details: "Missing query text or vector",
+        });
       }
 
       // Generate embedding if not provided
@@ -104,7 +114,7 @@ serve(async (req) => {
             match_count: k,
             organization_filter: organization_id,
           }),
-        }
+        },
       );
 
       if (!response.ok) {
@@ -124,9 +134,11 @@ serve(async (req) => {
 
       // Validate required fields
       if (!id) {
-        return new Response(JSON.stringify({ error: "Missing ID" }), {
+        return errorResponse({
+          fileName: "embedding-service/index.ts",
+          functionName: "handler",
           status: 400,
-          headers: corsHeaders,
+          details: "Missing ID",
         });
       }
 
@@ -139,7 +151,7 @@ serve(async (req) => {
             apikey: supabaseKey,
             Authorization: `Bearer ${supabaseKey}`,
           },
-        }
+        },
       );
 
       if (!response.ok) {
@@ -151,22 +163,19 @@ serve(async (req) => {
       });
     }
 
-    return new Response(JSON.stringify({ error: "Invalid action" }), {
+    return errorResponse({
+      fileName: "embedding-service/index.ts",
+      functionName: "handler",
       status: 400,
-      headers: corsHeaders,
+      details: "Invalid action",
     });
   } catch (error) {
-    console.error("Error in embedding-service:", error);
-
-    return new Response(
-      JSON.stringify({
-        error: error instanceof Error ? error.message : "Unknown error",
-      }),
-      {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      }
-    );
+    return errorResponse({
+      fileName: "embedding-service/index.ts",
+      functionName: "handler",
+      status: 500,
+      details: error,
+    });
   }
 });
 
@@ -175,7 +184,7 @@ serve(async (req) => {
  */
 async function getOpenAIEmbedding(
   text: string,
-  apiKey: string
+  apiKey: string,
 ): Promise<number[]> {
   const response = await fetch("https://api.openai.com/v1/embeddings", {
     method: "POST",
@@ -194,7 +203,7 @@ async function getOpenAIEmbedding(
     throw new Error(
       `OpenAI API error: ${response.status} - ${
         error.error?.message || "Unknown error"
-      }`
+      }`,
     );
   }
 
