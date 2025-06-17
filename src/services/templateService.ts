@@ -709,7 +709,7 @@ export const duplicateTemplateToAgent = async (
     if (template.persona_id) {
       const { data: personaData, error: personaError } = await supabase
         .from("personas")
-        .select("avatar_name, avatar_image")
+        .select("avatar_name, avatar_image_url")
         .eq("id", template.persona_id)
         .single();
       
@@ -768,7 +768,7 @@ export const duplicateTemplateToAgent = async (
         
         // Visual elements
         // Use persona avatar if available, otherwise use template avatar
-        avatar_url: persona?.avatar_image || template.avatar_url,
+        avatar_url: persona?.avatar_image_url || template.avatar_url,
         banner: template.banner,
         
         // Splash page settings
