@@ -24,13 +24,14 @@ export interface OrganizationMonitoringData {
 }
 
 export const organizationMonitoringService = {
-  async getRecentOrganizations(sinceDate?: string): Promise<{
+  async getRecentOrganizations(): Promise<{
     data: OrganizationMonitoringData[] | null;
     error: Error | null;
-    count: number;
   }> {
     try {
-      let query = supabase
+      // First, let's get all organizations to debug the issue
+      // TODO: Add back date filter after confirming data exists
+      const { data: organizations, error } = await supabase
         .from("organizations")
         .select(`
           id,
@@ -41,11 +42,14 @@ export const organizationMonitoringService = {
           subscription_status,
           active_agents_count,
           onboarding_meta,
+          industry_id,
+          plan_id,
           profiles!inner(
-            full_name,
+            id,
             email,
             first_name,
-            last_name
+            last_name,
+            full_name
           ),
           industries(
             name,
@@ -56,22 +60,25 @@ export const organizationMonitoringService = {
             monthly_price
           )
         `)
-        .eq("is_super_admin", false) // Exclude super admin organizations
-        .order("created_at", { ascending: false });
-
-      // Filter by date if provided (default to June 16, 2025 if not specified)
-      const filterDate = sinceDate || "2025-06-16";
-      query = query.gte("created_at", filterDate);
-
-      const { data, error } = await query;
+        // Temporarily removed date filter: .gte("created_at", "2025-06-16")
+        .order("created_at", { ascending: false })
+        .limit(100);
 
       if (error) {
-        console.error("Error fetching organizations:", error);
-        return { data: null, error: new Error(error.message), count: 0 };
+        console.error("Database error:", error);
+        return { data: null, error: new Error(`Database error: ${error.message}`) };
       }
 
-      // Transform the data to flatten the nested structure
-      const transformedData: OrganizationMonitoringData[] = (data || []).map((org: any) => ({
+      if (!organizations || organizations.length === 0) {
+        console.log("No organizations found in database");
+        return { data: [], error: null };
+      }
+
+      console.log(`Found ${organizations.length} organizations`);
+      console.log("Sample organization:", organizations[0]);
+
+      // Transform the data to match our interface
+      const transformedData: OrganizationMonitoringData[] = organizations.map((org: any) => ({
         id: org.id,
         name: org.name,
         logo_url: org.logo_url,
@@ -80,94 +87,108 @@ export const organizationMonitoringService = {
         subscription_status: org.subscription_status,
         active_agents_count: org.active_agents_count,
         onboarding_meta: org.onboarding_meta,
-        // Get the first profile (there should only be one primary user per org)
-        profile_full_name: org.profiles?.[0]?.full_name || null,
-        profile_email: org.profiles?.[0]?.email || null,
-        profile_first_name: org.profiles?.[0]?.first_name || null,
-        profile_last_name: org.profiles?.[0]?.last_name || null,
-        // Industry data
+        // Handle profiles data (should be array but we want first profile)
+        profile_full_name: Array.isArray(org.profiles) && org.profiles.length > 0 
+          ? org.profiles[0].full_name || `${org.profiles[0].first_name || ''} ${org.profiles[0].last_name || ''}`.trim() || null
+          : null,
+        profile_email: Array.isArray(org.profiles) && org.profiles.length > 0 
+          ? org.profiles[0].email 
+          : null,
+        profile_first_name: Array.isArray(org.profiles) && org.profiles.length > 0 
+          ? org.profiles[0].first_name 
+          : null,
+        profile_last_name: Array.isArray(org.profiles) && org.profiles.length > 0 
+          ? org.profiles[0].last_name 
+          : null,
+        // Handle industry data
         industry_name: org.industries?.name || null,
         industry_emoji: org.industries?.emoji || null,
-        // Plan data
+        // Handle plan data
         plan_name: org.plans?.name || null,
         plan_monthly_price: org.plans?.monthly_price || null,
       }));
 
-      return { 
-        data: transformedData, 
-        error: null, 
-        count: transformedData.length 
-      };
+      return { data: transformedData, error: null };
     } catch (error) {
-      console.error("Failed to fetch organizations:", error);
+      console.error("Service error:", error);
       return {
         data: null,
-        error: error instanceof Error ? error : new Error("Unknown error"),
-        count: 0
+        error: error instanceof Error ? error : new Error("Unknown error occurred")
       };
     }
   },
 
-  // Helper function to determine onboarding stage
-  getOnboardingStage(onboarding_meta: any): string {
-    if (!onboarding_meta) return "Not Started";
-    
-    const { completed, current_step, completed_steps } = onboarding_meta;
-    
-    if (completed === true) return "Completed";
-    
-    const currentStep = current_step || 1;
-    const completedStepsCount = Array.isArray(completed_steps) ? completed_steps.length : 0;
-    
-    // Define stage names based on onboarding flow
-    const stages = [
-      "Welcome",
-      "Business Info", 
-      "Industry Selection",
-      "Agent Setup",
-      "Final Setup"
-    ];
-    
-    if (currentStep <= stages.length) {
-      return `Step ${currentStep}: ${stages[currentStep - 1]}`;
+  // Helper function to get display name from profile data
+  getDisplayName(org: OrganizationMonitoringData): string {
+    if (org.profile_full_name) {
+      return org.profile_full_name;
     }
     
-    return `Step ${currentStep}`;
+    const firstName = org.profile_first_name || '';
+    const lastName = org.profile_last_name || '';
+    const fullName = `${firstName} ${lastName}`.trim();
+    
+    return fullName || 'Unknown User';
+  },
+
+  // Helper function to get onboarding stage
+  getOnboardingStage(onboardingMeta: any): string {
+    if (!onboardingMeta) return "Not Started";
+    
+    if (onboardingMeta.completed === true) {
+      return "Completed";
+    }
+    
+    const currentStep = onboardingMeta.current_step || 1;
+    const completedSteps = onboardingMeta.completed_steps || [];
+    
+    if (completedSteps.length > 0) {
+      return "In Progress";
+    }
+    
+    return "Not Started";
   },
 
   // Helper function to get subscription status display
   getSubscriptionStatusDisplay(status: string | null): {
     text: string;
     variant: "default" | "secondary" | "destructive" | "outline";
-    className?: string;
+    className: string;
   } {
-    switch (status?.toLowerCase()) {
-      case "active":
-        return { text: "Active", variant: "default", className: "bg-green-100 text-green-800 border-green-200" };
-      case "trialing":
-        return { text: "Trial", variant: "secondary", className: "bg-blue-100 text-blue-800 border-blue-200" };
-      case "past_due":
-        return { text: "Past Due", variant: "destructive", className: "bg-orange-100 text-orange-800 border-orange-200" };
-      case "canceled":
-      case "cancelled":
-        return { text: "Canceled", variant: "outline", className: "bg-gray-100 text-gray-800 border-gray-200" };
-      case "incomplete":
-        return { text: "Incomplete", variant: "outline", className: "bg-yellow-100 text-yellow-800 border-yellow-200" };
+    const statusLower = (status || 'free').toLowerCase();
+    
+    switch (statusLower) {
+      case 'active':
+        return {
+          text: 'Active',
+          variant: 'default',
+          className: 'bg-green-100 text-green-800 border-green-200'
+        };
+      case 'trialing':
+        return {
+          text: 'Trial',
+          variant: 'secondary',
+          className: 'bg-blue-100 text-blue-800 border-blue-200'
+        };
+      case 'past_due':
+        return {
+          text: 'Past Due',
+          variant: 'destructive',
+          className: 'bg-red-100 text-red-800 border-red-200'
+        };
+      case 'canceled':
+        return {
+          text: 'Canceled',
+          variant: 'secondary',
+          className: 'bg-gray-100 text-gray-800 border-gray-200'
+        };
+      case 'free':
       default:
-        return { text: "Free", variant: "secondary", className: "bg-gray-100 text-gray-600 border-gray-200" };
+        return {
+          text: 'Free',
+          variant: 'outline',
+          className: 'bg-gray-50 text-gray-700 border-gray-200'
+        };
     }
-  },
-
-  // Helper function to format display name
-  getDisplayName(orgData: OrganizationMonitoringData): string {
-    if (orgData.profile_full_name) {
-      return orgData.profile_full_name;
-    }
-    
-    if (orgData.profile_first_name || orgData.profile_last_name) {
-      return `${orgData.profile_first_name || ""} ${orgData.profile_last_name || ""}`.trim();
-    }
-    
-    return "Unknown User";
   }
 }; 

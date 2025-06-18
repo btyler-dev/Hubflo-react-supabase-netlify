@@ -97,12 +97,16 @@ const OrganizationsPage = () => {
     async function fetchOrganizations() {
       try {
         setIsLoading(true);
+        console.log("Fetching organizations...");
         const { data, error } = await organizationMonitoringService.getRecentOrganizations();
         
         if (error) {
+          console.error("Service error:", error);
           throw error;
         }
         
+        console.log("Received organizations data:", data);
+        console.log("Number of organizations:", data?.length || 0);
         setOrganizations(data || []);
       } catch (error) {
         console.error("Error fetching organizations:", error);
