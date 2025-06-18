@@ -15,7 +15,7 @@ export default function PaymentPage() {
   const [plans, setPlans] = useState<Plan[]>([]);
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(false);
-  const { user, organization } = useAuth();
+  const { user, organization, userProfile } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
   const isMountedRef = useRef(true);
@@ -39,6 +39,13 @@ export default function PaymentPage() {
       content_name: 'Hubflo AI Subscription',
       content_category: 'subscription',
       num_items: 1,
+      // Enhanced user data
+      email: user?.email || undefined,
+      firstName: userProfile?.first_name || undefined,
+      lastName: userProfile?.last_name || undefined,
+      organizationName: organization?.name || undefined,
+      organizationId: organization?.id || undefined,
+      userId: user?.id || undefined,
     });
 
     fetchPlans();
