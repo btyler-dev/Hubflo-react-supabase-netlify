@@ -29,8 +29,7 @@ export const organizationMonitoringService = {
     error: Error | null;
   }> {
     try {
-      // First, let's get all organizations to debug the issue
-      // TODO: Add back date filter after confirming data exists
+      // Use LEFT JOIN instead of INNER JOIN to avoid RLS issues with profiles
       const { data: organizations, error } = await supabase
         .from("organizations")
         .select(`
@@ -44,7 +43,7 @@ export const organizationMonitoringService = {
           onboarding_meta,
           industry_id,
           plan_id,
-          profiles!inner(
+          profiles(
             id,
             email,
             first_name,
@@ -60,7 +59,7 @@ export const organizationMonitoringService = {
             monthly_price
           )
         `)
-        // Temporarily removed date filter: .gte("created_at", "2025-06-16")
+        .gte("created_at", "2025-06-16")
         .order("created_at", { ascending: false })
         .limit(100);
 
@@ -70,12 +69,8 @@ export const organizationMonitoringService = {
       }
 
       if (!organizations || organizations.length === 0) {
-        console.log("No organizations found in database");
         return { data: [], error: null };
       }
-
-      console.log(`Found ${organizations.length} organizations`);
-      console.log("Sample organization:", organizations[0]);
 
       // Transform the data to match our interface
       const transformedData: OrganizationMonitoringData[] = organizations.map((org: any) => ({
@@ -87,7 +82,7 @@ export const organizationMonitoringService = {
         subscription_status: org.subscription_status,
         active_agents_count: org.active_agents_count,
         onboarding_meta: org.onboarding_meta,
-        // Handle profiles data (should be array but we want first profile)
+        // Handle profiles data (might be empty due to RLS, but that's ok for super admin monitoring)
         profile_full_name: Array.isArray(org.profiles) && org.profiles.length > 0 
           ? org.profiles[0].full_name || `${org.profiles[0].first_name || ''} ${org.profiles[0].last_name || ''}`.trim() || null
           : null,
