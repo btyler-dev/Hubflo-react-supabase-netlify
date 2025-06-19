@@ -12,6 +12,7 @@ const SUBSCRIPTION_DATA = {
   num_items: 1,
 } as const;
 
+// Global type declarations for analytics
 declare global {
   interface Window {
     analytics: {
@@ -22,8 +23,18 @@ declare global {
       reset: () => void;
     };
     fbq: (action: string, event?: string, parameters?: Record<string, any>) => void;
+    dataLayer: any[];
   }
 }
+
+/**
+ * Ensure GTM dataLayer exists
+ */
+const ensureDataLayer = () => {
+  if (typeof window !== 'undefined' && !window.dataLayer) {
+    window.dataLayer = [];
+  }
+};
 
 export const analytics = {
   /**
@@ -63,7 +74,7 @@ export const analytics = {
   },
 
   /**
-   * Track page views - Segment only (Facebook Pixel PageView handled in index.html)
+   * Track page views - Segment, Facebook Pixel, and GTM dataLayer
    */
   trackPageView: (properties?: { 
     page?: string;
@@ -86,6 +97,20 @@ export const analytics = {
       if (properties?.content_category) fbParams.content_category = properties.content_category;
       
       window.fbq('track', 'PageView', fbParams);
+    }
+    
+    // GTM dataLayer push for SPA navigation
+    if (!properties?.isInitialLoad) {
+      ensureDataLayer();
+      window.dataLayer.push({
+        event: 'spa_page_view',
+        page_title: properties?.title || document.title,
+        page_location: window.location.href,
+        page_path: window.location.pathname,
+        content_name: properties?.content_name,
+        content_category: properties?.content_category,
+        ...properties
+      });
     }
   },
 
@@ -117,6 +142,17 @@ export const analytics = {
         ...properties
       });
     }
+    
+    // GTM dataLayer push
+    ensureDataLayer();
+    window.dataLayer.push({
+      event: 'CompleteRegistration',
+      user_id: userId,
+      content_name: 'User Registration',
+      content_category: 'signup',
+      status: true,
+      ...properties
+    });
   },
 
   /**
@@ -163,6 +199,19 @@ export const analytics = {
         ...properties
       });
     }
+    
+    // GTM dataLayer push
+    ensureDataLayer();
+    window.dataLayer.push({
+      event: 'Purchase',
+      value: purchaseData.value,
+      currency: purchaseData.currency,
+      content_ids: purchaseData.content_ids,
+      content_type: purchaseData.content_type,
+      content_name: purchaseData.content_name,
+      num_items: purchaseData.num_items,
+      ...properties
+    });
   },
 
   /**
@@ -189,6 +238,18 @@ export const analytics = {
         ...properties
       });
     }
+    
+    // GTM dataLayer push
+    ensureDataLayer();
+    window.dataLayer.push({
+      event: 'InitiateCheckout',
+      value: checkoutData.value,
+      currency: checkoutData.currency,
+      content_ids: checkoutData.content_ids,
+      content_type: checkoutData.content_type,
+      num_items: checkoutData.num_items,
+      ...properties
+    });
   },
 
   /**
@@ -371,4 +432,6 @@ export function usePageTracking() {
       isInitialLoadRef.current = false;
     }
   }, [location]);
-} 
+}
+
+ 
