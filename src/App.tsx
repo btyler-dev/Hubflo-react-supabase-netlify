@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate, Outlet, useNavigate } from "react-router-dom";
+import { Routes, Route, Navigate, Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import ProtectedRoute from "@/components/ProtectedRoute";
@@ -48,18 +48,29 @@ export default function App() {
   const [isHydrated, setIsHydrated] = useState(false);
   const { organization } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  
 
   useEffect(() => {
     setIsHydrated(true);
   }, []);
 
+  // I want to track the route changes so if route changes, I want to console.log the current route
+  useEffect(() => {
+    console.log(location);
+  }, [location]);
+
   useEffect(() => {
     if (organization) {
-      if (organization.stripe_subscription_id === null || organization.subscription_status !== "active" || organization.plan_id === null) {
-        navigate("/settings?tab=subscription");
+      if (
+        (organization.stripe_subscription_id === null ||
+        organization.subscription_status !== "active" ||
+        organization.plan_id === null) && location.pathname !== "/settings"
+      ) {
+        navigate("/pricing");
       }
     }
-  }, [organization]);
+  }, [organization, location]);
 
   if (!isHydrated) {
     return null;
