@@ -67,10 +67,10 @@ export default function App() {
         navigate("/user-onboarding");
         return;
       }
-      console.log(organization);
+      const subStatus = ["active", "trialing"];
       if (
         (organization.stripe_subscription_id === null ||
-          organization.subscription_status !== "active" ||
+          !subStatus.includes(organization.subscription_status) ||
           organization.plan_id === null) &&
         location.pathname !== "/settings"
       ) {
