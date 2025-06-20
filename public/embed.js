@@ -3,6 +3,11 @@
  * Dynamically inserts a chat widget into any website
  */
 (function () {
+  const chatContainer = document.getElementsByClassName("ai-chat-widget-container");
+  if (chatContainer.length > 0) {
+    return;
+  }
+  
   // Enhanced script element detection that works with GTM
   let scriptElement = document.currentScript;
   

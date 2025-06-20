@@ -1,4 +1,11 @@
-import { Routes, Route, Navigate, Outlet } from "react-router-dom";
+import {
+  Routes,
+  Route,
+  Navigate,
+  Outlet,
+  useNavigate,
+  useLocation,
+} from "react-router-dom";
 import { useState, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import ProtectedRoute from "@/components/ProtectedRoute";
@@ -42,13 +49,36 @@ import ThankYouPage from "@/pages/ThankYouPage";
 import StyleGuide from "@/pages/StyleGuide";
 import SupportPage from "@/pages/SupportPage";
 import "./App.css";
+import { useAuth } from "./contexts/AuthContext";
 
 export default function App() {
   const [isHydrated, setIsHydrated] = useState(false);
+  const { organization } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
 
   useEffect(() => {
     setIsHydrated(true);
   }, []);
+
+  useEffect(() => {
+    if (organization) {
+      if ((organization.onboarding_meta as any).completed === false) {
+        navigate("/user-onboarding");
+        return;
+      }
+      console.log(organization);
+      if (
+        (organization.stripe_subscription_id === null ||
+          organization.subscription_status !== "active" ||
+          organization.plan_id === null) &&
+        location.pathname !== "/settings"
+      ) {
+        navigate("/pricing");
+        return;
+      }
+    }
+  }, [organization, location]);
 
   if (!isHydrated) {
     return null;
@@ -112,9 +142,15 @@ export default function App() {
           />
           {/* Organization setup - no longer needed since orgs are created during registration */}
           {/* <Route path="/organization-setup" element={<OrganizationSetup />} /> */}
-          <Route path="/pricing" element={<Navigate to="/settings?tab=subscription" replace />} />
+          <Route
+            path="/pricing"
+            element={<Navigate to="/settings?tab=subscription" replace />}
+          />
           <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/settings/account" element={<Navigate to="/settings?tab=profile" replace />} />
+          <Route
+            path="/settings/account"
+            element={<Navigate to="/settings?tab=profile" replace />}
+          />
           <Route path="/settings/admin" element={<AdminDashboardPage />} />
           <Route
             path="/settings/admin/templates"
