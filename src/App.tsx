@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate, Outlet } from "react-router-dom";
+import { Routes, Route, Navigate, Outlet, useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import ProtectedRoute from "@/components/ProtectedRoute";
@@ -42,13 +42,24 @@ import ThankYouPage from "@/pages/ThankYouPage";
 import StyleGuide from "@/pages/StyleGuide";
 import SupportPage from "@/pages/SupportPage";
 import "./App.css";
+import { useAuth } from "./contexts/AuthContext";
 
 export default function App() {
   const [isHydrated, setIsHydrated] = useState(false);
+  const { organization } = useAuth();
+  const navigate = useNavigate();
 
   useEffect(() => {
     setIsHydrated(true);
   }, []);
+
+  useEffect(() => {
+    if (organization) {
+      if (organization.stripe_subscription_id === null || organization.subscription_status !== "active" || organization.plan_id === null) {
+        navigate("/settings?tab=subscription");
+      }
+    }
+  }, [organization]);
 
   if (!isHydrated) {
     return null;
