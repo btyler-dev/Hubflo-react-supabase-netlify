@@ -12,11 +12,11 @@ serve(async (req) => {
     });
   }
 
-  const STRIPE_SECRET_KEY = Deno.env.get("STRIPE_TEST_SECRET_KEY") || "";
+  const STRIPE_SECRET_KEY = Deno.env.get("STRIPE_SECRET_KEY") || "";
   const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
   const SUPABASE_SERVICE_ROLE_KEY =
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-  const STRIPE_COUPON_ID = Deno.env.get("STRIPE_TEST_COUPON_ID") || "";
+  const STRIPE_COUPON_ID = Deno.env.get("STRIPE_COUPON_ID") || "";
 
   // Check required environment variables and notify which are missing
   const missingVars: string[] = [];
