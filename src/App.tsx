@@ -55,11 +55,6 @@ export default function App() {
     setIsHydrated(true);
   }, []);
 
-  // I want to track the route changes so if route changes, I want to console.log the current route
-  useEffect(() => {
-    console.log(location);
-  }, [location]);
-
   useEffect(() => {
     if (organization) {
       if (
