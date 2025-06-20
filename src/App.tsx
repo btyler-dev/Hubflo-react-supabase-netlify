@@ -1,4 +1,11 @@
-import { Routes, Route, Navigate, Outlet, useNavigate, useLocation } from "react-router-dom";
+import {
+  Routes,
+  Route,
+  Navigate,
+  Outlet,
+  useNavigate,
+  useLocation,
+} from "react-router-dom";
 import { useState, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import ProtectedRoute from "@/components/ProtectedRoute";
@@ -49,7 +56,6 @@ export default function App() {
   const { organization } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  
 
   useEffect(() => {
     setIsHydrated(true);
@@ -59,8 +65,9 @@ export default function App() {
     if (organization) {
       if (
         (organization.stripe_subscription_id === null ||
-        organization.subscription_status !== "active" ||
-        organization.plan_id === null) && location.pathname !== "/settings"
+          organization.subscription_status !== "active" ||
+          organization.plan_id === null) &&
+        location.pathname !== "/settings"
       ) {
         navigate("/pricing");
       }
@@ -129,9 +136,15 @@ export default function App() {
           />
           {/* Organization setup - no longer needed since orgs are created during registration */}
           {/* <Route path="/organization-setup" element={<OrganizationSetup />} /> */}
-          <Route path="/pricing" element={<Navigate to="/settings?tab=subscription" replace />} />
+          <Route
+            path="/pricing"
+            element={<Navigate to="/settings?tab=subscription" replace />}
+          />
           <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/settings/account" element={<Navigate to="/settings?tab=profile" replace />} />
+          <Route
+            path="/settings/account"
+            element={<Navigate to="/settings?tab=profile" replace />}
+          />
           <Route path="/settings/admin" element={<AdminDashboardPage />} />
           <Route
             path="/settings/admin/templates"
