@@ -791,6 +791,7 @@ export type Database = {
           updated_at: string | null;
           website: string | null;
           website_content: string | null;
+          trial_end: number | null;
         };
         Insert: {
           active_agents_count?: number | null;
@@ -834,6 +835,7 @@ export type Database = {
           updated_at?: string | null;
           website?: string | null;
           website_content?: string | null;
+          trial_end?: number | null;
         };
         Update: {
           active_agents_count?: number | null;
@@ -877,6 +879,7 @@ export type Database = {
           updated_at?: string | null;
           website?: string | null;
           website_content?: string | null;
+          trial_end?: number | null;
         };
         Relationships: [
           {

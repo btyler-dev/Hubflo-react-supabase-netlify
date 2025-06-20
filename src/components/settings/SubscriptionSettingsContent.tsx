@@ -3,11 +3,12 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CreditCard, BarChart } from "lucide-react";
+import { CreditCard, BarChart, Clock } from "lucide-react";
 import AvailablePlansTab from "@/components/pricing/AvailablePlansTab";
 import CurrentPlanUsageTab from "@/components/pricing/CurrentPlanUsageTab";
 import PricingFAQ from "@/components/pricing/PricingFAQ";
 import SettingsContentWrapper from "./SettingsContentWrapper";
+import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
 
 interface Plan {
   id: string;
@@ -146,6 +147,17 @@ const SubscriptionSettingsContent = () => {
       title="Subscription & Usage" 
       description="Manage your subscription plan and view usage details"
     >
+      {organization?.subscription_status === "trialing" && organization?.trial_end && (
+        <Alert className="mb-8">
+          <Clock className="h-4 w-4" />
+          <AlertTitle>Free Trial Active</AlertTitle>
+          <AlertDescription>
+            Your free trial will end in{" "}
+            {Math.max(0, Math.ceil((new Date(organization.trial_end * 1000).getTime() - Date.now()) / (1000 * 60 * 60 * 24)))}{" "}
+            days. After the trial period ends, you'll need to select a plan to continue using all features.
+          </AlertDescription>
+        </Alert>
+      )}
       <Tabs defaultValue="plans" className="w-full">
         <div className="mb-8">
           <TabsList>
