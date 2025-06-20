@@ -63,6 +63,11 @@ export default function App() {
 
   useEffect(() => {
     if (organization) {
+      if ((organization.onboarding_meta as any).completed === false) {
+        navigate("/user-onboarding");
+        return;
+      }
+      console.log(organization);
       if (
         (organization.stripe_subscription_id === null ||
           organization.subscription_status !== "active" ||
@@ -70,6 +75,7 @@ export default function App() {
         location.pathname !== "/settings"
       ) {
         navigate("/pricing");
+        return;
       }
     }
   }, [organization, location]);
