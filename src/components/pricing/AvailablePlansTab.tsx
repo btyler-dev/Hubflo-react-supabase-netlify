@@ -207,31 +207,31 @@ const AvailablePlansTab = ({
                 ) : organization?.plan_id === plan.id ? (
                   "Current Plan"
                 ) : (
-                  "Redeem offer"
+                  "Start free trial"
                 )}
               </Button>
 
+              {/* Cancel anytime text - always show */}
+              <div className="flex items-center justify-center mt-2">
+                <XCircle
+                  className="h-3 w-3 sm:h-4 sm:w-4 mr-1"
+                  style={{ color: "#8aa3d9" }}
+                />
+                <span className="text-xs sm:text-sm text-gray-500">
+                  Cancel anytime
+                </span>
+              </div>
+
               {/* Money-back guarantee text - only show if showGuarantee prop is true */}
               {showGuarantee && (
-                <div className="space-y-1 mt-2">
-                  <div className="flex items-center justify-center">
-                    <ShieldCheck
-                      className="h-3 w-3 sm:h-4 sm:w-4 mr-1"
-                      style={{ color: "#8aa3d9" }}
-                    />
-                    <span className="text-xs sm:text-sm text-gray-500">
-                      Full 14 days money back guarantee
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-center">
-                    <XCircle
-                      className="h-3 w-3 sm:h-4 sm:w-4 mr-1"
-                      style={{ color: "#8aa3d9" }}
-                    />
-                    <span className="text-xs sm:text-sm text-gray-500">
-                      Cancel anytime
-                    </span>
-                  </div>
+                <div className="flex items-center justify-center mt-1">
+                  <ShieldCheck
+                    className="h-3 w-3 sm:h-4 sm:w-4 mr-1"
+                    style={{ color: "#8aa3d9" }}
+                  />
+                  <span className="text-xs sm:text-sm text-gray-500">
+                    Full 14 days money back guarantee
+                  </span>
                 </div>
               )}
             </div>

@@ -218,38 +218,29 @@ export default function PaymentPage() {
             style={{ fontSize: "1.8rem", lineHeight: "1.1" }}
           >
             <span className="sm:text-[2.5rem]">
-              ✨ The best return on investment <br />
-              <span style={{ color: "#eab308" }}>
-                you'll ever get for your business
-              </span>
+              ✨ Your AI employee is <span style={{ color: "#eab308" }}>waiting to meet you</span> <br />
             </span>
           </h1>
           <p className="text-base text-gray-600">
-            10x your workforce - Scale your business
+            Select a plan for a 3-day free trial. Test and deploy your first AI employee today.
           </p>
-          <p className="text-base text-gray-600">
-            You're almost ready to launch your AI agent. Choose your plan to get
-            started.
-          </p>
-          
-          {/* Scroll to Plans Button */}
-          <div className="mt-8 mb-6">
-            <Button
-              onClick={() => {
-                const plansSection = document.getElementById('plans-section');
-                if (plansSection) {
-                  plansSection.scrollIntoView({ behavior: 'smooth' });
-                }
-              }}
-              size="lg"
-            >
-              Unlock my AI team
-            </Button>
-          </div>
         </div>
 
-        {/* Benefits Block */}
-        <div className="max-w-4xl mx-auto mb-16 relative z-10">
+        <div id="plans-section">
+          <AvailablePlansTab
+            plans={plans}
+            organization={organization}
+            processing={processing}
+            onSubscribe={handleSubscribe}
+            hideRedX={true}
+            hiddenPlans={["business"]}
+            showGuarantee={false}
+            showDiscountPricing={true}
+          />
+        </div>
+
+        {/* Benefits Block - Moved after plans */}
+        <div className="max-w-4xl mx-auto mb-16 mt-12 relative z-10">
           <div className="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-0">
               {/* First Column - Animation */}
@@ -315,19 +306,6 @@ export default function PaymentPage() {
               </div>
             </div>
           </div>
-        </div>
-
-        <div id="plans-section">
-          <AvailablePlansTab
-            plans={plans}
-            organization={organization}
-            processing={processing}
-            onSubscribe={handleSubscribe}
-            hideRedX={true}
-            hiddenPlans={["business"]}
-            showGuarantee={true}
-            showDiscountPricing={true}
-          />
         </div>
 
         {/* Testimonial Section */}
