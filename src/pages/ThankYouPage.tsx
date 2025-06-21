@@ -102,19 +102,19 @@ export default function ThankYouPage() {
     navigate('/');
   };
 
-  const thankYouMessage = `🎉 Congratulations, ${firstName || 'friend'}!
+  const thankYouMessage = `🎉 Welcome aboard, ${firstName || 'friend'}!
 
-Your subscription has been successfully activated. We're excited to be partnering with ${organization?.name || 'your organization'}.
+Your 3-day free trial is now active. Let's make every moment count!
 
-You now have full access to all the features in your plan. Your AI agents are ready to help you grow your business.
+Get your AI employee live in 2 simple steps:
 
-What's next?
-• Create and customize your AI agents
-• Add knowledge base content to train your agents
-• Embed agents on your website or share via links
-• Monitor conversations and improve agent responses
+1️⃣ Launch a full scan of your website so your AI employee can learn more about your business
 
-Let's get started!`;
+2️⃣ Activate and test your first AI employee to see the magic in action
+
+Let's get started!
+
+(You can manage your subscription anytime from your settings)`;
 
   return (
     <div className="min-h-screen bg-gradient-to-t from-amber-100/30 via-amber-50/20 to-white relative overflow-hidden">

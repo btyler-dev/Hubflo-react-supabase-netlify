@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.7.1";
+import { errorResponse } from "../_shared/errorResponse.ts";
 // Inline CORS headers to avoid import issues
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -10,7 +11,7 @@ const corsHeaders = {
 };
 const supabaseClient = createClient(
   Deno.env.get("SUPABASE_URL") ?? "",
-  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
 );
 serve(async (req) => {
   // Handle CORS preflight requests
@@ -28,9 +29,10 @@ serve(async (req) => {
     switch (event.type) {
       case "customer.subscription.created": {
         const subscription = event.data.object;
+        console.log(subscription);
         const organizationId = subscription.metadata.organizationId;
         console.log(
-          `Handling subscription.created for org ${organizationId}, subscription ${subscription.id}, plan ${subscription.metadata.planId}`
+          `Handling subscription.created for org ${organizationId}, subscription ${subscription.id}, plan ${subscription.metadata.planId}`,
         );
         if (!organizationId) {
           console.error("No organizationId in subscription metadata");
@@ -42,17 +44,18 @@ serve(async (req) => {
             stripe_subscription_id: subscription.id,
             plan_id: subscription.metadata.planId,
             subscription_status: subscription.status,
+            trial_end: subscription.trial_end,
           })
           .eq("id", organizationId);
         if (updateError) {
           console.error(
             "Error updating organization on subscription.created:",
-            updateError
+            updateError,
           );
           throw updateError;
         }
         console.log(
-          `Organization ${organizationId} updated with new subscription ${subscription.id}`
+          `Organization ${organizationId} updated with new subscription ${subscription.id}`,
         );
         break;
       }
@@ -62,7 +65,7 @@ serve(async (req) => {
         const organizationId = subscription.metadata.organizationId;
         const subscriptionStatus = subscription.status;
         console.log(
-          `Handling subscription.updated for org ${organizationId}, subscription ${subscription.id}, status ${subscriptionStatus}`
+          `Handling subscription.updated for org ${organizationId}, subscription ${subscription.id}, status ${subscriptionStatus}`,
         );
         if (!organizationId) {
           console.error("No organizationId in subscription metadata");
@@ -86,7 +89,7 @@ serve(async (req) => {
           if (newAmount < oldAmount) {
             const priceDifference = oldAmount - newAmount;
             console.log(
-              `Price decreased for org ${organizationId}, difference: ${priceDifference}. TODO: Implement proration logic.`
+              `Price decreased for org ${organizationId}, difference: ${priceDifference}. TODO: Implement proration logic.`,
             );
           }
           const priceId = subscription.items.data[0].price.lookup_key;
@@ -101,7 +104,7 @@ serve(async (req) => {
               "Error fetching plan for active subscription:",
               planError,
               "stripe_price_id:",
-              priceId
+              priceId,
             );
             throw planError;
           }
@@ -117,12 +120,12 @@ serve(async (req) => {
           if (updateError) {
             console.error(
               "Error updating organization for active subscription:",
-              updateError
+              updateError,
             );
             throw updateError;
           }
           console.log(
-            `Organization ${organizationId} updated to plan ${planId} and status active`
+            `Organization ${organizationId} updated to plan ${planId} and status active`,
           );
         } else {
           const { error: updateError } = await supabaseClient
@@ -134,12 +137,12 @@ serve(async (req) => {
           if (updateError) {
             console.error(
               "Error updating organization for non-active subscription:",
-              updateError
+              updateError,
             );
             throw updateError;
           }
           console.log(
-            `Organization ${organizationId} updated to status ${subscriptionStatus}`
+            `Organization ${organizationId} updated to status ${subscriptionStatus}`,
           );
         }
         break;
@@ -154,21 +157,14 @@ serve(async (req) => {
       {
         status: 200,
         headers: corsHeaders,
-      }
+      },
     );
   } catch (error) {
-    console.error(
-      "Error in Stripe webhook handler:",
-      error && (error.stack || error.message || error)
-    );
-    return new Response(
-      JSON.stringify({
-        error: error.message || "Unknown error occurred",
-      }),
-      {
-        status: 400,
-        headers: corsHeaders,
-      }
-    );
+    return errorResponse({
+      fileName: "stripe-webhook/index.ts",
+      functionName: "handler",
+      status: 400,
+      details: error,
+    });
   }
 });

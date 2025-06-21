@@ -63,16 +63,30 @@ export default function App() {
 
   useEffect(() => {
     if (organization) {
-      if ((organization.onboarding_meta as any).completed === false) {
+      // Check onboarding completion status
+      const hasCompletedOnboarding = (organization.onboarding_meta as any)?.completed === true;
+      const hasNoSubscription = organization.stripe_subscription_id === null;
+      
+      // 1. If onboarding is not completed, redirect to onboarding
+      if (hasCompletedOnboarding === false) {
         navigate("/user-onboarding");
         return;
       }
-      console.log(organization);
+      
+      // 2. If onboarding is completed but no subscription, redirect to payment
+      if (hasCompletedOnboarding && hasNoSubscription && location.pathname !== "/payment") {
+        navigate("/payment");
+        return;
+      }
+      
+      // 3. Check subscription status for other redirects
+      const subStatus = ["active", "trialing"];
       if (
         (organization.stripe_subscription_id === null ||
-          organization.subscription_status !== "active" ||
+          !subStatus.includes(organization.subscription_status) ||
           organization.plan_id === null) &&
-        location.pathname !== "/settings"
+        location.pathname !== "/settings" &&
+        !hasCompletedOnboarding // Don't redirect to pricing if onboarding is completed
       ) {
         navigate("/pricing");
         return;

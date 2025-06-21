@@ -10,10 +10,10 @@ export default function SpecialOfferBanner() {
   const [timeLeft, setTimeLeft] = useState<TimeLeft>({ hours: 0, minutes: 0, seconds: 0 });
 
   useEffect(() => {
-    // Set countdown to 24 hours from now
+    // Set countdown to 59 minutes from now
     const calculateTimeLeft = () => {
       const now = new Date().getTime();
-      const endTime = now + (24 * 60 * 60 * 1000); // 24 hours from now
+      const endTime = now + (59 * 60 * 1000); // 59 minutes from now
       
       // Check if we have an existing end time in localStorage
       let savedEndTime = localStorage.getItem('offerEndTime');
@@ -21,7 +21,7 @@ export default function SpecialOfferBanner() {
       
       if (savedEndTime) {
         targetTime = parseInt(savedEndTime);
-        // If the saved time has passed, reset to 24 hours from now
+        // If the saved time has passed, reset to 59 minutes from now
         if (targetTime <= now) {
           targetTime = endTime;
           localStorage.setItem('offerEndTime', targetTime.toString());
@@ -66,17 +66,21 @@ export default function SpecialOfferBanner() {
         <div className="flex items-center gap-2">
           <span className="text-lg">🚨</span>
           <span className="text-white font-semibold text-sm sm:text-base">
-            Special one-time offer: 30% lifetime discount on all plans
+            Limited offer: Start your trial now and get <span className="font-bold underline">30% off for life</span> if you subscribe
           </span>
         </div>
         
         <div className="flex items-center gap-2 bg-black/30 rounded-lg px-3 py-1 backdrop-blur-sm">
           <span className="text-white text-xs sm:text-sm font-medium">Expires in:</span>
           <div className="flex items-center gap-1 text-white font-bold text-sm sm:text-base">
-            <span className="min-w-[2rem] text-center">
-              {formatNumber(timeLeft.hours)}
-            </span>
-            <span>:</span>
+            {timeLeft.hours > 0 && (
+              <>
+                <span className="min-w-[2rem] text-center">
+                  {formatNumber(timeLeft.hours)}
+                </span>
+                <span>:</span>
+              </>
+            )}
             <span className="min-w-[2rem] text-center">
               {formatNumber(timeLeft.minutes)}
             </span>
