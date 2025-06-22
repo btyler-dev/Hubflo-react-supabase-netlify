@@ -6,6 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import type { Session } from "@supabase/supabase-js";
+import { FacebookTracking } from "@/utils/facebookTracking";
 import {
   registerFormSchema,
   RegisterFormValues,
@@ -141,6 +142,17 @@ export function useRegisterForm() {
       // Mark registration as in progress to prevent AuthContext interference
       sessionStorage.setItem("registrationInProgress", "true");
 
+      // Capture fbclid from Facebook tracking before signup
+      const fbclid = FacebookTracking.getFbclid();
+      const trackingData = FacebookTracking.getTrackingData();
+      
+      console.log("[Registration] Facebook tracking data:", {
+        fbclid: fbclid ? fbclid.substring(0, 20) + '...' : null,
+        isFromAd: trackingData.isFromAd,
+        hasFbc: !!trackingData.fbc,
+        hasFbp: !!trackingData.fbp
+      });
+
       // Start loading state and show full screen loader
       setIsLoading(true);
       setShowLoadingScreen(true);
@@ -148,10 +160,12 @@ export function useRegisterForm() {
 
       console.log("Registration step: Creating account");
 
-      // Step 1: Sign up the user
+      // Step 1: Sign up the user with fbclid in metadata
       const { error: signUpError } = await signUp(
         data.email,
         data.password,
+        undefined, // organizationName not used anymore
+        fbclid // Pass fbclid to signup
       );
 
       if (signUpError) {
@@ -224,30 +238,32 @@ export function useRegisterForm() {
       // Force refresh the profile in AuthContext and wait for it
       await refreshProfile();
 
-      // Step 5: Wait for AuthContext to have all the data we need
+      // Step 5: Wait for AuthContext to have all necessary data
       setCurrentStep(RegistrationStep.WAITING_FOR_AUTH_CONTEXT);
-      console.log(
-        "[Registration] Waiting for AuthContext to load user and organization...",
-      );
+      console.log("Registration step: Waiting for AuthContext data");
 
-      // Wait for AuthContext to have both user and organization loaded
       await waitForAuthContextData(session.session.user.id);
 
-      // Step 6: Final preparation before navigation
+      // Step 6: Backup fbclid capture (in case trigger didn't work)
+      if (organization?.id && fbclid) {
+        console.log("[Registration] Attempting backup fbclid capture for organization:", organization.id);
+        try {
+          const { updateOrganizationWithFbclid } = await import("@/services/organizations");
+          const fbclidResult = await updateOrganizationWithFbclid(organization.id);
+          if (fbclidResult.success && fbclidResult.fbclid) {
+            console.log("[Registration] Backup fbclid capture successful");
+          } else if (!fbclidResult.success) {
+            console.warn("[Registration] Backup fbclid capture failed:", fbclidResult.error);
+          }
+        } catch (error) {
+          console.warn("[Registration] Error during backup fbclid capture:", error);
+          // Don't fail registration for fbclid issues
+        }
+      }
+
+      // Step 7: Prepare for onboarding
       setCurrentStep(RegistrationStep.PREPARING_ONBOARDING);
-      console.log("[Registration] Preparing for onboarding navigation...");
-
-      // Give a brief moment for any final state updates
-      await new Promise((resolve) => setTimeout(resolve, 500));
-
-      // Step 7: Take a breath - wait patiently after everything is loaded
-      setCurrentStep(RegistrationStep.TAKING_A_BREATH);
-      console.log(
-        "[Registration] Everything is ready, taking a patient moment before redirecting...",
-      );
-
-      // Wait patiently for 2 seconds to let everything settle and show calm loading
-      await new Promise((resolve) => setTimeout(resolve, 2000));
+      console.log("Registration step: Preparing for onboarding");
 
       // Step 8: Mark as complete
       setCurrentStep(RegistrationStep.COMPLETE);

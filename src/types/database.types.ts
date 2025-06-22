@@ -765,6 +765,8 @@ export type Database = {
           current_period_end: string | null;
           default_persona_id: string | null;
           display_hubflo_branding: boolean | null;
+          fbclid: string | null;
+          fbclid_timestamp: number | null;
           files_count: number | null;
           general_instructions: string | null;
           general_restrictions: string | null;
@@ -809,6 +811,8 @@ export type Database = {
           current_period_end?: string | null;
           default_persona_id?: string | null;
           display_hubflo_branding?: boolean | null;
+          fbclid?: string | null;
+          fbclid_timestamp?: number | null;
           files_count?: number | null;
           general_instructions?: string | null;
           general_restrictions?: string | null;
@@ -853,6 +857,8 @@ export type Database = {
           current_period_end?: string | null;
           default_persona_id?: string | null;
           display_hubflo_branding?: boolean | null;
+          fbclid?: string | null;
+          fbclid_timestamp?: number | null;
           files_count?: number | null;
           general_instructions?: string | null;
           general_restrictions?: string | null;
