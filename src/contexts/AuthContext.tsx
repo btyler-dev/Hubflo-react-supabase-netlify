@@ -59,6 +59,7 @@ type AuthContextType = {
     email: string,
     password: string,
     organizationName?: string,
+    fbclid?: string | null
   ) => Promise<{
     error: AuthError | Error | null;
   }>;

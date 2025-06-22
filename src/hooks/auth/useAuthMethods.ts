@@ -111,24 +111,36 @@ export function useAuthMethods(setIsLoading: (value: boolean) => void) {
     email: string,
     password: string,
     organizationName?: string,
+    fbclid?: string | null
   ) => {
     console.group(`[Auth Debug] Sign Up Attempt`);
     console.log("Email:", email);
     console.log("Has password:", !!password);
     console.log("Password length:", password?.length);
     console.log("Organization name:", organizationName);
+    console.log("fbclid:", fbclid ? fbclid.substring(0, 20) + '...' : null);
     console.log("Timestamp:", new Date().toISOString());
 
     try {
       setIsLoading(true);
 
+      // Build user metadata including fbclid if available
+      const userMetadata: Record<string, any> = {
+        organization_name: organizationName || "",
+      };
+
+      // Add fbclid to metadata if available (for Meta tracking)
+      if (fbclid) {
+        userMetadata.fbclid = fbclid;
+        userMetadata.fbclid_timestamp = Date.now();
+        console.log("[Auth] Including fbclid in user metadata for Meta tracking");
+      }
+
       const signUpPayload = {
         email,
         password,
         options: {
-          data: {
-            organization_name: organizationName || "",
-          },
+          data: userMetadata,
         },
       };
 
