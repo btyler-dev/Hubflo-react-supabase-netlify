@@ -42,7 +42,12 @@ import { fetchAgents } from "@/services/templateService";
 import { analyticsService, AnalyticsData } from "@/services/analyticsService";
 import { getConsistentColor, copyToClipboard } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useOrganizationLinkCount } from "@/hooks/knowledge/useOrganizationLinkCount";
 
 // Types for our analytics and agents
@@ -69,7 +74,11 @@ const Home = () => {
     useState(false);
 
   // Check if organization has any link knowledge items
-  const { count: linkCount, isLoading: isLoadingLinkCount, refetch: refetchLinkCount } = useOrganizationLinkCount();
+  const {
+    count: linkCount,
+    isLoading: isLoadingLinkCount,
+    refetch: refetchLinkCount,
+  } = useOrganizationLinkCount();
 
   const [analytics, setAnalytics] = useState<AnalyticsData>({
     leadsCollected: 0,
@@ -246,7 +255,8 @@ const Home = () => {
     refetchLinkCount();
     toast({
       title: "Website Added!",
-      description: "Your website content has been added to your knowledge base. Your agents can now answer questions about your business.",
+      description:
+        "Your website content has been added to your knowledge base. Your agents can now answer questions about your business.",
     });
   };
 
@@ -264,7 +274,6 @@ const Home = () => {
     navigate(`/inbox?agent=${agentId}`);
   };
 
-
   const copyAgentLink = async (e: React.MouseEvent, agent: any) => {
     e.stopPropagation();
     const url = `${window.location.origin}/${encodeURIComponent(organization?.agent_url)}/${agent.public_id}`;
@@ -278,14 +287,17 @@ const Home = () => {
       toast({
         variant: "destructive",
         title: "Copy failed",
-        description: "Unable to access clipboard"
+        description: "Unable to access clipboard",
       });
     }
   };
 
   const openAgentChat = (e: React.MouseEvent, agent: any) => {
     e.stopPropagation();
-    window.open(`/${encodeURIComponent(organization?.agent_url)}/${agent.public_id}`, "_blank");
+    window.open(
+      `/${encodeURIComponent(organization?.agent_url)}/${agent.public_id}`,
+      "_blank",
+    );
   };
 
   const handleNavigateToDetail = (id: string) => {
@@ -332,10 +344,11 @@ const Home = () => {
       <div className="flex-1 overflow-auto">
         {/* Full width banner without any margins - moved outside container */}
         <div className="relative w-full">
-          <div className="absolute inset-0 w-screen bg-gradient-to-b from-amber-100 via-amber-50 to-white" style={{left: '50%', transform: 'translateX(-50%)'}}></div>
+          <div
+            className="absolute inset-0 w-screen bg-gradient-to-b from-amber-100 via-amber-50 to-white"
+            style={{ left: "50%", transform: "translateX(-50%)" }}
+          ></div>
           <div className="relative px-6 sm:px-12 py-12 pt-20 flex flex-col justify-center items-center overflow-hidden">
-
-
             {/* WhatsApp-style Background Pattern Overlay with gradient mask */}
             <div
               style={{
@@ -344,7 +357,7 @@ const Home = () => {
                 left: 0,
                 right: 0,
                 bottom: 0,
-                backgroundImage: `url(https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/chat_backgrounds/Whatsapp-Style-Background.svg)`,
+                backgroundImage: `url(${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/chat_backgrounds/Whatsapp-Style-Background.svg)`,
                 backgroundSize: "cover",
                 backgroundPosition: "center center",
                 backgroundRepeat: "no-repeat",
@@ -353,7 +366,8 @@ const Home = () => {
                 pointerEvents: "none",
                 filter: "sepia(0.3) saturate(0.8) hue-rotate(20deg)",
                 mask: "linear-gradient(to bottom, black, rgba(0,0,0,0.5), transparent)",
-                WebkitMask: "linear-gradient(to bottom, black, rgba(0,0,0,0.5), transparent)",
+                WebkitMask:
+                  "linear-gradient(to bottom, black, rgba(0,0,0,0.5), transparent)",
               }}
             />
 
@@ -374,7 +388,9 @@ const Home = () => {
                     className="bg-primary hover:bg-primary/90 text-white border-0"
                   >
                     <GraduationCap className="mr-2 h-4 w-4" />
-                    <span className="text-base">Train agents on my website</span>
+                    <span className="text-base">
+                      Train agents on my website
+                    </span>
                   </Button>
                 )}
 
@@ -394,7 +410,7 @@ const Home = () => {
         </div>
 
         {/* Content container for the rest of the page */}
-        <div className="container mx-auto py-4 sm:py-8 px-4 sm:px-6 w-full max-w-[56rem]">
+        <div className="container mx-auto py-4 sm:py-8 px-4 sm:px-6 w-full max-w-[72rem]">
           {/* Stat Cards - Outside of welcome box */}
           <div className="mb-8 sm:mb-16">
             <Tabs defaultValue="30d" onValueChange={setTimeFrame}>
@@ -513,7 +529,10 @@ const Home = () => {
                     title="No active agents yet"
                     description="Create your first AI agent to automate customer interactions and provide valuable assistance."
                     action={
-                      <Button onClick={openAgentCreationModal} className="bg-primary hover:bg-primary/90 text-white border-0">
+                      <Button
+                        onClick={openAgentCreationModal}
+                        className="bg-primary hover:bg-primary/90 text-white border-0"
+                      >
                         <Plus className="mr-2 h-4 w-4" />
                         Create Agent
                       </Button>

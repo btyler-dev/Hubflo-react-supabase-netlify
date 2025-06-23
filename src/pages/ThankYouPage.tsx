@@ -6,6 +6,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import confetti from 'canvas-confetti';
 import { ChatBubble } from '@/components/onboarding/ChatBubble';
 import { profileService } from '@/services/profileService';
+import { analytics } from '@/hooks/useAnalytics';
 
 export default function ThankYouPage() {
   const { user, organization, userProfile } = useAuth();
@@ -48,6 +49,23 @@ export default function ThankYouPage() {
   }, [user?.id, userProfile]);
 
   useEffect(() => {
+    // Track Purchase event for Meta Pixel / GTM
+    if (user && organization) {
+      analytics.trackPurchase({
+        value: 90,
+        currency: 'USD',
+        content_ids: ['hubflo-subscription'],
+        contents: [{ id: 'hubflo-subscription', quantity: 1 }],
+        content_type: 'product',
+        content_name: 'Hubflo AI Subscription',
+        content_category: 'subscription',
+        num_items: 1,
+        organization_id: organization.id,
+        organization_name: organization.name,
+        user_id: user.id,
+      });
+    }
+
     // Trigger confetti animation on mount
     confetti({
       particleCount: 100,
@@ -66,7 +84,7 @@ export default function ThankYouPage() {
         clearTimeout(timeoutIdRef.current);
       }
     };
-  }, []);
+  }, [user, organization]);
 
   const handleTypingComplete = () => {
     // Stop the typing animation
@@ -84,19 +102,19 @@ export default function ThankYouPage() {
     navigate('/');
   };
 
-  const thankYouMessage = `🎉 Congratulations, ${firstName || 'friend'}!
+  const thankYouMessage = `🎉 Welcome aboard, ${firstName || 'friend'}!
 
-Your subscription has been successfully activated. We're excited to be partnering with ${organization?.name || 'your organization'}.
+Your 3-day free trial is now active. Let's make every moment count!
 
-You now have full access to all the features in your plan. Your AI agents are ready to help you grow your business.
+Get your AI employee live in 2 simple steps:
 
-What's next?
-• Create and customize your AI agents
-• Add knowledge base content to train your agents
-• Embed agents on your website or share via links
-• Monitor conversations and improve agent responses
+1️⃣ Launch a full scan of your website so your AI employee can learn more about your business
 
-Let's get started!`;
+2️⃣ Activate and test your first AI employee to see the magic in action
+
+Let's get started!
+
+(You can manage your subscription anytime from your settings)`;
 
   return (
     <div className="min-h-screen bg-gradient-to-t from-amber-100/30 via-amber-50/20 to-white relative overflow-hidden">
@@ -109,7 +127,7 @@ Let's get started!`;
           {/* Logo */}
           <div className="flex justify-center mb-8">
             <img 
-              src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/hubflo%20agents%20horizontal%20dark.svg" 
+              src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/public_images/hubflo%20agents%20horizontal%20dark.svg`} 
               alt="Hubflo Agents Logo" 
               className="h-[50px] w-auto" 
             />

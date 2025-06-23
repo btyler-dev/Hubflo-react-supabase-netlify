@@ -29,6 +29,7 @@ serve(async (req) => {
     switch (event.type) {
       case "customer.subscription.created": {
         const subscription = event.data.object;
+        console.log(subscription);
         const organizationId = subscription.metadata.organizationId;
         console.log(
           `Handling subscription.created for org ${organizationId}, subscription ${subscription.id}, plan ${subscription.metadata.planId}`,
@@ -43,6 +44,7 @@ serve(async (req) => {
             stripe_subscription_id: subscription.id,
             plan_id: subscription.metadata.planId,
             subscription_status: subscription.status,
+            trial_end: subscription.trial_end,
           })
           .eq("id", organizationId);
         if (updateError) {

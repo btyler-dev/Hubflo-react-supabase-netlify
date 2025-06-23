@@ -24,6 +24,8 @@ import { welcomeFormService } from "@/services/welcomeFormService";
 import { brandService } from "@/services/brandService";
 import { useAuth } from "@/contexts/AuthContext";
 import { FuturisticLoader } from "@/components/ui/FuturisticLoader";
+import { useToast } from "@/components/ui/use-toast";
+import { useNavigate } from "react-router-dom";
 
 interface ConversationStep {
   id: string;
@@ -48,14 +50,14 @@ const ONBOARDING_PERSONAS = [
     name: "Lexi (☺️ Myself )",
     title: "Lead Generation Wizard",
     description: "Engage your website visitors 24/7, qualifies them, schedules appointments, etc.",
-    avatar: "https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/avatars/Lexi%20micro%20gif.gif"
+    avatar: `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/avatars/Lexi%20micro%20gif.gif`
   },
   {
     id: "cory",
     name: "Cory", 
     title: "Customer Support Mastermind",
     description: "Supports your customers by answering their questions 24/7",
-    avatar: "https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/avatars/Codi%20-%20micro%20gif.gif"
+    avatar: `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/avatars/Codi%20-%20micro%20gif.gif`
   }
 ];
 
@@ -89,6 +91,8 @@ const getDomainFromEmail = (email: string): string | null => {
 export function ModernOnboardingFlow() {
   const { completeOnboarding } = useOnboarding();
   const { organization, user, refreshProfile } = useAuth();
+  const navigate = useNavigate();
+  const { toast } = useToast();
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [showMessage, setShowMessage] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
@@ -134,6 +138,9 @@ export function ModernOnboardingFlow() {
   
   // Organization setup states for website step
   const [isSettingUpOrganization, setIsSettingUpOrganization] = useState(false);
+  
+  // Flag to prevent step recalculation during submissions (fixes navigation bounce)
+  const [isSubmittingStep, setIsSubmittingStep] = useState(false);
 
   // Error state management for better UX
   const [errorStates, setErrorStates] = useState<Record<string, string | null>>({});
@@ -243,24 +250,13 @@ export function ModernOnboardingFlow() {
     }
 
     clearError(stepId);
+    setIsSubmittingStep(true); // Prevent step recalculation during submission
     setTextSubmitting(true);
     setSubmissionStates(prev => ({ ...prev, [stepId]: true }));
 
     try {
-      // If this is the website step, handle organization setup with full-screen loader
+      // If this is the website step, handle organization setup BEFORE advancing
       if (stepId === "website" && textValue && organization?.id) {
-        // Minimal URL sanity-check (keep loose to avoid false negatives)
-        const urlRegex = /^(https?:\/\/)?([\w-]+\.)+[a-z]{2,}.*$/i;
-        if (!urlRegex.test(textValue.trim())) {
-          showError("Please enter a valid URL (e.g. https://acme.com)", stepId);
-          return false;
-        }
-
-        // Prevent state updates on an unmounted component
-        let isCancelled = false;
-        const cancelToken = () => (isCancelled = true);
-        addTimeout(cancelToken, 0); // Will be cleared on unmount via existing cleanup
-
         console.log("Website step completed, starting organization setup...");
         setIsSettingUpOrganization(true);
         
@@ -276,50 +272,20 @@ export function ModernOnboardingFlow() {
             throw new Error("Failed to save website URL");
           }
 
-          // Check if component was unmounted
-          if (isCancelled) {
-            console.log("Component unmounted, cancelling organization setup");
-            return false;
-          }
-
-          // Add a small delay to ensure smooth transition to loader
-          await new Promise(resolve => setTimeout(resolve, 500));
-
-          // Check again after delay
-          if (isCancelled) {
-            console.log("Component unmounted during delay, cancelling organization setup");
-            return false;
-          }
-
+          // Refresh profile to get updated organization
+          await refreshProfile();
+          
           // Now call brand fetch service
           console.log("Calling brand fetch for organization setup...");
           const result = await brandService.fetchBrandData(organization.id);
           
-          // Check after brand fetch
-          if (isCancelled) {
-            console.log("Component unmounted after brand fetch, cancelling organization setup");
-            return false;
-          }
-          
           if (result.success) {
             console.log("Organization setup completed successfully");
+            // We'll show a success message but continue the flow
           } else {
             console.warn("Brand fetch failed, but continuing onboarding:", result.error);
             // Don't fail the onboarding if brand fetch fails - it's optional enhancement
           }
-
-          // Refresh profile to get updated organization data
-          await refreshProfile();
-          
-          // Check after profile refresh
-          if (isCancelled) {
-            console.log("Component unmounted after profile refresh, cancelling organization setup");
-            return false;
-          }
-          
-          // Add another small delay for smooth transition
-          await new Promise(resolve => setTimeout(resolve, 800));
-          
         } catch (error) {
           console.error("Organization setup failed:", error);
           // Don't fail the onboarding, just log the error
@@ -329,22 +295,10 @@ export function ModernOnboardingFlow() {
         }
       }
 
-      // For website step, we handle advancement separately to prevent glitch
-      if (stepId === "website") {
-        const newResponses = { ...responses, [stepId]: textValue };
-        setResponses(newResponses);
-        // Save data but don't call saveStepData (which would advance immediately)
-        // Instead, advance manually after all operations complete
-        await advanceToNextStep();
-        
-        // Explicitly persist the current step to prevent replay on refresh
-        await persistCurrentStepOnly(currentStepIndex + 1);
-      } else {
-        // For other steps, use normal flow
-        const newResponses = { ...responses, [stepId]: textValue };
-        setResponses(newResponses);
-        await saveStepData(stepId, textValue, newResponses);
-      }
+      // Now save the text data and advance to next step
+      const newResponses = { ...responses, [stepId]: textValue };
+      setResponses(newResponses);
+      await saveStepData(stepId, textValue, newResponses);
       
       return true;
     } catch (error) {
@@ -354,6 +308,7 @@ export function ModernOnboardingFlow() {
     } finally {
       setTextSubmitting(false);
       setSubmissionStates(prev => ({ ...prev, [stepId]: false }));
+      setIsSubmittingStep(false); // Re-enable step recalculation
     }
   };
 
@@ -606,8 +561,15 @@ export function ModernOnboardingFlow() {
       organization: !!organization,
       user: !!user,
       industriesLength: industries.length,
-      isLoading
+      isLoading,
+      isSubmittingStep
     });
+
+    // Don't recalculate steps during active submissions (prevents navigation bounce)
+    if (isSubmittingStep) {
+      console.log("[ModernOnboardingFlow] Skipping step recalculation - submission in progress");
+      return;
+    }
 
     if (!organization || !user || industries.length === 0) {
       console.log("[ModernOnboardingFlow] Missing dependencies, waiting...", {
@@ -810,7 +772,7 @@ export function ModernOnboardingFlow() {
     };
 
     loadExistingData();
-  }, [organization, user, industries, CONVERSATION_STEPS, completeOnboarding]);
+  }, [organization, user, industries, CONVERSATION_STEPS, completeOnboarding, isSubmittingStep]);
 
   // Additional debug log for render conditions
   console.log("[ModernOnboardingFlow] Render state:", {
@@ -1539,7 +1501,7 @@ Ready to unlock the power of AI for your business? ✨`;
             left: 0,
             right: 0,
             bottom: 0,
-            backgroundImage: `url(https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/chat_backgrounds/Whatsapp-Style-Background.svg)`,
+            backgroundImage: `url(${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/chat_backgrounds/Whatsapp-Style-Background.svg)`,
             backgroundSize: "cover",
             backgroundPosition: "center center",
             backgroundRepeat: "no-repeat",
@@ -1559,7 +1521,7 @@ Ready to unlock the power of AI for your business? ✨`;
         <div className="text-center py-8 px-4 relative z-10">
           <div className="flex justify-center">
             <img
-              src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/hubflo%20agents%20horizontal%20dark.svg"
+              src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/public_images/hubflo%20agents%20horizontal%20dark.svg`}
               alt="Hubflo Agents Logo"
               className="h-[50px] w-auto"
             />
@@ -1609,7 +1571,7 @@ Ready to unlock the power of AI for your business? ✨`;
             left: 0,
             right: 0,
             bottom: 0,
-            backgroundImage: `url(https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/chat_backgrounds/Whatsapp-Style-Background.svg)`,
+            backgroundImage: `url(${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/chat_backgrounds/Whatsapp-Style-Background.svg)`,
             backgroundSize: "cover",
             backgroundPosition: "center center",
             backgroundRepeat: "no-repeat",
@@ -1634,7 +1596,7 @@ Ready to unlock the power of AI for your business? ✨`;
           <div className="max-w-2xl w-full text-center">
             <div className="flex justify-center mb-8">
               <img 
-                src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/hubflo%20agents%20horizontal%20dark.svg" 
+                src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/public_images/hubflo%20agents%20horizontal%20dark.svg`} 
                 alt="Hubflo Agents Logo" 
                 className="h-[50px] w-auto" 
               />
@@ -1669,7 +1631,7 @@ Ready to unlock the power of AI for your business? ✨`;
           left: 0,
           right: 0,
           bottom: 0,
-          backgroundImage: `url(https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/chat_backgrounds/Whatsapp-Style-Background.svg)`,
+          backgroundImage: `url(${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/chat_backgrounds/Whatsapp-Style-Background.svg)`,
           backgroundSize: "cover",
           backgroundPosition: "center center",
           backgroundRepeat: "no-repeat",
@@ -1709,7 +1671,7 @@ Ready to unlock the power of AI for your business? ✨`;
       <div className="text-center py-8 px-4 relative z-10">
         <div className="flex justify-center">
           <img
-            src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/hubflo%20agents%20horizontal%20dark.svg"
+            src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/public_images/hubflo%20agents%20horizontal%20dark.svg`}
             alt="Hubflo Agents Logo"
             className="h-[50px] w-auto"
           />

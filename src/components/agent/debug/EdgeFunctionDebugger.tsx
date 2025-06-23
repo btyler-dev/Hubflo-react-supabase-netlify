@@ -26,9 +26,13 @@ const EdgeFunctionDebugger = () => {
 
   useEffect(() => {
     // Get the Supabase URL and key from env or use default from client
-    const url = import.meta.env.VITE_SUPABASE_URL || "https://gvaimfxjrywshlnkxrbi.supabase.co";
-    const key = import.meta.env.VITE_SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd2YWltZnhqcnl3c2hsbmt4cmJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDMxOTYzODksImV4cCI6MjA1ODc3MjM4OX0.FU12ibgIIk0uG3u3oXDFl43Rn4nuzV1xWEozT7CQcNg";
+    const url = import.meta.env.VITE_SUPABASE_URL;
+    const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
     
+    if (!url || !key) {
+      throw new Error('Supabase URL or key is not defined. Please check your environment variables.');
+    }
+
     setSupabaseUrl(url);
     setSupabaseKey(key ? '[CONFIGURED]' : '');
     
@@ -46,10 +50,6 @@ const EdgeFunctionDebugger = () => {
     setResponse(null);
     
     try {
-      if (!supabaseUrl) {
-        throw new Error('Supabase URL is not defined. Please check your environment variables.');
-      }
-      
       let payload = {};
       try {
         if (functionName === 'chat-with-agent') {
@@ -78,7 +78,7 @@ const EdgeFunctionDebugger = () => {
         headers: {
           "Content-Type": "application/json",
           Authorization: isPublic 
-            ? `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd2YWltZnhqcnl3c2hsbmt4cmJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDMxOTYzODksImV4cCI6MjA1ODc3MjM4OX0.FU12ibgIIk0uG3u3oXDFl43Rn4nuzV1xWEozT7CQcNg"}` 
+            ? `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}` 
             : `Bearer ${(await supabase.auth.getSession()).data.session?.access_token}`,
         },
         body: JSON.stringify(payload),

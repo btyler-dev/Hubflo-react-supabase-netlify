@@ -150,6 +150,12 @@ serve(async (req) => {
         mode: "subscription",
         discounts,
         subscription_data: {
+          trial_period_days: 3,
+          trial_settings: {
+            end_behavior: {
+              missing_payment_method: "cancel",
+            }
+          },
           metadata: {
             organizationId: organizationId,
             planId: planId,

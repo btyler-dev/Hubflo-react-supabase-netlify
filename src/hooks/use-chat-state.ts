@@ -41,9 +41,7 @@ export const useChatState = (
         }
 
         // Get Supabase URL - using the one from the client which is already initialized
-        const supabaseUrl =
-          import.meta.env.VITE_SUPABASE_URL ||
-          "https://gvaimfxjrywshlnkxrbi.supabase.co";
+        const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 
         // Call Supabase Edge Function to send message to agent
         const functionUrl = `${supabaseUrl}/functions/v1/chat-with-agent`;
@@ -69,10 +67,7 @@ export const useChatState = (
           headers: {
             "Content-Type": "application/json",
             Authorization: isPublic
-              ? `Bearer ${
-                  import.meta.env.VITE_SUPABASE_ANON_KEY ||
-                  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd2YWltZnhqcnl3c2hsbmt4cmJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDMxOTYzODksImV4cCI6MjA1ODc3MjM4OX0.FU12ibgIIk0uG3u3oXDFl43Rn4nuzV1xWEozT7CQcNg"
-                }`
+              ? `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`
               : `Bearer ${
                   (
                     await supabase.auth.getSession()

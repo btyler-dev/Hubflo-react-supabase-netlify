@@ -9,12 +9,13 @@ import { useToast } from "@/hooks/use-toast";
 import AvailablePlansTab from "@/components/pricing/AvailablePlansTab";
 import PricingFAQ from "@/components/pricing/PricingFAQ";
 import SpecialOfferBanner from "@/components/pricing/SpecialOfferBanner";
+import { analytics } from "@/hooks/useAnalytics";
 
 export default function PaymentPage() {
   const [plans, setPlans] = useState<Plan[]>([]);
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(false);
-  const { user, organization } = useAuth();
+  const { user, organization, userProfile } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
   const isMountedRef = useRef(true);
@@ -27,6 +28,25 @@ export default function PaymentPage() {
   useEffect(() => {
     // Set mounted flag
     isMountedRef.current = true;
+
+    // Track InitiateCheckout when payment page loads
+    analytics.trackCheckoutInitiated({
+      value: 90,
+      currency: 'USD',
+      content_ids: ['hubflo-subscription'],
+      contents: [{ id: 'hubflo-subscription', quantity: 1 }],
+      content_type: 'product',
+      content_name: 'Hubflo AI Subscription',
+      content_category: 'subscription',
+      num_items: 1,
+      // Enhanced user data
+      email: user?.email || undefined,
+      firstName: userProfile?.first_name || undefined,
+      lastName: userProfile?.last_name || undefined,
+      organizationName: organization?.name || undefined,
+      organizationId: organization?.id || undefined,
+      userId: user?.id || undefined,
+    });
 
     fetchPlans();
 
@@ -137,7 +157,7 @@ export default function PaymentPage() {
             left: 0,
             right: 0,
             bottom: 0,
-            backgroundImage: `url(https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/chat_backgrounds/Whatsapp-Style-Background.svg)`,
+            backgroundImage: `url(${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/chat_backgrounds/Whatsapp-Style-Background.svg)`,
             backgroundSize: "97%",
             backgroundPosition: "center center",
             backgroundRepeat: "repeat",
@@ -167,7 +187,7 @@ export default function PaymentPage() {
           left: 0,
           right: 0,
           bottom: 0,
-          backgroundImage: `url(https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/chat_backgrounds/Whatsapp-Style-Background.svg)`,
+          backgroundImage: `url(${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/chat_backgrounds/Whatsapp-Style-Background.svg)`,
           backgroundSize: "97%",
           backgroundPosition: "center center",
           backgroundRepeat: "repeat",
@@ -184,7 +204,7 @@ export default function PaymentPage() {
         style={{ backgroundColor: "#060520" }}
       >
         <img
-          src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/logo%20horizontal%20white%20agents.svg"
+          src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/public_images/logo%20horizontal%20white%20agents.svg`}
           alt="Hubflo Logo"
           className="h-8 w-auto object-contain"
         />
@@ -198,44 +218,35 @@ export default function PaymentPage() {
             style={{ fontSize: "1.8rem", lineHeight: "1.1" }}
           >
             <span className="sm:text-[2.5rem]">
-              ✨ The best return on investment <br />
-              <span style={{ color: "#eab308" }}>
-                you'll ever get for your business
-              </span>
+              ✨ Your AI employee is <span style={{ color: "#eab308" }}>waiting to meet you</span> <br />
             </span>
           </h1>
           <p className="text-base text-gray-600">
-            10x your workforce - Scale your business
+            Select a plan for a 3-day free trial. Test and deploy your first AI employee today.
           </p>
-          <p className="text-base text-gray-600">
-            You're almost ready to launch your AI agent. Choose your plan to get
-            started.
-          </p>
-          
-          {/* Scroll to Plans Button */}
-          <div className="mt-8 mb-6">
-            <Button
-              onClick={() => {
-                const plansSection = document.getElementById('plans-section');
-                if (plansSection) {
-                  plansSection.scrollIntoView({ behavior: 'smooth' });
-                }
-              }}
-              size="lg"
-            >
-              Unlock my AI team
-            </Button>
-          </div>
         </div>
 
-        {/* Benefits Block */}
-        <div className="max-w-4xl mx-auto mb-16 relative z-10">
+        <div id="plans-section">
+          <AvailablePlansTab
+            plans={plans}
+            organization={organization}
+            processing={processing}
+            onSubscribe={handleSubscribe}
+            hideRedX={true}
+            hiddenPlans={["business"]}
+            showGuarantee={false}
+            showDiscountPricing={true}
+          />
+        </div>
+
+        {/* Benefits Block - Moved after plans */}
+        <div className="max-w-4xl mx-auto mb-16 mt-12 relative z-10">
           <div className="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-0">
               {/* First Column - Animation */}
               <div className="flex items-center justify-center p-8">
                 <img
-                  src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/2%20agents%20animation%20gif.gif"
+                  src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/public_images/2%20agents%20animation%20gif.gif`}
                   alt="AI Agents Animation"
                   className="w-full h-auto max-w-sm"
                 />
@@ -297,19 +308,6 @@ export default function PaymentPage() {
           </div>
         </div>
 
-        <div id="plans-section">
-          <AvailablePlansTab
-            plans={plans}
-            organization={organization}
-            processing={processing}
-            onSubscribe={handleSubscribe}
-            hideRedX={true}
-            hiddenPlans={["business"]}
-            showGuarantee={true}
-            showDiscountPricing={true}
-          />
-        </div>
-
         {/* Testimonial Section */}
         <div className="max-w-4xl mx-auto mt-16 mb-16 relative z-10">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -339,7 +337,7 @@ export default function PaymentPage() {
                 <div className="flex items-center gap-4">
                   {/* Profile Image */}
                   <img
-                    src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/CleanShot%202025-06-04%20at%2000.55.16@2x.png"
+                    src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/public_images/CleanShot%202025-06-04%20at%2000.55.16@2x.png`}
                     alt="Elena Chen"
                     className="w-12 h-12 rounded-full object-cover"
                   />
@@ -383,7 +381,7 @@ export default function PaymentPage() {
                 <div className="flex items-center gap-4">
                   {/* Profile Image */}
                   <img
-                    src="https://gvaimfxjrywshlnkxrbi.supabase.co/storage/v1/object/public/image_library/public_images/testimonial_3.png"
+                    src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/public_images/testimonial_3.png`}
                     alt="Chloe McDonell"
                     className="w-12 h-12 rounded-full object-cover"
                   />

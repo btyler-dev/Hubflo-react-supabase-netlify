@@ -31,6 +31,7 @@ export function errorResponse({
     message || statusMessages[status] || "Something went wrong",
     details || "",
   );
+
   const errorMsg = message || statusMessages[status] || "Something went wrong";
   return new Response(JSON.stringify({ error: errorMsg }), {
     status,

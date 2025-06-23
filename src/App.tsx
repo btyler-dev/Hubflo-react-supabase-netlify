@@ -1,4 +1,11 @@
-import { Routes, Route, Navigate, Outlet } from "react-router-dom";
+import {
+  Routes,
+  Route,
+  Navigate,
+  Outlet,
+  useNavigate,
+  useLocation,
+} from "react-router-dom";
 import { useState, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import ProtectedRoute from "@/components/ProtectedRoute";
@@ -42,13 +49,50 @@ import ThankYouPage from "@/pages/ThankYouPage";
 import StyleGuide from "@/pages/StyleGuide";
 import SupportPage from "@/pages/SupportPage";
 import "./App.css";
+import { useAuth } from "./contexts/AuthContext";
 
 export default function App() {
   const [isHydrated, setIsHydrated] = useState(false);
+  const { organization } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
 
   useEffect(() => {
     setIsHydrated(true);
   }, []);
+
+  useEffect(() => {
+    if (organization) {
+      // Check onboarding completion status
+      const hasCompletedOnboarding = (organization.onboarding_meta as any)?.completed === true;
+      const hasNoSubscription = organization.stripe_subscription_id === null;
+      
+      // 1. If onboarding is not completed, redirect to onboarding
+      if (hasCompletedOnboarding === false) {
+        navigate("/user-onboarding");
+        return;
+      }
+      
+      // 2. If onboarding is completed but no subscription, redirect to payment
+      if (hasCompletedOnboarding && hasNoSubscription && location.pathname !== "/payment") {
+        navigate("/payment");
+        return;
+      }
+      
+      // 3. Check subscription status for other redirects
+      const subStatus = ["active", "trialing"];
+      if (
+        (organization.stripe_subscription_id === null ||
+          !subStatus.includes(organization.subscription_status) ||
+          organization.plan_id === null) &&
+        location.pathname !== "/settings" &&
+        !hasCompletedOnboarding // Don't redirect to pricing if onboarding is completed
+      ) {
+        navigate("/pricing");
+        return;
+      }
+    }
+  }, [organization, location]);
 
   if (!isHydrated) {
     return null;
@@ -112,9 +156,15 @@ export default function App() {
           />
           {/* Organization setup - no longer needed since orgs are created during registration */}
           {/* <Route path="/organization-setup" element={<OrganizationSetup />} /> */}
-          <Route path="/pricing" element={<Navigate to="/settings?tab=subscription" replace />} />
+          <Route
+            path="/pricing"
+            element={<Navigate to="/settings?tab=subscription" replace />}
+          />
           <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/settings/account" element={<Navigate to="/settings?tab=profile" replace />} />
+          <Route
+            path="/settings/account"
+            element={<Navigate to="/settings?tab=profile" replace />}
+          />
           <Route path="/settings/admin" element={<AdminDashboardPage />} />
           <Route
             path="/settings/admin/templates"

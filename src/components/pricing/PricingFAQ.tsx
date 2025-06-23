@@ -9,7 +9,7 @@ const faqData = [
   {
     question: "Do you offer a free trial or a money-back guarantee?",
     answer:
-      "We don't currently offer a free trial, but we provide a 2-week full money-back guarantee, no questions asked. You can start using Hubflo AI Agents today, and if it's not the right fit, we'll refund you in full.",
+      "Yes! We offer a 3-day free trial so you can test our AI agents risk-free. Plus, we provide a 2-week full money-back guarantee, no questions asked. You can start using Hubflo AI Agents today, and if it's not the right fit, we'll refund you in full.",
   },
   {
     question: "How complex is it to configure a Hubflo AI Agent?",

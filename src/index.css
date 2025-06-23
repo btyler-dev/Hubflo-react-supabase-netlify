@@ -10,33 +10,34 @@ body,
   height: 100%;
 }
 
-/* ABSOLUTE horizontal scroll prevention */
+/* Base horizontal scroll prevention - minimal and desktop-friendly */
 html,
 body {
   overflow-x: hidden;
   max-width: 100vw;
 }
 
-* {
-  max-width: 100%;
-  box-sizing: border-box;
-}
-
-/* Prevent any element from causing horizontal scroll */
-*:not(.allow-overflow) {
-  overflow-x: hidden;
-}
-
-/* Force all containers to respect viewport width */
-.container,
-.w-full,
-.w-screen,
-.min-w-full {
-  max-width: 100vw !important;
-}
-
 /* Mobile-specific horizontal scroll prevention */
 @media (max-width: 768px) {
+  /* Apply stricter rules only on mobile */
+  * {
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  /* Prevent any element from causing horizontal scroll on mobile only */
+  *:not(.allow-overflow) {
+    overflow-x: hidden;
+  }
+
+  /* Force all containers to respect viewport width on mobile only */
+  .container,
+  .w-full,
+  .w-screen,
+  .min-w-full {
+    max-width: 100vw !important;
+  }
+
   body {
     overflow-x: hidden !important;
     position: relative;
@@ -58,7 +59,7 @@ body {
     overflow-x: hidden;
   }
 
-  /* Aggressive prevention for common culprits */
+  /* Aggressive prevention for common culprits on mobile only */
   img,
   video,
   iframe,
@@ -74,7 +75,7 @@ body {
     max-width: 100% !important;
   }
 
-  /* Prevent text from causing overflow */
+  /* Prevent text from causing overflow on mobile only */
   p,
   span,
   div,
@@ -89,7 +90,7 @@ body {
     hyphens: auto;
   }
 
-  /* Force container compliance */
+  /* Force container compliance on mobile only */
   [class*="container"],
   [class*="wrapper"],
   [class*="layout"] {
