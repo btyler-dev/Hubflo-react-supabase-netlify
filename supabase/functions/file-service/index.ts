@@ -2,51 +2,49 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 // Import our extracted modules
-import { 
-  corsHeaders, 
-  validateCredentials, 
-  createErrorResponse, 
+import {
+  corsHeaders,
+  validateCredentials,
+  createErrorResponse,
   createSuccessResponse,
   createValidationError,
   parseRequestBody,
   isFileUploadRequest,
   extractFileUploadData,
   validateRequiredFields,
-  createEmptyListResponse
+  createEmptyListResponse,
 } from "./lib/utils.ts";
 
 import {
-  OPENAI_CONFIG, 
-  ENV_VARS, 
+  OPENAI_CONFIG,
+  ENV_VARS,
   ERROR_MESSAGES,
   DATABASE_CONFIG,
   getOpenAIURL,
-  getVectorStoreFileEndpoint
+  getVectorStoreFileEndpoint,
 } from "./lib/config.ts";
 
 import type { RequestAction } from "./lib/types.ts";
 
 // Import action handlers
-import { 
-  handleFileUpload, 
-  handleDeleteFile, 
-  handleListFiles 
+import {
+  handleFileUpload,
+  handleDeleteFile,
+  handleListFiles,
 } from "./lib/handlers/file-operations.ts";
 
-import { 
-  handleCreateVectorStore, 
-  handleCreateAgentVectorStore, 
-  handleAttachFile, 
-  handleListFilesInVectorStore 
+import {
+  handleCreateVectorStore,
+  handleCreateAgentVectorStore,
+  handleAttachFile,
+  handleListFilesInVectorStore,
 } from "./lib/handlers/vector-store-operations.ts";
 
-import { 
-  handleUploadTextAsFile
-} from "./lib/handlers/ai-processing.ts";
+import { handleUploadTextAsFile } from "./lib/handlers/ai-processing.ts";
 
-import { 
-  handleProcessKnowledgeItem
-} from "./lib/handlers/knowledge-processing.ts";
+import { handleProcessKnowledgeItem } from "./lib/handlers/knowledge-processing.ts";
+
+import { errorResponse } from "../_shared/errorResponse.ts";
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -66,7 +64,12 @@ serve(async (req) => {
       const uploadData = await extractFileUploadData(req);
 
       if (!uploadData.file) {
-        return createValidationError(ERROR_MESSAGES.MISSING_FILE);
+        return errorResponse({
+          fileName: "file-service/index.ts",
+          functionName: "handler",
+          status: 400,
+          details: ERROR_MESSAGES.MISSING_FILE,
+        });
       }
 
       return await handleFileUpload(req, openAIApiKey, uploadData);
@@ -85,10 +88,18 @@ serve(async (req) => {
 
       case "createAgentVectorStore":
         validateRequiredFields(body, ["agentId", "organizationId"]);
-        return await handleCreateAgentVectorStore(openAIApiKey, body.agentId, body.organizationId);
+        return await handleCreateAgentVectorStore(
+          openAIApiKey,
+          body.agentId,
+          body.organizationId,
+        );
 
       case "attachFile":
-        return await handleAttachFile(openAIApiKey, body.vectorStoreId, body.fileId);
+        return await handleAttachFile(
+          openAIApiKey,
+          body.vectorStoreId,
+          body.fileId,
+        );
 
       case "uploadTextAsFile":
         return await handleUploadTextAsFile(req, openAIApiKey, body);
@@ -100,25 +111,40 @@ serve(async (req) => {
         return await handleListFiles(openAIApiKey, body.purpose);
 
       case "listFilesInVectorStore":
-        return await handleListFilesInVectorStore(openAIApiKey, body.vectorStoreId);
+        return await handleListFilesInVectorStore(
+          openAIApiKey,
+          body.vectorStoreId,
+        );
 
       case "listAgentFiles": {
         const { agent_id, organization_id } = body;
 
         if (!agent_id || !organization_id) {
-          return createValidationError("Agent ID and organization ID are required");
+          return errorResponse({
+            fileName: "file-service/index.ts",
+            functionName: "handler",
+            status: 400,
+            details: "Agent ID and organization ID are required",
+          });
         }
 
         try {
           const supabaseUrl = Deno.env.get(ENV_VARS.SUPABASE_URL);
-          const supabaseServiceKey = Deno.env.get(ENV_VARS.SUPABASE_SERVICE_ROLE_KEY);
-          
+          const supabaseServiceKey = Deno.env.get(
+            ENV_VARS.SUPABASE_SERVICE_ROLE_KEY,
+          );
+
           if (!supabaseUrl || !supabaseServiceKey) {
-            throw new Error("Missing Supabase configuration");
+            return errorResponse({
+              fileName: "file-service/index.ts",
+              functionName: "handler",
+              status: 500,
+              details: "Missing Supabase configuration",
+            });
           }
 
           const supabase = createClient(supabaseUrl, supabaseServiceKey);
-          
+
           // Get vector store ID for this agent
           const { data: mapping } = await supabase
             .from(DATABASE_CONFIG.TABLES.VECTOR_STORE_MAPPINGS)
@@ -131,18 +157,32 @@ serve(async (req) => {
             return createEmptyListResponse("No vector store found for agent");
           }
 
-          return await handleListFilesInVectorStore(openAIApiKey, mapping.vector_store_id);
+          return await handleListFilesInVectorStore(
+            openAIApiKey,
+            mapping.vector_store_id,
+          );
         } catch (error) {
-          console.error("[ERROR] Error listing agent files:", error);
-          return createEmptyListResponse("Error retrieving agent files");
+          return errorResponse({
+            fileName: "file-service/index.ts",
+            functionName: "handler",
+            status: 500,
+            details: error,
+          });
         }
       }
 
       case "transferFileToAgent": {
-        const { file_id, target_agent_id, source_agent_id, organization_id } = body;
+        const { file_id, target_agent_id, source_agent_id, organization_id } =
+          body;
 
         if (!file_id || !target_agent_id || !organization_id) {
-          return createValidationError("File ID, Target Agent ID, and Organization ID are required");
+          return errorResponse({
+            fileName: "file-service/index.ts",
+            functionName: "handler",
+            status: 400,
+            details:
+              "File ID, Target Agent ID, and Organization ID are required",
+          });
         }
 
         // This is a placeholder - in a real implementation, this would handle
@@ -162,12 +202,19 @@ serve(async (req) => {
         return await handleProcessKnowledgeItem(req, openAIApiKey, body);
 
       default:
-        return createValidationError("Invalid action");
+        return errorResponse({
+          fileName: "file-service/index.ts",
+          functionName: "handler",
+          status: 400,
+          details: "Invalid action",
+        });
     }
-
   } catch (error) {
-    console.error("[ERROR] Error in file-service:", error);
-    const errorMessage = error instanceof Error ? error.message : "Unknown error";
-    return createErrorResponse(errorMessage, 500);
+    return errorResponse({
+      fileName: "file-service/index.ts",
+      functionName: "handler",
+      status: 500,
+      details: error,
+    });
   }
 });

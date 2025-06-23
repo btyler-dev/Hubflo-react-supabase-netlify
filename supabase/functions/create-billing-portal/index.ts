@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@12.0.0?target=deno";
 import { corsHeaders } from "../_shared/cors.ts";
+import { errorResponse } from "../_shared/errorResponse.ts";
 
 serve(async (req) => {
   // Handle CORS preflight
@@ -10,14 +11,21 @@ serve(async (req) => {
   try {
     const { customerId, returnUrl } = await req.json();
     if (!customerId || !returnUrl) {
-      return new Response(
-        JSON.stringify({ error: "Missing customerId or returnUrl" }),
-        { status: 400, headers: corsHeaders }
-      );
+      return errorResponse({
+        fileName: "create-billing-portal/index.ts",
+        functionName: "handler",
+        status: 400,
+        details: "Missing customerId or returnUrl",
+      });
     }
     const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
     if (!stripeKey) {
-      throw new Error("STRIPE_SECRET_KEY environment variable is not set");
+      return errorResponse({
+        fileName: "create-billing-portal/index.ts",
+        functionName: "handler",
+        status: 500,
+        details: "STRIPE_SECRET_KEY environment variable is not set",
+      });
     }
     const stripe = new Stripe(stripeKey, {
       apiVersion: "2023-10-16",
@@ -26,15 +34,16 @@ serve(async (req) => {
       customer: customerId,
       return_url: returnUrl,
     });
-    return new Response(
-      JSON.stringify({ url: session.url }),
-      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
-} catch (error) {
-    console.error("Error creating billing portal session:", error);
-     return new Response(
-      JSON.stringify({ error: "Failed to create billing portal session" }),
-       { status: 500, headers: corsHeaders }
-     );
-   }
-}); 
+    return new Response(JSON.stringify({ url: session.url }), {
+      status: 200,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  } catch (error) {
+    return errorResponse({
+      fileName: "create-billing-portal/index.ts",
+      functionName: "handler",
+      status: 500,
+      details: error,
+    });
+  }
+});

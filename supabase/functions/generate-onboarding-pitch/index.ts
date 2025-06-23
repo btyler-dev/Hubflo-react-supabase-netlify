@@ -1,10 +1,11 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.7.1";
 import { corsHeaders } from "../_shared/cors.ts";
+import { errorResponse } from "../_shared/errorResponse.ts";
 
 const supabaseClient = createClient(
   Deno.env.get("SUPABASE_URL") ?? "",
-  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
 );
 
 serve(async (req) => {
@@ -24,20 +25,22 @@ serve(async (req) => {
         {
           status: 400,
           headers: corsHeaders,
-        }
+        },
       );
     }
 
     // Fetch organization data with onboarding profile
     const { data: organization, error: orgError } = await supabaseClient
       .from("organizations")
-      .select(`
+      .select(
+        `
         *,
         industries (
           name,
           emoji
         )
-      `)
+      `,
+      )
       .eq("id", organizationId)
       .single();
 
@@ -115,25 +118,28 @@ Make it feel personal and specific to their exact situation.`;
     const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
 
     try {
-      const openaiResponse = await fetch("https://api.openai.com/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${Deno.env.get("OPENAI_API_KEY")}`,
-          "Content-Type": "application/json",
+      const openaiResponse = await fetch(
+        "https://api.openai.com/v1/chat/completions",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${Deno.env.get("OPENAI_API_KEY")}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model: "gpt-4o",
+            messages: [
+              {
+                role: "user",
+                content: prompt,
+              },
+            ],
+            max_tokens: 300,
+            temperature: 0.7,
+          }),
+          signal: controller.signal,
         },
-        body: JSON.stringify({
-          model: "gpt-4o",
-          messages: [
-            {
-              role: "user",
-              content: prompt
-            }
-          ],
-          max_tokens: 300,
-          temperature: 0.7,
-        }),
-        signal: controller.signal,
-      });
+      );
 
       clearTimeout(timeoutId);
 
@@ -154,51 +160,47 @@ Make it feel personal and specific to their exact situation.`;
       const generatedPitch = openaiData.choices[0]?.message?.content;
 
       if (!generatedPitch) {
-        throw new Error("Failed to generate pitch content - no content in response");
+        throw new Error(
+          "Failed to generate pitch content - no content in response",
+        );
       }
 
       return new Response(
-        JSON.stringify({ 
+        JSON.stringify({
           message: generatedPitch.trim(),
-          success: true 
+          success: true,
         }),
         {
           status: 200,
           headers: corsHeaders,
-        }
+        },
       );
-
     } catch (error) {
       clearTimeout(timeoutId);
-      
-      if (error.name === 'AbortError') {
+      if (error.name === "AbortError") {
         console.error("OpenAI API request timed out");
-        throw new Error("Request timed out - please try again");
+        return errorResponse({
+          fileName: "generate-onboarding-pitch/index.ts",
+          functionName: "handler",
+          status: 504,
+          details: error,
+        });
       }
-      
       throw error;
     }
-
   } catch (error) {
-    console.error("Error generating pitch:", error);
-    
     // Return fallback message on error
-    const fallbackMessage = `Thank you for this context. **Hubflo AI agents can transform your business operations** 🚀
-
-**We can help capture more leads, provide instant responses to your customers, and integrate seamlessly with your current workflow.** This means more qualified prospects and more time for you to focus on growing your business.
-
-Ready to unlock the power of AI for your business? ✨`;
-
+    const fallbackMessage = `Thank you for this context. **Hubflo AI agents can transform your business operations** 🚀\n\n**We can help capture more leads, provide instant responses to your customers, and integrate seamlessly with your current workflow.** This means more qualified prospects and more time for you to focus on growing your business.\n\nReady to unlock the power of AI for your business? ✨`;
     return new Response(
-      JSON.stringify({ 
+      JSON.stringify({
         message: fallbackMessage,
         success: true,
-        fallback: true 
+        fallback: true,
       }),
       {
         status: 200,
         headers: corsHeaders,
-      }
+      },
     );
   }
-}); 
+});

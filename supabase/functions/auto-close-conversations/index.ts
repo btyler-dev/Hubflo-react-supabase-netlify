@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
+import { errorResponse } from "../_shared/errorResponse.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -18,21 +19,23 @@ serve(async (req) => {
   try {
     console.log(
       "AUTO-CLOSE: Function execution started at",
-      new Date().toISOString()
+      new Date().toISOString(),
     );
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
     if (!supabaseUrl || !supabaseKey) {
-      console.error(
-        "AUTO-CLOSE: Missing required environment variables - SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY"
-      );
-      throw new Error("Missing Supabase credentials");
+      return errorResponse({
+        fileName: "auto-close-conversations/index.ts",
+        functionName: "handler",
+        status: 500,
+        details: "Missing Supabase credentials",
+      });
     }
 
     console.log(
-      "AUTO-CLOSE: Starting auto-close check for inactive external conversations (excluding internal users)"
+      "AUTO-CLOSE: Starting auto-close check for inactive external conversations (excluding internal users)",
     );
 
     // Calculate the cutoff time (10 minutes ago - TEMPORARY FOR TESTING)
@@ -41,7 +44,7 @@ serve(async (req) => {
     const cutoffTime = threeMinutesAgo.toISOString();
 
     console.log(
-      `AUTO-CLOSE: Looking for conversations inactive since: ${cutoffTime}`
+      `AUTO-CLOSE: Looking for conversations inactive since: ${cutoffTime}`,
     );
     console.log(`AUTO-CLOSE: Current time is: ${now.toISOString()}`);
 
@@ -49,10 +52,10 @@ serve(async (req) => {
     // Only target external conversations (agent_chat_user_id IS NOT NULL)
     // Exclude internal conversations (user_id IS NOT NULL)
     const requestUrl = `${supabaseUrl}/rest/v1/conversations?select=id,updated_at,agent_id,user_id,agent_chat_user_id&state=eq.open&updated_at=lt.${encodeURIComponent(
-      cutoffTime
+      cutoffTime,
     )}&agent_chat_user_id=not.is.null&user_id=is.null`;
     console.log(
-      `AUTO-CLOSE: Fetching inactive external conversations (excluding internal users) with URL: ${requestUrl}`
+      `AUTO-CLOSE: Fetching inactive external conversations (excluding internal users) with URL: ${requestUrl}`,
     );
 
     const fetchResponse = await fetch(requestUrl, {
@@ -64,19 +67,19 @@ serve(async (req) => {
 
     if (!fetchResponse.ok) {
       const fetchErrorText = await fetchResponse.text();
-      console.error(
-        `AUTO-CLOSE: Failed to fetch inactive conversations. Status: ${fetchResponse.status}, Error: ${fetchErrorText}`
-      );
-      throw new Error(
-        `Failed to fetch inactive conversations: ${fetchErrorText}`
-      );
+      return errorResponse({
+        fileName: "auto-close-conversations/index.ts",
+        functionName: "handler",
+        status: fetchResponse.status,
+        details: fetchErrorText,
+      });
     }
 
     const inactiveConversations = await fetchResponse.json();
     console.log(
       `AUTO-CLOSE: Found ${
         inactiveConversations?.length || 0
-      } inactive external conversations to close (internal user conversations excluded)`
+      } inactive external conversations to close (internal user conversations excluded)`,
     );
 
     if (inactiveConversations?.length > 0) {
@@ -86,21 +89,21 @@ serve(async (req) => {
           id: c.id,
           last_active: c.updated_at,
           inactive_for: `${Math.round(
-            (now.getTime() - new Date(c.updated_at).getTime()) / 1000 / 60
+            (now.getTime() - new Date(c.updated_at).getTime()) / 1000 / 60,
           )} minutes`,
           agent_id: c.agent_id,
-        }))
+        })),
       );
     }
 
     // No inactive conversations to process
     if (!inactiveConversations || inactiveConversations.length === 0) {
       console.log(
-        "AUTO-CLOSE: No inactive conversations found, returning early"
+        "AUTO-CLOSE: No inactive conversations found, returning early",
       );
       return new Response(
         JSON.stringify({ message: "No inactive conversations to close" }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
 
@@ -108,7 +111,7 @@ serve(async (req) => {
     const results = [];
     for (const conversation of inactiveConversations) {
       console.log(
-        `AUTO-CLOSE: Processing conversation ${conversation.id} (last active: ${conversation.updated_at})`
+        `AUTO-CLOSE: Processing conversation ${conversation.id} (last active: ${conversation.updated_at})`,
       );
 
       // Calculate inactivity duration
@@ -116,12 +119,12 @@ serve(async (req) => {
         now.getTime() - new Date(conversation.updated_at).getTime();
       const inactivityMinutes = Math.round(inactivityMs / 1000 / 60);
       console.log(
-        `AUTO-CLOSE: Conversation ${conversation.id} has been inactive for ${inactivityMinutes} minutes`
+        `AUTO-CLOSE: Conversation ${conversation.id} has been inactive for ${inactivityMinutes} minutes`,
       );
 
       // Update conversation state to completed
       console.log(
-        `AUTO-CLOSE: Updating conversation ${conversation.id} state to 'completed'`
+        `AUTO-CLOSE: Updating conversation ${conversation.id} state to 'completed'`,
       );
       const updateResult = await fetch(
         `${supabaseUrl}/rest/v1/conversations?id=eq.${conversation.id}`,
@@ -137,23 +140,25 @@ serve(async (req) => {
             state: "completed",
             updated_at: now.toISOString(),
           }),
-        }
+        },
       );
 
       if (!updateResult.ok) {
         const errorText = await updateResult.text();
-        console.error(
-          `AUTO-CLOSE: Failed to update conversation ${conversation.id}. Status: ${updateResult.status}, Error: ${errorText}`
-        );
-        results.push({ id: conversation.id, success: false, error: errorText });
+        return errorResponse({
+          fileName: "auto-close-conversations/index.ts",
+          functionName: "handler",
+          status: updateResult.status,
+          details: errorText,
+        });
       } else {
         console.log(
-          `AUTO-CLOSE: Successfully updated conversation ${conversation.id} to 'completed' state`
+          `AUTO-CLOSE: Successfully updated conversation ${conversation.id} to 'completed' state`,
         );
 
         // Add a system message about auto-closing
         console.log(
-          `AUTO-CLOSE: Adding system message to conversation ${conversation.id}`
+          `AUTO-CLOSE: Adding system message to conversation ${conversation.id}`,
         );
         const messageResult = await fetch(`${supabaseUrl}/rest/v1/messages`, {
           method: "POST",
@@ -175,17 +180,17 @@ serve(async (req) => {
         if (!messageResult.ok) {
           const messageErrorText = await messageResult.text();
           console.warn(
-            `AUTO-CLOSE: Failed to add system message to conversation ${conversation.id}. Status: ${messageResult.status}, Error: ${messageErrorText}`
+            `AUTO-CLOSE: Failed to add system message to conversation ${conversation.id}. Status: ${messageResult.status}, Error: ${messageErrorText}`,
           );
         } else {
           console.log(
-            `AUTO-CLOSE: Successfully added system message to conversation ${conversation.id}`
+            `AUTO-CLOSE: Successfully added system message to conversation ${conversation.id}`,
           );
         }
 
         // Trigger form field extraction
         console.log(
-          `AUTO-CLOSE: Triggering form field extraction for conversation ${conversation.id}`
+          `AUTO-CLOSE: Triggering form field extraction for conversation ${conversation.id}`,
         );
         try {
           const extractResponse = await fetch(
@@ -201,23 +206,23 @@ serve(async (req) => {
                 conversationId: conversation.id,
                 agentId: conversation.agent_id,
               }),
-            }
+            },
           );
 
           if (!extractResponse.ok) {
             const extractErrorText = await extractResponse.text();
             console.warn(
-              `AUTO-CLOSE: Form field extraction failed for conversation ${conversation.id}. Status: ${extractResponse.status}, Error: ${extractErrorText}`
+              `AUTO-CLOSE: Form field extraction failed for conversation ${conversation.id}. Status: ${extractResponse.status}, Error: ${extractErrorText}`,
             );
           } else {
             console.log(
-              `AUTO-CLOSE: Form field extraction successfully triggered for conversation ${conversation.id}`
+              `AUTO-CLOSE: Form field extraction successfully triggered for conversation ${conversation.id}`,
             );
           }
         } catch (extractError) {
           console.error(
             `AUTO-CLOSE: Error calling extract-form-fields function for conversation ${conversation.id}:`,
-            extractError
+            extractError,
           );
         }
 
@@ -230,7 +235,7 @@ serve(async (req) => {
         inactiveConversations.length
       } conversations, with ${
         results.filter((r) => r.success).length
-      } successful closures`
+      } successful closures`,
     );
 
     return new Response(
@@ -239,27 +244,19 @@ serve(async (req) => {
         timestamp: now.toISOString(),
         results,
       }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (error) {
-    console.error(
-      "AUTO-CLOSE: Unexpected error in auto-close-conversations function:",
-      error
-    );
-    return new Response(
-      JSON.stringify({
-        error: error.message || "An unexpected error occurred",
-        timestamp: new Date().toISOString(),
-      }),
-      {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      }
-    );
+    return errorResponse({
+      fileName: "auto-close-conversations/index.ts",
+      functionName: "handler",
+      status: 500,
+      details: error,
+    });
   } finally {
     console.log(
       "AUTO-CLOSE: Function execution completed at",
-      new Date().toISOString()
+      new Date().toISOString(),
     );
   }
 });
