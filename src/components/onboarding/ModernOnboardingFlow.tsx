@@ -49,16 +49,17 @@ const ONBOARDING_PERSONAS = [
     id: "lexi",
     name: "Lexi (☺️ Myself )",
     title: "Lead Generation Wizard",
-    description: "Engage your website visitors 24/7, qualifies them, schedules appointments, etc.",
-    avatar: `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/avatars/Lexi%20micro%20gif.gif`
+    description:
+      "Engage your website visitors 24/7, qualifies them, schedules appointments, etc.",
+    avatar: `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/avatars/Lexi%20micro%20gif.gif`,
   },
   {
     id: "cory",
-    name: "Cory", 
+    name: "Cory",
     title: "Customer Support Mastermind",
     description: "Supports your customers by answering their questions 24/7",
-    avatar: `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/avatars/Codi%20-%20micro%20gif.gif`
-  }
+    avatar: `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/avatars/Codi%20-%20micro%20gif.gif`,
+  },
 ];
 
 // Utility function to extract domain from email and prepopulate website
@@ -130,20 +131,24 @@ export function ModernOnboardingFlow() {
   });
 
   // Submission state guards to prevent race conditions
-  const [submissionStates, setSubmissionStates] = useState<Record<string, boolean>>({});
+  const [submissionStates, setSubmissionStates] = useState<
+    Record<string, boolean>
+  >({});
   const [welcomeSubmitting, setWelcomeSubmitting] = useState(false);
   const [textSubmitting, setTextSubmitting] = useState(false);
   const [brandingSubmitting, setBrandingSubmitting] = useState(false);
   const [aiPitchSubmitting, setAiPitchSubmitting] = useState(false);
-  
+
   // Organization setup states for website step
   const [isSettingUpOrganization, setIsSettingUpOrganization] = useState(false);
-  
+
   // Flag to prevent step recalculation during submissions (fixes navigation bounce)
   const [isSubmittingStep, setIsSubmittingStep] = useState(false);
 
   // Error state management for better UX
-  const [errorStates, setErrorStates] = useState<Record<string, string | null>>({});
+  const [errorStates, setErrorStates] = useState<Record<string, string | null>>(
+    {},
+  );
   const [showErrorMessage, setShowErrorMessage] = useState(false);
   const [currentError, setCurrentError] = useState<string | null>(null);
 
@@ -161,8 +166,16 @@ export function ModernOnboardingFlow() {
   const [selectedPersona, setSelectedPersona] = useState<string | null>(null);
 
   // Modular validation functions
-  const validateWelcomeForm = (data: { firstName: string; lastName: string; organizationName: string }) => {
-    return Boolean(data.firstName.trim()) && Boolean(data.lastName.trim()) && Boolean(data.organizationName.trim());
+  const validateWelcomeForm = (data: {
+    firstName: string;
+    lastName: string;
+    organizationName: string;
+  }) => {
+    return (
+      Boolean(data.firstName.trim()) &&
+      Boolean(data.lastName.trim()) &&
+      Boolean(data.organizationName.trim())
+    );
   };
 
   const validateRequiredFields = (stepId: string, value: any) => {
@@ -179,20 +192,25 @@ export function ModernOnboardingFlow() {
   };
 
   // Modular step handlers
-  const handleWelcomeFormSubmission = async (stepId: string, formData: { firstName: string; lastName: string; organizationName: string }) => {
+  const handleWelcomeFormSubmission = async (
+    stepId: string,
+    formData: { firstName: string; lastName: string; organizationName: string },
+  ) => {
     if (!validateWelcomeForm(formData)) {
       showError("All fields are required for welcome form", stepId);
       return false;
     }
 
     if (welcomeSubmitting) {
-      console.log("Welcome form is already being submitted, ignoring duplicate request");
+      console.log(
+        "Welcome form is already being submitted, ignoring duplicate request",
+      );
       return false;
     }
 
     clearError(stepId);
     setWelcomeSubmitting(true);
-    setSubmissionStates(prev => ({ ...prev, [stepId]: true }));
+    setSubmissionStates((prev) => ({ ...prev, [stepId]: true }));
 
     try {
       const newResponses = { ...responses, [stepId]: formData };
@@ -205,7 +223,7 @@ export function ModernOnboardingFlow() {
       return false;
     } finally {
       setWelcomeSubmitting(false);
-      setSubmissionStates(prev => ({ ...prev, [stepId]: false }));
+      setSubmissionStates((prev) => ({ ...prev, [stepId]: false }));
     }
   };
 
@@ -215,10 +233,11 @@ export function ModernOnboardingFlow() {
 
     try {
       console.log(`Persisting current step: ${newStepNumber}`);
-      
+
       // Get current DB step to prevent going backwards
-      const currentDbStep = (organization.onboarding_meta as any)?.current_step || 1;
-      
+      const currentDbStep =
+        (organization.onboarding_meta as any)?.current_step || 1;
+
       // Only update if we're advancing or staying on the same step
       if (newStepNumber >= currentDbStep) {
         const result = await onboardingService.updateOnboardingData(
@@ -235,7 +254,9 @@ export function ModernOnboardingFlow() {
           console.log("Current step persisted successfully:", newStepNumber);
         }
       } else {
-        console.log(`Prevented going backwards: DB step ${currentDbStep} > new step ${newStepNumber}`);
+        console.log(
+          `Prevented going backwards: DB step ${currentDbStep} > new step ${newStepNumber}`,
+        );
       }
     } catch (error) {
       console.error("Error in persistCurrentStepOnly:", error);
@@ -245,21 +266,23 @@ export function ModernOnboardingFlow() {
 
   const handleTextSubmission = async (stepId: string, textValue: string) => {
     if (textSubmitting) {
-      console.log("Text form is already being submitted, ignoring duplicate request");
+      console.log(
+        "Text form is already being submitted, ignoring duplicate request",
+      );
       return false;
     }
 
     clearError(stepId);
     setIsSubmittingStep(true); // Prevent step recalculation during submission
     setTextSubmitting(true);
-    setSubmissionStates(prev => ({ ...prev, [stepId]: true }));
+    setSubmissionStates((prev) => ({ ...prev, [stepId]: true }));
 
     try {
       // If this is the website step, handle organization setup BEFORE advancing
       if (stepId === "website" && textValue && organization?.id) {
         console.log("Website step completed, starting organization setup...");
         setIsSettingUpOrganization(true);
-        
+
         try {
           // Update organization website field first
           const { error: updateError } = await supabase
@@ -274,22 +297,28 @@ export function ModernOnboardingFlow() {
 
           // Refresh profile to get updated organization
           await refreshProfile();
-          
+
           // Now call brand fetch service
           console.log("Calling brand fetch for organization setup...");
           const result = await brandService.fetchBrandData(organization.id);
-          
+
           if (result.success) {
             console.log("Organization setup completed successfully");
             // We'll show a success message but continue the flow
           } else {
-            console.warn("Brand fetch failed, but continuing onboarding:", result.error);
+            console.warn(
+              "Brand fetch failed, but continuing onboarding:",
+              result.error,
+            );
             // Don't fail the onboarding if brand fetch fails - it's optional enhancement
           }
         } catch (error) {
           console.error("Organization setup failed:", error);
           // Don't fail the onboarding, just log the error
-          showError("We couldn't automatically set up your organization, but that's okay! You can continue with onboarding.", stepId);
+          showError(
+            "We couldn't automatically set up your organization, but that's okay! You can continue with onboarding.",
+            stepId,
+          );
         } finally {
           setIsSettingUpOrganization(false);
         }
@@ -299,28 +328,36 @@ export function ModernOnboardingFlow() {
       const newResponses = { ...responses, [stepId]: textValue };
       setResponses(newResponses);
       await saveStepData(stepId, textValue, newResponses);
-      
+
       return true;
     } catch (error) {
       console.error("Text submission failed:", error);
-      showError("Failed to save your website information. Please try again.", stepId);
+      showError(
+        "Failed to save your website information. Please try again.",
+        stepId,
+      );
       return false;
     } finally {
       setTextSubmitting(false);
-      setSubmissionStates(prev => ({ ...prev, [stepId]: false }));
+      setSubmissionStates((prev) => ({ ...prev, [stepId]: false }));
       setIsSubmittingStep(false); // Re-enable step recalculation
     }
   };
 
-  const handleBrandingSubmission = async (stepId: string, brandingValue: any) => {
+  const handleBrandingSubmission = async (
+    stepId: string,
+    brandingValue: any,
+  ) => {
     if (brandingSubmitting) {
-      console.log("Branding form is already being submitted, ignoring duplicate request");
+      console.log(
+        "Branding form is already being submitted, ignoring duplicate request",
+      );
       return false;
     }
 
     clearError(stepId);
     setBrandingSubmitting(true);
-    setSubmissionStates(prev => ({ ...prev, [stepId]: true }));
+    setSubmissionStates((prev) => ({ ...prev, [stepId]: true }));
 
     try {
       const newResponses = { ...responses, [stepId]: brandingValue };
@@ -329,17 +366,22 @@ export function ModernOnboardingFlow() {
       return true;
     } catch (error) {
       console.error("Branding submission failed:", error);
-      showError("Failed to save your branding information. Please try again.", stepId);
+      showError(
+        "Failed to save your branding information. Please try again.",
+        stepId,
+      );
       return false;
     } finally {
       setBrandingSubmitting(false);
-      setSubmissionStates(prev => ({ ...prev, [stepId]: false }));
+      setSubmissionStates((prev) => ({ ...prev, [stepId]: false }));
     }
   };
 
   const handleAIPitchSubmission = async (stepId: string) => {
     if (aiPitchSubmitting) {
-      console.log("AI pitch is already being submitted, ignoring duplicate request");
+      console.log(
+        "AI pitch is already being submitted, ignoring duplicate request",
+      );
       return false;
     }
 
@@ -350,7 +392,7 @@ export function ModernOnboardingFlow() {
 
     clearError(stepId);
     setAiPitchSubmitting(true);
-    setSubmissionStates(prev => ({ ...prev, [stepId]: true }));
+    setSubmissionStates((prev) => ({ ...prev, [stepId]: true }));
 
     try {
       if (aiPitchMessage && !responses.ai_pitch) {
@@ -367,13 +409,13 @@ export function ModernOnboardingFlow() {
       return false;
     } finally {
       setAiPitchSubmitting(false);
-      setSubmissionStates(prev => ({ ...prev, [stepId]: false }));
+      setSubmissionStates((prev) => ({ ...prev, [stepId]: false }));
     }
   };
 
   const handleGenericSubmission = async (stepId: string, value: any) => {
     clearError(stepId);
-    setSubmissionStates(prev => ({ ...prev, [stepId]: true }));
+    setSubmissionStates((prev) => ({ ...prev, [stepId]: true }));
 
     try {
       const newResponses = { ...responses, [stepId]: value };
@@ -385,7 +427,7 @@ export function ModernOnboardingFlow() {
       showError("Failed to save your selection. Please try again.", stepId);
       return false;
     } finally {
-      setSubmissionStates(prev => ({ ...prev, [stepId]: false }));
+      setSubmissionStates((prev) => ({ ...prev, [stepId]: false }));
     }
   };
 
@@ -394,15 +436,15 @@ export function ModernOnboardingFlow() {
     setCurrentError(message);
     setShowErrorMessage(true);
     if (stepId) {
-      setErrorStates(prev => ({ ...prev, [stepId]: message }));
+      setErrorStates((prev) => ({ ...prev, [stepId]: message }));
     }
-    
+
     // Auto-hide error after 5 seconds
     addTimeout(() => {
       setShowErrorMessage(false);
       setCurrentError(null);
       if (stepId) {
-        setErrorStates(prev => ({ ...prev, [stepId]: null }));
+        setErrorStates((prev) => ({ ...prev, [stepId]: null }));
       }
     }, 5000);
   };
@@ -411,7 +453,7 @@ export function ModernOnboardingFlow() {
     setShowErrorMessage(false);
     setCurrentError(null);
     if (stepId) {
-      setErrorStates(prev => ({ ...prev, [stepId]: null }));
+      setErrorStates((prev) => ({ ...prev, [stepId]: null }));
     }
   };
 
@@ -421,7 +463,9 @@ export function ModernOnboardingFlow() {
       case "welcome":
         return "Saving your information...";
       case "website":
-        return isSettingUpOrganization ? "Hubflo AI agents are visiting your website to extract information and brand assets..." : "Analyzing your website...";
+        return isSettingUpOrganization
+          ? "Hubflo AI agents are visiting your website to extract information and brand assets..."
+          : "Analyzing your website...";
       case "branding":
         return "Uploading your brand assets...";
       case "ai_pitch":
@@ -438,7 +482,9 @@ export function ModernOnboardingFlow() {
       branding: brandingSubmitting,
       ai_pitch: aiPitchSubmitting,
     };
-    return submissionStates[stepId] || stepSpecificLoadingStates[stepId] || false;
+    return (
+      submissionStates[stepId] || stepSpecificLoadingStates[stepId] || false
+    );
   };
 
   // Load industries on component mount
@@ -476,8 +522,7 @@ export function ModernOnboardingFlow() {
       },
       {
         id: "crm_systems",
-        message:
-          "Are you using a CRM and/or ticketing system?",
+        message: "Are you using a CRM and/or ticketing system?",
         type: "select",
         placeholder: "Select your CRM/ticketing system",
         options: [
@@ -529,7 +574,8 @@ export function ModernOnboardingFlow() {
       // },
       {
         id: "persona_selection",
-        message: "Perfect! Now choose your first AI employee. Select the persona that best fits your business needs.",
+        message:
+          "Perfect! Now choose your first AI employee. Select the persona that best fits your business needs.",
         type: "persona-cards",
       },
       // Temporarily hidden - can be restored later
@@ -562,12 +608,14 @@ export function ModernOnboardingFlow() {
       user: !!user,
       industriesLength: industries.length,
       isLoading,
-      isSubmittingStep
+      isSubmittingStep,
     });
 
     // Don't recalculate steps during active submissions (prevents navigation bounce)
     if (isSubmittingStep) {
-      console.log("[ModernOnboardingFlow] Skipping step recalculation - submission in progress");
+      console.log(
+        "[ModernOnboardingFlow] Skipping step recalculation - submission in progress",
+      );
       return;
     }
 
@@ -575,13 +623,15 @@ export function ModernOnboardingFlow() {
       console.log("[ModernOnboardingFlow] Missing dependencies, waiting...", {
         hasOrganization: !!organization,
         hasUser: !!user,
-        industriesCount: industries.length
+        industriesCount: industries.length,
       });
       return; // Wait for all dependencies to be loaded
     }
 
-    console.log("[ModernOnboardingFlow] All dependencies available, loading data...");
-    
+    console.log(
+      "[ModernOnboardingFlow] All dependencies available, loading data...",
+    );
+
     const loadExistingData = async () => {
       console.log("Loading existing onboarding data...");
 
@@ -592,35 +642,37 @@ export function ModernOnboardingFlow() {
         // Load welcome form data (new logic)
         const welcomeResult = await welcomeFormService.loadWelcomeFormData(
           user.id,
-          organization.id
+          organization.id,
         );
 
         if (welcomeResult.success && welcomeResult.data) {
           const { firstName, lastName, organizationName } = welcomeResult.data;
-          
+
           // Set welcome form state - organizationName always starts empty for UX
-          setWelcomeForm({ 
-            firstName: firstName || "", 
-            lastName: lastName || "", 
-            organizationName: "" // Always start empty regardless of saved data
+          setWelcomeForm({
+            firstName: firstName || "",
+            lastName: lastName || "",
+            organizationName: "", // Always start empty regardless of saved data
           });
-          
+
           // Mark welcome step as completed if we have firstName and lastName
           // This ensures proper step navigation while keeping org field empty for UX
           if (firstName && lastName) {
-            existingResponses.welcome = { 
-              firstName, 
-              lastName, 
-              organizationName: organizationName || "" // Use saved org name for step completion
+            existingResponses.welcome = {
+              firstName,
+              lastName,
+              organizationName: organizationName || "", // Use saved org name for step completion
             };
-            console.log("[ModernOnboardingFlow] Welcome step marked as completed for navigation, but org field will display empty");
+            console.log(
+              "[ModernOnboardingFlow] Welcome step marked as completed for navigation, but org field will display empty",
+            );
           }
         } else {
           // Initialize empty welcome form
-          setWelcomeForm({ 
-            firstName: "", 
-            lastName: "", 
-            organizationName: "" 
+          setWelcomeForm({
+            firstName: "",
+            lastName: "",
+            organizationName: "",
           });
         }
 
@@ -647,13 +699,16 @@ export function ModernOnboardingFlow() {
           // Load crm_systems (now single select)
           if (profile.crm_systems) {
             // Handle both legacy array format and new single value format
-            const crmValue = Array.isArray(profile.crm_systems) ? profile.crm_systems[0] : profile.crm_systems;
+            const crmValue = Array.isArray(profile.crm_systems)
+              ? profile.crm_systems[0]
+              : profile.crm_systems;
             existingResponses.crm_systems = crmValue;
           }
 
           // Load daily_contact_volume (still exists)
           if (profile.daily_contact_volume) {
-            existingResponses.daily_contact_volume = profile.daily_contact_volume;
+            existingResponses.daily_contact_volume =
+              profile.daily_contact_volume;
           }
 
           // Load website and branding data (still exists)
@@ -685,7 +740,9 @@ export function ModernOnboardingFlow() {
 
         // Load branding data from organization
         if (organization.brand_color && !existingResponses.branding) {
-          existingResponses.branding = { brand_color: organization.brand_color };
+          existingResponses.branding = {
+            brand_color: organization.brand_color,
+          };
           setBrandingData((prev) => ({
             ...prev,
             brand_color: organization.brand_color,
@@ -713,14 +770,20 @@ export function ModernOnboardingFlow() {
 
         if (organization?.onboarding_meta) {
           // Use database current_step as source of truth
-          const onboardingMeta = organization.onboarding_meta as { current_step?: number } || {};
+          const onboardingMeta =
+            (organization.onboarding_meta as { current_step?: number }) || {};
           const dbCurrentStep = onboardingMeta.current_step || 1;
           calculatedStep = Math.max(0, dbCurrentStep - 1); // Convert to 0-based index
-          console.log("[ModernOnboardingFlow] Using database current_step:", dbCurrentStep);
+          console.log(
+            "[ModernOnboardingFlow] Using database current_step:",
+            dbCurrentStep,
+          );
         } else {
           // Fallback to original logic if organization data not ready
-          console.log("[ModernOnboardingFlow] Organization not ready, using fallback logic");
-          
+          console.log(
+            "[ModernOnboardingFlow] Organization not ready, using fallback logic",
+          );
+
           // Check each step to see if it's completed
           CONVERSATION_STEPS.forEach((step, index) => {
             if (existingResponses[step.id] !== undefined) {
@@ -740,9 +803,18 @@ export function ModernOnboardingFlow() {
           }
         }
 
-        console.log("[ModernOnboardingFlow] Final calculated step index:", calculatedStep);
-        console.log("[ModernOnboardingFlow] Existing responses:", existingResponses);
-        console.log("[ModernOnboardingFlow] Existing multi-select:", existingMultiSelect);
+        console.log(
+          "[ModernOnboardingFlow] Final calculated step index:",
+          calculatedStep,
+        );
+        console.log(
+          "[ModernOnboardingFlow] Existing responses:",
+          existingResponses,
+        );
+        console.log(
+          "[ModernOnboardingFlow] Existing multi-select:",
+          existingMultiSelect,
+        );
 
         // If user has completed all steps, redirect to completion
         if (calculatedStep >= CONVERSATION_STEPS.length) {
@@ -750,29 +822,40 @@ export function ModernOnboardingFlow() {
             "User has completed all onboarding steps, completing onboarding...",
           );
           setIsProcessing(true);
-          completeOnboarding().catch((error) => {
+          await completeOnboarding().catch((error) => {
             console.error("Error completing onboarding:", error);
-            setIsProcessing(false);
           });
+          setIsProcessing(false);
           return;
         }
 
         setResponses(existingResponses);
         setMultiSelectValues(existingMultiSelect);
         setCurrentStepIndex(calculatedStep);
-        console.log("[ModernOnboardingFlow] Setting isLoading to false, step:", calculatedStep);
+        console.log(
+          "[ModernOnboardingFlow] Setting isLoading to false, step:",
+          calculatedStep,
+        );
         setIsLoading(false);
-
       } catch (error) {
         console.error("Error loading existing data:", error);
         // Continue with empty state if loading fails
-        console.log("[ModernOnboardingFlow] Error occurred, setting isLoading to false");
+        console.log(
+          "[ModernOnboardingFlow] Error occurred, setting isLoading to false",
+        );
         setIsLoading(false);
       }
     };
 
     loadExistingData();
-  }, [organization, user, industries, CONVERSATION_STEPS, completeOnboarding, isSubmittingStep]);
+  }, [
+    organization,
+    user,
+    industries,
+    CONVERSATION_STEPS,
+    completeOnboarding,
+    isSubmittingStep,
+  ]);
 
   // Additional debug log for render conditions
   console.log("[ModernOnboardingFlow] Render state:", {
@@ -782,7 +865,7 @@ export function ModernOnboardingFlow() {
     hasCurrentStep: !!currentStep,
     organization: !!organization,
     user: !!user,
-    industriesLength: industries.length
+    industriesLength: industries.length,
   });
 
   // Cleanup function to clear all timeouts
@@ -1028,7 +1111,9 @@ Ready to unlock the power of AI for your business? ✨`;
 
     // Check if this step is already being submitted
     if (submissionStates[stepId]) {
-      console.log(`Step ${stepId} is already being submitted, ignoring duplicate request`);
+      console.log(
+        `Step ${stepId} is already being submitted, ignoring duplicate request`,
+      );
       return;
     }
 
@@ -1037,13 +1122,20 @@ Ready to unlock the power of AI for your business? ✨`;
       if (typeof value === "string") {
         // Direct persona selection (clicking on a card) - auto advance
         setSelectedPersona(value);
-        await saveStepData(currentStep.id, value, { ...responses, [currentStep.id]: value });
+        await saveStepData(currentStep.id, value, {
+          ...responses,
+          [currentStep.id]: value,
+        });
         return;
       }
     }
 
     // Handle welcome form input
-    if (currentStep.type === "welcome-form" && typeof value === "object" && !Array.isArray(value)) {
+    if (
+      currentStep.type === "welcome-form" &&
+      typeof value === "object" &&
+      !Array.isArray(value)
+    ) {
       if ("continue" in value) {
         // User clicked Continue button - use modular handler
         await handleWelcomeFormSubmission(stepId, welcomeForm);
@@ -1051,13 +1143,22 @@ Ready to unlock the power of AI for your business? ✨`;
       } else {
         // User is updating form fields - no guard needed for typing
         if ("firstName" in value) {
-          setWelcomeForm(prev => ({ ...prev, firstName: value.firstName || "" }));
+          setWelcomeForm((prev) => ({
+            ...prev,
+            firstName: value.firstName || "",
+          }));
         }
         if ("lastName" in value) {
-          setWelcomeForm(prev => ({ ...prev, lastName: value.lastName || "" }));
+          setWelcomeForm((prev) => ({
+            ...prev,
+            lastName: value.lastName || "",
+          }));
         }
         if ("organizationName" in value) {
-          setWelcomeForm(prev => ({ ...prev, organizationName: value.organizationName || "" }));
+          setWelcomeForm((prev) => ({
+            ...prev,
+            organizationName: value.organizationName || "",
+          }));
         }
         return;
       }
@@ -1222,7 +1323,9 @@ Ready to unlock the power of AI for your business? ✨`;
         organization?.id &&
         typeof valueToSave === "string"
       ) {
-        console.log("Website already saved in handleTextSubmission, skipping duplicate save");
+        console.log(
+          "Website already saved in handleTextSubmission, skipping duplicate save",
+        );
       }
 
       // Handle branding separately - save to organization
@@ -1308,8 +1411,11 @@ Ready to unlock the power of AI for your business? ✨`;
         "lastName" in valueToSave &&
         "organizationName" in valueToSave
       ) {
-        console.log("Saving welcome form data using atomic service:", valueToSave);
-        
+        console.log(
+          "Saving welcome form data using atomic service:",
+          valueToSave,
+        );
+
         if (user?.id && organization?.id) {
           const result = await welcomeFormService.saveWelcomeFormData(
             user.id,
@@ -1317,8 +1423,8 @@ Ready to unlock the power of AI for your business? ✨`;
             {
               firstName: valueToSave.firstName,
               lastName: valueToSave.lastName,
-              organizationName: valueToSave.organizationName
-            }
+              organizationName: valueToSave.organizationName,
+            },
           );
 
           if (!result.success) {
@@ -1333,7 +1439,7 @@ Ready to unlock the power of AI for your business? ✨`;
       // Build partial onboarding data based on what we have so far
       const partialData: Partial<OnboardingData> = {};
 
-              // Company size step removed from onboarding flow
+      // Company size step removed from onboarding flow
 
       if (newResponses.referral_source) {
         partialData.referral_source =
@@ -1375,18 +1481,22 @@ Ready to unlock the power of AI for your business? ✨`;
 
       // Always update step to ensure current_step advances (double protection)
       const shouldUpdateStep = true;
-      
+
       if (shouldUpdateStep) {
         console.log("Saving partial onboarding data:", partialData);
-        
+
         // Get current step from database to prevent going backwards
-        const currentDbStep = (organization?.onboarding_meta as { current_step?: number })?.current_step || 1;
+        const currentDbStep =
+          (organization?.onboarding_meta as { current_step?: number })
+            ?.current_step || 1;
         const newStepNumber = currentStepIndex + 1; // Simply advance to next step
-        
+
         // Only update if we're advancing or staying on the same step, never go backwards
         if (newStepNumber >= currentDbStep) {
-          console.log(`Advancing from DB step ${currentDbStep} to step ${newStepNumber}`);
-          
+          console.log(
+            `Advancing from DB step ${currentDbStep} to step ${newStepNumber}`,
+          );
+
           // Call the service directly with proper step numbers for ModernOnboardingFlow
           const result = await onboardingService.updateOnboardingData(
             organization.id,
@@ -1404,7 +1514,9 @@ Ready to unlock the power of AI for your business? ✨`;
             await refreshProfile();
           }
         } else {
-          console.log(`Prevented going backwards: DB step ${currentDbStep} > new step ${newStepNumber}`);
+          console.log(
+            `Prevented going backwards: DB step ${currentDbStep} > new step ${newStepNumber}`,
+          );
           // Don't update the database, but still advance the UI
         }
       }
@@ -1467,15 +1579,19 @@ Ready to unlock the power of AI for your business? ✨`;
 
         <div className="flex-1 flex flex-col justify-center items-center px-4 relative z-10 min-h-screen">
           <div className="max-w-2xl w-full text-center">
-            <div className="bg-white p-8 rounded-2xl border border-gray-100 max-w-lg mx-auto" style={{ boxShadow: "1px 1px 3px rgba(0, 0, 0, 0.08)" }}>
+            <div
+              className="bg-white p-8 rounded-2xl border border-gray-100 max-w-lg mx-auto"
+              style={{ boxShadow: "1px 1px 3px rgba(0, 0, 0, 0.08)" }}
+            >
               <p className="text-gray-800 text-lg mb-8 leading-relaxed">
-                🤖 Hubflo AI agents are visiting your website to extract information and brand assets...
+                🤖 Hubflo AI agents are visiting your website to extract
+                information and brand assets...
               </p>
-              
+
               <div className="flex justify-center mb-6">
                 <FuturisticLoader size={80} />
               </div>
-              
+
               <p className="text-gray-500 text-sm">
                 This may take a few moments while we analyze your website
               </p>
@@ -1595,18 +1711,21 @@ Ready to unlock the power of AI for your business? ✨`;
         <div className="flex-1 flex flex-col justify-center items-center px-4 relative z-10 min-h-screen">
           <div className="max-w-2xl w-full text-center">
             <div className="flex justify-center mb-8">
-              <img 
-                src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/public_images/hubflo%20agents%20horizontal%20dark.svg`} 
-                alt="Hubflo Agents Logo" 
-                className="h-[50px] w-auto" 
+              <img
+                src={`${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/image_library/public_images/hubflo%20agents%20horizontal%20dark.svg`}
+                alt="Hubflo Agents Logo"
+                className="h-[50px] w-auto"
               />
             </div>
-            
-            <div className="bg-white p-6 rounded-2xl border border-gray-100 max-w-md mx-auto" style={{ boxShadow: "1px 1px 3px rgba(0, 0, 0, 0.08)" }}>
+
+            <div
+              className="bg-white p-6 rounded-2xl border border-gray-100 max-w-md mx-auto"
+              style={{ boxShadow: "1px 1px 3px rgba(0, 0, 0, 0.08)" }}
+            >
               <p className="text-gray-800 text-base mb-6">
                 Loading your onboarding progress...
               </p>
-              
+
               <div className="flex justify-center">
                 <FuturisticLoader size={60} />
               </div>
@@ -1698,8 +1817,16 @@ Ready to unlock the power of AI for your business? ✨`;
                 <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
                   <div className="flex items-center">
                     <div className="flex-shrink-0">
-                      <svg className="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
-                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                      <svg
+                        className="h-5 w-5 text-red-400"
+                        viewBox="0 0 20 20"
+                        fill="currentColor"
+                      >
+                        <path
+                          fillRule="evenodd"
+                          d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
+                          clipRule="evenodd"
+                        />
                       </svg>
                     </div>
                     <div className="ml-3">
@@ -1710,8 +1837,16 @@ Ready to unlock the power of AI for your business? ✨`;
                         onClick={() => clearError()}
                         className="inline-flex text-red-400 hover:text-red-600"
                       >
-                        <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                          <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                        <svg
+                          className="h-5 w-5"
+                          viewBox="0 0 20 20"
+                          fill="currentColor"
+                        >
+                          <path
+                            fillRule="evenodd"
+                            d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                            clipRule="evenodd"
+                          />
                         </svg>
                       </button>
                     </div>
@@ -1752,20 +1887,26 @@ Ready to unlock the power of AI for your business? ✨`;
                   currentStep.type === "welcome-form" ? welcomeForm : undefined
                 }
                 personaData={
-                  currentStep.type === "persona-cards" 
+                  currentStep.type === "persona-cards"
                     ? { personas: ONBOARDING_PERSONAS, selectedPersona }
                     : undefined
                 }
                 disabled={submissionStates[currentStep.id] || false}
                 isSubmitting={
-                  currentStep.type === "welcome-form" ? welcomeSubmitting :
-                  currentStep.type === "text" ? textSubmitting :
-                  currentStep.type === "branding" ? brandingSubmitting :
-                  currentStep.type === "ai-pitch" ? aiPitchSubmitting :
-                  submissionStates[currentStep.id] || false
+                  currentStep.type === "welcome-form"
+                    ? welcomeSubmitting
+                    : currentStep.type === "text"
+                      ? textSubmitting
+                      : currentStep.type === "branding"
+                        ? brandingSubmitting
+                        : currentStep.type === "ai-pitch"
+                          ? aiPitchSubmitting
+                          : submissionStates[currentStep.id] || false
                 }
                 submitText={
-                  isStepLoading(currentStep.id) ? getStepLoadingMessage(currentStep.id) : "Continue"
+                  isStepLoading(currentStep.id)
+                    ? getStepLoadingMessage(currentStep.id)
+                    : "Continue"
                 }
               />
             </div>
