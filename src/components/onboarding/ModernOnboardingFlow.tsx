@@ -1511,7 +1511,7 @@ Ready to unlock the power of AI for your business? ✨`;
           } else {
             console.log("Onboarding data saved successfully:", result.data);
             // Refresh organization data to prevent stale data issues
-            await refreshProfile();
+            // await refreshProfile();
           }
         } else {
           console.log(
